@@ -9,7 +9,7 @@ Archivo: `servidor/api.js` (2026-11-26, solo servidor). `crearApi(cuentas, { alC
 | `POST /api/registro`, `/api/entrar` `{usuario, clave}` | crea o entra; devuelve `token` y `cuenta` |
 | `POST /api/salir` | cierra la sesión |
 | `GET /api/cuenta` | la cuenta |
-| `POST /api/equipar` `{tipo, id}` | equipa (o `id: null` en mochila/envoltorio) |
+| `POST /api/equipar` `{tipo, id, ranura}` | equipa (o `id: null` en mochila/envoltorio); con `tipo: 'baile'`, `ranura` es el lugar de la ruleta (0 a 5, opcional) y `id: null` lo vacía ([[Bailes]]) |
 | `POST /api/tienda/comprar` `{id}`, `/api/tienda/reroll` | tienda |
 | `POST /api/vender` `{id}` | vende |
 | `POST /api/cajas/abrir` `{caja}` | premio, `repetida`, `reintegro`, `cinta`, `pos` |

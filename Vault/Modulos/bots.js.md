@@ -27,3 +27,7 @@ Archivo: `servidor/bots.js`. Solo lo usa [[server.js]] (no lo sirve el servidor 
 ## Usa
 
 [[items.js]], [[construccion.js]] (`cajaPieza`), [[caida.js]] (`CAIDA`, `PARACAIDAS`), [[opcionesBots.js]], [[navegacion.js]].
+
+## Bailes (2026-11-28)
+
+- `alMatar`: cuando el bot festeja (35 % de las veces) elige al azar uno de los bailes de su ruleta (`p.sk.bailes`, la arma `skinsBot` en [[server.js]]) y baila de 2 a 4 segundos (`B.baileId`, `B.baile`). `avisarEstado` manda `b` con ese id. Ver [[Bailes]].

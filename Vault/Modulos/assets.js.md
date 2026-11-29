@@ -10,3 +10,7 @@ Archivo: `public/js/assets.js`. Carga los modelos de [[Modelos GLB]].
 - `bakedParts(name)`: geometrías con la transformación aplicada, para `InstancedMesh` (árboles y rocas en [[world.js]]).
 
 Lo usan [[main.js]], [[models.js]], [[rig.js]] y [[visor.html]].
+
+## Bailes (2026-11-28)
+
+`animaciones_bailes.glb` se carga con el resto y sus clips se suman a los de `personaje` (como `animaciones_armas` y `animaciones_caida`). Ver [[Bailes]].

@@ -11,3 +11,9 @@ Archivo: `public/js/menu.js` (2026-11-26). El menú principal con cuentas. Pide 
 - Exporta `iniciarMenu()`, `sesion` (token y cuenta), `ponerCuenta(c)`, `avisoPavos(m)`, `abrirSobreSala()` (el casillero arriba de la sala de espera) y `colorDelJugador(c)`. Para pruebas: `window.__menu`.
 - `#menu` lleva `data-pestana` con la pestaña abierta: el CSS usa `data-pestana="jugar"` para poner el personaje grande a la izquierda y el panel de jugar a la derecha (2026-11-28).
 - **Vitrina en la sala de espera** (2026-11-28): `salaEnVitrina(lista)` (la llama [[main.js]] en `showLobby`) guarda a los de la sala. Un `MutationObserver` sobre `#menu` y `#lobby` decide dónde va el único canvas de la [[vitrina.js]]: con el menú a la vista, a la derecha del menú (`.m-lado`); con la sala a la vista y el menú cerrado, al fondo de la sala (`#salaEscena`) en modo sala; en la partida no dibuja.
+
+## Bailes (2026-11-28)
+
+- En el casillero, pestaña Bailes: arriba la ruleta de 6 lugares (`ruletaCasillero`, botones `.rl-ranura`); tocar uno lo elige (`ranuraBaile`) y ✕ lo vacía. Las tarjetas que están en la ruleta dicen *✔ Lugar N*.
+- Detalle de un baile tuyo: *Poner en la ruleta* (en el lugar elegido o el primero libre), *Pasar al lugar N* (si ya está en otro lugar: se cambian) o *En la ruleta* + *Sacar de la ruleta*, y *Vender*. Manda `POST /api/equipar` con `tipo: 'baile'` y `ranura`.
+- `fotoSkin(id)`: la foto de una skin desde la vitrina, para la ruleta de la partida ([[ruletaBailes.js]]). Ver [[Bailes]].
