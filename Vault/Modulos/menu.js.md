@@ -15,5 +15,5 @@ Archivo: `public/js/menu.js` (2026-11-26). El menú principal con cuentas. Pide 
 ## Bailes (2026-11-28)
 
 - En el casillero, pestaña Bailes: arriba la ruleta de 6 lugares (`ruletaCasillero`, botones `.rl-ranura`); tocar uno lo elige (`ranuraBaile`) y ✕ lo vacía. Las tarjetas que están en la ruleta dicen *✔ Lugar N*.
-- Detalle de un baile tuyo: *Poner en la ruleta* (en el lugar elegido o el primero libre) o *En la ruleta* + *Sacar de la ruleta*, y *Vender*. Manda `POST /api/equipar` con `tipo: 'baile'` y `ranura`.
+- Detalle de un baile tuyo: *Poner en la ruleta* (en el lugar elegido o el primero libre), *Pasar al lugar N* (si ya está en otro lugar: se cambian) o *En la ruleta* + *Sacar de la ruleta*, y *Vender*. Manda `POST /api/equipar` con `tipo: 'baile'` y `ranura`.
 - `fotoSkin(id)`: la foto de una skin desde la vitrina, para la ruleta de la partida ([[ruletaBailes.js]]). Ver [[Bailes]].

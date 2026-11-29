@@ -202,7 +202,7 @@ function dibujarDetalle() {
       const donde = ranuraBaile !== null ? ` en el lugar ${ranuraBaile + 1}` : '';
       acciones += puesta && (ranuraBaile === null || cuenta.equipo.bailes[ranuraBaile] === s.id)
         ? `<span class="chip ok">En la ruleta</span><button class="chico" data-acc="sacarBaile">Sacar de la ruleta</button>`
-        : `<button class="primary chico" data-acc="equipar">Poner en la ruleta${donde}</button>`;
+        : `<button class="primary chico" data-acc="equipar">${puesta ? `Pasar al lugar ${ranuraBaile + 1}` : `Poner en la ruleta${donde}`}</button>`; // ya en otro lugar: se cambian
       if (vendible(s)) acciones += `<button class="chico peligro" data-acc="vender">Vender por ${fmt(precioVenta(s))}</button>`;
     } else if (mia) {
       acciones += puesta ? '<span class="chip ok">Equipada</span>' : `<button class="primary chico" data-acc="equipar">Equipar</button>`;
