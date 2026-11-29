@@ -114,9 +114,18 @@ Las contraseñas se guardan con scrypt y las sesiones como hash, todo lo que cam
 
 ```bash
 node tools/cuentas/pruebas.mjs   # cuentas, tienda, probabilidades de las cajas, apuestas, admin, API y pavos por partida
-node tools/menu/pruebas.mjs      # el menú en el navegador: crear cuenta, comprar, equipar, caja, cara o cruz, admin y partida
+node tools/menu/pruebas.mjs      # el menú en el navegador: crear cuenta, comprar, equipar, caja, cara o cruz, admin, sala de espera en 3D y partida
 node tools/skins/pruebas.mjs     # la vitrina de skins carga sin errores y los accesorios van en su lugar
 ```
+
+## Menú y sala de espera
+
+- **Menú:** fondo azul con rayos de luz que giran y chispas que suben, logo y botones con la fuente Anton (guardada en `public/fonts/`, no se baja de otro sitio). En *Jugar* tu personaje aparece grande a la izquierda (se gira arrastrando) y a la derecha el panel *Listo para saltar*: nombre, **Crear sala**, **Jugar con bots** y unirse con un código.
+- **Sala de espera:** de fondo la isla y, adelante, los de la sala en 3D uno al lado del otro (hasta 5, vos al medio), cada uno con sus skins y su nombre arriba (👑 el anfitrión). A la derecha el código grande (tocalo para copiarlo), la lista de jugadores, los bots y **Empezar**.
+- En el celular las pestañas se deslizan de costado y el personaje queda arriba del panel. Si la compu tiene activado *reducir movimiento*, el fondo y los botones no se animan.
+
+![Menú: el personaje grande y el panel de jugar](docs/lobby_menu.jpg)
+![Sala de espera con los jugadores en 3D](docs/lobby_sala.jpg)
 
 ## El mapa
 
@@ -333,7 +342,8 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `tools/construccion/pruebas.mjs`: pruebas de la construcción. `tools/construccion/red.mjs`: el servidor rechaza piezas que no encajan.
 - `public/js/skins.js`: catálogo de skins, rarezas y precios (cliente y servidor). `public/js/tienda.js`: reglas de la tienda, cajas, apuestas y pavos por partida (cliente y servidor).
 - `public/js/aspecto.js`: cómo se ve cada skin (shader de colores, patrones y efectos, accesorios colgados de los huesos). `public/models/skins.glb`: los accesorios, hechos con `tools/blender/skins_base.py`, `skins.py` y `skins_export.py`. `public/skins.html`: vitrina de todas las skins.
-- `public/js/menu.js`: el menú con cuentas (tienda, casillero, cajas, apuestas, admin). `public/js/vitrina.js`: el personaje del menú y las fotos de las tarjetas.
+- `public/js/menu.js`: el menú con cuentas (tienda, casillero, cajas, apuestas, admin) y quién lleva la vitrina a la sala de espera. `public/js/vitrina.js`: el personaje del menú, los de la sala de espera en 3D (modo sala) y las fotos de las tarjetas.
+- `public/fonts/`: la fuente Anton de los títulos y botones (licencia OFL en `OFL-anton.txt`). El estilo del menú y la sala está al final de `public/style.css` (*Lobby con estilo*).
 - `servidor/cuentas.js`: cuentas, pavos, skins, tienda, cajas, apuestas y admin. `servidor/api.js`: la API `/api/*`. `servidor/almacenPg.js`: guardar en Postgres con `DATABASE_URL`.
 - `public/js/controles.js`: registro central de acciones y teclas (con contexto: siempre, combate, construcción o vehículo) y de las opciones del juego, guardados en `localStorage`. Cualquier control u opción nueva se agrega acá con `registrarAccion` / `registrarOpcion`.
 - `public/js/configuracion.js`: el panel de configuración (pestañas Juego, Video, Sonido y Controles).

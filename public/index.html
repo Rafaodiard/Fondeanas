@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Salto Final</title>
+<link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="mapaHud.css">
 <script type="importmap">
@@ -14,9 +15,11 @@
 <canvas id="game"></canvas>
 
 <!-- Menú principal (menu.js): pestañas Jugar / Tienda / Casillero / Cajas / Apuestas / Admin y la vitrina 3D -->
-<div id="menu" class="screen menu2">
+<div id="menu" class="screen menu2" data-pestana="jugar">
+  <!-- fondo animado (solo CSS): cielo, rayos de luz que giran y chispas que suben -->
+  <div class="m-fondo" aria-hidden="true"><i class="rayos"></i><i class="chispas"></i><i class="chispas c2"></i></div>
   <header class="m-barra">
-    <div class="m-logo">SALTO FINAL</div>
+    <div class="m-logo"><span>SALTO</span><b>FINAL</b></div>
     <nav id="pestanas" class="m-pestanas">
       <button type="button" data-p="jugar" class="on">▶ Jugar</button>
       <button type="button" data-p="tienda">🛒 Tienda</button>
@@ -34,11 +37,13 @@
   <div class="m-cuerpo">
     <section class="m-contenido">
       <div id="p-jugar" class="pest">
-        <div class="panel">
+        <div class="panel jugar-panel">
+          <div class="j-titulo"><span>Listo para</span><b>saltar</b></div>
           <p class="sub">Saltá del bus, sobreviví a la tormenta, quedá último en pie.</p>
           <label>Tu nombre <input id="name" maxlength="16" placeholder="Jugador"></label>
           <button id="btnCreate" class="primary">Crear sala</button>
           <button id="btnBots" class="btn-bots" type="button">🤖 Jugar con bots<small id="botsResumenMenu"></small></button>
+          <div class="j-sep"><span>o unite con un código</span></div>
           <div class="row">
             <input id="code" maxlength="5" placeholder="CÓDIGO" autocomplete="off">
             <button id="btnJoin">Unirse</button>
@@ -80,10 +85,16 @@
 
 <!-- Sala de espera -->
 <div id="lobby" class="screen hidden">
-  <div class="panel">
-    <p class="sub">Código de la sala</p>
-    <div id="roomCode" class="code" title="Clic para copiar"></div>
-    <p class="hint">Pasale este código a tus amigos para que se unan.</p>
+  <!-- los de la sala en 3D: menu.js muda acá el canvas de la vitrina; los nombres van en #salaNombres -->
+  <div id="salaEscena" class="sala-escena"><div id="salaNombres" class="sala-nombres"></div></div>
+  <div class="sala-cartel"><span>Sala de espera</span><b>¡Preparate para saltar!</b></div>
+  <div class="panel sala-panel">
+    <div class="sala-codigo">
+      <p class="sub">Código de la sala</p>
+      <div id="roomCode" class="code" title="Clic para copiar"></div>
+      <p class="hint">Pasale este código a tus amigos para que se unan. Tocalo para copiarlo.</p>
+    </div>
+    <div class="sala-jug"><span>Jugadores</span><b id="salaCuenta"></b></div>
     <ul id="playerList"></ul>
     <!-- bots: el anfitrión elige hasta cuántos jugadores completan y la dificultad; los demás ven lo elegido -->
     <div id="botsSala" class="bots-sala">

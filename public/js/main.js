@@ -4,7 +4,7 @@ import { loadAssets, cloneAsset, bakedParts, ASSETS } from './assets.js';
 import { createChest, abrirCofre, animarLoot, luzLoot } from './loot.js';
 import { createCharacter, animateCharacter, createBus, createNameTag, createItemMesh, setHeld, weaponAction, stopWeaponAction, weaponShot, vestirPersonaje } from './models.js';
 import { avanzarAspecto } from './aspecto.js';
-import { iniciarMenu, sesion, ponerCuenta, avisoPavos, abrirSobreSala, colorDelJugador } from './menu.js';
+import { iniciarMenu, sesion, ponerCuenta, avisoPavos, abrirSobreSala, colorDelJugador, salaEnVitrina } from './menu.js';
 import {
   WEAPONS, CONSUMABLES, AMMO, MATERIALS, MAT_ORDER, RARITIES, BUILD_COST, PICKAXE, SLOTS, GRID, DIRS,
   itemLabel, itemColor, weaponReload, structKey,
@@ -262,7 +262,13 @@ resumenMenuBots();
 alCambiar((tipo, id) => { if (tipo === 'opcion' && (!id || id.startsWith('bots'))) resumenMenuBots(); });
 ui.code.addEventListener('keydown', (e) => { if (e.key === 'Enter') enter('join'); });
 ui.btnStart.onclick = () => sendMsg({ t: 'start' });
-ui.roomCode.onclick = () => navigator.clipboard?.writeText(room.code).catch(() => {});
+let copiadoT = 0;
+ui.roomCode.onclick = () => {
+  navigator.clipboard?.writeText(room.code).catch(() => {});
+  ui.roomCode.classList.add('copiado'); // cartel "¡Copiado!" (style.css)
+  clearTimeout(copiadoT);
+  copiadoT = setTimeout(() => ui.roomCode.classList.remove('copiado'), 1400);
+};
 const urlCode = new URLSearchParams(location.search).get('sala');
 if (urlCode) ui.code.value = urlCode.toUpperCase();
 
@@ -514,8 +520,11 @@ function showLobby() {
   const nBots = cuantosBots(bots.total, personas.length);
   const dif = BOT_DIFICULTADES[bots.dif] || 'Normal';
   ui.playerList.innerHTML = personas.map((p) =>
-    `<li><span class="dot" style="background:${p.color}"></span>${escapeHtml(p.name)}${p.id === room.hostId ? ' 👑' : ''}${p.id === myId ? ' (vos)' : ''}</li>`).join('') +
-    (nBots ? `<li class="bot"><span class="dot" style="background:#5ad65a"></span>🤖 + ${nBots} ${nBots === 1 ? 'bot' : 'bots'} (${dif})</li>` : '');
+    `<li${p.id === myId ? ' class="yo"' : ''}><span class="dot" style="background:${p.color}">${escapeHtml([...(p.name || '?')][0].toUpperCase())}</span><span class="pl-nombre">${escapeHtml(p.name)}</span>${p.id === room.hostId ? '<span class="pl-tag host">👑 Anfitrión</span>' : ''}${p.id === myId ? '<span class="pl-tag">Vos</span>' : ''}</li>`).join('') +
+    (nBots ? `<li class="bot"><span class="dot" style="background:#5ad65a">🤖</span><span class="pl-nombre">+ ${nBots} ${nBots === 1 ? 'bot' : 'bots'}</span><span class="pl-tag">${dif}</span></li>` : '');
+  $('salaCuenta').textContent = `${personas.length} ${personas.length === 1 ? 'persona' : 'personas'}${nBots ? ` + ${nBots} ${nBots === 1 ? 'bot' : 'bots'}` : ''}`;
+  // los de la sala, en 3D en el fondo (la vitrina del menú se muda acá)
+  salaEnVitrina(personas.map((p) => ({ id: p.id, nombre: p.name, color: p.color, sk: p.sk, yo: p.id === myId, host: p.id === room.hostId })));
   const host = room.hostId === myId;
   ui.btnStart.classList.toggle('hidden', !host);
   ui.waitHost.classList.toggle('hidden', host);
