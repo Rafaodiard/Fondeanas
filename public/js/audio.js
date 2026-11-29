@@ -114,6 +114,29 @@ export const sfx = {
   viento(v) { nivelLoop('viento', v, 500, 0.7, 'bandpass', 0.55, 300, 1300); },
   // roce contra el piso al deslizarse (v = velocidad relativa)
   deslizar(v) { nivelLoop('roce', v, 900, 1.2, 'bandpass', 0.45, 500, 1400); },
+  // tormenta: k = adentro (0 a 1), cerca = llegando al borde desde la zona segura (0 a 1)
+  tormenta(k, cerca = 0) {
+    nivelLoop('tormenta', k, 160, 0.8, 'lowpass', 0.9, 110, 260);
+    nivelLoop('tormentaViento', Math.max(k * 0.8, cerca * 0.45), 700, 0.9, 'bandpass', 0.32, 380, 950);
+  },
+  // golpe de daño de la tormenta (una vez por segundo): zumbido eléctrico y un golpe grave
+  tormentaGolpe() {
+    tone({ f1: 240, f2: 70, dur: 0.24, vol: 0.26, type: 'sawtooth' });
+    tone({ f1: 95, f2: 55, dur: 0.2, vol: 0.35, type: 'sine' });
+    burst({ dur: 0.12, freq: 2600, q: 1.2, vol: 0.35, type: 'bandpass' });
+  },
+  trueno(lejos = 0.5) {
+    const v = Math.max(0.25, 1 - lejos * 0.5);
+    burst({ dur: 1.7, freq: 240, q: 0.7, vol: 1.6 * v });
+    tone({ f1: 70, f2: 28, dur: 1.3, vol: 0.45 * v, type: 'sine' });
+  },
+  entrarTormenta() { burst({ dur: 0.55, freq: 650, q: 0.6, vol: 0.8, type: 'bandpass' }); tone({ f1: 320, f2: 140, dur: 0.45, vol: 0.2, type: 'triangle' }); },
+  salirTormenta() { tone({ f1: 420, f2: 760, dur: 0.3, vol: 0.14, type: 'triangle' }); },
+  tormentaAvanza() {
+    tone({ f1: 110, f2: 92, dur: 1.3, vol: 0.2, type: 'sawtooth' });
+    tone({ f1: 165, f2: 138, dur: 1.3, vol: 0.14, type: 'sawtooth', delay: 0.08 });
+    [660, 523, 440].forEach((f, i) => tone({ f1: f, f2: f, dur: 0.35, vol: 0.12, type: 'triangle', delay: 0.15 + i * 0.22 }));
+  },
   deslizarInicio() { burst({ dur: 0.25, freq: 700, q: 0.8, vol: 0.7, type: 'bandpass' }); },
   paracaidasCierra() { burst({ dur: 0.3, freq: 1200, q: 0.6, vol: 0.5, type: 'highpass' }); },
   shot(w, distance = 0) {

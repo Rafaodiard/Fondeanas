@@ -1,6 +1,6 @@
 # Tormenta
 
-Volver a [[Inicio]] · código en [[server.js]] (`startMatch`, `stormAt`, `tick`) y [[main.js]] (`stormAt`, `updateStorm`)
+Volver a [[Inicio]] · código en [[server.js]] (`startMatch`, `stormAt`, `tick`), [[main.js]] (`stormAt`, `updateStorm`) y [[efectos.js]] (cómo se ve)
 
 - Empieza junto con el bus. El centro final se elige al azar cerca del medio de la isla.
 - Fases (segundos desde el arranque → radio, daño por segundo):
@@ -15,4 +15,17 @@ Volver a [[Inicio]] · código en [[server.js]] (`startMatch`, `stormAt`, `tick`
 
 - Entre fases el radio y el centro se interpolan linealmente.
 - El daño **ignora el escudo** y no afecta a los que siguen en el bus.
-- En pantalla: el texto de `#stormInfo` (se cierra en / avanza / tormenta final), el cilindro violeta en el mundo y, en el minimapa y el mapa grande de [[mapaHud.js]], lo de afuera del círculo teñido de violeta, la próxima zona punteada en blanco y una línea hasta ella si estás afuera (la brújula también la marca). Ver [[Mapa y marcas]].
+- El servidor manda el daño 10 veces por segundo (un `inv` con `storm: true` en cada tick de 100 ms), así que con 1 o 2 de daño por segundo cada golpe es de 0,1 o 0,2 y no llegaba a prender la viñeta roja de daño (que pide más de 0,5): por eso "no se notaba" (2026-11-29).
+- En pantalla: el texto de `#stormInfo` (se cierra en / avanza / tormenta final) y, en el minimapa y el mapa grande de [[mapaHud.js]], lo de afuera del círculo teñido de violeta, la próxima zona punteada en blanco y una línea hasta ella si estás afuera (la brújula también la marca). Ver [[Mapa y marcas]].
+
+## Cómo se nota (2026-11-29, [[efectos.js]])
+
+- **Pared**: shader animado (remolinos que suben, rayas y ondas) que se ve más fuerte y claro de cerca. Estando a menos de 70 m del borde, suben motas brillantes pegadas a la pared alrededor tuyo.
+- **Adentro** (afuera del círculo y no en el bus; con el jugador, o con la cámara si estás mirando): la niebla se cierra (de 280-1200 m a −80-200 m; entra en 0,7 s y se va en 0,5 s: con el "cerca" negativo ya tiñe lo que está al lado del jugador; más lejos si estás alto, para ver la isla cayendo) y se tiñe de violeta junto con el cielo; viñeta violeta en pantalla (`#fxTormenta`); motas que vuelan con el viento de la tormenta; relámpagos cada 3,5 a 8 s (`#fxRelampago` y la pared destella) con trueno; sonido de la tormenta (ruido grave + viento, `sfx.tormenta`), más suave llegando al borde desde adentro de la zona.
+- **Golpe**: una vez por segundo (aunque lleguen 10 mensajes) la viñeta late más clara y suena `sfx.tormentaGolpe()` (zumbido eléctrico + golpe grave).
+- **Aviso** (`#fxAviso`, debajo de la brújula): *Estás en la tormenta*, el daño por segundo de la fase y a cuántos metros está la zona segura, con una flecha que apunta hacia ella según para dónde mirás.
+- Al entrar y al salir suenan `sfx.entrarTormenta()` / `sfx.salirTormenta()`. Al salir la niebla y el cielo vuelven exactamente a como estaban.
+- **Anuncio** (`#fxAnuncio`) cuando la tormenta empieza a cerrarse: *La tormenta se está cerrando · Andá a la zona segura* con `sfx.tormentaAvanza()`.
+- `stormAt` del cliente ahora también devuelve `dps` entre fases (para el aviso).
+- Pruebas: `node tools/efectos/pruebas.mjs` (con la tormenta de verdad del servidor: se para en un lugar afuera del primer círculo).
+

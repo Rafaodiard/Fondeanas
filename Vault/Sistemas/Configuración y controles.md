@@ -16,3 +16,8 @@ En la pestaña Juego: *Bots: completar la sala hasta* (`botsTotal`: Sin bots, 4�
 ## Mapa y marcas (2026-11-26)
 
 [[mapaHud.js]] registra sus propios controles y opciones (como [[construir.js]]): *Abrir / cerrar el mapa* (`mapa`, M) y *Marcar donde apuntás* (`marcar`, clic de la rueda y T), los dos en el grupo *Otros* con contexto `siempre` (valen a pie, construyendo y en el auto). Opciones en la pestaña Juego: *Compartir tus marcas con la sala* (`compartirMarcas`, sí) y *Zoom del minimapa* (`minimapaZoom`: cerca, medio o lejos). Con el mapa abierto, Esc lo cierra en vez de abrir el panel. Ver [[Mapa y marcas]].
+
+## Efectos visuales (2026-11-29)
+
+[[efectos.js]] registra dos opciones en la pestaña Video: *Efectos visuales* (`efectos`: Altos o Bajos; en Bajos salen menos partículas, menos motas de la tormenta y no hay polvo de los pasos) y *Sacudida de cámara* (`sacudida`, sí: la cámara tiembla con las explosiones cercanas y al caer fuerte).
+
