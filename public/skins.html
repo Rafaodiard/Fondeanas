@@ -19,7 +19,7 @@
 <body>
 <div id="panel">
   <h1>Vitrina de skins</h1>
-  <button data-t="personaje">Trajes</button><button data-t="mochila">Mochilas</button><button data-t="pico">Picos</button><button data-t="planeador">Planeadores</button><button data-t="envoltorio">Envoltorios</button>
+  <button data-t="personaje">Trajes</button><button data-t="mochila">Mochilas</button><button data-t="pico">Picos</button><button data-t="planeador">Planeadores</button><button data-t="envoltorio">Envoltorios</button><button data-t="baile">Bailes</button>
   <div id="info">Todas las skins con el mismo aspecto que en la partida (los efectos se animan). Arrastrá para girar y rueda para acercar.</div>
 </div>
 <script type="module">
@@ -63,19 +63,22 @@ const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 500);
 const controls = new OrbitControls(camera, renderer.domElement);
 
 let actuales = [];
-function mostrar(tipo, columnas = 10, sep = 1.6) {
+function mostrar(tipo, columnas = tipo === 'baile' ? 6 : 10, sep = tipo === 'baile' ? 2.4 : 1.6) {
   for (const a of actuales) scene.remove(a);
   actuales = [];
   const lista = LISTA.filter((s) => s.tipo === tipo);
   lista.forEach((s, i) => {
     const sk = { personaje: 'recluta', mochila: null, pico: 'pico', planeador: 'clasico', envoltorio: null };
-    sk[tipo] = s.id;
+    if (tipo !== 'baile') sk[tipo] = s.id; // los bailes se bailan, cada uno con su clip (acá sin música)
     const c = createCharacter('#ff5a5f', sk);
     const col = i % columnas, fila = Math.floor(i / columnas);
-    c.position.set((col - (columnas - 1) / 2) * sep, 0, -fila * 2.6);
+    // los bailes van en filas corridas medio lugar, así los de atrás se ven entre los de adelante
+    const corre = tipo === 'baile' && fila % 2 ? sep / 2 : 0;
+    c.position.set((col - (columnas - 1) / 2) * sep + corre, 0, -fila * 2.6);
     if (tipo === 'mochila') c.rotation.y = 0; else c.rotation.y = Math.PI;
     if (tipo === 'envoltorio') setHeld(c, 'rifle', RAREZAS[s.rareza].color);
     c.userData.estado = tipo === 'planeador' ? 'glider' : 'ground';
+    c.userData.baile = tipo === 'baile' ? s.clip : null;
     if (tipo === 'planeador') c.position.y = 1.2;
     const tag = createNameTag(s.nombre, RAREZAS[s.rareza].color);
     tag.position.y = tipo === 'planeador' ? 5.2 : 2.35;
@@ -84,7 +87,8 @@ function mostrar(tipo, columnas = 10, sep = 1.6) {
     actuales.push(c);
   });
   const filas = Math.ceil(lista.length / columnas);
-  view(0, 3.2, 7 + filas * 1.2, 0, 1, -(filas - 1) * 1.3);
+  if (tipo === 'baile') view(0, 6.2, 12.5, 0, 0.7, -1.4); // dos filas de 6, con lugar para que se muevan
+  else view(0, 3.2, 7 + filas * 1.2, 0, 1, -(filas - 1) * 1.3);
 }
 function view(px, py, pz, tx, ty, tz) { camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }
 for (const b of document.querySelectorAll('[data-t]')) b.onclick = () => mostrar(b.dataset.t);
@@ -93,7 +97,7 @@ addEventListener('resize', resize); resize();
 const clock = new THREE.Clock();
 function animar(dt) {
   avanzarAspecto(dt);
-  for (const c of actuales) animateCharacter(c, c.userData.estado, 0, dt, false, {});
+  for (const c of actuales) animateCharacter(c, c.userData.estado, 0, dt, false, { dance: c.userData.baile });
 }
 let pausado = new URLSearchParams(location.search).has('pausa'); // para capturas: se dibuja solo a pedido
 function frame() {

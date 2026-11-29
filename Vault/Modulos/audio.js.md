@@ -18,3 +18,7 @@ Archivo: `public/js/audio.js`. Efectos de sonido sintetizados con WebAudio, sin 
 ## Marcas del mapa (2026-11-26)
 
 - `sfx.marca()` (dos tonos que suben) al poner una marca y `sfx.quitarMarca()` (tono que baja) al sacarla. Los usa [[mapaHud.js]].
+
+## Bailes (2026-11-28)
+
+- `salidaAudio()` → `{ ctx, master }` (o `null`): el contexto y la ganancia maestra, para que [[musica.js]] conecte la música de los bailes al mismo volumen general.

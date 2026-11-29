@@ -413,3 +413,36 @@ select { font: inherit; padding: 10px; border-radius: 10px; border: 2px solid rg
   .grilla { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
 }
 .c-item img:not([src]) { visibility: hidden; }
+
+/* ---------- Bailes: ruleta en el casillero (menu.js) y en la partida (ruletaBailes.js) ---------- */
+.rl-editor { margin: 0 0 14px; }
+.rl-editor .hint { margin: 0 0 8px; }
+.rl-ranuras { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.rl-ranura { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; text-transform: none; letter-spacing: 0;
+  background: rgba(255,255,255,.06); border: 2px dashed rgba(255,255,255,.18); border-radius: 10px; min-height: 52px; text-align: left; }
+.rl-ranura.llena { border-style: solid; border-color: color-mix(in srgb, var(--r) 70%, transparent); background: linear-gradient(170deg, color-mix(in srgb, var(--r) 30%, #151a33), #121630); }
+.rl-ranura.on { box-shadow: 0 0 0 2px #ffd23f; border-color: #ffd23f; }
+.rl-ranura small { font-size: 11px; opacity: .6; font-weight: 800; }
+.rl-ranura b { font-size: 13px; line-height: 1.15; }
+.rl-quitar { position: absolute; top: 4px; right: 6px; font-size: 12px; opacity: .6; padding: 2px 4px; border-radius: 6px; }
+.rl-quitar:hover { opacity: 1; background: rgba(255,80,80,.35); }
+
+#ruletaBailes { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 30; }
+#ruletaBailes.hidden { display: none; }
+.rb-rueda { position: relative; width: min(64vmin, 460px); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, rgba(10,14,34,.0) 0 27%, rgba(10,14,34,.72) 27.5% 100%); box-shadow: 0 0 0 2px rgba(255,255,255,.12), 0 18px 50px rgba(0,0,0,.45); }
+.rb-sector { position: absolute; left: 50%; top: 50%; width: 27%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px;
+  text-align: center; color: #fff; transition: transform .12s, opacity .12s; opacity: .72; }
+.rb-sector img { width: 72%; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--r) 45%, transparent), transparent 70%); }
+/* el nombre del elegido va en el centro (en cada sector se taparía con el centro) */
+.rb-sector b { display: none; }
+.rb-sector small { font-size: 11px; opacity: .7; }
+.rb-sector.vacio { opacity: .35; }
+.rb-sector.on { opacity: 1; transform: translate(-50%, -50%) scale(1.16); }
+.rb-sector.on img { background: radial-gradient(circle, color-mix(in srgb, var(--r) 85%, transparent), transparent 72%); }
+.rb-flecha { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transition: transform .08s; }
+.rb-flecha::before { content: ''; position: absolute; left: -9px; top: calc(-1 * min(64vmin, 460px) * .5 + 10px); border: 9px solid transparent; border-bottom: 14px solid #ffd23f; }
+.rb-centro { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 36%; text-align: center; color: #fff; }
+.rb-centro b { display: block; font-size: 19px; line-height: 1.15; text-shadow: 0 2px 6px #000; }
+.rb-centro small { display: block; font-size: 12px; opacity: .75; margin-top: 4px; }

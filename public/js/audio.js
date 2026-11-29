@@ -108,6 +108,12 @@ function motorNodos() {
   return motorN;
 }
 
+/** El contexto de audio y la salida general (con el volumen general), para la música de los bailes (musica.js). */
+export function salidaAudio() {
+  const c = ac();
+  return c ? { ctx: c, master } : null;
+}
+
 export const sfx = {
   unlock: () => ac(),
   // viento de la caída (0 = nada, 1 = picada a fondo)

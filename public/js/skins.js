@@ -309,6 +309,15 @@ export const precio = (s) => (s && !s.gratis ? PRECIOS[s.tipo][s.rareza] : 0);
 // el clip de animación de un baile (id de skin); true = el de siempre (clientes viejos mandaban true)
 export const clipBaile = (id) => (SKIN[id]?.tipo === 'baile' ? SKIN[id].clip : id === true ? 'Baile' : null);
 // ¿la skin está puesta? (los bailes van en la ruleta, el resto en su lugar)
+// El baile que un jugador dice estar bailando ('state' → b): solo uno de los de su ruleta o el gratis; true (los
+// clientes viejos y los bots de antes) es el paso básico. Devuelve el id del baile o false. Lo usa server.js.
+export function baileValido(equipo, b) {
+  if (!b) return false;
+  if (b === true) return 'paso_basico';
+  const s = typeof b === 'string' ? SKIN[b] : null;
+  if (s?.tipo !== 'baile') return false;
+  return s.gratis || (equipo?.bailes || []).includes(b) ? b : false;
+}
 export const puesta = (equipo, s) => !!s && !!equipo && (s.tipo === 'baile' ? (equipo.bailes || []).includes(s.id) : equipo[s.tipo] === s.id);
 export const vendible = (s) => !!s && !s.gratis;
 

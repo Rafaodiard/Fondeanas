@@ -19,7 +19,7 @@ import { nuevoBot, nombresBots, prepararBots, actualizarBots, alRecibirDanio, al
 import { Cuentas } from './servidor/cuentas.js';
 import { almacenPostgres } from './servidor/almacenPg.js';
 import { crearApi } from './servidor/api.js';
-import { SKINS, EQUIPO_INICIAL } from './public/js/skins.js';
+import { SKINS, EQUIPO_INICIAL, RANURAS_BAILE, baileValido } from './public/js/skins.js';
 import { servirArchivo, salud, latido, topeBots } from './servidor/hosting.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -170,6 +170,7 @@ function skinsBot() {
   return {
     personaje: azar(de('personaje')), mochila: Math.random() < 0.5 ? azar(de('mochila')) : null, pico: azar(de('pico')),
     planeador: azar(de('planeador')), envoltorio: Math.random() < 0.4 ? azar(de('envoltorio')) : null,
+    bailes: de('baile').map((s) => s.id).sort(() => Math.random() - 0.5).slice(0, RANURAS_BAILE),
   };
 }
 const personas = (room) => [...room.players.values()].filter((p) => !p.bot);
@@ -517,7 +518,7 @@ function handleGame(room, player, msg) {
       const rl = Math.min(5, Math.max(0, Number(msg.rl) || 0));
       // parámetros de animación de la caída, el paracaídas y el deslizamiento (caida.js): 4 enteros chicos
       const x = Array.isArray(msg.x) ? msg.x.slice(0, 4).map((v) => Math.max(-100, Math.min(100, Math.round(Number(v) || 0)))) : undefined;
-      broadcast(room, { t: 'state', id: player.id, p, r: Number(msg.r) || 0, s: player.state, a: !!msg.a, h: msg.h, sw: !!msg.sw, b: !!msg.b, rl, x }, player.id);
+      broadcast(room, { t: 'state', id: player.id, p, r: Number(msg.r) || 0, s: player.state, a: !!msg.a, h: msg.h, sw: !!msg.sw, b: baileValido(player.sk, msg.b), rl, x }, player.id);
       break;
     }
     case 'pickup': {

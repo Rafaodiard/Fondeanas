@@ -61,3 +61,10 @@ Los autos van en [[manejar.js]] (`crearManejo`). [[main.js]] le pasa los mensaje
 - `setRoom` crea a cada jugador con sus skins (`createCharacter(p.color, p.sk)`) y lo vuelve a vestir si cambió `sk` en la sala (`vestirPersonaje`). El propio sale con `me.sk` en `setupMatch`.
 - `frame` avanza el tiempo de los efectos de las skins (`avanzarAspecto`, [[aspecto.js]]).
 - *🎒 Cambiar skins* en la sala abre el menú arriba (`abrirSobreSala`); `showLobby` no lo esconde mientras está abierto.
+
+## Bailes (2026-11-28)
+
+- `ruleta` ([[ruletaBailes.js]]): `apretarBailar` (B) corta el baile si estabas bailando o empieza a contar; `actualizarBailes` (cada cuadro) abre la ruleta si B sigue apretada más de `TOQUE_BAILE` (220 ms); `soltarBailar` baila lo elegido o, si fue un toque corto, el último (`ultimoBaile`) o el primero de la ruleta. Con la ruleta abierta el mouse va a `ruleta.mover` (la cámara no gira) y en `hacer()` solo cuenta el clic, que baila el elegido. `soltarEntradas` la cierra.
+- `me.dance` es el id del baile (o `false`) y `me.danceDesde` cuándo empezó; `animateCharacter` recibe `clipBaile(me.dance)`. `state` manda `b: me.dance || false`.
+- Los demás: `o.dance` sale de `m.b` (`true` = `paso_basico`) y `o.danceDesde` cambia cuando cambia el baile.
+- Música (`actualizarBailes`, [[musica.js]]): la de tu baile (clave `juego:yo:<inicio>`) o, si no bailás, la del que baila más cerca hasta `OIDO_BAILE` (30 m), más baja con la distancia (clave `juego:<id>:<inicio>`). Afuera de la partida corta las claves `juego:`. Ver [[Bailes]].

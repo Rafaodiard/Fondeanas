@@ -16,7 +16,7 @@ En la sala:
 - `chat` (`text`, hasta 120 caracteres).
 
 Durante la partida (los maneja `handleGame` en [[server.js]]):
-- `jump`, `state`, `fall` → [[Bus, caída y paracaídas]]. `state` lleva `x`: cuatro enteros de -100 a 100 (caída, giro, freno, deslizando; [[caida.js]] `paramsRed`) que el servidor limita y reenvía en su `state`.
+- `jump`, `state`, `fall` → [[Bus, caída y paracaídas]]. `state` lleva `b`: el id del baile que está bailando o `false` (2026-11-28); el servidor reenvía el id solo si está en la ruleta de ese jugador o es el Paso Básico (`true` llega como `paso_basico`). Ver [[Bailes]]. `state` lleva `x`: cuatro enteros de -100 a 100 (caída, giro, freno, deslizando; [[caida.js]] `paramsRed`) que el servidor limita y reenvía en su `state`.
 - `pickup`, `drop`, `chest` → [[Loot y rarezas]]
 - `reload`, `shoot` → [[Armas y disparo]] (`hits` puede llevar `{ pz, n }`: pieza del mapa y cuántos perdigones le pegaron)
 - `swing` → [[Pico y recursos]] (con `pz` si el golpe fue a una pieza del mapa, ver [[Estructuras rompibles]]; a estructuras, árboles y rocas lleva también `at` y `n`, el punto y la normal del golpe, para el punto débil de [[Daño visible y punto débil]])

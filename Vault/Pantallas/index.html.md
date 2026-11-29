@@ -17,3 +17,7 @@ La lógica de todas estas pantallas está en [[main.js]].
 ## HUD del auto (2026-11-26)
 
 `#autohud` (abajo al centro): ayuda de teclas del auto (`#autohint`), velocímetro (`#autovel`, km/h) y barras de vida del auto (`#autovida`) y turbo (`#autoturbo`). Lo maneja [[manejar.js]]; mientras se va en un auto, `#hud.en-auto` esconde el inventario y los materiales.
+
+## Ruleta de bailes (2026-11-28)
+
+`#ruletaBailes` (dentro de `#hud`, al centro): la ruleta de bailes que se abre manteniendo B. La arma [[ruletaBailes.js]]; ver [[Bailes]].
