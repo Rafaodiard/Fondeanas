@@ -9,7 +9,7 @@ import crypto from 'crypto';
 import { SKIN, SKINS, GRATIS, EQUIPO_INICIAL, OPCIONALES, equipoValido, precio } from '../public/js/skins.js';
 import {
   PAVOS_INICIALES, TIENDA, CAJA, MONEDA, diaDe, proximoCambio, costoReroll, rotacion, hash, tirarCaja, cintaCaja,
-  contratoValido, tirarContrato, precioVenta, reintegroRepetida, premioPartida,
+  contratoValido, tirarContrato, precioVenta, reintegroRepetida, premioPartida, PIRATA,
 } from '../public/js/tienda.js';
 
 const SCRYPT = { N: 16384, r: 8, p: 1, len: 64 };
@@ -43,8 +43,10 @@ const error = (mensaje, codigo = 400) => ({ ok: false, error: mensaje, codigo })
 export class Cuentas {
   // carpeta: dónde guardar cuentas.json. almacen: en vez del archivo, otro lugar ({ cargar, guardar }, por ejemplo
   // Postgres con servidor/almacenPg.js; ahí hay que llamar a cargar() antes de usarla). ahora/rand: para las pruebas.
-  constructor({ carpeta, almacen = null, ahora = () => Date.now(), rand = Math.random, log = console } = {}) {
+  // pirataChance: chance de encontrar el acceso a la tienda pirata por cofre (PIRATA.chance; las pruebas la suben).
+  constructor({ carpeta, almacen = null, ahora = () => Date.now(), rand = Math.random, log = console, pirataChance = PIRATA.chance } = {}) {
     this.almacen = almacen;
+    this.pirataChance = pirataChance;
     this.ahora = ahora;
     this.rand = rand;
     this.log = log;
@@ -100,7 +102,7 @@ export class Cuentas {
     if (this.usuario(usuario)) return error('Ese usuario ya existe.', 409);
     const u = {
       usuario, clave: await hashClave(pass), creada: this.ahora(), pavos: PAVOS_INICIALES, skins: [], equipo: { ...EQUIPO_INICIAL },
-      admin: !!admin, tienda: null, stats: { partidas: 0, victorias: 0, kills: 0, ganados: 0 }, historial: [],
+      admin: !!admin, tienda: null, pirata: null, stats: { partidas: 0, victorias: 0, kills: 0, ganados: 0 }, historial: [],
     };
     if (this.usuario(usuario)) return error('Ese usuario ya existe.', 409); // por si se registró mientras se calculaba el hash
     this.datos.usuarios[clave(usuario)] = u;
@@ -169,7 +171,7 @@ export class Cuentas {
     return {
       usuario: u.usuario, pavos: u.pavos, admin: !!u.admin, skins: [...GRATIS, ...u.skins], equipo: equipoValido(u.equipo, (id) => this.tiene(u, id)),
       tienda: { destacados: t.destacados, diarios: t.diarios, rerolls: t.rerolls, costoReroll: costoReroll(t.rerolls), cambia: proximoCambio(this.ahora()) },
-      stats: u.stats, historial: u.historial.slice(-15).reverse(),
+      stats: u.stats, historial: u.historial.slice(-15).reverse(), pirata: this.pirataPublica(u),
     };
   }
 
@@ -189,6 +191,7 @@ export class Cuentas {
     const i = u.skins.indexOf(id);
     if (i < 0) return false;
     u.skins.splice(i, 1);
+    if (u.pirata) u.pirata.reclamadas = u.pirata.reclamadas.filter((x) => x !== id);
     const s = SKIN[id];
     if (s && u.equipo[s.tipo] === id) u.equipo[s.tipo] = EQUIPO_INICIAL[s.tipo];
     return true;
@@ -202,13 +205,16 @@ export class Cuentas {
     const t = this.tiendaDe(u);
     if (!t.destacados.includes(id) && !t.diarios.includes(id)) return error('Esa skin no está en tu tienda de hoy.');
     if (this.tiene(u, id)) return error('Ya la tenés.');
-    const p = precio(s);
+    // con la tienda pirata activa todo sale gratis (y lo reclamado así no se puede vender ni entregar en un contrato)
+    const pirata = this.pirataActiva(u);
+    const p = pirata ? 0 : precio(s);
     if (u.pavos < p) return error('No te alcanzan los pavos.', 402);
     u.pavos -= p;
     const nuevas = this.darSkin(u, id);
-    this.anotar(u, 'compra', `Compraste ${s.nombre}`, -p);
+    if (pirata) this.pirataDe(u).reclamadas.push(...nuevas);
+    this.anotar(u, 'compra', pirata ? `Reclamaste ${s.nombre} gratis (tienda pirata)` : `Compraste ${s.nombre}`, -p);
     this.guardar();
-    return { ok: true, nuevas, cuenta: this.publica(u) };
+    return { ok: true, nuevas, gratis: pirata, cuenta: this.publica(u) };
   }
 
   reroll(u) {
@@ -241,6 +247,7 @@ export class Cuentas {
   vender(u, id) {
     const s = SKIN[id];
     if (!s || s.gratis || !u.skins.includes(id)) return error('No tenés esa skin para vender.');
+    if (this.dePirata(u, id)) return error('Lo que reclamaste gratis en la tienda pirata no se puede vender.');
     const p = precioVenta(s);
     this.sacarSkin(u, id);
     this.sumar(u, p);
@@ -282,6 +289,7 @@ export class Cuentas {
     const r = contratoValido(ids);
     if (r === null) return error('El contrato necesita 5 skins distintas de la misma rareza (no Legendarias).');
     if (!ids.every((id) => u.skins.includes(id))) return error('No tenés todas esas skins.');
+    if (ids.some((id) => this.dePirata(u, id))) return error('Lo que reclamaste gratis en la tienda pirata no se puede entregar en un contrato.');
     for (const id of ids) this.sacarSkin(u, id);
     const premio = tirarContrato(r, (id) => this.tiene(u, id), this.rand);
     const repetida = this.tiene(u, premio.id);
@@ -290,6 +298,43 @@ export class Cuentas {
     this.anotar(u, 'contrato', `Contrato: ${premio.nombre}${repetida ? ' (repetida)' : ''}`, reintegro);
     this.guardar();
     return { ok: true, premio: premio.id, repetida, reintegro, nuevas, cuenta: this.publica(u) };
+  }
+
+  // ---------- tienda pirata ----------
+  // u.pirata = { fichas: accesos encontrados sin reclamar, hasta: hasta cuándo está activa (ms), encontradas: cuántas
+  // encontró en total, reclamadas: skins que se llevó gratis (no se venden ni van a contratos) }. Es de la cuenta: no
+  // hay forma de pasársela a otra (solo el admin puede dar una, para probar).
+  pirataDe(u) {
+    if (!u.pirata) u.pirata = { fichas: 0, hasta: 0, encontradas: 0, reclamadas: [] };
+    return u.pirata;
+  }
+  pirataActiva(u) { return !!u.pirata && u.pirata.hasta > this.ahora(); }
+  dePirata(u, id) { return !!u.pirata?.reclamadas.includes(id); }
+  pirataPublica(u) {
+    const p = u.pirata;
+    if (!p) return { fichas: 0, hasta: 0, activa: false, queda: 0, encontradas: 0, reclamadas: [], dias: PIRATA.dias };
+    const queda = Math.max(0, p.hasta - this.ahora());
+    return { fichas: p.fichas, hasta: p.hasta, activa: queda > 0, queda, encontradas: p.encontradas, reclamadas: [...p.reclamadas], dias: PIRATA.dias };
+  }
+  // Se llama cada vez que la persona abre un cofre en una partida: true si le tocó el acceso (queda guardado ya).
+  tirarPirata(u) {
+    if (!(this.rand() < this.pirataChance)) return false;
+    const p = this.pirataDe(u);
+    p.fichas++;
+    p.encontradas++;
+    this.anotar(u, 'pirata', '¡Encontraste acceso a la tienda pirata!', 0);
+    this.guardarYa(); // es rarísimo: que no se pierda aunque el servidor se caiga enseguida
+    return true;
+  }
+  // Reclamar (activar) un acceso: 14 días de tienda gratis. Si ya hay uno activo, se suman 14 días más.
+  activarPirata(u) {
+    const p = this.pirataDe(u);
+    if (p.fichas < 1) return error('No tenés ningún acceso a la tienda pirata para reclamar.');
+    p.fichas--;
+    p.hasta = Math.max(this.ahora(), p.hasta) + PIRATA.dias * 86400000;
+    this.anotar(u, 'pirata', `Tienda pirata activa por ${PIRATA.dias} días: todo gratis`, 0);
+    this.guardar();
+    return { ok: true, cuenta: this.publica(u) };
   }
 
   // ---------- partidas ----------
@@ -317,11 +362,11 @@ export class Cuentas {
 
   ver(nombre) {
     const u = this.usuario(nombre);
-    return u ? { ok: true, usuario: { usuario: u.usuario, pavos: u.pavos, admin: !!u.admin, skins: [...u.skins], equipo: u.equipo, stats: u.stats } } : error('No existe ese usuario.', 404);
+    return u ? { ok: true, usuario: { usuario: u.usuario, pavos: u.pavos, admin: !!u.admin, skins: [...u.skins], equipo: u.equipo, stats: u.stats, pirata: this.pirataPublica(u) } } : error('No existe ese usuario.', 404);
   }
 
-  // dar pavos (positivo o negativo: el saldo nunca baja de 0) y/o una skin
-  dar(admin, nombre, { pavos, skin } = {}) {
+  // dar pavos (positivo o negativo: el saldo nunca baja de 0), una skin y/o un acceso a la tienda pirata (para probarla)
+  dar(admin, nombre, { pavos, skin, pirata } = {}) {
     if (!admin?.admin) return error('Solo la cuenta admin puede hacer eso.', 403);
     const u = this.usuario(nombre);
     if (!u) return error('No existe ese usuario.', 404);
@@ -341,6 +386,11 @@ export class Cuentas {
       this.darSkin(u, skin);
       this.anotar(u, 'admin', `${admin.usuario} te regaló ${s.nombre}`, 0);
       cambios.push(s.nombre);
+    }
+    if (pirata === true || pirata === 'true') {
+      this.pirataDe(u).fichas++;
+      this.anotar(u, 'admin', `${admin.usuario} te dio un acceso a la tienda pirata`, 0);
+      cambios.push('acceso a la tienda pirata');
     }
     if (!cambios.length) return error('No hay nada para dar.');
     this.registroAdmin(admin, 'dar', u.usuario, cambios.join(', '));

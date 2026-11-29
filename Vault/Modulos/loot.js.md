@@ -16,6 +16,6 @@ Archivo: `public/js/loot.js`. Todo lo que se ve del loot en el cliente: objetos 
 
 ## Quién la usa
 
-- [[main.js]]: `MODEL.cofre` / `MODEL.abrirCofre` para [[world.js]], `luzLoot` y `animarLoot` en `updateItems`. El mensaje `chestOpen` abre con animación; el snapshot al entrar, sin.
+- [[main.js]]: `MODEL.cofre` / `MODEL.abrirCofre` para [[world.js]], `luzLoot` y `animarLoot` en `updateItems`. El mensaje `chestOpen` abre con animación; el snapshot al entrar, sin. `cofrePirata(g)` (2026-11-29): haz dorado de la [[Tienda pirata]] (`MODEL.cofrePirata`, `world.cofrePirata(idx)`).
 - [[iconos.js]]: `modeloObjeto` para las fotos de los consumibles.
 - [[mapa.html]] y [[loot.html]].

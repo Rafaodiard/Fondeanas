@@ -55,6 +55,12 @@ if (process.env.DATABASE_URL) {
     process.exit(1);
   }
 } else cuentas = new Cuentas({ carpeta: process.env.SF_DATOS || path.join(__dirname, 'datos') });
+// SF_PIRATA_CHANCE: chance de encontrar el acceso a la tienda pirata por cofre (de 0 a 1; por defecto 1 en 500). Para
+// probar la animación: SF_PIRATA_CHANCE=1 y cualquier cofre lo da.
+if (process.env.SF_PIRATA_CHANCE !== undefined && Number.isFinite(Number(process.env.SF_PIRATA_CHANCE))) {
+  cuentas.pirataChance = Math.max(0, Math.min(1, Number(process.env.SF_PIRATA_CHANCE)));
+  console.log(`Tienda pirata: ${cuentas.pirataChance} de chance por cofre (SF_PIRATA_CHANCE)`);
+}
 if (process.env.SF_ADMIN_USUARIO && process.env.SF_ADMIN_CLAVE) {
   const adm = await cuentas.asegurarAdmin(process.env.SF_ADMIN_USUARIO, process.env.SF_ADMIN_CLAVE);
   if (adm) console.log(`Cuenta admin: ${adm.usuario}`);
@@ -569,6 +575,12 @@ function handleGame(room, player, msg) {
       if (!c || c.open || !player.alive || player.state !== 'ground' || dist3(player.pos, [c.x, c.y, c.z]) > PICKUP_RANGE + 1) break;
       c.open = true;
       broadcast(room, { t: 'chestOpen', idx: msg.idx });
+      // acceso a la tienda pirata: 1 en 500 por cofre, solo con cuenta (queda guardado en la cuenta, no en la partida)
+      const cu = player.cuenta && !player.bot ? cuentas.usuario(player.cuenta) : null;
+      if (cu && cuentas.tirarPirata(cu)) {
+        broadcast(room, { t: 'cofrePirata', idx: msg.idx, id: player.id }); // el cofre larga un haz dorado para todos
+        send(player.ws, { t: 'pirata', idx: msg.idx, cuenta: cuentas.publica(cu) });
+      }
       const w = randomWeapon(true);
       const loot = [w, randomAmmo(Math.random, WEAPONS[w.w].ammo), randomConsumable(), { kind: 'mat', m: 'madera', count: 30 }];
       if (Math.random() < 0.4) loot.push(randomAmmo());

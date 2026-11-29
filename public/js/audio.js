@@ -108,8 +108,54 @@ function motorNodos() {
   return motorN;
 }
 
+// Campanita: un tono con armónicos que se apaga lento (para la tienda pirata).
+function campana(f, delay = 0, vol = 0.22, dur = 1.4) {
+  const c = ac(); if (!c) return;
+  const t = c.currentTime + delay;
+  for (const [k, v] of [[1, 1], [2.01, 0.45], [3.02, 0.22], [4.2, 0.1]]) {
+    const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f * k;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol * v, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur / k ** 0.3);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+}
+// brillo: ruido agudo que sube (el "shhhing" de un tesoro)
+function brillo(delay = 0, dur = 0.9, vol = 0.35) {
+  const c = ac(); if (!c) return;
+  const t = c.currentTime + delay;
+  const src = c.createBufferSource();
+  src.buffer = noiseBuffer(c, dur);
+  const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 2.5;
+  f.frequency.setValueAtTime(3000, t); f.frequency.exponentialRampToValueAtTime(9000, t + dur);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f); f.connect(g); g.connect(master);
+  src.start(t);
+}
+
 export const sfx = {
   unlock: () => ac(),
+  // encontraste el acceso a la tienda pirata: golpe grave, fanfarria que sube y campanitas
+  pirata() {
+    burst({ dur: 0.6, freq: 160, q: 0.7, vol: 1.1 });
+    tone({ f1: 90, f2: 40, dur: 0.7, vol: 0.5, type: 'sine' });
+    brillo(0.05, 1.1, 0.4);
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      tone({ f1: f, f2: f, dur: 0.32, vol: 0.16, type: 'triangle', delay: 0.18 + i * 0.11 });
+      tone({ f1: f / 2, f2: f / 2, dur: 0.32, vol: 0.08, type: 'sawtooth', delay: 0.18 + i * 0.11 });
+    });
+    for (const [f, d] of [[1046.5, 0.66], [1318.5, 0.66], [1568, 0.66], [2093, 0.66]]) tone({ f1: f, f2: f, dur: 1.6, vol: 0.07, type: 'triangle', delay: d });
+    [2093, 2637, 3136, 2637, 3520, 4186].forEach((f, i) => campana(f, 0.8 + i * 0.13, 0.08, 1.2));
+  },
+  // reclamaste el acceso: lluvia de monedas
+  pirataReclamar() {
+    brillo(0, 0.7, 0.3);
+    for (let i = 0; i < 14; i++) campana(1800 + Math.random() * 2600, 0.05 + i * 0.07 + Math.random() * 0.04, 0.07, 0.5);
+    [523.25, 783.99, 1046.5, 1567.98].forEach((f, i) => tone({ f1: f, f2: f, dur: 0.9, vol: 0.12, type: 'triangle', delay: 0.15 + i * 0.09 }));
+  },
   // viento de la caída (0 = nada, 1 = picada a fondo)
   viento(v) { nivelLoop('viento', v, 500, 0.7, 'bandpass', 0.55, 300, 1300); },
   // roce contra el piso al deslizarse (v = velocidad relativa)

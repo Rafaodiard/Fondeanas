@@ -24,3 +24,4 @@ Archivo: `public/js/audio.js`. Efectos de sonido sintetizados con WebAudio, sin 
 - `sfx.tormenta(k, cerca)`: dos loops, ruido grave (pasabajos) y viento (pasabanda), según cuánto estás adentro (`k`) o qué tan cerca del borde desde la zona segura (`cerca`). Lo llama [[efectos.js]] cada cuadro.
 - `sfx.tormentaGolpe()` (zumbido eléctrico + golpe grave, una vez por segundo con el daño), `sfx.trueno(lejos)`, `sfx.entrarTormenta()`, `sfx.salirTormenta()` y `sfx.tormentaAvanza()` (cuando empieza a cerrarse). Ver [[Tormenta]].
 
+- `sfx.pirata()` (golpe grave, fanfarria que sube y campanitas) y `sfx.pirataReclamar()` (lluvia de monedas), con los ayudantes `campana(f)` y `brillo()`. Los usa [[pirata.js]] ([[Tienda pirata]]).

@@ -2,9 +2,10 @@
 //   POST /api/registro {usuario, clave}        POST /api/entrar {usuario, clave}        POST /api/salir
 //   GET  /api/cuenta                           POST /api/equipar {tipo, id}
 //   POST /api/tienda/comprar {id}              POST /api/tienda/reroll                   POST /api/vender {id}
+//   POST /api/tienda/pirata (reclama un acceso a la tienda pirata: 14 días todo gratis)
 //   POST /api/cajas/abrir {caja}               POST /api/apuestas/moneda {monto, lado}   POST /api/apuestas/contrato {ids}
 //   GET  /api/admin/usuarios?q=                GET  /api/admin/usuario?u=
-//   POST /api/admin/dar {usuario, pavos?, skin?}   POST /api/admin/quitar {usuario, skin}
+//   POST /api/admin/dar {usuario, pavos?, skin?, pirata?}   POST /api/admin/quitar {usuario, skin}
 // La sesión va en el encabezado Authorization: Bearer <token>.
 const LIMITE_CUERPO = 8 * 1024;
 
@@ -80,6 +81,7 @@ export function crearApi(cuentas, { alCambiarCuenta = () => {} } = {}) {
       case 'POST /api/equipar': out = cuentas.equipar(u, cuerpo.tipo, cuerpo.id); break;
       case 'POST /api/tienda/comprar': out = cuentas.comprar(u, cuerpo.id); break;
       case 'POST /api/tienda/reroll': out = cuentas.reroll(u); break;
+      case 'POST /api/tienda/pirata': out = cuentas.activarPirata(u); break;
       case 'POST /api/vender': out = cuentas.vender(u, cuerpo.id); break;
       case 'POST /api/cajas/abrir': out = cuentas.abrirCaja(u, cuerpo.caja); break;
       case 'POST /api/apuestas/moneda': out = cuentas.moneda(u, cuerpo.monto, cuerpo.lado); break;

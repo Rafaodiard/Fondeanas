@@ -1199,6 +1199,12 @@ export class World {
     c.updateMatrixWorld(true); // tapa abierta y aura sacada también en los cofres lejanos (loot.js no los recalcula)
   }
 
+  // el cofre tenía el acceso a la tienda pirata: haz dorado (loot.js cofrePirata)
+  cofrePirata(idx, dur) {
+    const c = this.chestMeshes?.[idx];
+    if (c) MODEL.cofrePirata?.(c, dur);
+  }
+
   destroyResource(kind, idx) {
     const list = kind === 'tree' ? this.trees : this.rocks;
     const r = list[idx];

@@ -1,0 +1,174 @@
+/* Tienda pirata (public/js/pirata.js): cartel de la partida, pantalla de "acceso desbloqueado" y la tienda gratis. */
+:root {
+  --pr-oro1: #fff6c9; --pr-oro2: #ffd257; --pr-oro3: #e59a1f; --pr-oro4: #9a5a0c; --pr-borde: #4a2600;
+}
+.pirata-ico { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 3px 4px rgba(60,25,0,.55)); }
+
+/* ---------------- cartel en la partida ---------------- */
+.pr-hallazgo { position: fixed; inset: 0; z-index: 62; pointer-events: none; display: none; }
+.pr-hallazgo.ver { display: block; }
+.pr-vineta { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 30%, transparent 45%, rgba(255,190,60,.28) 80%, rgba(255,150,20,.45));
+  animation: prVineta 6.4s ease-out both; }
+@keyframes prVineta { 0% { opacity: 0; } 6% { opacity: 1; } 70% { opacity: .55; } 100% { opacity: 0; } }
+.pr-cartel { position: absolute; left: 50%; top: 9vh; width: min(1100px, 96vw); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; }
+.pr-hallazgo.fuera .pr-cartel { animation: prFuera .8s ease-in forwards; }
+@keyframes prFuera { to { opacity: 0; transform: translate(-50%, -40px) scale(.94); filter: blur(4px); } }
+
+/* rayos de luz que salen de la medalla hacia arriba y giran despacio */
+.pr-rayos { position: absolute; left: 50%; top: 40px; width: 900px; height: 900px; margin: -450px 0 0 -450px; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255,214,110,.55) 0deg 4deg, transparent 4deg 13deg, rgba(255,240,190,.35) 13deg 15deg, transparent 15deg 26deg);
+  -webkit-mask: radial-gradient(circle, #000 0 6%, rgba(0,0,0,.85) 14%, transparent 52%); mask: radial-gradient(circle, #000 0 6%, rgba(0,0,0,.85) 14%, transparent 52%);
+  mix-blend-mode: screen; animation: prRayosEntra 6.4s ease-out both, prGira 24s linear infinite; }
+@keyframes prRayosEntra { 0% { opacity: 0; transform: scale(.2); } 10% { opacity: 1; transform: scale(1.08); } 18% { transform: scale(1); } 75% { opacity: .85; } 100% { opacity: 0; } }
+@keyframes prGira { to { rotate: 360deg; } }
+.pr-destello { position: absolute; left: 50%; top: 40px; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0, rgba(255,240,180,.95) 12%, rgba(255,200,80,.5) 30%, transparent 62%); mix-blend-mode: screen;
+  animation: prDestello 1.1s ease-out both; }
+@keyframes prDestello { 0% { opacity: 0; transform: scale(.2); } 12% { opacity: 1; transform: scale(1.2); } 100% { opacity: 0; transform: scale(2.4); } }
+
+/* título enorme dorado con borde oscuro; la medalla ocupa el lugar de la O */
+.pr-titulo { position: relative; display: flex; align-items: center; font-family: var(--sf-titulo, Anton, Impact, sans-serif); font-weight: 400;
+  font-size: clamp(42px, 8.4vw, 118px); line-height: 1; letter-spacing: .015em; white-space: nowrap; animation: prGolpe 6.4s cubic-bezier(.2,1.4,.4,1) both; }
+.pr-titulo .pr-2 { margin-left: .14em; }
+.pr-titulo span { background: linear-gradient(180deg, var(--pr-oro1) 0%, #ffe17a 38%, #f2a92c 52%, #c26f0e 60%, #ffd862 86%, #fff1b5 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: .04em var(--pr-borde);
+  filter: drop-shadow(0 .05em 0 #2e1500) drop-shadow(0 0 .25em rgba(255,190,60,.55)); }
+@keyframes prGolpe { 0% { opacity: 0; transform: scale(2.1); filter: blur(10px); } 7% { opacity: 1; transform: scale(.96); filter: none; } 11% { transform: scale(1.02); } 15%, 100% { transform: scale(1); } }
+.pr-medalla { display: block; width: 1.06em; height: 1.06em; margin: -.04em .01em 0 -.02em; animation: prMedalla 6.4s cubic-bezier(.2,1.3,.4,1) both; }
+@keyframes prMedalla { 0% { transform: scale(0) rotate(-200deg); } 10% { transform: scale(1.25) rotate(10deg); } 16% { transform: scale(1) rotate(0); }
+  30% { transform: scale(1.08); } 44% { transform: scale(1); } 100% { transform: scale(1); } }
+.pr-medalla .pi-puntas { transform-origin: 0 0; animation: prGira 9s linear infinite; }
+
+.pr-encontraste { margin-top: .5em; font-family: var(--sf-titulo, Anton, Impact, sans-serif); font-size: clamp(14px, 1.8vw, 24px); letter-spacing: .12em; color: #fff;
+  text-shadow: 0 2px 0 #000, 0 0 10px rgba(0,0,0,.6); animation: prSube 6.4s ease-out .25s both; }
+@keyframes prSube { 0% { opacity: 0; transform: translateY(10px); } 8% { opacity: 1; transform: none; } 100% { opacity: 1; } }
+
+/* barra dorada con rayos y estelas naranjas a los costados */
+.pr-barra { position: relative; display: flex; align-items: center; gap: 0; margin-top: .35em; }
+.pr-texto { position: relative; font-family: var(--sf-titulo, Anton, Impact, sans-serif); font-weight: 400; font-size: clamp(18px, 2.6vw, 36px); letter-spacing: .05em;
+  color: #fff8d8; padding: .12em 1.1em .1em; text-shadow: 0 2px 0 #6b3a00, 0 0 12px rgba(255,190,60,.8);
+  background: linear-gradient(90deg, transparent, rgba(150,85,0,.75) 12%, rgba(205,130,20,.92) 50%, rgba(150,85,0,.75) 88%, transparent);
+  border-top: 2px solid rgba(255,225,140,.75); border-bottom: 2px solid rgba(255,225,140,.75);
+  clip-path: inset(0 50% 0 50%); animation: prAbre 6.4s cubic-bezier(.2,.9,.3,1) .35s both; }
+@keyframes prAbre { 0% { clip-path: inset(0 50% 0 50%); } 9%, 100% { clip-path: inset(0 0 0 0); } }
+.pr-lado { position: relative; display: flex; align-items: center; width: clamp(40px, 5vw, 64px); height: clamp(52px, 6.6vw, 84px); }
+.pr-lado svg { position: relative; z-index: 1; width: 100%; height: 100%; filter: drop-shadow(0 0 8px rgba(255,180,40,.9)); }
+.pr-lado.izq { animation: prDesdeIzq 6.4s cubic-bezier(.2,1.2,.4,1) .45s both; }
+.pr-lado.der { animation: prDesdeDer 6.4s cubic-bezier(.2,1.2,.4,1) .45s both; }
+.pr-lado.der svg { transform: scaleX(-1); }
+@keyframes prDesdeIzq { 0% { opacity: 0; transform: translateX(-220px); } 8% { opacity: 1; transform: none; } 100% { opacity: 1; } }
+@keyframes prDesdeDer { 0% { opacity: 0; transform: translateX(220px); } 8% { opacity: 1; transform: none; } 100% { opacity: 1; } }
+.pr-estela { position: absolute; top: 50%; height: 26%; width: clamp(90px, 14vw, 200px); transform: translateY(-50%); border-radius: 99px; }
+.pr-lado.izq .pr-estela { right: 55%; background: linear-gradient(90deg, transparent, rgba(255,120,10,.85) 60%, #ffd257); }
+.pr-lado.der .pr-estela { left: 55%; background: linear-gradient(270deg, transparent, rgba(255,120,10,.85) 60%, #ffd257); }
+.pr-nota { margin-top: 1.1em; font-weight: 800; font-size: clamp(12px, 1.3vw, 16px); color: #ffe9a8; background: rgba(40,20,0,.55); padding: 4px 14px; border-radius: 99px;
+  border: 1px solid rgba(255,210,100,.4); animation: prSube 6.4s ease-out 1.2s both; }
+
+/* chispas doradas (estrellitas de 4 puntas) que caen y titilan */
+.pr-chispas { position: absolute; left: -10%; right: -10%; top: -40px; height: 70vh; overflow: hidden; }
+.pr-chispa, .pr-mota { position: absolute; top: 0; width: var(--t); height: var(--t); opacity: 0;
+  background: radial-gradient(circle, #fff 0 12%, transparent 13%), conic-gradient(from 45deg, transparent 0 20deg, #ffe08a 20deg 70deg, transparent 70deg 110deg, #ffe08a 110deg 160deg, transparent 160deg 200deg, #ffe08a 200deg 250deg, transparent 250deg 290deg, #ffe08a 290deg 340deg, transparent 340deg);
+  -webkit-mask: radial-gradient(circle, #000 0 30%, transparent 60%); mask: radial-gradient(circle, #000 0 30%, transparent 60%);
+  filter: drop-shadow(0 0 4px #ffc93c); }
+.pr-chispa { animation: prCae var(--dur) linear var(--d) infinite; }
+@keyframes prCae { 0% { opacity: 0; transform: translate(0, 0) rotate(var(--g)) scale(.6); } 10% { opacity: 1; } 50% { transform: translate(calc(var(--x) * .5), 30vh) rotate(calc(var(--g) + 180deg)) scale(1.1); }
+  85% { opacity: .9; } 100% { opacity: 0; transform: translate(var(--x), 62vh) rotate(calc(var(--g) + 360deg)) scale(.5); } }
+
+/* ---------------- pantalla "acceso desbloqueado" (menú) ---------------- */
+.pp { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; color: #fff; overflow: hidden; opacity: 0; transition: opacity .45s; }
+.pp.ver { opacity: 1; }
+.pp.fuera { opacity: 0; }
+.pp.hidden { display: none; }
+.pp-fondo { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 42%, #f6c25a 0%, #c98a2e 22%, #7a4b14 55%, #2c1806 100%); }
+.pp-fondo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.06) 0 30%, transparent 30% 60%, rgba(255,255,255,.05) 60%); }
+.pp-rayos { position: absolute; left: 50%; top: 44%; width: 160vmax; height: 160vmax; margin: -80vmax 0 0 -80vmax; border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255,236,170,.22) 0deg 5deg, transparent 5deg 15deg); mix-blend-mode: screen; animation: prGira 60s linear infinite; }
+.pp-polvo { position: absolute; inset: 0; }
+.pr-mota { animation: ppMota var(--dur) ease-in-out var(--d) infinite alternate; top: auto; bottom: 10%; }
+@keyframes ppMota { 0% { opacity: 0; transform: translate(0, 0) rotate(var(--g)); } 50% { opacity: .9; } 100% { opacity: .2; transform: translate(var(--x), -40vh) rotate(calc(var(--g) + 200deg)); } }
+
+.pp-cuerpo { position: relative; flex: 1; display: grid; grid-template-columns: 1fr minmax(260px, 1.05fr) 1fr; align-items: center; gap: 24px; padding: 40px 5vw 0; min-height: 0; }
+.pp-izq h2 { font-family: var(--sf-titulo, Anton, Impact, sans-serif); font-weight: 400; font-style: italic; font-size: clamp(30px, 3.6vw, 52px); line-height: 1.02; margin: 0 0 14px;
+  text-shadow: 0 3px 0 #5a2e00, 0 0 24px rgba(255,200,90,.5); animation: ppEntraIzq .7s cubic-bezier(.2,1.2,.4,1) .15s both; }
+.pp-izq p { font-weight: 700; font-size: 16px; line-height: 1.45; margin: 0 0 10px; text-shadow: 0 1px 2px rgba(0,0,0,.6); animation: ppEntraIzq .7s ease-out .3s both; }
+.pp-izq b { color: #fff3b0; }
+.pp-chico { font-size: 13px !important; opacity: .9; }
+.pp-ya { background: rgba(40,20,0,.45); border-left: 3px solid #ffd257; padding: 6px 10px; border-radius: 6px; }
+@keyframes ppEntraIzq { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
+@keyframes ppEntraDer { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+.pp-der { animation: ppEntraDer .7s ease-out .3s both; }
+.pp-der small { font-family: var(--sf-titulo, Anton, Impact, sans-serif); letter-spacing: .12em; font-size: 15px; color: #fff3b0; }
+.pp-der h3 { font-family: var(--sf-titulo, Anton, Impact, sans-serif); font-weight: 400; font-style: italic; font-size: clamp(24px, 2.6vw, 38px); line-height: 1.05; margin: 4px 0 8px;
+  text-shadow: 0 3px 0 #5a2e00; }
+.pp-der p { font-weight: 700; margin: 0; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+
+.pp-centro { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.pp-halo { position: absolute; width: 120%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(255,250,210,.85), rgba(255,210,100,.35) 35%, transparent 65%);
+  animation: ppLate 2.6s ease-in-out infinite; }
+@keyframes ppLate { 50% { transform: scale(1.08); opacity: .75; } }
+.pp-medalla { position: relative; width: min(30vw, 46vh, 420px); aspect-ratio: 1; animation: ppMedallaEntra 1.1s cubic-bezier(.2,1.3,.4,1) both, ppFlota 3.4s ease-in-out 1.1s infinite; }
+.pp-medalla .pi-puntas { transform-origin: 0 0; animation: prGira 40s linear infinite; }
+@keyframes ppMedallaEntra { 0% { opacity: 0; transform: scale(.2) rotate(-160deg); } 60% { opacity: 1; transform: scale(1.1) rotate(8deg); } 100% { transform: none; } }
+@keyframes ppFlota { 50% { transform: translateY(-12px) rotate(2deg); } }
+/* brillo que cruza la moneda */
+.pp-brillo { position: absolute; inset: 27%; border-radius: 50%; overflow: hidden; }
+.pp-brillo::after { content: ''; position: absolute; top: -20%; bottom: -20%; width: 30%; left: -60%; transform: skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent); animation: ppBrillo 3.2s ease-in-out 1.2s infinite; }
+@keyframes ppBrillo { 0% { left: -60%; } 40%, 100% { left: 130%; } }
+.pp-fichas { position: relative; display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.pp-fichas i { width: 46px; height: 46px; display: block; padding: 3px; border-radius: 8px; background: rgba(40,20,0,.35); border: 2px solid rgba(255,220,130,.6); }
+.pp-fichas span { font-family: var(--sf-titulo, Anton, Impact, sans-serif); font-size: 22px; text-shadow: 0 2px 0 #5a2e00; }
+
+.pp-pie { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 16px 28px; }
+.pp-reclamar { font-family: var(--sf-titulo, Anton, Impact, sans-serif); font-weight: 400; font-size: 22px; letter-spacing: .06em; color: #2b1600; cursor: pointer;
+  background: linear-gradient(180deg, #fff7cf, #ffd23f 55%, #f2a320); border: 3px solid #fff2b8; border-radius: 12px; padding: 10px 42px 8px;
+  box-shadow: 0 6px 0 #8a5200, 0 10px 24px rgba(0,0,0,.45), 0 0 30px rgba(255,220,120,.6); animation: ppBoton 1.6s ease-in-out .9s infinite; }
+.pp-reclamar:hover { filter: brightness(1.08); }
+.pp-reclamar:active { transform: translateY(3px); box-shadow: 0 3px 0 #8a5200; }
+.pp-reclamar:disabled { filter: grayscale(.5); cursor: wait; animation: none; }
+@keyframes ppBoton { 50% { box-shadow: 0 6px 0 #8a5200, 0 10px 24px rgba(0,0,0,.45), 0 0 50px rgba(255,230,140,.95); } }
+.pp-despues { background: none; border: 0; color: #fff3cf; font-weight: 700; text-decoration: underline; cursor: pointer; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.pp-despues.hidden { display: none; }
+.pp-error { color: #ffdddd; font-weight: 800; min-height: 1em; margin: 0; text-shadow: 0 1px 2px #000; }
+
+/* al reclamar: destello blanco, la medalla gira y llueven chispas */
+.pp-flash { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 44%, #fff, rgba(255,240,190,.8) 30%, transparent 70%); opacity: 0; }
+.pp.reclamado .pp-flash { animation: ppFlash 1.2s ease-out both; }
+@keyframes ppFlash { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+.pp.reclamado .pp-medalla { animation: ppReclama 1.3s cubic-bezier(.2,1.2,.4,1) both, ppFlota 3.4s ease-in-out 1.3s infinite; }
+@keyframes ppReclama { 0% { transform: none; } 35% { transform: scale(1.25) rotateY(540deg); } 100% { transform: scale(1) rotateY(720deg); } }
+.pp-lluvia { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.pp-lluvia .pr-chispa { top: -20px; }
+
+@media (max-width: 760px) {
+  .pp { overflow-y: auto; }
+  .pp-cuerpo { flex: none; grid-template-columns: 1fr; padding: 22px 16px 0; gap: 12px; text-align: center; }
+  .pp-der { display: none; } /* en el celular sobra: lo mismo dice el texto de arriba */
+  .pp-pie { position: sticky; bottom: 0; padding-top: 16px; background: linear-gradient(transparent, rgba(44,24,6,.85) 35%); }
+  .pp-centro { order: -1; }
+  .pp-medalla { width: min(54vw, 30vh); }
+  .pp-izq h2 { font-size: 30px; }
+  .pr-cartel { top: 7vh; }
+}
+
+/* ---------------- tienda con el acceso activo ---------------- */
+.pirata-banda { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 8px 14px; border-radius: 12px; color: #2b1600; position: relative; overflow: hidden;
+  background: linear-gradient(90deg, #fff1b0, #ffd257 40%, #f2a320); border: 2px solid #fff2c0; box-shadow: 0 0 22px rgba(255,200,80,.45); }
+.pirata-banda::after { content: ''; position: absolute; top: 0; bottom: 0; width: 25%; left: -30%; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent);
+  animation: ppBrillo 4s ease-in-out infinite; }
+.pirata-banda .pb-ico { width: 44px; height: 44px; flex: none; }
+.pirata-banda .pb-ico .pi-puntas { transform-origin: 0 0; animation: prGira 18s linear infinite; }
+.pirata-banda b { font-family: var(--sf-titulo, Anton, Impact, sans-serif); font-weight: 400; font-size: 22px; letter-spacing: .04em; display: block; line-height: 1.05; }
+.pirata-banda small { font-weight: 800; font-size: 13px; }
+.pirata-banda .pb-reloj { margin-left: auto; text-align: right; font-weight: 800; font-size: 12px; text-transform: uppercase; }
+.pirata-banda .pb-reloj span { display: block; font-family: var(--sf-titulo, Anton, Impact, sans-serif); font-size: 22px; letter-spacing: .04em; text-transform: none; }
+.btn-pirata { display: inline-flex; align-items: center; gap: 6px; background: linear-gradient(180deg, #fff1b0, #ffc93c 60%, #e89618) !important; color: #2b1600 !important;
+  border: 2px solid #fff2c0 !important; font-weight: 900; animation: ppBoton 1.8s ease-in-out infinite; box-shadow: 0 0 16px rgba(255,200,80,.6); }
+.btn-pirata .pirata-ico { width: 22px; height: 22px; }
+.precio-pirata { display: inline-flex; align-items: baseline; gap: 6px; }
+.precio-pirata s { opacity: .6; font-size: .85em; }
+.precio-pirata s > * { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: #ff7a59; }
+.precio-pirata b { font-family: var(--sf-titulo, Anton, Impact, sans-serif); font-weight: 400; letter-spacing: .05em; color: #ffd257; text-shadow: 0 0 8px rgba(255,200,80,.7); }
+.tarjeta.pirata { box-shadow: 0 0 0 2px #ffd257, 0 0 18px rgba(255,200,80,.55); }
+.chip.pirata { background: linear-gradient(90deg, #ffd257, #f2a320); color: #2b1600; }
+#pestanas [data-p="tienda"].pirata { box-shadow: inset 0 -3px 0 #ffd257, 0 0 14px rgba(255,200,80,.5); }

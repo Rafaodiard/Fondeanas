@@ -7,7 +7,8 @@ Archivo: `servidor/cuentas.js` (2026-11-26, solo servidor). Clase `Cuentas`: reg
 - `new Cuentas({ carpeta })` guarda en `<carpeta>/cuentas.json` (escritura atómica: archivo temporal y renombrar). Un archivo roto se copia aparte y se arranca de cero. `new Cuentas({ almacen })` + `await cargar()` usa otro lugar ([[almacenPg.js]]).
 - `guardar()` junta los cambios (150 ms, 400 ms con almacén); `guardarYa()` devuelve una promesa.
 - `registrar`, `entrar` (si el usuario no existe igual calcula un hash, para no delatar usuarios), `deToken`, `salir`, `asegurarAdmin(usuario, clave)`.
-- `publica(u)`: lo que ve el dueño (pavos, skins, equipo, tienda, estadísticas, historial).
+- `publica(u)`: lo que ve el dueño (pavos, skins, equipo, tienda, estadísticas, historial y `pirata`).
+- [[Tienda pirata]] (2026-11-29): `tirarPirata(u)` (al abrir un cofre, chance `pirataChance`, por defecto `PIRATA.chance`; el servidor la cambia con `SF_PIRATA_CHANCE`), `activarPirata(u)`, `pirataActiva`, `dePirata`, `pirataPublica`. Con la tienda pirata activa `comprar` cobra 0; lo reclamado así no se vende ni va a contratos. `dar(admin, nombre, { pirata: true })` da una ficha.
 - `comprar`, `reroll`, `equipar`, `vender`, `abrirCaja`, `moneda`, `contrato`, `premiar` (pavos de la partida).
 - Admin: `listar(q)`, `ver`, `dar(admin, usuario, { pavos, skin })`, `quitar`, con registro.
 - `hashClave` / `claveCorrecta`: scrypt con sal al azar.

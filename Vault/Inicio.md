@@ -4,7 +4,7 @@ Battle royale 3D para navegador con cuentas, pavos y 84 skins ([[Cuentas, tienda
 
 - Repo: https://github.com/Rafaodiard/Fondeanas
 - Stack: Node (`server.js` con `ws`) + Three.js 0.170 como ES modules sin bundler. `npm start` levanta todo en el puerto 3000 (`PORT` lo cambia).
-- Vault actualizado con los efectos visuales y la tormenta que se nota (rama `claude/project-thread-92r3dm`, 2026-11-29, ver [[efectos.js]]), la optimización del juego (rama `claude/project-thread-gyw9g2`, 2026-11-28, ver [[Rendimiento]]), las cuentas, la tienda y las skins (rama `claude/project-thread-aj77ft`, 2026-11-26), el hosting en Render gratis (rama `claude/project-thread-f5a861`, 2026-11-26, ver [[Jugar online]]), el mapa abrible, el minimapa con zoom, la brújula y las marcas (rama `claude/project-thread-gkrms5`, 2026-11-26), las fotos de las armas en la barra de items (rama `claude/project-thread-re7eeo`, 2026-11-26), los bots (rama `claude/project-thread-jzsanm`, 2026-11-26), el daño visible y el punto débil del pico (rama `claude/project-thread-rrpo2j`, 2026-11-26), los autos manejables, además de la construcción estilo battle royale, el cofre y los objetos del piso modelados, y la caída libre, el paracaídas y deslizarse. El grafo de graphify no se regeneró en esta tanda (ver [[Graphify de la PC de Rafael]]).
+- Vault actualizado con la tienda pirata (rama `claude/project-thread-wqlje4`, 2026-11-29, ver [[Tienda pirata]]), los efectos visuales y la tormenta que se nota (rama `claude/project-thread-92r3dm`, 2026-11-29, ver [[efectos.js]]), la optimización del juego (rama `claude/project-thread-gyw9g2`, 2026-11-28, ver [[Rendimiento]]), las cuentas, la tienda y las skins (rama `claude/project-thread-aj77ft`, 2026-11-26), el hosting en Render gratis (rama `claude/project-thread-f5a861`, 2026-11-26, ver [[Jugar online]]), el mapa abrible, el minimapa con zoom, la brújula y las marcas (rama `claude/project-thread-gkrms5`, 2026-11-26), las fotos de las armas en la barra de items (rama `claude/project-thread-re7eeo`, 2026-11-26), los bots (rama `claude/project-thread-jzsanm`, 2026-11-26), el daño visible y el punto débil del pico (rama `claude/project-thread-rrpo2j`, 2026-11-26), los autos manejables, además de la construcción estilo battle royale, el cofre y los objetos del piso modelados, y la caída libre, el paracaídas y deslizarse. El grafo de graphify no se regeneró en esta tanda (ver [[Graphify de la PC de Rafael]]).
 
 ## Cómo está armado
 
@@ -50,6 +50,7 @@ Battle royale 3D para navegador con cuentas, pavos y 84 skins ([[Cuentas, tienda
 | [[tienda.js]] | `public/js/tienda.js` | Reglas de la economía: tienda diaria, reroll, cajas, apuestas, premios (compartido) |
 | [[aspecto.js]] | `public/js/aspecto.js` | Cómo se ve cada skin: shader de colores, patrones y efectos, accesorios colgados de los huesos |
 | [[vitrina.js]] | `public/js/vitrina.js` | El personaje del menú y las fotos de las tarjetas de skins |
+| [[pirata.js]] | `public/js/pirata.js` | Animaciones de la tienda pirata: medalla, cartel en la partida, pantalla de reclamar |
 | [[menu.js]] | `public/js/menu.js` | Menú con cuentas: entrar, tienda, casillero, cajas, apuestas y admin |
 | [[cuentas.js]] | `servidor/cuentas.js` | Cuentas, pavos, skins, tienda, cajas, apuestas y admin (solo servidor) |
 | [[api.js]] | `servidor/api.js` | API HTTP `/api/*` del menú (solo servidor) |
@@ -67,7 +68,7 @@ Battle royale 3D para navegador con cuentas, pavos y 84 skins ([[Cuentas, tienda
 
 ## Sistemas del juego
 
-- [[Mapa de la isla]] · [[Mapa y marcas]] · [[Estructuras rompibles]] · [[Daño visible y punto débil]] · [[Salas y partidas]] · [[Bus, caída y paracaídas]] · [[Deslizarse]] · [[Tormenta]] · [[Loot y rarezas]] · [[Armas y disparo]] · [[Construcción]] · [[Autos]] · [[Bots]] · [[Pico y recursos]] · [[Curación y escudo]] · [[Configuración y controles]] · [[Jugar online]] · [[Cuentas, tienda y skins (sistema)]] · [[Rendimiento]]
+- [[Mapa de la isla]] · [[Mapa y marcas]] · [[Estructuras rompibles]] · [[Daño visible y punto débil]] · [[Salas y partidas]] · [[Bus, caída y paracaídas]] · [[Deslizarse]] · [[Tormenta]] · [[Loot y rarezas]] · [[Armas y disparo]] · [[Construcción]] · [[Autos]] · [[Bots]] · [[Pico y recursos]] · [[Curación y escudo]] · [[Configuración y controles]] · [[Jugar online]] · [[Cuentas, tienda y skins (sistema)]] · [[Tienda pirata]] · [[Rendimiento]]
 
 ## Arte y herramientas
 

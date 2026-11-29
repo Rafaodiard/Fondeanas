@@ -11,6 +11,7 @@ Archivo: `servidor/api.js` (2026-11-26, solo servidor). `crearApi(cuentas, { alC
 | `GET /api/cuenta` | la cuenta |
 | `POST /api/equipar` `{tipo, id}` | equipa (o `id: null` en mochila/envoltorio) |
 | `POST /api/tienda/comprar` `{id}`, `/api/tienda/reroll` | tienda |
+| `POST /api/tienda/pirata` | reclama un acceso a la [[Tienda pirata]] (14 días todo gratis) |
 | `POST /api/vender` `{id}` | vende |
 | `POST /api/cajas/abrir` `{caja}` | premio, `repetida`, `reintegro`, `cinta`, `pos` |
 | `POST /api/apuestas/moneda` `{monto, lado}`, `/api/apuestas/contrato` `{ids}` | apuestas |

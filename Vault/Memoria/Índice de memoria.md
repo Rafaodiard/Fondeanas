@@ -35,3 +35,4 @@ Memoria secundaria del proyecto: decisiones, reglas y hechos que dijo Rafael. Un
 - [[Optimizar el juego]]: el pedido de optimizar todo lo posible sin cambiar cómo se juega ni cómo se ve, y lo que se decidió (2026-11-28).
 - [[Encastre de la construcción]]: el pedido de que cada pieza vaya donde termina otra (grilla de encastre) y de construir más fluido, y lo que se decidió.
 - [[Lobby con estilo]]: el pedido de mejorar cómo se ve el lobby y lo que se decidió (fuente Anton guardada en el repo, personajes de la sala en 3D, sin efectos caros).
+- [[Tienda pirata (pedido)]]: el pedido del acceso a la tienda pirata (1 en 500, tienda gratis 14 días) y lo que se decidió (por cofre, solo con cuenta, qué entra en "gratis").

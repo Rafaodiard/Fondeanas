@@ -19,6 +19,8 @@ Cinco tipos ([[skins.js]]): **traje**, **mochila**, **pico**, **planeador** y **
 
 Distinta para cada cuenta (semilla con el usuario y el día de Buenos Aires): 2 destacadas (Épicas o Legendarias, la primera siempre un traje) y 6 del día (al menos dos trajes). Cambia a la medianoche de Buenos Aires. **Reroll**: vuelve a sortear por 100, 200, 400, 800 y 1600 pavos (por día).
 
+Con la [[Tienda pirata]] activa (acceso que toca 1 en 500 al abrir un cofre), todo lo de la tienda del día sale gratis por 14 días.
+
 ## Cajas (ruleta estilo CS)
 
 | Caja | Precio | Qué trae | Común / Poco común / Rara / Épica / Legendaria |
