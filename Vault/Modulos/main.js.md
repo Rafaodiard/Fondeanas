@@ -67,3 +67,8 @@ Los autos van en [[manejar.js]] (`crearManejo`). [[main.js]] le pasa los mensaje
 
 [[efectos.js]] (`crearEfectos`, guardado en `fx`) reemplazó al cilindro de la tormenta (`stormMesh`), a `addTracer` (líneas nuevas en cada tiro) y a las chispas y explosiones hechas con mallas sueltas. Llamadas: `fx.update(dt, …)` y `fx.aplicarCamara(camera)` en `frame` (antes y después de `updateCamera`), `fx.reiniciar()` en `showLobby` y `setupMatch`, `fx.fogonazo` / `fx.estela` / `fx.impacto` en `tryShoot` y en `case 'shot'`, `fx.golpeJugador` en `hitConfirm`, `fx.danioTormenta` / `fx.danioDesde` / `fx.curar` en `onInventory`, `fx.construir` en `structAdd`, `fx.romper` en `structDel` y `pzRota`, `fx.recoger` en `removeItem`, `fx.eliminado` en `onDeath`, `fx.aterrizar` en `updateMe` y `fx.humoCohete` en `updateEffects`. `window.__game` suma `fx` y `stormAt()` para las pruebas.
 
+## Cofres y recogida (2026-11-29)
+
+- `doInteract` con un cofre llama a `empezarCofre` (manda `chestStart`); `updateCofre` (en cada cuadro, con el reloj real) cancela con `chestCancel` si se suelta `interactuar` (`activa`), te alejás más de `PICKUP_RANGE`, dejás el piso o el cofre se abrió, y al llegar a `CHEST_HOLD` manda `chest`. `cofrePedido` no vuelve a ofrecer ese cofre 1,5 s mientras llega `chestOpen`. `updatePrompt` muestra "Mantené para abrir el cofre" y, mientras se mantiene, "Abriendo cofre…" con la barra `.carga` de [[index.html]] / `style.css`.
+- `findInteract` ya no ofrece munición ni materiales (`seRecogeSolo`): los agarra solos el servidor. El `inv` con `auto` suma un aviso por cada cosa agarrada.
+- `window.__game.abriendo` (para las pruebas de [[Pruebas del loot]]).

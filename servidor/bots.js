@@ -9,7 +9,7 @@
 // las paredes cortan), dispara con la puntería de su dificultad, se cubre construyendo, se cura y escapa de la
 // tormenta. Se mueve con la misma física que el jugador (world.moveBody) y avisa su estado a los clientes con el
 // mismo mensaje 'state' que mandan ellos.
-import { WEAPONS, CONSUMABLES, AMMO, RARITIES, GRID, PICKAXE, BUILD_COST, weaponReload } from '../public/js/items.js';
+import { WEAPONS, CONSUMABLES, AMMO, RARITIES, GRID, PICKAXE, BUILD_COST, CHEST_HOLD, RECOGER_SOLO, seRecogeSolo, weaponReload } from '../public/js/items.js';
 import { cajaPieza, nivelGrilla } from '../public/js/construccion.js';
 import { CAIDA, PARACAIDAS } from '../public/js/caida.js';
 import { BOT_DIFICULTADES } from '../public/js/opcionesBots.js';
@@ -505,6 +505,16 @@ function seguirMeta(room, p, ctx) {
   if (m.tipo === 'item') {
     const it = room.items.get(m.id);
     if (!it) { B.meta = null; return null; }
+    // munición y materiales: el servidor los agarra solos al pasar (RECOGER_SOLO); si llegó encima y siguen ahí
+    // (no entran o hay algo en el medio), los deja
+    if (seRecogeSolo(it)) {
+      if (dist2(B.p, it) < 0.8 && Math.abs(it.y - B.p.y) < 1.2 && now - (it.nace || 0) > RECOGER_SOLO.espera * 1000 + 400) {
+        B.ignorar.set(m.clave, now + 30000);
+        B.meta = null; B.piensaEn = 0;
+        return null;
+      }
+      return irA(room, p, m.punto, ctx, m.clave, 0.5);
+    }
     if (dist2(B.p, it) < RANGO_AGARRAR && Math.abs(it.y - B.p.y) < 1.6) {
       const slot = peorSlot(p, it);
       ctx.handleGame(room, p, { t: 'pickup', id: it.id, slot });
@@ -516,8 +526,18 @@ function seguirMeta(room, p, ctx) {
   }
   if (m.tipo === 'cofre') {
     const c = room.chests[m.idx];
-    if (!c || c.open) { B.meta = null; B.piensaEn = 0; return null; }
+    if (!c || c.open) { B.abriendo = null; B.meta = null; B.piensaEn = 0; return null; }
     if (dist2(B.p, c) < RANGO_AGARRAR - 0.3 && Math.abs(c.y - B.p.y) < 1.6) {
+      // como las personas: mantiene la tecla CHEST_HOLD segundos quieto al lado del cofre
+      // (si se fue a pelear en el medio, vuelve a empezar)
+      if (B.abriendo?.m !== m || now - B.abriendo.visto > 300) {
+        B.abriendo = { m, hasta: now + CHEST_HOLD * 1000 + 50, visto: now };
+        ctx.handleGame(room, p, { t: 'chestStart', idx: m.idx });
+        return null;
+      }
+      B.abriendo.visto = now;
+      if (now < B.abriendo.hasta) return null;
+      B.abriendo = null;
       ctx.handleGame(room, p, { t: 'chest', idx: m.idx });
       if (!c.open) B.ignorar.set(m.clave, now + 30000);
       B.meta = null; B.piensaEn = now + 400;

@@ -8,12 +8,12 @@ import crypto from 'crypto';
 import { WebSocketServer } from 'ws';
 import { World } from './public/js/world.js';
 import {
-  WEAPONS, CONSUMABLES, AMMO, MATERIALS, BUILD_COST, MAX_MATS, PICKAXE, PUNTO_DEBIL, SLOTS, GRID, DIRS,
+  WEAPONS, CONSUMABLES, AMMO, MATERIALS, BUILD_COST, MAX_MATS, PICKAXE, PUNTO_DEBIL, SLOTS, GRID, DIRS, CHEST_HOLD, RECOGER_SOLO, seRecogeSolo,
   randomWeapon, randomConsumable, randomAmmo, weaponDamage, weaponReload, structKey,
 } from './public/js/items.js';
 import { TIPOS, normalizar, motivoNoEncaja, sinApoyo, vidaDe, editValida, OBRA, ALCANCE_EDICION, cajaPieza, superficie, DEBAJO } from './public/js/construccion.js';
 import { AUTO, nuevoAuto, aplicarRed, estadoRed, autoPublico, asientoLibre, rapidez, materialChoque, impacto, claveChoque } from './public/js/autos.js';
-import { repartirLoot, acomodarLoot, LOOT_RADIO, LOOT_ALTO } from './public/js/lugarLoot.js';
+import { repartirLoot, acomodarLoot, trayectoLoot, LOOT_RADIO, LOOT_ALTO } from './public/js/lugarLoot.js';
 import { totalValido, dificultadValida, cuantosBots, BOT_TOTALES } from './public/js/opcionesBots.js';
 import { nuevoBot, nombresBots, prepararBots, actualizarBots, alRecibirDanio, alMatar } from './servidor/bots.js';
 import { Cuentas } from './servidor/cuentas.js';
@@ -223,7 +223,8 @@ function invMsg(p) {
 }
 
 function spawnItem(room, item, x, y, z) {
-  const it = { ...item, id: room.nextItem++, x: +x.toFixed(2), y: +y.toFixed(2), z: +z.toFixed(2) };
+  // nace: cuándo apareció (la munición y los materiales recién salidos no se agarran solos en pleno salto)
+  const it = { ...item, id: room.nextItem++, x: +x.toFixed(2), y: +y.toFixed(2), z: +z.toFixed(2), nace: Date.now() };
   room.items.set(it.id, it);
   return it;
 }
@@ -439,6 +440,7 @@ function tick() {
         if (p.state === 'bus') { p.state = 'falling'; broadcast(room, { t: 'forceJump', id: p.id }); }
       }
     }
+    recogerSolo(room, now);
     const s = stormAt(room.storm, now);
     for (const p of room.players.values()) {
       if (!p.alive || p.state === 'bus') continue;
@@ -453,6 +455,40 @@ function tick() {
   }
 }
 setInterval(tick, TICK_MS);
+
+// Munición y materiales se agarran solos al pasar cerca (personas y bots por igual): a menos de RECOGER_SOLO.radio
+// en horizontal y RECOGER_SOLO.alto en altura, sin una pared en el medio, si todavía entra algo y si el objeto ya
+// terminó de salir del cofre. Lo que no entra queda en el piso. Armas y curaciones siguen con la tecla (pickup).
+function cabeAlgo(p, it) {
+  if (it.kind === 'ammo') return p.ammo[it.a] < AMMO[it.a].max;
+  if (it.kind === 'mat') return p.mats[it.m] < MAX_MATS;
+  return false;
+}
+function recogerSolo(room, now) {
+  const R = RECOGER_SOLO.radio, espera = RECOGER_SOLO.espera * 1000;
+  for (const p of room.players.values()) {
+    if (!p.alive || p.state !== 'ground') continue;
+    const [px, py, pz] = p.pos;
+    let del = null, add = null, tomados = null;
+    for (const it of room.items.values()) {
+      const dx = px - it.x, dz = pz - it.z;
+      if (dx > R || dx < -R || dz > R || dz < -R || Math.abs(it.y - py) > RECOGER_SOLO.alto) continue;
+      const d = Math.hypot(dx, dz);
+      if (d > R || !seRecogeSolo(it) || now - (it.nace || 0) < espera || !cabeAlgo(p, it)) continue;
+      // sin pared, vidrio ni construcción entre el objeto y los pies
+      if (d > 0.2 && trayectoLoot(room.world, it.x, it.y, it.z, Math.atan2(dz, dx), d, 0.1).d < d - 0.15) continue;
+      room.items.delete(it.id);
+      const rest = addToInventory(p, stripItem(it));
+      (del ||= []).push(it.id);
+      (tomados ||= []).push({ ...stripItem(it), count: it.count - (rest ? rest.count : 0) });
+      if (rest) (add ||= []).push(spawnItem(room, rest, it.x, it.y, it.z));
+    }
+    if (!del) continue;
+    broadcast(room, { t: 'itemsDel', ids: del });
+    if (add) broadcast(room, { t: 'itemsAdd', items: add });
+    send(p.ws, { ...invMsg(p), auto: tomados });
+  }
+}
 
 // ---------- Bots ----------
 function busPos(room, now) {
@@ -473,7 +509,12 @@ setInterval(() => {
 // ---------- Acciones de juego ----------
 function addToInventory(p, item) {
   // Devuelve el resto que no entró (o null si entró todo).
-  if (item.kind === 'ammo') { p.ammo[item.a] = Math.min(AMMO[item.a].max, p.ammo[item.a] + item.count); return null; }
+  if (item.kind === 'ammo') {
+    // lo que no entra (munición al máximo) queda en el piso
+    const take = Math.min(AMMO[item.a].max - p.ammo[item.a], item.count);
+    p.ammo[item.a] += Math.max(0, take);
+    return item.count - Math.max(0, take) > 0 ? { ...item, count: item.count - Math.max(0, take) } : null;
+  }
   if (item.kind === 'mat') {
     const room = MAX_MATS - p.mats[item.m];
     const take = Math.min(room, item.count);
@@ -504,7 +545,7 @@ function addToInventory(p, item) {
 }
 
 function stripItem(it) {
-  const { id, x, y, z, ...rest } = it; // eslint-disable-line no-unused-vars
+  const { id, x, y, z, nace, ...rest } = it; // eslint-disable-line no-unused-vars
   return rest;
 }
 
@@ -564,9 +605,23 @@ function handleGame(room, player, msg) {
       send(player.ws, invMsg(player));
       break;
     }
+    // Cofres: se mantiene la tecla CHEST_HOLD segundos. chestStart al apretar, chestCancel al soltar o alejarse y
+    // chest al terminar; el servidor sólo lo abre si pasó el tiempo desde chestStart (con margen por la latencia).
+    case 'chestStart': {
+      const c = room.chests[msg.idx];
+      if (!c || c.open || !player.alive || player.state !== 'ground' || dist3(player.pos, [c.x, c.y, c.z]) > PICKUP_RANGE + 1) break;
+      player.abriendo = { idx: msg.idx, t: now };
+      break;
+    }
+    case 'chestCancel':
+      player.abriendo = null;
+      break;
     case 'chest': {
       const c = room.chests[msg.idx];
       if (!c || c.open || !player.alive || player.state !== 'ground' || dist3(player.pos, [c.x, c.y, c.z]) > PICKUP_RANGE + 1) break;
+      const a = player.abriendo, paso = a && a.idx === msg.idx ? now - a.t : -1;
+      if (paso < CHEST_HOLD * 1000 - 250 || paso > CHEST_HOLD * 1000 + 5000) break;
+      player.abriendo = null;
       c.open = true;
       broadcast(room, { t: 'chestOpen', idx: msg.idx });
       const w = randomWeapon(true);
