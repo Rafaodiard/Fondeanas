@@ -22,6 +22,8 @@ export const NAV = {
 
 const clave = (cx, cz, medio) => `${Math.round(cx / 4) * 4},${Math.round(cz / 4) * 4},${medio}`;
 const VEC = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]];
+// lo mismo en arreglos sueltos (el bucle de vecinos es lo más caliente de armar())
+const VEC_I = VEC.map((v) => v[0]), VEC_J = VEC.map((v) => v[1]), VEC_C = VEC.map((v) => v[2]);
 
 export class Navegacion {
   constructor(world) {
@@ -88,27 +90,49 @@ export class Navegacion {
     // troncos y rocas de la zona (son muchos en el mapa: se filtran una vez)
     const troncos = w.circles.filter((c) => c.x + c.r > x0 - 1 && c.x - c.r < x1 + 1 && c.z + c.r > z0 - 1 && c.z - c.r < z1 + 1);
     let x = 0, z = 0;
+    // encima: los sólidos que tapan el punto (x, z) justo (los mismos que mira sol.ceiling, que es el mínimo de sus
+    // bases por encima de los pies): se juntan en la misma pasada que los pisos y no se vuelve a recorrer la grilla.
+    const encima = [];
     const juntarTop = (s) => {
-      if (s.cyl) { if (Math.hypot(x - s.x, z - s.z) <= s.r + TOL) tops.push(s.y1); return; }
+      if (s.cyl) {
+        const d = Math.hypot(x - s.x, z - s.z);
+        if (d <= s.r + TOL) tops.push(s.y1);
+        const dx = x - s.x, dz = z - s.z;
+        if (dx * dx + dz * dz <= s.r * s.r) encima.push(s.y0);
+        return;
+      }
       if (x < s.x0 - TOL || x > s.x1 + TOL || z < s.z0 - TOL || z > s.z1 + TOL) return;
       tops.push(Solidos.topAt(s, Math.min(s.x1, Math.max(s.x0, x)), Math.min(s.z1, Math.max(s.z0, z))));
+      if (!(x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1)) encima.push(s.y0);
+    };
+    const techoEn = (feet) => {
+      let c = Infinity;
+      for (let k = 0; k < encima.length; k++) { const y0 = encima[k]; if (y0 >= feet + STEP && y0 < c) c = y0; }
+      return c;
     };
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       if (j === 0 && i % 6 === 5) yield;
       inicio[i * nz + j] = X.length;
       x = x0 + (i + 0.5) * D; z = z0 + (j + 0.5) * D;
       const terreno = w.terrainHeight(x, z);
-      tops.length = 0;
+      tops.length = 0; encima.length = 0;
       sol.near(x, z, TOL, juntarTop);
       alturas.length = 0;
       alturas.push(terreno);
-      for (const t of tops) if (t > terreno + 0.01 && !alturas.some((a) => Math.abs(a - t) < 0.02)) alturas.push(t);
+      for (const t of tops) {
+        if (!(t > terreno + 0.01)) continue;
+        let repetida = false;
+        for (let a = 0; a < alturas.length; a++) if (Math.abs(alturas[a] - t) < 0.02) { repetida = true; break; }
+        if (!repetida) alturas.push(t);
+      }
       for (let y of alturas) {
         // en el agua honda se nada en la superficie
         if (y < AGUA) { if (y !== terreno) continue; y = AGUA; }
         // arriba de esta altura hay otro piso a un escalón: se está parado en ese, no en este
-        if (tops.some((t) => t > y + 0.01 && t <= y + STEP)) continue;
-        const techoY = sol.ceiling(x, z, y);
+        let tapado = false;
+        for (let t = 0; t < tops.length; t++) if (tops[t] > y + 0.01 && tops[t] <= y + STEP) { tapado = true; break; }
+        if (tapado) continue;
+        const techoY = techoEn(y);
         if (techoY - y < H) continue;
         q.x = x; q.y = y; q.z = z;
         sol.push(q, R, H);
@@ -154,13 +178,16 @@ export class Navegacion {
         else if (cae(i + 2, j, y) || cae(i - 2, j, y) || cae(i, j + 2, y) || cae(i, j - 2, y)) borde[k] = 1;
       }
     }
-    const vIni = new Int32Array(N + 1), vA = [], vC = [];
+    // (a lo sumo 8 vecinos por lugar: los búferes se piden de una y se recortan al final)
+    const vIni = new Int32Array(N + 1), vA = new Int32Array(N * 8), vC = new Float32Array(N * 8);
+    let nv = 0;
     for (let i = 0, k = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       if (j === 0 && i % 24 === 23) yield;
       for (const e = inicio[i * nz + j + 1]; k < e; k++) {
-        vIni[k] = vA.length;
+        vIni[k] = nv;
         const y = Y[k];
-        for (const [di, dj, c] of VEC) {
+        for (let v = 0; v < 8; v++) {
+          const di = VEC_I[v], dj = VEC_J[v], c = VEC_C[v];
           let b = buscar(i + di, j + dj, y, STEP, NAV.BAJADA), salto = false;
           // si no se llega caminando, saltando (hasta NAV.SALTO; en diagonal no)
           if (b < 0 && !(di && dj)) { b = buscar(i + di, j + dj, y, NAV.SALTO, 0); salto = b >= 0; }
@@ -172,12 +199,12 @@ export class Navegacion {
           if (salto && techo[k] < Y[b] + H) continue;
           let costo = c * D * (agua[b] ? 2.5 : 1) + (dy < -0.6 ? 1.5 - dy : 0) + (dy > 0 ? dy * 0.5 : 0) + (salto ? 2 : 0);
           costo += borde[b] === 2 ? NAV.BORDE : borde[b] ? NAV.BORDE * 0.35 : 0;
-          vA.push(b); vC.push(costo);
+          vA[nv] = b; vC[nv] = costo; nv++;
         }
       }
     }
-    vIni[N] = vA.length;
-    return { x0, z0, x1, z1, nx, nz, N, X, Y, Z, afuera, inicio, vIni, vA: Int32Array.from(vA), vC: Float32Array.from(vC) };
+    vIni[N] = nv;
+    return { x0, z0, x1, z1, nx, nz, N, X, Y, Z, afuera, inicio, vIni, vA: vA.slice(0, nv), vC: vC.slice(0, nv) };
   }
 
   // Nodo de la grilla más cerca de p (con la altura parecida). null si no hay ninguno cerca.

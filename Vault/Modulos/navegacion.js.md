@@ -10,7 +10,7 @@ Archivo: `servidor/navegacion.js`. La usan los bots para caminar por el mapa: en
 
 Dos lugares vecinos (también en diagonal, sin cortar esquinas) se unen si se pasa subiendo a lo sumo un escalón (`STEP`), subiendo saltando hasta 1,25 m (`NAV.SALTO`) o bajando hasta 7 m (`NAV.BAJADA`; desde 8 m recién hay daño por caída), siempre que no haya nada en el medio (por ejemplo el techo entre una terraza y el piso de abajo). Cuestan más el agua, los saltos, las bajadas y pisar al lado de un borde (`NAV.BORDE`): así las rutas van por el medio de las escaleras y pasarelas.
 
-Armar una grilla lleva decenas de milisegundos, así que se arma de a poco (`trabajar(ms)`, 6 ms por paso de los bots); mientras tanto `grilla()` devuelve null y el bot camina derecho. Se guardan las últimas 48 y se tiran las que toca una pieza del mapa que se rompe (`invalidar`, lo llama `damagePieza` en [[server.js]]). `grillaYa` la arma en el momento (para las pruebas).
+Armar una grilla lleva decenas de milisegundos (2026-11-28: 41-49 ms en la nube, antes 67-76 ms; el techo de cada lugar sale de la misma pasada que los pisos, los vecinos van a búferes fijos y `push` de [[colision.js]] no usa funciones intermedias; mismo resultado exacto, lo revisa `node tools/rendimiento/navegacion.mjs` con una huella), así que se arma de a poco (`trabajar(ms)`, 6 ms por paso de los bots); mientras tanto `grilla()` devuelve null y el bot camina derecho. Se guardan las últimas 48 y se tiran las que toca una pieza del mapa que se rompe (`invalidar`, lo llama `damagePieza` en [[server.js]]). `grillaYa` la arma en el momento (para las pruebas).
 
 ## Rutas
 

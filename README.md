@@ -34,8 +34,8 @@ Cada vez que se mergea algo a `main`, Render lo sube solo (`autoDeployTrigger: c
 
 - **Se duerme.** Sin nadie conectado 15 minutos, Render apaga el servidor. El que entra después espera ~1 minuto con una pantalla de carga de Render. Abrí la página un ratito antes de jugar. Con el servidor dormido o reiniciado se pierden las salas (viven en la memoria del servidor).
 - **750 horas por mes** para todos los servicios gratis de la cuenta: alcanza para tener uno solo prendido todo el mes. Si se acaban, Render lo suspende hasta el mes siguiente.
-- **5 GB por mes de datos que salen del servidor.** Si se pasa (sin tarjeta cargada), Render lo suspende hasta el mes siguiente. Lo que gasta el juego: la primera vez que alguien abre la página baja **6,9 MB** (con gzip; sin gzip eran 10,7 MB); al volver a entrar, casi nada (0,01 MB: el navegador ya lo tiene y el servidor contesta *no cambió*). En partida, cada jugador recibe unos **10 KB/s con 8 personas** (menos con menos gente). Una partida de 15 minutos con 5 personas gasta unos 25 MB y con 8, unos 75 MB: da para unas 200 partidas de 5 o 65 de 8 por mes. Con 16 personas son ~300 MB por partida.
-- **0,1 CPU y 512 MB.** Para personas sobra (probado con 16 jugadores simulados con la CPU limitada a 0,1: los estados llegan sin atrasos). Los **bots** son lo que más CPU gasta (cada uno ~4 % de un núcleo), así que en Render las salas tienen bots hasta **4 jugadores en total** (`SF_BOTS_MAX=4`; las opciones de más quedan grisadas en la sala). Con 8 bots en 0,1 CPU los bots se mueven a tirones (6 de 10 cuadros por segundo).
+- **5 GB por mes de datos que salen del servidor.** Si se pasa (sin tarjeta cargada), Render lo suspende hasta el mes siguiente. Lo que gasta el juego: la primera vez que alguien abre la página baja **6,9 MB** (con gzip; sin gzip eran 10,7 MB); al volver a entrar, casi nada (0,01 MB: el navegador ya lo tiene y el servidor contesta *no cambió*). En partida, cada jugador recibe unos **10 KB/s con 8 personas** (menos con menos gente; desde el 2026-11-28 el estado de cada jugador pesa 36 % menos, así que algo menos). Una partida de 15 minutos con 5 personas gasta unos 25 MB y con 8, unos 75 MB: da para unas 200 partidas de 5 o 65 de 8 por mes. Con 16 personas son ~300 MB por partida.
+- **0,1 CPU y 512 MB.** Para personas sobra (probado con 16 jugadores simulados con la CPU limitada a 0,1: los estados llegan sin atrasos). Los **bots** son lo que más CPU gasta (cada uno ~4 % de un núcleo; desde el 2026-11-28 algo menos, ver [Rendimiento](#rendimiento)), así que en Render las salas tienen bots hasta **4 jugadores en total** (`SF_BOTS_MAX=4`; las opciones de más quedan grisadas en la sala). Con 8 bots en 0,1 CPU los bots se mueven a tirones (6 de 10 cuadros por segundo).
 - **El disco se borra** en cada deploy, reinicio o cuando se duerme. Nada que se quiera guardar puede ir a un archivo: por eso las cuentas van a una base Postgres gratis aparte (ver [Cuentas online](#cuentas-online-base-gratis-en-neon)).
 - Opcional: para que no se duerma durante el horario de la escuela se puede usar un servicio gratis como UptimeRobot o cron-job.org que abra `https://…onrender.com/salud` cada 10 minutos. Un solo servicio prendido todo el mes usa ~744 de las 750 horas.
 
@@ -260,6 +260,38 @@ Las pruebas del registro de controles y opciones:
 node tools/controles/pruebas.mjs
 ```
 
+## Rendimiento
+
+Optimizado el 2026-11-28 sin cambiar cómo se juega ni cómo se ve:
+
+- **Detalle según la distancia** (`public/js/detalle.js`): el loot del piso, los cofres, los autos, los personajes y el bus tienen niveles simplificados (con [meshoptimizer](https://github.com/zeux/meshoptimizer), comparten los vértices con el modelo original). Cada malla usa el más simple cuyo error mide menos de medio píxel en pantalla, así que no se nota (con la mira del francotirador vuelve el detalle completo). Los niveles se preparan mientras estás en el menú.
+- **Rayos rápidos** (`public/js/rayos.js`, con [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh)): el pico, los disparos, la barra de vida de lo que mirás y la cámara que no atraviesa paredes ya no prueban triángulo por triángulo las mallas del mapa.
+- **Árboles, arbustos y rocas por zonas de 200 m**: la cámara y la sombra del sol solo dibujan las zonas que ven.
+- Lo que no se mueve (mapa, loot lejano, cofres quietos lejos) no recalcula sus matrices en cada cuadro; los efectos aditivos de dos caras se dibujan en una pasada.
+- **Servidor**: las grillas de navegación de los bots (lo que más CPU gasta) se arman ~37 % más rápido con el mismo resultado, y el mensaje de estado de cada jugador (el que más se manda) pesa 36 % menos (no viajan los campos en falso o 0).
+
+Medido el 2026-11-28 en la nube (`node tools/rendimiento/escena.mjs`, misma partida y mismos 11 lugares, antes y después; la GPU es simulada por la CPU, así que sirve para comparar, no son FPS de una compu real):
+
+| | Antes | Después |
+|---|---|---|
+| Triángulos por cuadro (promedio) | 2,15 millones | 0,89 millones (−59 %) |
+| Tiempo por cuadro con GPU simulada | 2,5 s | 0,77 s (3,2 veces más rápido) |
+| JS de three.js para dibujar | 11,4 ms | 8,6 ms |
+| Rayos del pico y de la cámara (cada cuadro) | 3,8 + 3 ms | 0,3 + 0,1 ms |
+| Armar una grilla de navegación de un bot | 67-76 ms | 41-49 ms |
+| Servidor con 11 bots (150 s de partida) | 13,5 % de un núcleo | 10,4 % (−23 %) |
+| Estado de un jugador por la red | 145 bytes | 93 bytes |
+
+Con el detalle según la distancia cambian como mucho 74 de 518 mil píxeles de la imagen (0,014 %) en los lugares de la prueba. Las llamadas de dibujo quedaron casi iguales (~650 por cuadro).
+
+Para medir y revisar:
+
+```bash
+node tools/rendimiento/escena.mjs       # llamadas de dibujo, triángulos y tiempo por cuadro en 10 pueblos y desde arriba
+node tools/rendimiento/detalle.mjs      # el detalle según la distancia no cambia lo que se ve (CAPTURAS=carpeta guarda imágenes)
+node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y huella (tiene que dar 5ceca610…)
+```
+
 ## Estructura
 
 - `server.js`: servidor HTTP + WebSocket. Maneja salas por código, el recorrido del bus, la tormenta, la vida, el daño, las piezas del mapa que se rompen, los bots y quién gana.
@@ -293,6 +325,7 @@ node tools/controles/pruebas.mjs
 - `Vault/`: vault de Obsidian que documenta el proyecto (empezar por `Vault/Inicio.md`) y grafo del código generado con graphify en `Vault/graphify-out`.
 - `public/js/caida.js`: física de la caída libre (planeo / picada), el paracaídas (altura límite, frenos) y el deslizamiento, y los parámetros de animación que viajan por la red. Pruebas: `node tools/caida/pruebas.mjs`.
 - `public/js/main.js`: el juego en sí (cámara en tercera persona, física, disparo, HUD, red).
+- `public/js/detalle.js`: detalle según la distancia de los modelos (LOD) sin que cambie lo que se ve. `public/js/rayos.js`: rayos rápidos con BVH. `tools/rendimiento/`: mediciones y pruebas del rendimiento (ver [Rendimiento](#rendimiento)).
 - `public/js/mapaHud.js`: minimapa que sigue al jugador, mapa grande (M), brújula y marcas (en el mapa y en el mundo, compartidas con la sala). Pinta la isla una vez por partida con los datos del mundo (relieve, agua, río, calles, casas). Estilos en `public/mapaHud.css`. Pruebas (Node, servidor y navegador): `node tools/mapaHud/pruebas.mjs`.
 - `public/js/construccion.js`: reglas de la construcción, compartidas por el cliente y el servidor: grilla de encastre (bordes de cada pieza, qué va donde, dónde cae la vista previa), ediciones válidas, superficie que se pisa y cajas que chocan de cada pieza editada, apoyo, derrumbes, vida que crece y qué baldosa se mira al editar.
 - `public/js/construccion3d.js`: mallas de las construcciones (texturas de tablas, bloques de piedra y chapa con remaches, marcos que rodean también los huecos editados), holograma de la vista previa, grilla de edición y el relleno de la pieza mientras se levanta.

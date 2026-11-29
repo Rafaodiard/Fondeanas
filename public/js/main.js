@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { World, makeStructMesh, MODEL } from './world.js';
-import { loadAssets, cloneAsset, bakedParts } from './assets.js';
+import { loadAssets, cloneAsset, bakedParts, ASSETS } from './assets.js';
 import { createChest, abrirCofre, animarLoot, luzLoot } from './loot.js';
 import { createCharacter, animateCharacter, createBus, createNameTag, createItemMesh, setHeld, weaponAction, stopWeaponAction, weaponShot, vestirPersonaje } from './models.js';
 import { avanzarAspecto } from './aspecto.js';
@@ -23,6 +23,8 @@ import { crearConstruccion } from './construir.js';
 import { crearManejo } from './manejar.js';
 import { crearGolpes, objetivoDe, aMensaje } from './golpes.js';
 import { crearMapa } from './mapaHud.js';
+import { acelerar as acelerarRayos } from './rayos.js';
+import { precalcularDeAPoco, actualizarDetalle, sinDetalle, estadisticas as detalleStats, DETALLE } from './detalle.js';
 
 const GRAVITY = 25, WALK = 6, SPRINT = 9.5, AIM_WALK = 3.5, JUMP = 8.5, SWIM_Y = -1.3;
 const PICKUP_RANGE = 3;
@@ -47,6 +49,12 @@ const btns = [$('btnCreate'), $('btnJoin'), $('btnBots')];
 btns.forEach((b) => { b.disabled = true; });
 ui.menuError.textContent = 'Cargando modelos…';
 await loadAssets((k) => { ui.menuError.textContent = `Cargando modelos… ${Math.round(k * 100)}%`; });
+// niveles de detalle según la distancia (detalle.js): se calculan de a poco mientras se está en el menú
+{
+  const t0 = performance.now();
+  window.__detalleListo = precalcularDeAPoco(['cofre', 'armas', 'objetos', 'auto', 'personaje', 'skins', 'bus'].map((n) => ASSETS[n]))
+    .then(() => { window.__detalleMs = performance.now() - t0; });
+}
 MODEL.clone = cloneAsset; MODEL.baked = bakedParts; MODEL.cofre = createChest; MODEL.abrirCofre = abrirCofre;
 btns.forEach((b) => { b.disabled = false; });
 ui.menuError.textContent = '';
@@ -468,6 +476,7 @@ function ensureWorld(fresh = false) {
   }
   world = new World(room.seed, room.islandSize);
   world.build(scene);
+  { const t0 = performance.now(); acelerarRayos(world.solidMeshes); window.__bvhMs = performance.now() - t0; } // rayos.js
   mapa.preparar(world);
   if (!bus) { bus = createBus(); bus.visible = false; scene.add(bus); }
 }
@@ -1238,11 +1247,12 @@ function updateBus(t) {
   bus.visible = room.phase !== 'lobby' && k < 1.4;
 }
 
+const _fwd = new THREE.Vector3(), _der = new THREE.Vector3(), _input = new THREE.Vector3();
 function updateMe(dt) {
   me.aiming = rmbDown && canAim();
-  const fwd = new THREE.Vector3(-Math.sin(me.yaw), 0, -Math.cos(me.yaw));
-  const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
-  const input = new THREE.Vector3();
+  const fwd = _fwd.set(-Math.sin(me.yaw), 0, -Math.cos(me.yaw));
+  const right = _der.set(-fwd.z, 0, fwd.x);
+  const input = _input.set(0, 0, 0);
   if (activa('adelante')) input.add(fwd);
   if (activa('atras')) input.sub(fwd);
   if (activa('derecha')) input.add(right);
@@ -1365,6 +1375,7 @@ function updateItems(t) {
 const camTarget = new THREE.Vector3();
 const camRay = new THREE.Raycaster();
 const _cd = new THREE.Vector3();
+const _foco = new THREE.Vector3(), _camDir = new THREE.Vector3(), _camDer = new THREE.Vector3(), _camMira = new THREE.Vector3(), _camLista = [];
 let camArm = null; // largo actual del brazo de la cámara: entra de golpe si choca y sale suave al despejarse
 let camD = null, camS = 0, camU = 0, camAlto = 1.68; // distancia, corrimiento al hombro y altura, suavizados
 function updateCamera(dt, t) {
@@ -1382,29 +1393,29 @@ function updateCamera(dt, t) {
   if (me.state === 'bus') { focus = bus.position; dist = 28; up = 4; }
   else if (me.state === 'dead' || me.state === 'ended') {
     const o = me.spectate && others.get(me.spectate);
-    if (o && o.mesh.visible) { focus = o.mesh.position.clone().add(new THREE.Vector3(0, 1.6, 0)); dist = 4.5; up = 0.3; side = 0.7; collide = true; }
-    else { focus = me.pos.clone().add(new THREE.Vector3(0, 2, 0)); dist = 14; up = 2; }
+    if (o && o.mesh.visible) { focus = _foco.copy(o.mesh.position).setY(o.mesh.position.y + 1.6); dist = 4.5; up = 0.3; side = 0.7; collide = true; }
+    else { focus = _foco.copy(me.pos).setY(me.pos.y + 2); dist = 14; up = 2; }
   } else if (me.state === 'falling') {
-    focus = me.pos.clone().add(new THREE.Vector3(0, 1.2, 0)); dist = 7.5; up = 0.6; collide = true;
+    focus = _foco.copy(me.pos).setY(me.pos.y + 1.2); dist = 7.5; up = 0.6; collide = true;
   } else if (me.state === 'glider') {
     // más lejos y más alto: entra la vela del paracaídas en la pantalla
-    focus = me.pos.clone().add(new THREE.Vector3(0, 2.0, 0)); dist = 9; up = 1.1; collide = true;
+    focus = _foco.copy(me.pos).setY(me.pos.y + 2.0); dist = 9; up = 1.1; collide = true;
   } else if (me.state === 'auto' && autos.mio) {
     // en el auto: atrás y arriba, un poco más lejos cuanto más rápido va
     const a = autos.mio.a;
-    focus = new THREE.Vector3(a.x, a.y + 1.75, a.z);
+    focus = _foco.set(a.x, a.y + 1.75, a.z);
     dist = 6.6 + Math.min(2.2, Math.hypot(a.vx, a.vz) * 0.07); up = 0.75; collide = true;
   } else {
     // cámara al hombro, cerca del personaje (como en los battle royale en tercera persona); baja al deslizarse
     camAlto += ((me.desliz ? DESLIZ.ALTO_CAMARA : 1.68) - camAlto) * Math.min(1, dt * 8);
-    focus = me.pos.clone().add(new THREE.Vector3(0, camAlto, 0));
+    focus = _foco.copy(me.pos).setY(me.pos.y + camAlto);
     dist = scoped ? 0.2 : me.aiming ? 1.9 : me.build || cons.editando ? 4.6 : 3.6;
     side = scoped ? 0 : me.aiming ? 0.72 : me.build || cons.editando ? 0.9 : 0.8;
     up = scoped ? 0 : me.aiming ? 0.12 : 0.28;
     collide = !scoped;
   }
-  const dir = new THREE.Vector3(-Math.sin(me.yaw) * Math.cos(me.pitch), Math.sin(me.pitch), -Math.cos(me.yaw) * Math.cos(me.pitch));
-  const right = new THREE.Vector3(Math.cos(me.yaw), 0, -Math.sin(me.yaw));
+  const dir = _camDir.set(-Math.sin(me.yaw) * Math.cos(me.pitch), Math.sin(me.pitch), -Math.cos(me.yaw) * Math.cos(me.pitch));
+  const right = _camDer.set(Math.cos(me.yaw), 0, -Math.sin(me.yaw));
   if (camD === null) { camD = dist; camS = side; camU = up; }
   const k = scoped ? 1 : 1 - Math.exp(-dt * 14);
   camD += (dist - camD) * k; camS += (side - camS) * k; camU += (up - camU) * k;
@@ -1419,7 +1430,8 @@ function updateCamera(dt, t) {
     camRay.near = 0;
     camRay.far = want + 0.35;
     let len = want;
-    const hits = camRay.intersectObjects(world.camMeshes.concat(world.structMeshes), true);
+    _camLista.length = 0; _camLista.push(...world.camMeshes, ...world.structMeshes);
+    const hits = camRay.intersectObjects(_camLista, true);
     if (hits.length) len = Math.min(len, Math.max(0.2, hits[0].distance - 0.35));
     const tt = world.rayTerrain(focus, _cd, want + 0.35);
     if (tt < Infinity) len = Math.min(len, Math.max(0.2, tt - 0.35));
@@ -1429,7 +1441,7 @@ function updateCamera(dt, t) {
   const minY = world.terrainHeight(camTarget.x, camTarget.z) + 0.4;
   if (camTarget.y < minY) camTarget.y = minY;
   camera.position.copy(camTarget);
-  camera.lookAt(camera.position.clone().add(dir));
+  camera.lookAt(_camMira.copy(camera.position).add(dir));
   const fovBase = opcion('fov');
   const enAuto = me.state === 'auto' && autos.mio;
   const fovTarget = scoped ? 18 : me.aiming ? fovBase - 18 : me.state === 'falling' ? fovBase + 8 + 8 * Math.max(0, me.caida) : me.desliz ? fovBase + 5
@@ -1528,7 +1540,17 @@ function frame() {
   const focus = ['ground', 'glider', 'falling', 'auto'].includes(me.state) ? me.pos : camera.position;
   sun.target.position.copy(focus);
   sun.position.copy(focus).addScaledVector(SUN_DIR, 300);
+  if (world) actualizarDetalle(camera, renderer, raicesDetalle());
   renderer.render(scene, camera);
+}
+// Objetos con detalle según la distancia: cofres, loot del piso, personajes, autos y el bus.
+function* raicesDetalle() {
+  yield* world.chestMeshes;
+  for (const e of items.values()) yield e.mesh;
+  for (const o of others.values()) yield o.mesh;
+  yield me.mesh;
+  for (const e of autos.autos) yield e.mesh;
+  yield bus;
 }
 frame();
 
@@ -1536,6 +1558,6 @@ frame();
 import * as ITEMS from "./items.js";
 window.__WEAPONS = ITEMS.WEAPONS;
 window.__game = {
-  me, others, items, camera, sendMsg, selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, autos, golpes, castRay, mapa,
+  detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, autos, golpes, castRay, mapa,
   get room() { return room; }, get world() { return world; },
 };
