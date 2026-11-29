@@ -147,9 +147,22 @@ try {
   ok(p4 === p3 + 500, `el admin le dio 500 pavos (${p3} → ${p4})`);
   await ctx2.close();
 
-  // 6b) sala de espera: la vitrina se muda al fondo de la sala y muestra a los de la sala en 3D con su nombre arriba
+  // 7) a jugar con bots: el personaje sale con las skins de la cuenta
+  await page.click('[data-p="jugar"]');
+  const equipo = await page.evaluate(() => window.__menu.sesion.cuenta.equipo);
+  await page.click('#btnBots');
+  await page.waitForFunction(() => window.__game.room?.phase && window.__game.room.phase !== 'lobby' && window.__game.me.mesh, null, { timeout: 120000 });
+  const sk = await page.evaluate(() => window.__game.me.mesh.userData.sk);
+  ok(JSON.stringify(sk) === JSON.stringify(equipo), `en la partida el personaje tiene las skins puestas (${JSON.stringify(sk)})`);
+  const botsConSkins = await page.evaluate(() => [...window.__game.others.values()].filter((o) => o.mesh.userData.sk?.personaje && o.mesh.userData.sk.personaje !== 'recluta').length);
+  ok(botsConSkins > 0, `los bots salen con skins (${botsConSkins})`);
+  await ctx.close();
+
+  // 8) sala de espera (con la partida de antes cerrada: varias páginas dibujando a la vez con swiftshader traban todo): la vitrina se muda al fondo de la sala y muestra a los de la sala en 3D con su nombre arriba
+  // cada uno en su ventana (en la misma, la pestaña de atrás no dibuja y las esperas no avanzan)
   const ctx3 = await browser.newContext({ viewport: { width: 1280, height: 760 } });
-  const s1 = await ctx3.newPage(), s2 = await ctx3.newPage();
+  const ctx4 = await browser.newContext({ viewport: { width: 640, height: 400 } });
+  const s1 = await ctx3.newPage(), s2 = await ctx4.newPage();
   for (const sp of [s1, s2]) {
     sp.setDefaultTimeout(120000);
     sp.on('pageerror', (e) => errores.push(String(e)));
@@ -174,16 +187,13 @@ try {
   await s2.fill('#name', 'Dos');
   await s2.fill('#code', codigo);
   await s2.click('#btnJoin');
-  await s2.waitForSelector('#lobby:not(.hidden)', { timeout: 240000 }).catch(async (err) => {
-    console.log('  (no entró a la sala:', await s2.evaluate(() => ({ error: document.getElementById('menuError').textContent, sala: window.__game.room?.code, menu: document.getElementById('menu').className })), ')');
-    throw err;
-  });
-  await s1.waitForFunction(() => document.querySelectorAll('#salaNombres .sala-nombre').length === 2);
+  await s2.waitForFunction(() => !document.getElementById('lobby').classList.contains('hidden'), null, { polling: 500 });
+  await s1.waitForFunction(() => document.querySelectorAll('#salaNombres .sala-nombre').length === 2, null, { polling: 500 });
   e1 = await enSala(s1);
   ok(e1.nombres[0] === 'Uno' && e1.nombres[1] === 'Dos', `cuando entra otro aparece al lado (${e1.nombres})`);
   ok(/2 personas/.test(await s1.textContent('#salaCuenta')), 'la sala cuenta a las personas');
-  await s1.click('#roomCode');
-  ok(await s1.evaluate(() => document.getElementById('roomCode').classList.contains('copiado')), 'tocar el código muestra "¡Copiado!"');
+  // el cartel dura 1,4 s: con swiftshader la página puede tardar más que eso en contestar, así que se mira en el mismo paso
+  ok(await s1.evaluate(() => { const c = document.getElementById('roomCode'); c.click(); return c.classList.contains('copiado'); }), 'tocar el código muestra "¡Copiado!"');
   await s1.click('#btnSkinsSala');
   e1 = await enSala(s1);
   ok(!e1.sala && e1.canvas.includes('m-lado'), `Cambiar skins devuelve la vitrina al menú (${e1.canvas})`);
@@ -192,16 +202,8 @@ try {
   ok(e1.sala && e1.canvas === 'salaEscena' && e1.nombres.length === 2, 'volver a la sala la trae de nuevo con los dos');
   await foto(s1, 'sala');
   await ctx3.close();
+  await ctx4.close();
 
-  // 7) a jugar con bots: el personaje sale con las skins de la cuenta
-  await page.click('[data-p="jugar"]');
-  const equipo = await page.evaluate(() => window.__menu.sesion.cuenta.equipo);
-  await page.click('#btnBots');
-  await page.waitForFunction(() => window.__game.room?.phase && window.__game.room.phase !== 'lobby' && window.__game.me.mesh, null, { timeout: 120000 });
-  const sk = await page.evaluate(() => window.__game.me.mesh.userData.sk);
-  ok(JSON.stringify(sk) === JSON.stringify(equipo), `en la partida el personaje tiene las skins puestas (${JSON.stringify(sk)})`);
-  const botsConSkins = await page.evaluate(() => [...window.__game.others.values()].filter((o) => o.mesh.userData.sk?.personaje && o.mesh.userData.sk.personaje !== 'recluta').length);
-  ok(botsConSkins > 0, `los bots salen con skins (${botsConSkins})`);
   ok(errores.length === 0, `sin errores en la página${errores.length ? ': ' + [...new Set(errores)].slice(0, 4).join(' | ') : ''}`);
 } finally {
   await browser.close();

@@ -584,7 +584,7 @@ button.primary:active:not(:disabled) { transform: translateY(3px); box-shadow: 0
   .sala-cartel { margin: 12px 16px; } .sala-cartel b { font-size: 30px; } .sala-cartel span { font-size: 13px; }
   .sala-panel { grid-column: 1; grid-row: 2; margin: 0 16px 16px; max-height: none; overflow: visible; }
   .code { font-size: 46px; }
-  .sala-nombre b { font-size: 14px; } .sala-nombre { padding: 3px 8px 2px; }
+  .sala-nombre b { font-size: 14px; } .sala-nombre { padding: 3px 8px 2px; } .sala-nombre small { display: none; } /* en angosto no entra: el borde amarillo ya marca quién sos */
 }
 @media (prefers-reduced-motion: reduce) {
   .m-fondo .rayos, .m-fondo .chispas, #btnCreate::after, #btnStart::after, #lgOk::after, #btnStart { animation: none; }
