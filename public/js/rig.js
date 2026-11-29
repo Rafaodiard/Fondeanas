@@ -70,6 +70,26 @@ export function setRigEnv(renderer, intensity = 0.55) {
   }
 }
 
+// Pone al personaje quieto en un cuadro de un baile (fotos de la tienda): solo ese clip, en la fracción k (0 a 1).
+export function posarBaile(char, clip, k = 0) {
+  const u = char.userData;
+  const A = u.acts;
+  if (!u?.rig || !A?.[clip]) return false;
+  const t = k * A[clip].dur;
+  for (const n in A) {
+    const a = A[n], w = n === clip ? 1 : 0;
+    a.wp = a.wt = a.wb = w;
+    if (w) a.clock = t;
+    a.p.time = a.t.time = a.b.time = w ? t % a.dur : 0;
+    a.p.setEffectiveWeight(w); a.t.setEffectiveWeight(w); a.b.setEffectiveWeight(w);
+  }
+  u.baile = clip;
+  u.prevState = 'ground';
+  u.gun.visible = false;
+  u.mixer.update(0);
+  return true;
+}
+
 export function hasRig() {
   return !!rigClips();
 }
@@ -211,6 +231,8 @@ function smooth(cur, target, k, dt) {
 
 // state: ground/falling/glider; speed: velocidad horizontal; aiming: apuntando con un arma.
 // x: { air, vy, pitch, dance, caida (-1 planeo .. 1 picada), giro (-1 izq .. 1 der), freno (0..1), desliz }
+// dance: el nombre del clip del baile (skins.js clipBaile; true = 'Baile'). Al empezar un baile su clip arranca de 0
+// (así la música y el baile van juntos).
 export function animateRig(char, state, speed, dt, aiming, x = {}) {
   const u = char.userData;
   const A = u.acts;
@@ -219,6 +241,11 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
   const desliz = state === 'ground' && !!x.desliz && !!A.Deslizar;
   const air = state === 'ground' && !!x.air && !desliz;
   const dance = state === 'ground' && !air && !desliz && x.dance && speed < 0.5;
+  const clipBaile = dance ? (typeof x.dance === 'string' && A[x.dance] ? x.dance : 'Baile') : null;
+  if (clipBaile !== u.baile) {
+    if (clipBaile && A[clipBaile]) A[clipBaile].clock = 0;
+    u.baile = clipBaile;
+  }
   const giro = x.giro || 0, freno = x.freno || 0;
   // abrir el paracaídas (desde la caída) y aterrizar: clips de una sola vez que arrancan con el cambio de estado
   if (state !== u.prevState) {
@@ -248,7 +275,7 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
       base.ParacaidasFreno = freno;
       base.Paracaidas = Math.max(0, 1 - izq - der - freno);
     }
-  } else if (dance) base.Baile = 1;
+  } else if (dance) base[clipBaile] = 1;
   else if (desliz) base.Deslizar = 1;
   else if (air) base.Salto = 1;
   else {
