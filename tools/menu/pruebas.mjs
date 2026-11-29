@@ -101,8 +101,9 @@ try {
   await page.waitForSelector('#cinta .c-item');
   await espera(2500);
   await foto(page, 'ruleta');
-  // con un navegador lento la ruleta puede haber terminado sola mientras se sacaba la captura
-  if ((await page.textContent('#rlSaltar')) === 'Saltar') await page.click('#rlSaltar');
+  // con un navegador lento la ruleta puede haber terminado sola mientras se sacaba la captura: mirar el botón y
+  // tocarlo en el mismo paso (si no, puede terminar entre los dos y el clic en "Seguir" cierra la ruleta)
+  await page.evaluate(() => { const b = document.getElementById('rlSaltar'); if (b.textContent === 'Saltar') b.click(); });
   await page.waitForSelector('#rlPremio.ver');
   const premio = await page.textContent('#rlPremio b');
   ok(!!premio, `la caja dio: ${premio}`);
@@ -155,6 +156,54 @@ try {
   ok(JSON.stringify(sk) === JSON.stringify(equipo), `en la partida el personaje tiene las skins puestas (${JSON.stringify(sk)})`);
   const botsConSkins = await page.evaluate(() => [...window.__game.others.values()].filter((o) => o.mesh.userData.sk?.personaje && o.mesh.userData.sk.personaje !== 'recluta').length);
   ok(botsConSkins > 0, `los bots salen con skins (${botsConSkins})`);
+  await ctx.close();
+
+  // 8) sala de espera (con la partida de antes cerrada: varias páginas dibujando a la vez con swiftshader traban todo): la vitrina se muda al fondo de la sala y muestra a los de la sala en 3D con su nombre arriba
+  // cada uno en su ventana (en la misma, la pestaña de atrás no dibuja y las esperas no avanzan)
+  const ctx3 = await browser.newContext({ viewport: { width: 1280, height: 760 } });
+  const ctx4 = await browser.newContext({ viewport: { width: 640, height: 400 } });
+  const s1 = await ctx3.newPage(), s2 = await ctx4.newPage();
+  for (const sp of [s1, s2]) {
+    sp.setDefaultTimeout(120000);
+    sp.on('pageerror', (e) => errores.push(String(e)));
+    await sp.goto(`http://localhost:${PORT}/`);
+    await sp.waitForFunction(() => window.__menu && window.__game && !document.getElementById('btnCreate').disabled);
+    if (await sp.isVisible('#login')) await sp.click('#lgInvitado');
+  }
+  ok(await s1.evaluate(() => document.getElementById('menu').dataset.pestana) === 'jugar', 'el menú marca la pestaña Jugar (para el personaje grande)');
+  ok(await s1.evaluate(async () => { await document.fonts.ready; return document.fonts.check('20px Anton'); }), 'la fuente de los títulos (Anton) carga');
+  await s1.fill('#name', 'Uno');
+  await s1.click('#btnCreate');
+  await s1.waitForSelector('#lobby:not(.hidden)');
+  const enSala = (sp) => sp.evaluate(() => ({
+    canvas: document.getElementById('vitrina').parentElement.id || document.getElementById('vitrina').parentElement.className,
+    sala: window.__menu.vitrina.enSala,
+    nombres: [...document.querySelectorAll('#salaNombres .sala-nombre b')].map((b) => b.textContent),
+  }));
+  let e1 = await enSala(s1);
+  ok(e1.canvas === 'salaEscena' && e1.sala, `en la sala la vitrina va al fondo de la sala (${e1.canvas})`);
+  ok(e1.nombres.length === 1 && e1.nombres[0] === 'Uno', `arriba del personaje va su nombre (${e1.nombres})`);
+  const codigo = await s1.textContent('#roomCode');
+  await s2.fill('#name', 'Dos');
+  await s2.fill('#code', codigo);
+  await s2.click('#btnJoin');
+  await s2.waitForFunction(() => !document.getElementById('lobby').classList.contains('hidden'), null, { polling: 500 });
+  await s1.waitForFunction(() => document.querySelectorAll('#salaNombres .sala-nombre').length === 2, null, { polling: 500 });
+  e1 = await enSala(s1);
+  ok(e1.nombres[0] === 'Uno' && e1.nombres[1] === 'Dos', `cuando entra otro aparece al lado (${e1.nombres})`);
+  ok(/2 personas/.test(await s1.textContent('#salaCuenta')), 'la sala cuenta a las personas');
+  // el cartel dura 1,4 s: con swiftshader la página puede tardar más que eso en contestar, así que se mira en el mismo paso
+  ok(await s1.evaluate(() => { const c = document.getElementById('roomCode'); c.click(); return c.classList.contains('copiado'); }), 'tocar el código muestra "¡Copiado!"');
+  await s1.click('#btnSkinsSala');
+  e1 = await enSala(s1);
+  ok(!e1.sala && e1.canvas.includes('m-lado'), `Cambiar skins devuelve la vitrina al menú (${e1.canvas})`);
+  await s1.click('#btnVolverSala');
+  e1 = await enSala(s1);
+  ok(e1.sala && e1.canvas === 'salaEscena' && e1.nombres.length === 2, 'volver a la sala la trae de nuevo con los dos');
+  await foto(s1, 'sala');
+  await ctx3.close();
+  await ctx4.close();
+
   ok(errores.length === 0, `sin errores en la página${errores.length ? ': ' + [...new Set(errores)].slice(0, 4).join(' | ') : ''}`);
 } finally {
   await browser.close();
