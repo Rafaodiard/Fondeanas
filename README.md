@@ -48,6 +48,7 @@ Cada vez que se mergea algo a `main`, Render lo sube solo (`autoDeployTrigger: c
 | `SF_NAV_MS` | Milisegundos por cuadro (20 por segundo) para armar los caminos de los bots. 6 si no está. | `2` |
 | `DATABASE_URL` | Postgres donde se guardan las cuentas. Sin la variable van a `datos/cuentas.json`, que en Render se borra. Si está pero la base no responde, el servidor no arranca. | la de Neon |
 | `SF_ADMIN_USUARIO`, `SF_ADMIN_CLAVE` | Crean la cuenta admin al arrancar (ver [Cuentas, tienda y skins](#cuentas-tienda-y-skins)). | las que elijas |
+| `SF_JUGADORES_MAPA` | Fija para cuántos jugadores es el mapa (ver [el mapa según los jugadores](#mecánicas)), para probar. Sin la variable se cuentan las personas y los bots de la partida. | sin poner |
 | `SF_WS_COMPRIMIR` | `1` comprime los mensajes del WebSocket (permessage-deflate): gastan unas 5 veces menos datos, pero en 0,1 CPU traba la partida. Apagado si no está. | sin poner |
 
 `GET /salud` contesta `{"ok":true,"version":…,"salas":…,"conectados":…,"uptime":…}` (lo usa Render como health check). Las pruebas de todo esto: `node tools/hosting/pruebas.mjs`.
@@ -214,6 +215,20 @@ Para recorrer la isla sin jugar, con el servidor levantado abrí http://localhos
   ![Adentro de la tormenta: bruma violeta, viñeta, motas y el aviso con la flecha a la zona segura](docs/tormenta_adentro.jpg)
   ![La pared de la tormenta de cerca, desde la zona segura](docs/tormenta_pared.jpg)
 
+- **El mapa se agranda o se achica según cuántos juegan.** Se cuentan las personas y los bots de la partida: con pocos jugadores se juega en una parte de la isla y con muchos en la isla entera. La isla es siempre la misma; lo que cambia es la **zona de juego**, que es el primer círculo de la tormenta: afuera es tormenta desde el principio, no hay loot en el piso y los cofres ya están abiertos. El bus cruza la zona (con menos jugadores el viaje es más corto), los círculos que siguen se achican en proporción y la tormenta se cierra antes. Cada partida cae alrededor de un pueblo distinto, siempre casi toda en tierra y con cofres y loot para todos. En la sala, al lado de *Jugadores*, se ve qué mapa toca, y en el bus el mapa grande (M) se abre sobre la zona.
+
+  | Jugadores | Mapa | Zona de juego | La tormenta se cierra del todo |
+  |---|---|---|---|
+  | 1 (solo, para explorar) | Isla entera | toda la isla | a los 370 s |
+  | 2 a 4 | Isla chica | 340 a 448 m de ancho | a los 272-288 s |
+  | 5 a 11 | Isla mediana | 500 a 742 m | a los 296-332 s |
+  | 12 a 17 | Isla grande | 774 a 922 m | a los 337-358 s |
+  | 18 o más | Isla entera | toda la isla | a los 370 s |
+
+  Con los totales del menú de bots: 4 → chica, 8 → mediana, 12 y 16 → grande, 20 y 24 → entera. Para probar una isla chica estando solo: `SF_JUGADORES_MAPA=3 npm start`. Las pruebas: `node tools/zonaJuego/pruebas.mjs`.
+
+  ![Isla chica para 4 jugadores: el mapa grande en el bus, centrado en la zona](docs/mapa_isla_chica.jpg)
+
 - **Efectos en todo el juego:** las balas dejan estelas que viajan hasta donde pegan, cada tiro tiene fogonazo y cada impacto chispas y polvo del color de lo que golpeaste (azules si le pegás al escudo de alguien, amarillas en la cabeza). Las explosiones tienen bola de fuego, humo, chispas y sacuden la cámara si estás cerca; los cohetes dejan estela de humo. Al construir sale polvo de la base, al romper algo saltan pedazos y polvo, al juntar loot brilla del color del objeto, al aterrizar se levanta polvo (o salpica el agua), al correr sale polvito de los pasos, al curarte o ponerte escudo suben brillitos, y el que es eliminado se desarma en luz de su color. En pantalla: arcos rojos que marcan de dónde te pegaron y bordes rojos que laten con poca vida. Todo está pensado para no pesar: las partículas son dos dibujos por cuadro con tope fijo y las estelas uno. En Configuración (Video) hay *Efectos visuales* (Altos / Bajos) y *Sacudida de cámara*. Las pruebas: `node tools/efectos/pruebas.mjs` (con `CAPTURAS=carpeta` guarda capturas).
 
 - Al morir, el jugador tira todo lo que tenía. También hay daño por caída, tormenta por fases, números de daño, killfeed, chat, modo espectador y sonidos sintetizados.
@@ -334,10 +349,11 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 
 ## Estructura
 
-- `server.js`: servidor HTTP + WebSocket. Maneja salas por código, el recorrido del bus, la tormenta, la vida, el daño, las piezas del mapa que se rompen, los bots y quién gana.
+- `server.js`: servidor HTTP + WebSocket. Maneja salas por código, el tamaño del mapa según los jugadores, el recorrido del bus, la tormenta, la vida, el daño, las piezas del mapa que se rompen, los bots y quién gana.
 - `servidor/hosting.js`: lo que necesita el servidor en un hosting: archivos con ETag y gzip, `/salud`, latido de los WebSocket (un ping cada 25 s) y el tope de bots. `render.yaml`: la configuración de Render. `tools/hosting/pruebas.mjs`: sus pruebas. Ver [Jugar online](#jugar-online-render-gratis).
 - `servidor/bots.js`: los bots (solo corren en el servidor): salto del bus, caída, loot, pelea, construcción, curación y tormenta. Sus acciones pasan por el mismo `handleGame` que las de los jugadores.
 - `servidor/navegacion.js`: grillas de lugares donde se puede estar parado (terreno, pisos, escaleras, techos, agua) y rutas por ellas, para que los bots caminen por el mapa.
+- `public/js/zonaJuego.js`: tamaño del mapa según cuántos juegan (compartido por el servidor y el cliente): radio de la zona de juego, dónde cae, el recorrido del bus y las fases de la tormenta (`planearPartida`). `tools/zonaJuego/pruebas.mjs`: sus pruebas (`node tools/zonaJuego/pruebas.mjs`).
 - `public/js/opcionesBots.js`: totales y dificultades de los bots, compartido por el servidor, la sala y Configuración.
 - `tools/bots/`: pruebas de los bots (`pruebas.mjs`) y una partida entera solo con bots (`partida.mjs`).
 - `public/js/world.js`: arma la isla (terreno, pueblos, rutas, río, árboles, rocas, cofres y agua) igual en el servidor y en todos los clientes, y mueve al jugador contra el mapa en pasos chicos (piso, techo y paredes).

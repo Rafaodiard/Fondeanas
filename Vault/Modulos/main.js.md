@@ -48,7 +48,7 @@ Los autos van en [[manejar.js]] (`crearManejo`). [[main.js]] le pasa los mensaje
 
 - `enter(type, conBots)`: al crear una sala guarda en `alCrear` los bots de Configuración; al llegar `welcome` manda `bots` y, con *Jugar con bots* (`#btnBots`), también `start`.
 - `cambiarBots` (los `<select>` de la sala `#botsTotal` y `#botsDif`): guarda las opciones con `fijarOpcion` y manda `bots`. `resumenMenuBots` escribe debajo del botón del menú el total y la dificultad.
-- `showLobby`: lista solo a las personas (cuadrado con su color y su inicial, etiquetas *Anfitrión* y *Vos*), agrega "🤖 + N bots" con la dificultad, escribe la cuenta en `#salaCuenta`, muestra los selectores solo al anfitrión y el botón dice "Empezar con N bots". Desde el 2026-11-28 también le pasa los de la sala a `salaEnVitrina` de [[menu.js]] para verlos en 3D en el fondo. Tocar el código (`#roomCode`) lo copia y le pone la clase `copiado` 1,4 s (cartel *¡Copiado!*).
+- `showLobby`: lista solo a las personas (cuadrado con su color y su inicial, etiquetas *Anfitrión* y *Vos*), agrega "🤖 + N bots" con la dificultad, escribe la cuenta en `#salaCuenta` y el tamaño del mapa en `#salaMapa` (`tamanoMapa` de [[zonaJuego.js]] con personas + bots; en el bus el cartel dice para cuántos jugadores es), muestra los selectores solo al anfitrión y el botón dice "Empezar con N bots". Desde el 2026-11-28 también le pasa los de la sala a `salaEnVitrina` de [[menu.js]] para verlos en 3D en el fondo. Tocar el código (`#roomCode`) lo copia y le pone la clase `copiado` 1,4 s (cartel *¡Copiado!*).
 - `onMatchEnd`: con `botsVivos` muestra "Quedaban N bots en pie".
 - Los bots llegan en `room.players` (con `bot: true`) y se dibujan y animan como cualquier otro jugador (`others`). Ver [[Bots]].
 

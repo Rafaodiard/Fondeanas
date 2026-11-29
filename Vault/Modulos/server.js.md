@@ -26,7 +26,7 @@ Archivo: `server.js` (raíz del repo). Se arranca con `npm start` (`node server.
 ## Funciones principales
 
 - `makeCode`, `createRoom`, `roomInfo`, `matchSnapshot` → [[Salas y partidas]]
-- `startMatch`: crea el `World` ([[world.js]]), reparte loot del piso, arma el recorrido del bus y las fases de la tormenta, resetea jugadores y la vida de las piezas del mapa (`room.pzHp`, `room.pzRotas`).
+- `startMatch`: crea el `World` ([[world.js]]), elige el tamaño del mapa según personas + bots con `planearPartida` de [[zonaJuego.js]] (`room.mapa`; `SF_JUGADORES_MAPA` lo fija), reparte loot del piso solo en la zona y abre los cofres de afuera, arma el recorrido del bus y las fases de la tormenta, resetea jugadores y la vida de las piezas del mapa (`room.pzHp`, `room.pzRotas`).
 - `stormAt` → [[Tormenta]]
 - `damagePlayer` (el escudo absorbe primero), `killPlayer` (tira todo lo que tenía), `checkWinner`.
 - `addToInventory`, `spawnItem`, `spawnAround` (reparte con `repartirLoot` de [[lugarLoot.js]]: no atraviesa paredes) → [[Loot y rarezas]]

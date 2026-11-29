@@ -697,6 +697,12 @@ export function crearMapa(opts) {
     const yo = posicionMia();
     vista.zoom = me.state === 'bus' || !yo ? 1 : 1.8;
     vista.cx = yo?.x || 0; vista.cz = yo?.z || 0;
+    // con un mapa más chico que la isla (pocos jugadores, ver zonaJuego.js), en el bus se abre sobre la zona entera
+    const mp = getRoom()?.mapa;
+    if (me.state === 'bus' && mp && !mp.entera) {
+      vista.zoom = (world.size * 1.04) / (mp.r * 2.7);
+      vista.cx = mp.x; vista.cz = mp.z;
+    }
     limitarVista();
     raiz.classList.remove('hidden');
     minimapa.classList.add('hidden');
