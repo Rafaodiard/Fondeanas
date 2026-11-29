@@ -104,39 +104,45 @@ export class Solidos {
   // choque(s, nx, nz): si viene, se llama antes de cada empujón con la dirección (normalizada) en que el sólido
   // empuja; si devuelve true, ese sólido no empuja (un auto que lo rompe al pasar, ver autos.js).
   push(pos, radius, height, choque = null) {
-    const mover = (s, x, z) => {
-      if (choque) {
-        const dx = x - pos.x, dz = z - pos.z, d = Math.hypot(dx, dz);
-        if (d > 1e-9 && choque(s, dx / d, dz / d)) return;
+    // (mismo recorrido que near(): las celdas se fijan con la posición de entrada y cada sólido se mira una vez,
+    // en el mismo orden; escrito sin funciones intermedias porque es lo que más se llama: jugadores, bots, grillas)
+    const rad = radius + 0.1;
+    this.stamp++;
+    const i0 = Math.floor((pos.x - rad) / CELL), i1 = Math.floor((pos.x + rad) / CELL);
+    const j0 = Math.floor((pos.z - rad) / CELL), j1 = Math.floor((pos.z + rad) / CELL);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const arr = this.grid.get(i * 65536 + j);
+      if (!arr) continue;
+      for (let n = 0; n < arr.length; n++) {
+        const s = arr[n];
+        if (s.mark === this.stamp) continue;
+        s.mark = this.stamp;
+        if (pos.y + height <= s.y0) continue;
+        if (s.cyl) {
+          if (pos.y >= s.y1 - STEP) continue;
+          const dx = pos.x - s.x, dz = pos.z - s.z, d = Math.hypot(dx, dz), min = s.r + radius;
+          if (d >= min) continue;
+          if (d > 1e-4) mover(pos, choque, s, s.x + (dx / d) * min, s.z + (dz / d) * min); else mover(pos, choque, s, s.x + min, pos.z);
+          continue;
+        }
+        const cx = Math.max(s.x0, Math.min(pos.x, s.x1));
+        const cz = Math.max(s.z0, Math.min(pos.z, s.z1));
+        const dx = pos.x - cx, dz = pos.z - cz;
+        const d2 = dx * dx + dz * dz;
+        if (d2 >= radius * radius) continue;
+        // Si la cara de arriba en ese borde está a la altura de un escalón, es piso: se sube, no frena.
+        if (Solidos.topAt(s, cx, cz) <= pos.y + STEP) continue;
+        if (d2 > 1e-8) {
+          const d = Math.sqrt(d2);
+          mover(pos, choque, s, cx + (dx / d) * radius, cz + (dz / d) * radius);
+        } else {
+          const ex0 = s.x0 - radius - pos.x, ex1 = s.x1 + radius - pos.x, ez0 = s.z0 - radius - pos.z, ez1 = s.z1 + radius - pos.z;
+          const bx = Math.abs(ex0) < Math.abs(ex1) ? ex0 : ex1;
+          const bz = Math.abs(ez0) < Math.abs(ez1) ? ez0 : ez1;
+          if (Math.abs(bx) < Math.abs(bz)) mover(pos, choque, s, pos.x + bx, pos.z); else mover(pos, choque, s, pos.x, pos.z + bz);
+        }
       }
-      pos.x = x; pos.z = z;
-    };
-    this.near(pos.x, pos.z, radius + 0.1, (s) => {
-      if (pos.y + height <= s.y0) return;
-      if (s.cyl) {
-        if (pos.y >= s.y1 - STEP) return;
-        const dx = pos.x - s.x, dz = pos.z - s.z, d = Math.hypot(dx, dz), min = s.r + radius;
-        if (d >= min) return;
-        if (d > 1e-4) mover(s, s.x + (dx / d) * min, s.z + (dz / d) * min); else mover(s, s.x + min, pos.z);
-        return;
-      }
-      const cx = Math.max(s.x0, Math.min(pos.x, s.x1));
-      const cz = Math.max(s.z0, Math.min(pos.z, s.z1));
-      const dx = pos.x - cx, dz = pos.z - cz;
-      const d2 = dx * dx + dz * dz;
-      if (d2 >= radius * radius) return;
-      // Si la cara de arriba en ese borde está a la altura de un escalón, es piso: se sube, no frena.
-      if (Solidos.topAt(s, cx, cz) <= pos.y + STEP) return;
-      if (d2 > 1e-8) {
-        const d = Math.sqrt(d2);
-        mover(s, cx + (dx / d) * radius, cz + (dz / d) * radius);
-      } else {
-        const ex0 = s.x0 - radius - pos.x, ex1 = s.x1 + radius - pos.x, ez0 = s.z0 - radius - pos.z, ez1 = s.z1 + radius - pos.z;
-        const bx = Math.abs(ex0) < Math.abs(ex1) ? ex0 : ex1;
-        const bz = Math.abs(ez0) < Math.abs(ez1) ? ez0 : ez1;
-        if (Math.abs(bx) < Math.abs(bz)) mover(s, pos.x + bx, pos.z); else mover(s, pos.x, pos.z + bz);
-      }
-    });
+    }
   }
 
   // Rayo contra los sólidos (para el servidor o pruebas). Devuelve distancia o Infinity.
@@ -154,6 +160,14 @@ export class Solidos {
     }
     return best;
   }
+}
+
+function mover(pos, choque, s, x, z) {
+  if (choque) {
+    const dx = x - pos.x, dz = z - pos.z, d = Math.hypot(dx, dz);
+    if (d > 1e-9 && choque(s, dx / d, dz / d)) return;
+  }
+  pos.x = x; pos.z = z;
 }
 
 function rayBox(o, d, s) {

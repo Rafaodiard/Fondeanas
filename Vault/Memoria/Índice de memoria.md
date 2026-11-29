@@ -32,4 +32,5 @@ Memoria secundaria del proyecto: decisiones, reglas y hechos que dijo Rafael. Un
 - [[Fotos de armas en la barra]]: el pedido de ver las armas en la barra de items y lo que se decidió (fotos sacadas de los modelos 3D).
 - [[Autos que rompen cosas]]: el pedido de que los autos rompan o no lo que chocan según la velocidad, y la tabla de materiales.
 - [[Efectos visuales y tormenta]]: el pedido de efectos en todo el juego y de que se note la tormenta, por qué no se notaba y lo que se hizo.
+- [[Optimizar el juego]]: el pedido de optimizar todo lo posible sin cambiar cómo se juega ni cómo se ve, y lo que se decidió (2026-11-28).
 - [[Encastre de la construcción]]: el pedido de que cada pieza vaya donde termina otra (grilla de encastre) y de construir más fluido, y lo que se decidió.

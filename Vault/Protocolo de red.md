@@ -16,7 +16,7 @@ En la sala:
 - `chat` (`text`, hasta 120 caracteres).
 
 Durante la partida (los maneja `handleGame` en [[server.js]]):
-- `jump`, `state`, `fall` → [[Bus, caída y paracaídas]]. `state` lleva `x`: cuatro enteros de -100 a 100 (caída, giro, freno, deslizando; [[caida.js]] `paramsRed`) que el servidor limita y reenvía en su `state`.
+- `jump`, `state`, `fall` → [[Bus, caída y paracaídas]]. `state` lleva `x`: cuatro enteros de -100 a 100 (caída, giro, freno, deslizando; [[caida.js]] `paramsRed`) que el servidor limita y reenvía en su `state`. Desde 2026-11-28 el `state` que reenvía el servidor (de personas y de bots) no lleva `a`, `sw`, `b`, `rl` ni `x` cuando valen falso, 0 o `[0,0,0,0]`: el cliente toma el campo que falta como falso/0 (`compactarEstado` en [[server.js]]).
 - `pickup`, `drop`, `chest` → [[Loot y rarezas]]
 - `reload`, `shoot` → [[Armas y disparo]] (`hits` puede llevar `{ pz, n }`: pieza del mapa y cuántos perdigones le pegaron)
 - `swing` → [[Pico y recursos]] (con `pz` si el golpe fue a una pieza del mapa, ver [[Estructuras rompibles]]; a estructuras, árboles y rocas lleva también `at` y `n`, el punto y la normal del golpe, para el punto débil de [[Daño visible y punto débil]])

@@ -51,7 +51,7 @@ Archivo: `server.js` (raíz del repo). Se arranca con `npm start` (`node server.
 
 - `room.bots = { total, dif }` (lo cambia el anfitrión con el mensaje `bots`, va en `roomInfo`) y `room.partida` (cuenta las partidas para que los `setTimeout` viejos no toquen una nueva).
 - `agregarBots` / `sacarBots`: entran al empezar la partida (antes de `resetPlayer`) y se van al volver a la sala. `prepararBots` y `actualizarBots` (un `setInterval` de `BOT_MS`) están en [[bots.js]]; `busPos` calcula dónde está el bus (igual que el cliente).
-- `send` y `broadcast` saltean a los que no tienen conexión (los bots). `publicPlayer` agrega `bot: true`. `personas(room)`: solo las personas (para el límite de 16, cerrar la sala cuando se van todas y elegir anfitrión).
+- `send` y `broadcast` saltean a los que no tienen conexión (los bots). `broadcast` pasa los `state` por `compactarEstado` (2026-11-28): no viajan `a`, `sw`, `b`, `rl` ni `x` cuando valen falso/0 (de 145 a 93 bytes el estado típico; ver [[Rendimiento]]). Sirve `/vendor/meshoptimizer/` y `/vendor/three-mesh-bvh/` desde `node_modules` (para [[detalle.js]] y [[rayos.js]]). `publicPlayer` agrega `bot: true`. `personas(room)`: solo las personas (para el límite de 16, cerrar la sala cuando se van todas y elegir anfitrión).
 - `damagePlayer` avisa a los bots que los lastimaron (`alRecibirDanio`) y `killPlayer` al bot que eliminó a alguien (`alMatar`). En `state` se estima la velocidad de cada persona (`velEst`) para la puntería de los bots. `damagePieza` tira las grillas de navegación que tocaba la pieza rota.
 - `checkWinner` / `endMatch`: si no queda ninguna persona viva, la partida termina a los 4,5 s con `botsVivos` (salvo con `SF_BOTS_HASTA_EL_FINAL=1`). Ver [[Bots]].
 
