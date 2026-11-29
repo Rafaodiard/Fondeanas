@@ -24,3 +24,6 @@ Archivo: `public/js/audio.js`. Efectos de sonido sintetizados con WebAudio, sin 
 - `sfx.tormenta(k, cerca)`: dos loops, ruido grave (pasabajos) y viento (pasabanda), según cuánto estás adentro (`k`) o qué tan cerca del borde desde la zona segura (`cerca`). Lo llama [[efectos.js]] cada cuadro.
 - `sfx.tormentaGolpe()` (zumbido eléctrico + golpe grave, una vez por segundo con el daño), `sfx.trueno(lejos)`, `sfx.entrarTormenta()`, `sfx.salirTormenta()` y `sfx.tormentaAvanza()` (cuando empieza a cerrarse). Ver [[Tormenta]].
 
+## Bailes (2026-11-28)
+
+- `salidaAudio()` → `{ ctx, master }` (o `null`): el contexto y la ganancia maestra, para que [[musica.js]] conecte la música de los bailes al mismo volumen general.

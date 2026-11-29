@@ -390,7 +390,9 @@ export function vestir(root, sk, color = '#ffffff') {
   const u = root.userData;
   if (!u?.rig) return;
   sk = { ...EQUIPO_INICIAL, ...(sk || {}) };
-  const clave = JSON.stringify(sk) + color;
+  const visto = { ...sk };
+  delete visto.bailes; // los bailes no cambian cómo se ve
+  const clave = JSON.stringify(visto) + color;
   if (u.vestido === clave) return;
   u.vestido = clave;
   u.sk = sk;

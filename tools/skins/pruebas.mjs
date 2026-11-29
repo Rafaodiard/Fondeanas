@@ -2,7 +2,7 @@
 // Uso: node tools/skins/pruebas.mjs  → tiene que terminar con "todo OK".
 //   CAPTURAS=carpeta  además guarda una captura por tipo de skin.
 // Revisa que la página cargue sin errores (shaders de aspecto.js), que cada skin arme su personaje y que
-// los accesorios cuelguen del hueso correcto (ni lejos del cuerpo ni en el piso).
+// los accesorios cuelguen del hueso correcto (ni lejos del cuerpo ni en el piso). En la fila de bailes cada uno baila su clip.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -30,12 +30,14 @@ try {
   await page.goto(`http://localhost:${PORT}/skins.html?pausa`);
   await page.waitForFunction(() => window.SKINS && window.SKINS.ready, null, { timeout: 120000 });
   page.setDefaultTimeout(240000);
-  for (const tipo of ['personaje', 'mochila', 'pico', 'planeador', 'envoltorio']) {
+  for (const tipo of ['personaje', 'mochila', 'pico', 'planeador', 'envoltorio', 'baile']) {
     const r = await page.evaluate(async (tipo) => {
       const THREE = await import('three');
       SKINS.mostrar(tipo);
-      for (let i = 0; i < 4; i++) SKINS.animar(0.05);
+      for (let i = 0; i < (tipo === 'baile' ? 12 : 4); i++) SKINS.animar(0.05);
       const malos = [];
+      // los bailes: cada personaje baila su clip
+      if (tipo === 'baile') for (const c of SKINS.actuales) if (!(c.userData.acts?.[c.userData.baile]?.wp > 0.5)) malos.push(`${c.userData.baile}: no lo baila`);
       for (const c of SKINS.actuales) {
         c.updateMatrixWorld(true);
         const base = new THREE.Vector3().setFromMatrixPosition(c.matrixWorld);

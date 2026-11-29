@@ -13,3 +13,10 @@ Archivo: `public/js/skins.js` (2026-11-26). Catálogo de skins, compartido entre
 - `SKIN` (por id), `RAREZAS` (= `RARITIES`), `TIPOS`, `ORDEN_TIPOS`, `PRECIOS` (por tipo y rareza), `precio(s)`, `vendible(s)`, `GRATIS`, `EQUIPO_INICIAL`, `OPCIONALES` (mochila y envoltorio pueden ir vacíos), `equipoValido(eq, tiene)`.
 
 Lo interpreta [[aspecto.js]]; las reglas de la tienda están en [[tienda.js]].
+
+## Bailes (2026-11-28)
+
+- Tipo `baile` (`TIPOS.baile`, último en `ORDEN_TIPOS`), con `clip` (nombre del clip en el personaje), `bpm` (tempo de su música) y `foto` (de 0 a 1: el cuadro del baile para la foto de la tienda). 11 bailes; el gratis es `paso_basico` (clip `Baile`). `PRECIOS.baile`: 150, 300, 500, 800, 1200. Ver [[Bailes]].
+- `RANURAS_BAILE` (6) y `EQUIPO_INICIAL.bailes` (congelado: el Paso Básico en el primer lugar y el resto `null`).
+- `equipoValido` limpia la ruleta lugar por lugar (solo bailes tuyos, sin repetir, 6 lugares); un equipo de antes de los bailes recibe la inicial.
+- `clipBaile(id)`: el clip de un baile (`true` = `Baile`). `puesta(equipo, s)`: si una skin está puesta (para los bailes, si está en la ruleta). `baileValido(equipo, b)`: lo que el servidor deja pasar en `state` (ver [[Protocolo de red]]).

@@ -94,7 +94,8 @@ export function prepararBots(room) {
   const b = room.bus;
   const A = { x: b.from[0], z: b.from[2] }, B = { x: b.to[0], z: b.to[2] };
   const L = Math.hypot(B.x - A.x, B.z - A.z), ux = (B.x - A.x) / L, uz = (B.z - A.z) / L;
-  const cofres = room.world.chestSpots.map((c, idx) => ({ ...c, idx }));
+  // solo los cofres de la zona de juego (los de afuera ya salen abiertos: ver zonaJuego.js)
+  const cofres = room.chests.map((c, idx) => ({ ...c, idx })).filter((c) => !c.open);
   const elegidos = [];
   for (const p of bots) {
     const D = DIFICULTAD[p.bot.dif];
@@ -102,6 +103,7 @@ export function prepararBots(room) {
     let mejor = null, mp = -Infinity;
     for (let k = 0; k < 40; k++) {
       const c = cofres[Math.floor(Math.random() * cofres.length)];
+      if (!c) break;
       const t = (c.x - A.x) * ux + (c.z - A.z) * uz;
       const lateral = Math.abs((c.x - A.x) * uz - (c.z - A.z) * ux);
       if (t < L * 0.08 || t > L * 0.92 || lateral > 300) continue;
@@ -892,7 +894,12 @@ export function alMatar(room, p, now) {
   const B = p.bot;
   if (!B?.D) return;
   B.enemigo = null;
-  if (Math.random() < 0.35) B.baile = now + azar(1500, 3000);
+  if (Math.random() < 0.35) {
+    // festeja con uno de los bailes de su ruleta (skinsBot en server.js); los clientes lo animan y le ponen su música
+    const ruleta = (p.sk?.bailes || []).filter(Boolean);
+    B.baileId = ruleta.length ? ruleta[Math.floor(Math.random() * ruleta.length)] : 'paso_basico';
+    B.baile = now + azar(2000, 4000);
+  }
 }
 
 // ---------- Estado para los clientes (el mismo mensaje 'state' que mandan ellos) ----------
@@ -904,6 +911,6 @@ function avisarEstado(room, p, ctx) {
   const peleando = B.enemigo && now - B.enemigo.visto < 1500 && it?.kind === 'weapon';
   ctx.broadcast(room, {
     t: 'state', id: p.id, p: p.pos.map((v) => +v.toFixed(2)), r: +B.yaw.toFixed(3), s: p.state, a: !!peleando,
-    h, sw: false, b: B.baile > now, rl, x: [Math.round(B.caida * 100), Math.round(B.giro * 100), Math.round(B.freno * 100), 0],
+    h, sw: false, b: B.baile > now ? B.baileId || 'paso_basico' : false, rl, x: [Math.round(B.caida * 100), Math.round(B.giro * 100), Math.round(B.freno * 100), 0],
   });
 }

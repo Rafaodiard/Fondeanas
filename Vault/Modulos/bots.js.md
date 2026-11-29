@@ -8,7 +8,7 @@ Archivo: `servidor/bots.js`. Solo lo usa [[server.js]] (no lo sirve el servidor 
 
 - `DIFICULTAD`: los números de cada dificultad (vista, reacción, puntería, cabeza, giro, cada cuánto piensa, pausa entre tiros, cuánto construye, si rompe construcciones, saltos, esquive, ráfaga, cuándo se cura, cuánto persigue).
 - `nuevoBot(dif)`, `nombresBots(n, usados)`: datos del jugador bot y sus nombres.
-- `prepararBots(room)`: al empezar la partida crea `room.nav` ([[navegacion.js]]) y le da a cada bot su cerebro (`p.bot`): destino de caída, cuándo salta, física, meta, ruta, enemigo, etc.
+- `prepararBots(room)`: al empezar la partida crea `room.nav` ([[navegacion.js]]) y le da a cada bot su cerebro (`p.bot`): destino de caída (un cofre cerrado de `room.chests`: los de afuera de la zona de juego ya salen abiertos, ver [[zonaJuego.js]]), cuándo salta, física, meta, ruta, enemigo, etc.
 - `actualizarBots(room, ctx)`: un paso de 50 ms para todos los bots de la sala. `ctx` trae `now`, `dt`, `handleGame`, `broadcast`, `stormAt` y `busPos` de [[server.js]].
 - `alRecibirDanio(room, p, atacante, now)` y `alMatar(room, p, now)`: avisos que manda `damagePlayer` / `killPlayer`.
 
@@ -28,3 +28,7 @@ Archivo: `servidor/bots.js`. Solo lo usa [[server.js]] (no lo sirve el servidor 
 ## Usa
 
 [[items.js]], [[construccion.js]] (`cajaPieza`), [[caida.js]] (`CAIDA`, `PARACAIDAS`), [[opcionesBots.js]], [[navegacion.js]].
+
+## Bailes (2026-11-28)
+
+- `alMatar`: cuando el bot festeja (35 % de las veces) elige al azar uno de los bailes de su ruleta (`p.sk.bailes`, la arma `skinsBot` en [[server.js]]) y baila de 2 a 4 segundos (`B.baileId`, `B.baile`). `avisarEstado` manda `b` con ese id. Ver [[Bailes]].
