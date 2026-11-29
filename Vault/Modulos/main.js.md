@@ -16,7 +16,8 @@ Archivo: `public/js/main.js`. Es el juego en el cliente; lo carga [[index.html]]
 - Construcción: la maneja [[construir.js]] (`cons`): `hacer` le pasa las acciones de construcción, `contexto()` sale de `cons.contexto()`, `cons.update` corre en cada cuadro, `cons.hud` dentro de `updateSlots`, `cons.autoMaterial` en cada `inv`, y `structAdd`/`structDel` (con `caidas`)/`structHp`/`structEdit` van a [[world.js]]. Prende `renderer.localClippingEnabled` para el relleno de las piezas que se levantan. Ya no hay ayuda de controles en pantalla. Ver [[Construcción]].
 - Otros jugadores (`updateOthers`), loot del piso y cofres (`updateItems` llama a `animarLoot` de [[loot.js]] con el `world`, para que el salto desde el cofre no pase techos ni pisos), bus (`updateBus`), tormenta (`updateStorm`), espectador (`startSpectating`).
 - Entrada: todas las teclas pasan por [[controles.js]] (`pulsar` → `accionesDe` → `hacer`), y las opciones (sensibilidad, FOV, calidad, volumen, color de mira, FPS…) se aplican con `aplicarOpciones` / `aplicarVideo`. Esc abre [[configuracion.js]]. Ver [[Configuración y controles]].
-- Bucle principal: `frame()` (también cuenta los FPS).
+- Bucle principal: `frame()` (también cuenta los FPS). Antes de dibujar llama `actualizarDetalle` de [[detalle.js]] con `raicesDetalle()` (cofres, loot, otros jugadores, el propio, autos y bus): cada malla usa el nivel de detalle que no cambia nada en pantalla.
+- Rendimiento (2026-11-28): los rayos de `castRay` (disparo, pico, `mirarPico` en cada cuadro) y del brazo de la cámara van acelerados con BVH ([[rayos.js]]: `acelerarRayos(world.solidMeshes)` después de `world.build`); `updateCamera` y `updateMe` reusan vectores en vez de crear nuevos en cada cuadro. Los niveles de detalle se preparan de a poco mientras se está en el menú (`precalcularDeAPoco`). Para las pruebas, `__game.detalle` (`stats`, `DETALLE`, `actualizar`, `sin`). Ver [[Rendimiento]].
 
 ## Constantes de movimiento
 
