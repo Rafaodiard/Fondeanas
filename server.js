@@ -106,6 +106,8 @@ function codigoViejo() {
 }
 const ROOTS = {
   '/vendor/three/': path.join(__dirname, 'node_modules/three/'),
+  '/vendor/meshoptimizer/': path.join(__dirname, 'node_modules/meshoptimizer/'),
+  '/vendor/three-mesh-bvh/': path.join(__dirname, 'node_modules/three-mesh-bvh/'),
   '/': path.join(__dirname, 'public/'),
 };
 const server = http.createServer((req, res) => {
@@ -157,7 +159,18 @@ function createRoom() {
 
 // los bots no tienen conexión (ws null): no se les manda nada
 const send = (ws, msg) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); };
+// El 'state' es lo que más se manda (15 por segundo por jugador, a todos los demás): los campos que valen lo de
+// siempre (no apunta, no baila, no recarga, sin parámetros de caída) no viajan; el cliente los toma como falso/0.
+function compactarEstado(m) {
+  if (!m.a) delete m.a;
+  if (!m.sw) delete m.sw;
+  if (!m.b) delete m.b;
+  if (!m.rl) delete m.rl;
+  if (!m.x || m.x.every((v) => v === 0)) delete m.x;
+  return m;
+}
 function broadcast(room, msg, exceptId) {
+  if (msg.t === 'state') compactarEstado(msg);
   const data = JSON.stringify(msg);
   for (const p of room.players.values()) if (p.id !== exceptId && p.ws && p.ws.readyState === 1) p.ws.send(data);
 }

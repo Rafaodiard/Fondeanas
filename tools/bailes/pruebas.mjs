@@ -194,7 +194,7 @@ try {
     w.msgs.length = 0;
     estado(de === wa.id ? a : b, bv);
     const m = await esperar(w, (x) => x.t === 'state' && x.id === de, 2000);
-    return m ? m.b : 'nada';
+    return m ? m.b || false : 'nada'; // el servidor no manda b cuando es false (compactarEstado)
   };
   ok(await recibe(b, wa.id, 'cumbia') === 'cumbia', 'el otro jugador ve el baile que está en tu ruleta (cumbia)');
   ok(await recibe(b, wa.id, 'trompo') === false, 'uno que no tenés no le llega a nadie');

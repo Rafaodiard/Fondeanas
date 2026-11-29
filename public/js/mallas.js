@@ -88,6 +88,7 @@ export class Lote {
   ocultar(id) {
     const r = this.rangos.get(id);
     if (!r) return false;
+    const tocadas = new Set();
     for (const [k, v0, v1] of r) {
       const m = this.mallas[k];
       if (!m) continue;
@@ -95,7 +96,9 @@ export class Lote {
       for (let i = v0 * 3 + 3; i < v1 * 3; i += 3) { a[i] = a[v0 * 3]; a[i + 1] = a[v0 * 3 + 1]; a[i + 2] = a[v0 * 3 + 2]; }
       pos.addUpdateRange(v0 * 3, (v1 - v0) * 3);
       pos.needsUpdate = true;
+      tocadas.add(m.geometry);
     }
+    for (const g of tocadas) g.boundsTree?.refit(); // rayos.js: las cajas del BVH siguen a los triángulos aplastados
     this.rangos.delete(id);
     return true;
   }

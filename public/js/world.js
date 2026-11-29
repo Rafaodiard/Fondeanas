@@ -696,6 +696,7 @@ export class World {
   // ---------- Mallas (sólo cliente) ----------
   build(scene) {
     this.scene = scene;
+    const antes = new Set(scene.children);
     this.buildTerrain(scene);
     this.buildWater(scene);
     this.buildRoads(scene);
@@ -705,6 +706,13 @@ export class World {
     this.buildRocks(scene);
     this.buildChests(scene);
     this.buildSigns(scene);
+    // Lo que no se mueve nunca (terreno, agua, calles, casas, árboles, carteles): se calcula su matriz una vez y
+    // three.js deja de recalcularla en cada cuadro (los cofres son grupos y siguen animándose).
+    for (const o of scene.children) {
+      if (antes.has(o) || !(o.isMesh || o.isLine || o.isPoints) || o.children.length || this.chestMeshes?.includes(o)) continue;
+      o.updateMatrix(); o.updateMatrixWorld(true);
+      o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false;
+    }
   }
 
   terrainColor(x, z, y, slope, c) {
@@ -1049,30 +1057,46 @@ export class World {
       ({ geometry: roundGeoG, material: roundMat } = by(arbol, 'HojasArbol'));
       ({ geometry: trunkGeoG, material: trunkMat } = by(arbol, 'TroncoArbol'));
     }
+    // Por zonas (ZONA_INST): cada zona tiene sus propias mallas instanciadas, así la cámara y la sombra del sol (que
+    // cubre 140 m) descartan las zonas que no ven en vez de dibujar los 1300 árboles de la isla en cada pasada.
     const list = this.trees;
-    this.trunks = new THREE.InstancedMesh(trunkGeoG, trunkMat, list.length);
-    this.pines = new THREE.InstancedMesh(pineGeoG, pineMat, list.filter((t) => t.pine).length);
-    this.rounds = new THREE.InstancedMesh(roundGeoG, roundMat, list.filter((t) => !t.pine).length);
-    this.pineToTree = []; this.roundToTree = [];
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3(), eu = new THREE.Euler();
     const tint = new THREE.Color();
-    list.forEach((t, i) => {
-      q.setFromEuler(eu.set(0, t.r, 0));
-      sc.set(t.s * (t.sxz || 1), t.s * (t.sy || 1), t.s * (t.sxz || 1));
-      p.set(t.x, t.y - 0.2, t.z);
-      m.compose(p, q, sc);
-      t.matrix = m.clone();
-      this.trunks.setMatrixAt(i, m);
+    const colores = list.map((t) => {
       const bio = this.biome(t.x, t.z, t.y);
       tint.setRGB(1, 1, 1).lerp(new THREE.Color(bio.snow > 0.3 ? '#dfe9ee' : bio.sw > 0.3 ? '#a8b070' : '#ffffff'), Math.max(bio.snow, bio.sw) * 0.8);
       tint.offsetHSL((this.noise(t.x / 60, t.z / 60)) * 0.03, 0, (this.noise(t.z / 25, t.x / 25)) * 0.08);
-      if (t.pine) { t.fol = [this.pines, this.pineToTree.length]; this.pines.setMatrixAt(this.pineToTree.length, m); this.pines.setColorAt(this.pineToTree.length, tint); this.pineToTree.push(i); }
-      else { t.fol = [this.rounds, this.roundToTree.length]; this.rounds.setMatrixAt(this.roundToTree.length, m); this.rounds.setColorAt(this.roundToTree.length, tint); this.roundToTree.push(i); }
+      return tint.clone();
     });
-    this.trunks.userData.harvest = { kind: 'tree', map: null };
-    this.pines.userData.harvest = { kind: 'tree', map: this.pineToTree };
-    this.rounds.userData.harvest = { kind: 'tree', map: this.roundToTree };
-    for (const im of [this.trunks, this.pines, this.rounds]) { im.castShadow = true; im.receiveShadow = true; scene.add(im); this.solidMeshes.push(im); }
+    list.forEach((t) => {
+      q.setFromEuler(eu.set(0, t.r, 0));
+      sc.set(t.s * (t.sxz || 1), t.s * (t.sy || 1), t.s * (t.sxz || 1));
+      p.set(t.x, t.y - 0.2, t.z);
+      t.matrix = m.compose(p, q, sc).clone();
+    });
+    this.instancias = [];
+    for (const zona of porZona(list.map((t, i) => i), (i) => list[i])) {
+      const pinos = zona.filter((i) => list[i].pine), redondos = zona.filter((i) => !list[i].pine);
+      const tr = this.instanciar(scene, trunkGeoG, trunkMat, zona, (i) => list[i].matrix, null, { kind: 'tree', map: zona });
+      zona.forEach((i, k) => { list[i].tronco = [tr, k]; });
+      for (const [ids, geo, mat] of [[pinos, pineGeoG, pineMat], [redondos, roundGeoG, roundMat]]) {
+        if (!ids.length) continue;
+        const im = this.instanciar(scene, geo, mat, ids, (i) => list[i].matrix, (i) => colores[i], { kind: 'tree', map: ids });
+        ids.forEach((i, k) => { list[i].fol = [im, k]; });
+      }
+    }
+  }
+
+  // Una InstancedMesh de una zona (sombra, choque de disparos y mapa de instancia -> índice del árbol o roca).
+  instanciar(scene, geo, mat, ids, matriz, color, harvest) {
+    const im = new THREE.InstancedMesh(geo, mat, ids.length);
+    ids.forEach((i, k) => { im.setMatrixAt(k, matriz(i)); if (color) im.setColorAt(k, color(i)); });
+    im.computeBoundingSphere();
+    if (harvest) { im.userData.harvest = harvest; this.solidMeshes.push(im); }
+    im.castShadow = true; im.receiveShadow = true;
+    scene.add(im);
+    this.instancias.push(im);
+    return im;
   }
 
   // Arbustos (decorativos) y cactus del desierto.
@@ -1080,17 +1104,15 @@ export class World {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3();
     const bushGeo = new THREE.IcosahedronGeometry(1, 0);
     bushGeo.scale(1.2, 0.8, 1.2); bushGeo.translate(0, 0.45, 0);
-    const bush = new THREE.InstancedMesh(bushGeo, new THREE.MeshStandardMaterial({ color: '#5aa33c', flatShading: true, roughness: 0.9 }), this.bushes.length);
+    const bushMat = new THREE.MeshStandardMaterial({ color: '#5aa33c', flatShading: true, roughness: 0.9 });
     const tint = new THREE.Color();
+    const mats = [], cols = [];
     this.bushes.forEach((b, i) => {
-      m.compose(p.set(b.x, b.y - 0.15, b.z), q.setFromEuler(e.set(0, b.r, 0)), s.set(b.s, b.s, b.s));
-      bush.setMatrixAt(i, m);
+      mats[i] = m.compose(p.set(b.x, b.y - 0.15, b.z), q.setFromEuler(e.set(0, b.r, 0)), s.set(b.s, b.s, b.s)).clone();
       const bio = this.biome(b.x, b.z, b.y);
-      tint.set(bio.sw > 0.3 ? '#9aa860' : '#ffffff').offsetHSL(this.noise(b.x / 40, b.z / 40) * 0.04, 0, this.noise(b.z / 15, b.x / 15) * 0.1);
-      bush.setColorAt(i, tint);
+      cols[i] = tint.set(bio.sw > 0.3 ? '#9aa860' : '#ffffff').offsetHSL(this.noise(b.x / 40, b.z / 40) * 0.04, 0, this.noise(b.z / 15, b.x / 15) * 0.1).clone();
     });
-    bush.receiveShadow = true; bush.castShadow = true;
-    scene.add(bush);
+    for (const zona of porZona(this.bushes.map((b, i) => i), (i) => this.bushes[i])) this.instanciar(scene, bushGeo, bushMat, zona, (i) => mats[i], (i) => cols[i], null);
     // cactus: tronco + dos brazos
     const L = new Lote();
     const I = new THREE.Matrix4();
@@ -1115,21 +1137,18 @@ export class World {
     let mat = new THREE.MeshStandardMaterial({ color: '#9a958a', flatShading: true });
     const roca = MODEL.baked?.('roca');
     if (roca) ({ geometry: geo, material: mat } = roca[0]);
-    this.rockMesh = new THREE.InstancedMesh(geo, mat, this.rocks.length);
     const m = new THREE.Matrix4();
     const tint = new THREE.Color();
-    this.rocks.forEach((r, i) => {
+    const cols = this.rocks.map((r) => {
       m.compose(new THREE.Vector3(r.x, r.y, r.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(r.r, r.r * 2, 0)), new THREE.Vector3(r.s, r.s, r.s));
       r.matrix = m.clone();
-      this.rockMesh.setMatrixAt(i, m);
       const bio = this.biome(r.x, r.z, r.y);
-      tint.set('#ffffff').lerp(new THREE.Color('#d98a6a'), bio.quarry * 0.8).lerp(new THREE.Color('#e8d2a8'), bio.des * 0.6);
-      this.rockMesh.setColorAt(i, tint);
+      return tint.set('#ffffff').lerp(new THREE.Color('#d98a6a'), bio.quarry * 0.8).lerp(new THREE.Color('#e8d2a8'), bio.des * 0.6).clone();
     });
-    this.rockMesh.userData.harvest = { kind: 'rock', map: null };
-    this.rockMesh.castShadow = true; this.rockMesh.receiveShadow = true;
-    scene.add(this.rockMesh);
-    this.solidMeshes.push(this.rockMesh);
+    for (const zona of porZona(this.rocks.map((r, i) => i), (i) => this.rocks[i])) {
+      const im = this.instanciar(scene, geo, mat, zona, (i) => this.rocks[i].matrix, (i) => cols[i], { kind: 'rock', map: zona });
+      zona.forEach((i, k) => { this.rocks[i].inst = [im, k]; });
+    }
   }
 
   // Los cofres los arma loot.js (MODEL.cofre, lo inyectan main.js y mapa.html): modelo, aura y animación.
@@ -1168,7 +1187,7 @@ export class World {
     if (!c) return;
     c.y = y;
     const m = this.chestMeshes?.[idx];
-    if (m) m.position.y = y;
+    if (m) { m.position.y = y; m.updateMatrixWorld(true); } // lejos el cofre no recalcula solo su matriz (loot.js)
   }
 
   // animar: alguien lo acaba de abrir (la tapa salta y sale el loot); si no, queda abierto de una (snapshot).
@@ -1177,6 +1196,7 @@ export class World {
     if (!c || c.userData.open) return;
     c.userData.open = true;
     MODEL.abrirCofre?.(c, animar);
+    c.updateMatrixWorld(true); // tapa abierta y aura sacada también en los cofres lejanos (loot.js no los recalcula)
   }
 
   destroyResource(kind, idx) {
@@ -1187,12 +1207,9 @@ export class World {
     r.circle.top = -1e9; // ya no choca
     if (!this.scene) return;
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
-    if (kind === 'tree') {
-      this.trunks.setMatrixAt(idx, zero); this.trunks.instanceMatrix.needsUpdate = true;
-      const [mesh, k] = r.fol; mesh.setMatrixAt(k, zero); mesh.instanceMatrix.needsUpdate = true;
-      this.trunks.computeBoundingSphere(); mesh.computeBoundingSphere();
-    } else {
-      this.rockMesh.setMatrixAt(idx, zero); this.rockMesh.instanceMatrix.needsUpdate = true;
+    for (const [mesh, k] of kind === 'tree' ? [r.tronco, r.fol] : [r.inst]) {
+      mesh.setMatrixAt(k, zero); mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
     }
   }
 
@@ -1200,7 +1217,7 @@ export class World {
   shakeResource(kind, idx) {
     const r = (kind === 'tree' ? this.trees : this.rocks)[idx];
     if (!r || !r.alive || !this.scene) return;
-    const meshes = kind === 'tree' ? [[this.trunks, idx], r.fol] : [[this.rockMesh, idx]];
+    const meshes = kind === 'tree' ? [r.tronco, r.fol] : [r.inst];
     const m = r.matrix.clone().multiply(new THREE.Matrix4().makeScale(0.93, 0.93, 0.93));
     for (const [mesh, k] of meshes) { mesh.setMatrixAt(k, m); mesh.instanceMatrix.needsUpdate = true; }
     setTimeout(() => {
@@ -1393,6 +1410,18 @@ const COL = {
   mud: new THREE.Color('#6f7a3e'), desert: new THREE.Color('#e3c78f'), desert2: new THREE.Color('#d6ae72'),
   redrock: new THREE.Color('#b8603f'), redrock2: new THREE.Color('#9c4e34'), alpine: new THREE.Color('#7f9f58'), dirt: new THREE.Color('#9c8458'),
 };
+
+// Zonas de ZONA_INST metros para las mallas instanciadas (árboles, arbustos, rocas): lista de índices por zona.
+const ZONA_INST = 200;
+function porZona(ids, de) {
+  const zonas = new Map();
+  for (const i of ids) {
+    const o = de(i), k = `${Math.floor(o.x / ZONA_INST)},${Math.floor(o.z / ZONA_INST)}`;
+    if (!zonas.has(k)) zonas.set(k, []);
+    zonas.get(k).push(i);
+  }
+  return [...zonas.values()];
+}
 
 function bump(x, z, cx, cz, r) {
   const d = Math.hypot(x - cx, z - cz) / r;

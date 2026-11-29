@@ -82,6 +82,8 @@ export function luzLoot(renderer, intensity = 0.7) {
 
 const aditivo = (map, color, opacity = 1) => new THREE.MeshBasicMaterial({
   map, color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: true,
+  // suma de luz: dibujar las dos caras juntas da lo mismo que en dos pasadas (atrás y adelante) y cuesta la mitad
+  forceSinglePass: true,
 });
 
 // Chispas: puntos que suben en espiral alrededor de un eje y vuelven a empezar abajo.
@@ -342,7 +344,14 @@ const _a = new THREE.Vector3();
 export function animarLoot(items, cofres, t, camera, world = null) {
   const ahora = performance.now();
   const cam = camera.position;
-  if (cofres) for (const c of cofres) animarCofre(c, ahora, cam);
+  if (cofres) for (const c of cofres) {
+    animarCofre(c, ahora, cam);
+    // lejos y quieto (sin abrirse) no cambia nada de su forma: no se le recalculan las ~12 matrices por cuadro.
+    // world.moveChest/openChest lo recalculan a mano cuando cambia.
+    const quieto = !c.userData.abriendo && c.position.distanceToSquared(cam) > LEJOS_FX * LEJOS_FX;
+    if (quieto && c.matrixWorldAutoUpdate) c.updateMatrixWorld(true); // el último cuadro con todo al día
+    c.matrixWorldAutoUpdate = !quieto;
+  }
   for (const { mesh } of items.values()) {
     const u = mesh.userData;
     const L = u.loot;
@@ -354,8 +363,9 @@ export function animarLoot(items, cofres, t, camera, world = null) {
       if (c) u.arco = { desde: c.position.clone().add(_a.set(0, 0.35, 0)), t0: ahora, f: c.position.y, alto: alturaArco(world, c.position, u.destino) };
     }
     const d2 = (u.destino || mesh.position).distanceToSquared(cam);
-    if (d2 > LEJOS_VER * LEJOS_VER) { mesh.visible = false; continue; }
-    mesh.visible = true;
+    // lejos no se dibuja y tampoco se le recalculan las matrices (son unas 10 por objeto y hay cientos en la isla)
+    if (d2 > LEJOS_VER * LEJOS_VER) { mesh.visible = false; mesh.matrixWorldAutoUpdate = false; continue; }
+    mesh.visible = true; mesh.matrixWorldAutoUpdate = true;
     u.spin.rotation.y = t / 1300 + (L?.fase || 0);
     u.spin.position.y = ALTURA + Math.sin(t / 450 + (L?.fase || 0)) * 0.07;
     if (!L) continue;
