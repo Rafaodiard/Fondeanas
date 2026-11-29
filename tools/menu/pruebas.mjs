@@ -101,8 +101,9 @@ try {
   await page.waitForSelector('#cinta .c-item');
   await espera(2500);
   await foto(page, 'ruleta');
-  // con un navegador lento la ruleta puede haber terminado sola mientras se sacaba la captura
-  if ((await page.textContent('#rlSaltar')) === 'Saltar') await page.click('#rlSaltar');
+  // con un navegador lento la ruleta puede haber terminado sola mientras se sacaba la captura: mirar el botón y
+  // tocarlo en el mismo paso (si no, puede terminar entre los dos y el clic en "Seguir" cierra la ruleta)
+  await page.evaluate(() => { const b = document.getElementById('rlSaltar'); if (b.textContent === 'Saltar') b.click(); });
   await page.waitForSelector('#rlPremio.ver');
   const premio = await page.textContent('#rlPremio b');
   ok(!!premio, `la caja dio: ${premio}`);
@@ -145,6 +146,52 @@ try {
   const p4 = await page.evaluate(async () => (await window.__menu.api('cuenta')).cuenta.pavos);
   ok(p4 === p3 + 500, `el admin le dio 500 pavos (${p3} → ${p4})`);
   await ctx2.close();
+
+  // 6b) sala de espera: la vitrina se muda al fondo de la sala y muestra a los de la sala en 3D con su nombre arriba
+  const ctx3 = await browser.newContext({ viewport: { width: 1280, height: 760 } });
+  const s1 = await ctx3.newPage(), s2 = await ctx3.newPage();
+  for (const sp of [s1, s2]) {
+    sp.setDefaultTimeout(120000);
+    sp.on('pageerror', (e) => errores.push(String(e)));
+    await sp.goto(`http://localhost:${PORT}/`);
+    await sp.waitForFunction(() => window.__menu && window.__game && !document.getElementById('btnCreate').disabled);
+    if (await sp.isVisible('#login')) await sp.click('#lgInvitado');
+  }
+  ok(await s1.evaluate(() => document.getElementById('menu').dataset.pestana) === 'jugar', 'el menú marca la pestaña Jugar (para el personaje grande)');
+  ok(await s1.evaluate(async () => { await document.fonts.ready; return document.fonts.check('20px Anton'); }), 'la fuente de los títulos (Anton) carga');
+  await s1.fill('#name', 'Uno');
+  await s1.click('#btnCreate');
+  await s1.waitForSelector('#lobby:not(.hidden)');
+  const enSala = (sp) => sp.evaluate(() => ({
+    canvas: document.getElementById('vitrina').parentElement.id || document.getElementById('vitrina').parentElement.className,
+    sala: window.__menu.vitrina.enSala,
+    nombres: [...document.querySelectorAll('#salaNombres .sala-nombre b')].map((b) => b.textContent),
+  }));
+  let e1 = await enSala(s1);
+  ok(e1.canvas === 'salaEscena' && e1.sala, `en la sala la vitrina va al fondo de la sala (${e1.canvas})`);
+  ok(e1.nombres.length === 1 && e1.nombres[0] === 'Uno', `arriba del personaje va su nombre (${e1.nombres})`);
+  const codigo = await s1.textContent('#roomCode');
+  await s2.fill('#name', 'Dos');
+  await s2.fill('#code', codigo);
+  await s2.click('#btnJoin');
+  await s2.waitForSelector('#lobby:not(.hidden)', { timeout: 240000 }).catch(async (err) => {
+    console.log('  (no entró a la sala:', await s2.evaluate(() => ({ error: document.getElementById('menuError').textContent, sala: window.__game.room?.code, menu: document.getElementById('menu').className })), ')');
+    throw err;
+  });
+  await s1.waitForFunction(() => document.querySelectorAll('#salaNombres .sala-nombre').length === 2);
+  e1 = await enSala(s1);
+  ok(e1.nombres[0] === 'Uno' && e1.nombres[1] === 'Dos', `cuando entra otro aparece al lado (${e1.nombres})`);
+  ok(/2 personas/.test(await s1.textContent('#salaCuenta')), 'la sala cuenta a las personas');
+  await s1.click('#roomCode');
+  ok(await s1.evaluate(() => document.getElementById('roomCode').classList.contains('copiado')), 'tocar el código muestra "¡Copiado!"');
+  await s1.click('#btnSkinsSala');
+  e1 = await enSala(s1);
+  ok(!e1.sala && e1.canvas.includes('m-lado'), `Cambiar skins devuelve la vitrina al menú (${e1.canvas})`);
+  await s1.click('#btnVolverSala');
+  e1 = await enSala(s1);
+  ok(e1.sala && e1.canvas === 'salaEscena' && e1.nombres.length === 2, 'volver a la sala la trae de nuevo con los dos');
+  await foto(s1, 'sala');
+  await ctx3.close();
 
   // 7) a jugar con bots: el personaje sale con las skins de la cuenta
   await page.click('[data-p="jugar"]');
