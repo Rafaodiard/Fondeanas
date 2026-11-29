@@ -18,7 +18,7 @@ Se mueven a 20 Hz (`BOT_MS`, un `setInterval` aparte del tick) y mandan su estad
 
 ## Qué hace cada bot
 
-1. **Bus**: al empezar elige un cofre al que se llegue planeando desde la ruta del bus (sin amontonarse con los otros bots) y salta un poco antes de pasar por encima.
+1. **Bus**: al empezar elige un cofre cerrado (con menos jugadores, solo los de la zona de juego: [[Mapa según los jugadores]]) al que se llegue planeando desde la ruta del bus (sin amontonarse con los otros bots) y salta un poco antes de pasar por encima.
 2. **Caída**: planea mientras le falta distancia, va en picada cuando está encima y el paracaídas se abre solo a 80 m (los mismos números de [[caida.js]]).
 3. **Loot**: busca lo que le sirve (arma si no tiene o es mejor que la peor que tiene, munición de sus armas, curas y escudos que puede usar, cofres cerrados) y lo agarra o lo abre al llegar.
 4. **Madera**: con arma y pocos materiales, pica árboles.

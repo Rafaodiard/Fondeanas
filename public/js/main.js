@@ -18,6 +18,7 @@ import {
 } from './caida.js';
 import { accionesDe, activa, presionar, soltar, soltarTodo, teclaDe, listaAcciones, opcion, fijarOpcion, alCambiar, cargarDistribucion } from './controles.js';
 import { BOT_TOTALES, BOT_DIFICULTADES, BOT_TOTAL_DEF, cuantosBots } from './opcionesBots.js';
+import { tamanoMapa } from './zonaJuego.js';
 import { abrirConfig, cerrarConfig, abierto as configAbierta } from './configuracion.js';
 import { crearConstruccion } from './construir.js';
 import { crearManejo } from './manejar.js';
@@ -42,7 +43,7 @@ const ui = {
   slots: $('slots'), itemMano: $('itemMano'), prompt: $('prompt'), usebar: $('usebar'), usefill: $('usefill'), usetext: $('usetext'),
   pickupFeed: $('pickupFeed'), buildbar: $('buildbar'), buildhint: $('buildhint'), structhp: $('structhp'), scope: $('scope'), dmgnums: $('dmgnums'), crosshair: $('crosshair'),
   autohud: $('autohud'), autovel: $('autovel'), autovida: $('autovida'), autoturbo: $('autoturbo'), autohint: $('autohint'),
-  btnBots: $('btnBots'), botsResumenMenu: $('botsResumenMenu'), botsElegir: $('botsElegir'), botsTotal: $('botsTotal'), botsDif: $('botsDif'), botsResumen: $('botsResumen'),
+  btnBots: $('btnBots'), botsResumenMenu: $('botsResumenMenu'), botsElegir: $('botsElegir'), botsTotal: $('botsTotal'), botsDif: $('botsDif'), botsResumen: $('botsResumen'), salaMapa: $('salaMapa'),
 };
 ui.name.value = storageGet('br-name') || '';
 // Modelos de Blender: se cargan antes de habilitar el menú.
@@ -538,6 +539,12 @@ function showLobby() {
     `<li${p.id === myId ? ' class="yo"' : ''}><span class="dot" style="background:${p.color}">${escapeHtml([...(p.name || '?')][0].toUpperCase())}</span><span class="pl-nombre">${escapeHtml(p.name)}</span>${p.id === room.hostId ? '<span class="pl-tag host">👑 Anfitrión</span>' : ''}${p.id === myId ? '<span class="pl-tag">Vos</span>' : ''}</li>`).join('') +
     (nBots ? `<li class="bot"><span class="dot" style="background:#5ad65a">🤖</span><span class="pl-nombre">+ ${nBots} ${nBots === 1 ? 'bot' : 'bots'}</span><span class="pl-tag">${dif}</span></li>` : '');
   $('salaCuenta').textContent = `${personas.length} ${personas.length === 1 ? 'persona' : 'personas'}${nBots ? ` + ${nBots} ${nBots === 1 ? 'bot' : 'bots'}` : ''}`;
+  // el mapa se agranda o se achica según cuántos juegan (zonaJuego.js)
+  const tam = tamanoMapa(personas.length + nBots);
+  ui.salaMapa.textContent = `🗺️ ${tam.nombre}`;
+  ui.salaMapa.dataset.tam = tam.id;
+  ui.salaMapa.title = (tam.r ? `Zona de juego de ${tam.r * 2} m de ancho. ` : 'Se juega toda la isla. ') +
+    'El mapa depende de cuántos juegan (personas + bots): con menos jugadores la zona es más chica, hay menos loot y la tormenta se cierra antes.';
   // los de la sala, en 3D en el fondo (la vitrina del menú se muda acá)
   salaEnVitrina(personas.map((p) => ({ id: p.id, nombre: p.name, color: p.color, sk: p.sk, yo: p.id === myId, host: p.id === room.hostId })));
   const host = room.hostId === myId;
@@ -1506,7 +1513,9 @@ function updateHud(t) {
   ui.kills.textContent = `💀 ${me.kills}`;
   if (me.state === 'bus') {
     const left = (room.bus.start - t) / 1000;
-    if (left > 0) showCenter(`Despegue en ${Math.ceil(left)}`, 'Elegí dónde caer mirando el mapa');
+    const mp = room.mapa;
+    const sub = mp && !mp.entera ? `${mp.nombre} para ${mp.n} jugadores · Elegí dónde caer mirando el mapa` : 'Elegí dónde caer mirando el mapa';
+    if (left > 0) showCenter(`Despegue en ${Math.ceil(left)}`, sub);
     else ui.center.innerHTML = `<small>Apretá ${escapeHtml(teclaDe('saltar').toUpperCase())} para saltar del bus</small>`;
   } else if (me.state === 'falling' || me.state === 'glider') {
     // altura y qué hace la tecla de saltar; debajo del límite el paracaídas ya no se cierra

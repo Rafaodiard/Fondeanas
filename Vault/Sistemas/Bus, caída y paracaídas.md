@@ -4,7 +4,7 @@ Volver a [[Inicio]] · física en [[caida.js]] · animación en [[rig.js]] · pe
 
 ## Servidor ([[server.js]])
 
-- `startMatch` elige un ángulo al azar y arma una recta que cruza la isla a altura `BUS_HEIGHT = 260`, desplazada un poco del centro. El bus arranca 3 s después y tarda `BUS_DURATION = 22` s.
+- `startMatch` arma el recorrido con `planearPartida` de [[zonaJuego.js]]: un ángulo al azar y una recta a altura `BUS_HEIGHT = 260`. En la isla entera cruza la isla desplazada un poco del centro y tarda 22 s; con menos jugadores cruza la zona de juego (corrida hasta ±0,25 r de su centro), arranca y termina 160 m afuera de la zona y va a la misma velocidad (65,5 m/s), así que tarda menos (10 s con 2 jugadores, 18,5 s con 16). Ver [[Mapa según los jugadores]]. El bus arranca 3 s después de empezar.
 - `jump` solo se acepta en fase `playing` y si el jugador sigue en el bus. Al terminar el recorrido, el tick obliga a saltar a los que quedan (`forceJump`).
 - Estados del jugador: `bus` → `falling` (caída libre) ⇄ `glider` (paracaídas abierto) → `ground`. El estado se sigue llamando `glider` en la red aunque ahora sea un paracaídas.
 - El mensaje `state` lleva además `x`: cuatro enteros de -100 a 100 (caída, giro, freno, deslizando) que el servidor limita y reenvía, para que los demás vean la misma pose. Ver [[Protocolo de red]].

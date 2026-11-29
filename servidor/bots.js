@@ -94,7 +94,8 @@ export function prepararBots(room) {
   const b = room.bus;
   const A = { x: b.from[0], z: b.from[2] }, B = { x: b.to[0], z: b.to[2] };
   const L = Math.hypot(B.x - A.x, B.z - A.z), ux = (B.x - A.x) / L, uz = (B.z - A.z) / L;
-  const cofres = room.world.chestSpots.map((c, idx) => ({ ...c, idx }));
+  // solo los cofres de la zona de juego (los de afuera ya salen abiertos: ver zonaJuego.js)
+  const cofres = room.chests.map((c, idx) => ({ ...c, idx })).filter((c) => !c.open);
   const elegidos = [];
   for (const p of bots) {
     const D = DIFICULTAD[p.bot.dif];
@@ -102,6 +103,7 @@ export function prepararBots(room) {
     let mejor = null, mp = -Infinity;
     for (let k = 0; k < 40; k++) {
       const c = cofres[Math.floor(Math.random() * cofres.length)];
+      if (!c) break;
       const t = (c.x - A.x) * ux + (c.z - A.z) * uz;
       const lateral = Math.abs((c.x - A.x) * uz - (c.z - A.z) * ux);
       if (t < L * 0.08 || t > L * 0.92 || lateral > 300) continue;

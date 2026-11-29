@@ -15,6 +15,7 @@ import { TIPOS, normalizar, motivoNoEncaja, sinApoyo, vidaDe, editValida, OBRA, 
 import { AUTO, nuevoAuto, aplicarRed, estadoRed, autoPublico, asientoLibre, rapidez, materialChoque, impacto, claveChoque } from './public/js/autos.js';
 import { repartirLoot, acomodarLoot, LOOT_RADIO, LOOT_ALTO } from './public/js/lugarLoot.js';
 import { totalValido, dificultadValida, cuantosBots, BOT_TOTALES } from './public/js/opcionesBots.js';
+import { planearPartida, enZona } from './public/js/zonaJuego.js';
 import { nuevoBot, nombresBots, prepararBots, actualizarBots, alRecibirDanio, alMatar } from './servidor/bots.js';
 import { Cuentas } from './servidor/cuentas.js';
 import { almacenPostgres } from './servidor/almacenPg.js';
@@ -25,7 +26,6 @@ import { servirArchivo, salud, latido, topeBots } from './servidor/hosting.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3000;
 const ISLAND_SIZE = 1200;
-const BUS_DURATION = 22;
 const BUS_HEIGHT = 260;
 const MAX_PLAYERS = 16; // personas (los bots completan aparte, hasta BOT_MAX_TOTAL entre todos)
 const TICK_MS = 100;
@@ -33,6 +33,7 @@ const BOT_MS = 50;      // los bots se mueven a 20 Hz
 // Sólo para mirar o probar a los bots: SF_BOTS_HASTA_EL_FINAL=1 npm start sigue la partida aunque ya no quede
 // ninguna persona viva (si no, termina a los pocos segundos de morir la última).
 const BOTS_HASTA_EL_FINAL = !!process.env.SF_BOTS_HASTA_EL_FINAL;
+const JUGADORES_MAPA = Number(process.env.SF_JUGADORES_MAPA) || 0; // fija para cuántos jugadores es el mapa (pruebas)
 // En un hosting chico (Render gratis): SF_BOTS_MAX=8 limita los bots de cada sala a 8 jugadores en total.
 const BOTS_MAX = topeBots(BOT_TOTALES, process.env.SF_BOTS_MAX);
 const PICKUP_RANGE = 3.2;
@@ -148,7 +149,7 @@ function makeCode() {
 function createRoom() {
   const room = {
     code: makeCode(), seed: Math.floor(Math.random() * 1e9), phase: 'lobby', players: new Map(), hostId: null,
-    bus: null, storm: null, winner: null, world: null, items: new Map(), chests: [], nextItem: 1,
+    bus: null, storm: null, mapa: null, winner: null, world: null, items: new Map(), chests: [], nextItem: 1,
     trees: [], rocks: [], autos: [],
     bots: { total: 0, dif: 'normal' }, // los bots completan la sala hasta `total` jugadores (0 = sin bots)
     partida: 0,
@@ -190,7 +191,7 @@ const personas = (room) => [...room.players.values()].filter((p) => !p.bot);
 function roomInfo(room) {
   return {
     code: room.code, seed: room.seed, phase: room.phase, hostId: room.hostId, islandSize: ISLAND_SIZE, bots: room.bots, botsMax: BOTS_MAX,
-    players: [...room.players.values()].map(publicPlayer), bus: room.bus, storm: room.storm, serverTime: Date.now(),
+    players: [...room.players.values()].map(publicPlayer), bus: room.bus, storm: room.storm, mapa: room.mapa || null, serverTime: Date.now(),
   };
 }
 
@@ -262,14 +263,22 @@ function startMatch(room) {
   room.nextItem = 1;
   room.trees = room.world.trees.map(() => 150);
   room.rocks = room.world.rocks.map((r) => Math.round(150 + r.s * 120));
-  room.chests = room.world.chestSpots.map((c) => ({ ...c, open: false }));
   // piezas rompibles del mapa (paredes, losas, techos, muebles...): vida por pieza y lista de rotas
   room.pzHp = room.world.piezas.map((pz) => (pz.fija ? 0 : pz.hp));
   room.pzRotas = [];
   // autos manejables, estacionados en las calles (autos.js); el que maneja cada uno lo simula y lo manda
   room.autos = room.world.autoSpawns.map((sp, i) => nuevoAuto(i, sp));
+  // Tamaño del mapa según cuántos juegan (personas + los bots que van a entrar): zona de juego, bus y tormenta.
+  // Ver zonaJuego.js. SF_JUGADORES_MAPA=n lo fija (para probar).
+  const humanos = personas(room).length;
+  const jugadores = JUGADORES_MAPA || humanos + cuantosBots(room.bots.total, humanos);
+  const plan = planearPartida(room.world, jugadores, { altura: BUS_HEIGHT });
+  room.mapa = plan.mapa;
+  // afuera de la zona los cofres ya están abiertos (vacíos) y no hay loot en el piso
+  room.chests = room.world.chestSpots.map((c) => ({ ...c, open: !enZona(room.mapa, c) }));
   // Loot del piso: arma con su munición, o consumible, o munición.
   for (const s of room.world.lootSpots) {
+    if (!enZona(room.mapa, s)) continue;
     const r = Math.random();
     if (r < 0.2) continue;
     if (r < 0.62) {
@@ -279,30 +288,8 @@ function startMatch(room) {
     } else if (r < 0.85) spawnItem(room, randomConsumable(), s.x, s.y, s.z);
     else spawnItem(room, randomAmmo(), s.x, s.y, s.z);
   }
-  const angle = Math.random() * Math.PI * 2;
-  const r = ISLAND_SIZE * 0.6;
-  const off = (Math.random() - 0.5) * ISLAND_SIZE * 0.3;
-  const px = Math.cos(angle + Math.PI / 2) * off, pz = Math.sin(angle + Math.PI / 2) * off;
-  room.bus = {
-    from: [Math.cos(angle) * r + px, BUS_HEIGHT, Math.sin(angle) * r + pz],
-    to: [-Math.cos(angle) * r + px, BUS_HEIGHT, -Math.sin(angle) * r + pz],
-    start: Date.now() + 3000, duration: BUS_DURATION * 1000,
-  };
-  const fx = (Math.random() - 0.5) * ISLAND_SIZE * 0.4, fz = (Math.random() - 0.5) * ISLAND_SIZE * 0.4;
-  room.storm = {
-    phases: [
-      { t: 0, r: ISLAND_SIZE * 0.75, x: 0, z: 0, dps: 1 },
-      { t: 80, r: ISLAND_SIZE * 0.75, x: 0, z: 0, dps: 1 },
-      { t: 130, r: 330, x: fx * 0.5, z: fz * 0.5, dps: 2 },
-      { t: 190, r: 330, x: fx * 0.5, z: fz * 0.5, dps: 2 },
-      { t: 230, r: 140, x: fx * 0.8, z: fz * 0.8, dps: 5 },
-      { t: 275, r: 140, x: fx * 0.8, z: fz * 0.8, dps: 5 },
-      { t: 305, r: 45, x: fx, z: fz, dps: 8 },
-      { t: 340, r: 45, x: fx, z: fz, dps: 8 },
-      { t: 370, r: 0, x: fx, z: fz, dps: 15 },
-    ],
-    start: room.bus.start,
-  };
+  room.bus = { ...plan.bus, start: Date.now() + 3000 };
+  room.storm = { phases: plan.fases, start: room.bus.start };
   room.partida++;
   room.personasInicio = personas(room).length;
   agregarBots(room);

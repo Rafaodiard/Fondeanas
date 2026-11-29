@@ -4,7 +4,7 @@ Battle royale 3D para navegador con cuentas, pavos y 84 skins ([[Cuentas, tienda
 
 - Repo: https://github.com/Rafaodiard/Fondeanas
 - Stack: Node (`server.js` con `ws`) + Three.js 0.170 como ES modules sin bundler. `npm start` levanta todo en el puerto 3000 (`PORT` lo cambia).
-- Vault actualizado con los efectos visuales y la tormenta que se nota (rama `claude/project-thread-92r3dm`, 2026-11-29, ver [[efectos.js]]), la optimización del juego (rama `claude/project-thread-gyw9g2`, 2026-11-28, ver [[Rendimiento]]), las cuentas, la tienda y las skins (rama `claude/project-thread-aj77ft`, 2026-11-26), el hosting en Render gratis (rama `claude/project-thread-f5a861`, 2026-11-26, ver [[Jugar online]]), el mapa abrible, el minimapa con zoom, la brújula y las marcas (rama `claude/project-thread-gkrms5`, 2026-11-26), las fotos de las armas en la barra de items (rama `claude/project-thread-re7eeo`, 2026-11-26), los bots (rama `claude/project-thread-jzsanm`, 2026-11-26), el daño visible y el punto débil del pico (rama `claude/project-thread-rrpo2j`, 2026-11-26), los autos manejables, además de la construcción estilo battle royale, el cofre y los objetos del piso modelados, y la caída libre, el paracaídas y deslizarse. El grafo de graphify no se regeneró en esta tanda (ver [[Graphify de la PC de Rafael]]).
+- Vault actualizado con el mapa que se agranda o se achica según cuántos juegan (rama `claude/project-thread-jbe1c0`, 2026-11-29, ver [[Mapa según los jugadores]]), los efectos visuales y la tormenta que se nota (rama `claude/project-thread-92r3dm`, 2026-11-29, ver [[efectos.js]]), la optimización del juego (rama `claude/project-thread-gyw9g2`, 2026-11-28, ver [[Rendimiento]]), las cuentas, la tienda y las skins (rama `claude/project-thread-aj77ft`, 2026-11-26), el hosting en Render gratis (rama `claude/project-thread-f5a861`, 2026-11-26, ver [[Jugar online]]), el mapa abrible, el minimapa con zoom, la brújula y las marcas (rama `claude/project-thread-gkrms5`, 2026-11-26), las fotos de las armas en la barra de items (rama `claude/project-thread-re7eeo`, 2026-11-26), los bots (rama `claude/project-thread-jzsanm`, 2026-11-26), el daño visible y el punto débil del pico (rama `claude/project-thread-rrpo2j`, 2026-11-26), los autos manejables, además de la construcción estilo battle royale, el cofre y los objetos del piso modelados, y la caída libre, el paracaídas y deslizarse. El grafo de graphify no se regeneró en esta tanda (ver [[Graphify de la PC de Rafael]]).
 
 ## Cómo está armado
 
@@ -55,6 +55,7 @@ Battle royale 3D para navegador con cuentas, pavos y 84 skins ([[Cuentas, tienda
 | [[api.js]] | `servidor/api.js` | API HTTP `/api/*` del menú (solo servidor) |
 | [[almacenPg.js]] | `servidor/almacenPg.js` | Guardar las cuentas en Postgres si hay `DATABASE_URL` (solo servidor) |
 | [[detalle.js]] | `public/js/detalle.js` | Detalle según la distancia (LOD) de loot, cofres, autos y personajes, sin que cambie lo que se ve |
+| [[zonaJuego.js]] | `public/js/zonaJuego.js` | Tamaño del mapa según cuántos juegan: zona de juego, bus y fases de la tormenta (compartido) |
 | [[rayos.js]] | `public/js/rayos.js` | Rayos rápidos con BVH (pico, disparos, cámara) |
 
 ## Pantallas
@@ -67,7 +68,7 @@ Battle royale 3D para navegador con cuentas, pavos y 84 skins ([[Cuentas, tienda
 
 ## Sistemas del juego
 
-- [[Mapa de la isla]] · [[Mapa y marcas]] · [[Estructuras rompibles]] · [[Daño visible y punto débil]] · [[Salas y partidas]] · [[Bus, caída y paracaídas]] · [[Deslizarse]] · [[Tormenta]] · [[Loot y rarezas]] · [[Armas y disparo]] · [[Construcción]] · [[Autos]] · [[Bots]] · [[Pico y recursos]] · [[Curación y escudo]] · [[Configuración y controles]] · [[Jugar online]] · [[Cuentas, tienda y skins (sistema)]] · [[Rendimiento]]
+- [[Mapa de la isla]] · [[Mapa según los jugadores]] · [[Mapa y marcas]] · [[Estructuras rompibles]] · [[Daño visible y punto débil]] · [[Salas y partidas]] · [[Bus, caída y paracaídas]] · [[Deslizarse]] · [[Tormenta]] · [[Loot y rarezas]] · [[Armas y disparo]] · [[Construcción]] · [[Autos]] · [[Bots]] · [[Pico y recursos]] · [[Curación y escudo]] · [[Configuración y controles]] · [[Jugar online]] · [[Cuentas, tienda y skins (sistema)]] · [[Rendimiento]]
 
 ## Arte y herramientas
 
