@@ -49,6 +49,14 @@ export const PICKAXE = { damage: 20, struct: 50, cooldown: 0.5, range: 3.2, gain
 // hasta que se borra; dist: a cuántos metros del golpe aparece el siguiente.
 export const PUNTO_DEBIL = { mult: 2, radio: 0.55, visual: 0.3, dura: 6, dist: [0.55, 1.15] };
 export const SLOTS = 5; // sin contar el pico
+// Cofres: se abren manteniendo apretada la tecla de interactuar durante CHEST_HOLD segundos (si se suelta o te
+// alejás, se cancela). El servidor lo controla con chestStart → chest.
+export const CHEST_HOLD = 1;
+// Munición y materiales se agarran solos al pasar cerca (armas y curaciones siguen con la tecla). radio: distancia
+// horizontal (m) desde los pies; alto: diferencia de altura máxima; espera: segundos desde que aparece un objeto (el
+// salto desde el cofre dura 0,6 s) hasta que se puede agarrar solo.
+export const RECOGER_SOLO = { radio: 1.7, alto: 1.4, espera: 0.7 };
+export const seRecogeSolo = (it) => it?.kind === 'ammo' || it?.kind === 'mat';
 
 // Peso de cada rareza al tirar loot (piso / cofre).
 const FLOOR_WEIGHTS = [45, 30, 16, 7, 2];

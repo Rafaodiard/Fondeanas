@@ -17,7 +17,7 @@ En la sala:
 
 Durante la partida (los maneja `handleGame` en [[server.js]]):
 - `jump`, `state`, `fall` → [[Bus, caída y paracaídas]]. `state` lleva `x`: cuatro enteros de -100 a 100 (caída, giro, freno, deslizando; [[caida.js]] `paramsRed`) que el servidor limita y reenvía en su `state`. Desde 2026-11-28 el `state` que reenvía el servidor (de personas y de bots) no lleva `a`, `sw`, `b`, `rl` ni `x` cuando valen falso, 0 o `[0,0,0,0]`: el cliente toma el campo que falta como falso/0 (`compactarEstado` en [[server.js]]). `b` (2026-11-28) es el id del baile que está bailando o `false`; el servidor reenvía el id solo si está en la ruleta de ese jugador o es el Paso Básico (`true` llega como `paso_basico`). Ver [[Bailes]].
-- `pickup`, `drop`, `chest` → [[Loot y rarezas]]
+- `pickup`, `drop`, `chestStart`, `chestCancel`, `chest` (`idx`; el cofre se abre manteniendo: `chest` solo vale entre `CHEST_HOLD` − 0,25 s y + 5 s después del `chestStart`) → [[Loot y rarezas]]. La munición y los materiales no necesitan mensaje: el servidor los agarra solo y manda `inv` con `auto` (lista de lo agarrado).
 - `reload`, `shoot` → [[Armas y disparo]] (`hits` puede llevar `{ pz, n }`: pieza del mapa y cuántos perdigones le pegaron)
 - `swing` → [[Pico y recursos]] (con `pz` si el golpe fue a una pieza del mapa, ver [[Estructuras rompibles]]; a estructuras, árboles y rocas lleva también `at` y `n`, el punto y la normal del golpe, para el punto débil de [[Daño visible y punto débil]])
 - `build` (`type`: pared, piso, rampa o techo), `edit` (`key`, `e`, `dir`) → [[Construcción]]

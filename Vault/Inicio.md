@@ -93,7 +93,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 - `tools/controles/pruebas.mjs`: pruebas del registro de controles y opciones (ver [[controles.js]]).
 - [[render.yaml]]: el Blueprint de Render (plan gratis) y sus variables. Pruebas: `node tools/hosting/pruebas.mjs` (ver [[hosting.js]]).
 - [[Pruebas de construcción]]: piezas editadas, apoyo, derrumbes, vida y que lo que se ve coincida con lo que se pisa.
-- [[Pruebas del loot]]: el loot de cofres, jugadores y construcciones nunca atraviesa paredes y queda apoyado.
+- [[Pruebas del loot]]: el loot de cofres, jugadores y construcciones nunca atraviesa paredes y queda apoyado; los cofres se abren manteniendo y la munición y los materiales se agarran solos (`tools/loot/recoger.mjs`).
 - `tools/rendimiento/escena.mjs`, `tools/rendimiento/detalle.mjs` y `tools/rendimiento/navegacion.mjs`: cuánto cuesta dibujar, que el detalle según la distancia no cambie lo que se ve y cuánto tardan las grillas de los bots (ver [[Rendimiento]]).
 - [[Pruebas del mapa]]: pruebas automáticas de colisiones, escaleras, puertas, alcance del loot, lo que se ve (caras al revés, caras que titilan, pisos falsos) y derrumbes.
 

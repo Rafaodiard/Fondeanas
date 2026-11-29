@@ -14,5 +14,6 @@ Archivo: `public/js/items.js`. Definiciones compartidas entre cliente y servidor
 - `PICKAXE`: daño, daño a estructuras, cooldown, alcance y cuánto material da cada recurso. Ver [[Pico y recursos]].
 - `PUNTO_DEBIL`: daño del crítico (×2), tolerancia, radio del círculo, duración y distancia del siguiente. Ver [[Daño visible y punto débil]].
 - `SLOTS = 5` (sin contar el pico).
+- `CHEST_HOLD = 1`: segundos que hay que mantener la tecla para abrir un cofre. `RECOGER_SOLO` (`radio` 1,7 m, `alto` 1,4 m, `espera` 0,7 s) y `seRecogeSolo(it)` (munición y materiales): lo que se agarra solo al pasar. Ver [[Loot y rarezas]].
 - Funciones: `rollRarity`, `randomWeapon` (pesos distintos para piso y cofre), `randomConsumable`, `randomAmmo`, `itemLabel`, `itemColor`, `weaponDamage`, `weaponReload`.
 - Construcciones: `DIRS` y `structKey` (normaliza paredes compartidas entre dos celdas). Ver [[Construcción]].

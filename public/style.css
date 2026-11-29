@@ -150,6 +150,8 @@ button:hover { filter: brightness(1.1); }
 #structhp.crit span { color: #9eeaff; }
 #prompt { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); background: rgba(0,0,0,.6); padding: 8px 14px; border-radius: 8px; font-weight: 700; white-space: nowrap; }
 #prompt b { background: #fff; color: #000; padding: 1px 7px; border-radius: 4px; margin-right: 6px; }
+#prompt .carga { display: block; height: 6px; margin-top: 7px; background: rgba(255,255,255,.18); border-radius: 3px; overflow: hidden; }
+#prompt .carga i { display: block; height: 100%; background: linear-gradient(90deg, #ffd34d, #ffb347); border-radius: 3px; box-shadow: 0 0 8px rgba(255,190,70,.8); }
 #usebar { position: absolute; left: 50%; top: 56%; transform: translateX(-50%); width: 220px; height: 16px; background: rgba(0,0,0,.6); border-radius: 8px; overflow: hidden; }
 #usefill { position: absolute; inset: 0; width: 0; background: #7cf27c; }
 #usetext { position: relative; display: block; text-align: center; font-size: 11px; font-weight: 800; line-height: 16px; }

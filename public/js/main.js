@@ -9,7 +9,7 @@ import { clipBaile, EQUIPO_INICIAL } from './skins.js';
 import { crearRuleta } from './ruletaBailes.js';
 import { musica } from './musica.js';
 import {
-  WEAPONS, CONSUMABLES, AMMO, MATERIALS, MAT_ORDER, RARITIES, BUILD_COST, PICKAXE, SLOTS, GRID, DIRS,
+  WEAPONS, CONSUMABLES, AMMO, MATERIALS, MAT_ORDER, RARITIES, BUILD_COST, PICKAXE, SLOTS, GRID, DIRS, CHEST_HOLD, seRecogeSolo,
   itemLabel, itemColor, weaponReload, structKey,
 } from './items.js';
 import { sfx, setVolumen } from './audio.js';
@@ -450,6 +450,8 @@ function onInventory(m) {
   // Conservar la munición local del arma que se está disparando para no "saltar" por la latencia.
   me.slots = m.slots; me.ammo = m.ammo; me.mats = m.mats;
   if (m.picked) { sfx.pickup(); feed(itemLabel(m.picked), itemColor(m.picked)); }
+  // munición y materiales que se agarraron solos al pasar cerca
+  if (Array.isArray(m.auto) && m.auto.length) { sfx.pickup(); for (const it of m.auto) feed(itemLabel(it), itemColor(it)); }
   if (m.gained) feed(`+${m.gained[1]} ${MATERIALS[m.gained[0]].name}`, MATERIALS[m.gained[0]].color);
   if (me.reloadSlot >= 0 && me.slots[me.reloadSlot]?.kind === 'weapon' && me.slots[me.reloadSlot].mag >= WEAPONS[me.slots[me.reloadSlot].w].mag) { me.reloading = 0; me.reloadSlot = -1; }
   cons.autoMaterial(); // si se terminó el material elegido, pasa solo al siguiente que alcance
@@ -983,6 +985,7 @@ function findInteract() {
   let best = null, bd = PICKUP_RANGE;
   const camDir = camera.getWorldDirection(new THREE.Vector3());
   for (const [id, e] of items) {
+    if (seRecogeSolo(e.it)) continue; // munición y materiales se agarran solos al pasar (servidor)
     const d = Math.hypot(e.it.x - me.pos.x, e.it.z - me.pos.z);
     if (d > PICKUP_RANGE || Math.abs(e.it.y - me.pos.y) > 2.5) continue;
     // Preferir lo que se está mirando.
@@ -991,7 +994,7 @@ function findInteract() {
     if (score < bd) { bd = score; best = { kind: 'item', id, it: e.it }; }
   }
   world.chestSpots.forEach((c, idx) => {
-    if (world.chestMeshes[idx].userData.open) return;
+    if (world.chestMeshes[idx].userData.open || cofrePedido(idx)) return;
     const d = Math.hypot(c.x - me.pos.x, c.z - me.pos.z);
     if (d < PICKUP_RANGE && Math.abs(c.y - me.pos.y) < 2.5 && d - 1 < bd) { bd = d - 1; best = { kind: 'chest', idx }; }
   });
@@ -1004,14 +1007,47 @@ function doInteract() {
   if (!interact) return;
   if (interact.kind === 'item') sendMsg({ t: 'pickup', id: interact.id, slot: Math.max(0, me.sel) });
   else if (interact.kind === 'auto') autos.subir(interact.i);
-  else sendMsg({ t: 'chest', idx: interact.idx });
+  else empezarCofre(interact.idx);
+}
+
+// Cofres: se abren manteniendo la tecla de interactuar CHEST_HOLD segundos, con una barra que se llena.
+// Soltar la tecla, alejarse, dejar de estar en el piso o que otro lo abra primero lo cancela.
+let abriendo = null;   // { idx, desde, t }: t = segundos mantenidos (con el reloj real: con pocos FPS tarda lo mismo)
+let pedido = null;     // { idx, hasta }: ya se mandó abrir y se espera el chestOpen (no se vuelve a ofrecer)
+const cofrePedido = (idx) => pedido && pedido.idx === idx && performance.now() < pedido.hasta;
+function empezarCofre(idx) {
+  abriendo = { idx, desde: performance.now(), t: 0 };
+  sendMsg({ t: 'chestStart', idx });
+}
+function cancelarCofre() {
+  if (!abriendo) return;
+  abriendo = null;
+  sendMsg({ t: 'chestCancel' });
+}
+function updateCofre() {
+  if (!abriendo) return;
+  const c = world.chestSpots[abriendo.idx];
+  const cerca = c && Math.hypot(c.x - me.pos.x, c.z - me.pos.z) < PICKUP_RANGE && Math.abs(c.y - me.pos.y) < 2.5;
+  if (!cerca || !activa('interactuar') || me.state !== 'ground' || world.chestMeshes[abriendo.idx].userData.open) { cancelarCofre(); return; }
+  abriendo.t = (performance.now() - abriendo.desde) / 1000;
+  if (abriendo.t >= CHEST_HOLD) {
+    sendMsg({ t: 'chest', idx: abriendo.idx });
+    pedido = { idx: abriendo.idx, hasta: performance.now() + 1500 };
+    abriendo = null;
+  }
 }
 function updatePrompt() {
+  if (abriendo) {
+    const pct = Math.min(100, (abriendo.t / CHEST_HOLD) * 100).toFixed(1);
+    ui.prompt.classList.remove('hidden');
+    ui.prompt.innerHTML = `<b>${escapeHtml(teclaDe('interactuar'))}</b> Abriendo cofre…<span class="carga"><i style="width:${pct}%"></i></span>`;
+    return;
+  }
   interact = findInteract();
   if (!interact) { ui.prompt.classList.add('hidden'); return; }
   ui.prompt.classList.remove('hidden');
   const tecla = escapeHtml(teclaDe('interactuar'));
-  if (interact.kind === 'chest') ui.prompt.innerHTML = `<b>${tecla}</b> Abrir cofre`;
+  if (interact.kind === 'chest') ui.prompt.innerHTML = `<b>${tecla}</b> Mantené para abrir el cofre`;
   else if (interact.kind === 'auto') ui.prompt.innerHTML = `<b>${tecla}</b> ${interact.maneja ? 'Manejar' : 'Subir al auto'}`;
   else {
     const it = interact.it;
@@ -1581,7 +1617,7 @@ function updateHud(t) {
       : !me.paraBloq && alt >= PARACAIDAS.LIMITE ? `${tecla} lo cierra` : '';
     ui.center.innerHTML = `<small class="altura">${alt} m${que ? ' · ' + que : ''}</small>`;
   } else if ((me.state === 'ground' || me.state === 'auto') && (ui.center.innerHTML.includes('altura') || ui.center.innerHTML.includes('bus'))) showCenter('');
-  if (me.state === 'ground') updatePrompt(); else ui.prompt.classList.add('hidden');
+  if (me.state === 'ground') updatePrompt(); else { cancelarCofre(); ui.prompt.classList.add('hidden'); }
   autos.hud();
 }
 
@@ -1597,7 +1633,7 @@ function frame() {
   tormentaAhora = null;
   if (world && room && room.phase !== 'lobby') {
     updateBus(t);
-    if (['falling', 'glider', 'ground'].includes(me.state)) { updateMe(dt); cons.update(dt, mouseDown); updateUse(dt); }
+    if (['falling', 'glider', 'ground'].includes(me.state)) { updateMe(dt); cons.update(dt, mouseDown); updateUse(dt); updateCofre(); }
     else if (me.state === 'bus') { me.pos.copy(bus.position); me.mesh.visible = false; }
     autos.update(dt); // autos (el propio se simula acá) y yo sentado si voy en uno
     updateOthers(dt);
@@ -1648,5 +1684,5 @@ window.__WEAPONS = ITEMS.WEAPONS;
 window.__game = {
   detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, fx, stormAt: (t) => (room?.storm ? stormAt(t ?? now()) : null), selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, autos, golpes, castRay, mapa,
   ruleta, empezarBaile, musica,
-  get room() { return room; }, get world() { return world; },
+  get room() { return room; }, get world() { return world; }, get abriendo() { return abriendo; },
 };

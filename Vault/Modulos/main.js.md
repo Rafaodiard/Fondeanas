@@ -73,3 +73,9 @@ Los autos van en [[manejar.js]] (`crearManejo`). [[main.js]] le pasa los mensaje
 - `me.dance` es el id del baile (o `false`) y `me.danceDesde` cuándo empezó; `animateCharacter` recibe `clipBaile(me.dance)`. `state` manda `b: me.dance || false`.
 - Los demás: `o.dance` sale de `m.b` (`true` = `paso_basico`) y `o.danceDesde` cambia cuando cambia el baile.
 - Música (`actualizarBailes`, [[musica.js]]): la de tu baile (clave `juego:yo:<inicio>`) o, si no bailás, la del que baila más cerca hasta `OIDO_BAILE` (30 m), más baja con la distancia (clave `juego:<id>:<inicio>`). Afuera de la partida corta las claves `juego:`. Ver [[Bailes]].
+
+## Cofres y recogida (2026-11-29)
+
+- `doInteract` con un cofre llama a `empezarCofre` (manda `chestStart`); `updateCofre` (en cada cuadro, con el reloj real) cancela con `chestCancel` si se suelta `interactuar` (`activa`), te alejás más de `PICKUP_RANGE`, dejás el piso o el cofre se abrió, y al llegar a `CHEST_HOLD` manda `chest`. `cofrePedido` no vuelve a ofrecer ese cofre 1,5 s mientras llega `chestOpen`. `updatePrompt` muestra "Mantené para abrir el cofre" y, mientras se mantiene, "Abriendo cofre…" con la barra `.carga` de [[index.html]] / `style.css`.
+- `findInteract` ya no ofrece munición ni materiales (`seRecogeSolo`): los agarra solos el servidor. El `inv` con `auto` suma un aviso por cada cosa agarrada.
+- `window.__game.abriendo` (para las pruebas de [[Pruebas del loot]]).
