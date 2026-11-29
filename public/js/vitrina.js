@@ -1,7 +1,10 @@
 // Vitrina del menú: el personaje con las skins puestas, parado en una plataforma, y las fotos (miniaturas) de cada
 // skin para las tarjetas de la tienda, el casillero y las cajas. Usa su propio canvas y renderer (#vitrina), así no
 // toca la escena del juego, y solo dibuja mientras el menú está a la vista.
-//   crearVitrina(canvas)        → { mostrar(sk, color), probar(id), soltar(), foto(id) → Promise<url>, activa(bool) }
+// En la sala de espera el mismo canvas se muda al fondo de #lobby y muestra a los jugadores de la sala en fila, cada
+// uno con sus skins y su nombre arriba (modo sala).
+//   crearVitrina(canvas)        → { mostrar(sk, color), probar(id), soltar(), foto(id) → Promise<url>, activa(bool),
+//                                   sala(lista | null, capaNombres) }
 // Probar un baile lo baila en la plataforma con su música (musica.js); la foto de un baile es un cuadro del baile.
 import * as THREE from 'three';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
@@ -31,7 +34,7 @@ export function crearVitrina(canvas) {
   sol.position.set(3, 7, 5);
   sol.castShadow = true;
   sol.shadow.mapSize.set(1024, 1024);
-  Object.assign(sol.shadow.camera, { left: -4, right: 4, top: 6, bottom: -2, near: 0.5, far: 20 });
+  Object.assign(sol.shadow.camera, { left: -5.5, right: 5.5, top: 6, bottom: -2, near: 0.5, far: 24 });
   escena.add(sol);
   const contra = new THREE.DirectionalLight('#9ad1ff', 1.6);
   contra.position.set(-4, 4, -6);
@@ -46,7 +49,18 @@ export function crearVitrina(canvas) {
   escena.add(aro);
   const camara = new THREE.PerspectiveCamera(30, 1, 0.05, 100);
   const objetivo = new THREE.Vector3(0, 1.0, 0), posCam = new THREE.Vector3(0, 1.5, 6.8);
-  const camObj = { obj: objetivo.clone(), pos: posCam.clone() };
+  // ancho: cuántos metros tienen que entrar a lo ancho (con un canvas angosto la cámara se aleja para no cortar la plataforma)
+  const camObj = { obj: objetivo.clone(), pos: posCam.clone(), ancho: 2.1 };
+  const TAN = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2));
+  const _cam = new THREE.Vector3(), _p = new THREE.Vector3();
+
+  // ---- modo sala: los jugadores de la sala de espera en fila ----
+  const grupoSala = new THREE.Group();
+  grupoSala.visible = false;
+  escena.add(grupoSala);
+  const geoPlat = new THREE.CylinderGeometry(0.62, 0.7, 0.14, 40), geoAro = new THREE.TorusGeometry(0.66, 0.022, 8, 56);
+  const matPlat = new THREE.MeshStandardMaterial({ color: '#2b3566', roughness: 0.5, metalness: 0.3 });
+  let enSala = false, claveSala = '', enFila = [], anchoSala = 2; // enFila: [{ obj, cabeza: Vector3, el }]
 
   let pj = null, equipo = { ...EQUIPO_INICIAL }, colorPj = '#ff5a5f', probando = null, giro = 0, girando = false, activa = true;
   let suelto = null; // pico o arma sola (cuando se prueba un pico o un envoltorio se muestra en la mano igual)
@@ -58,6 +72,7 @@ export function crearVitrina(canvas) {
     if (probando && tipo !== 'baile') sk[tipo] = probando;
     pj = createCharacter(colorPj, sk);
     pj.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    pj.visible = !enSala;
     if (tipo === 'envoltorio') setHeld(pj, 'rifle', RAREZAS[SKIN[probando].rareza].color);
     pj.userData.estado = tipo === 'planeador' ? 'glider' : 'ground';
     pj.userData.baile = tipo === 'baile' ? SKIN[probando].clip : null;
@@ -65,13 +80,86 @@ export function crearVitrina(canvas) {
     else musica.parar();
     if (tipo === 'planeador') pj.position.y = 0.4;
     escena.add(pj);
-    // encuadre según lo que se mira
-    if (tipo === 'planeador') { camObj.obj.set(0, 4.6, 0); camObj.pos.set(0, 3.4, 19); }
-    else if (tipo === 'pico' || tipo === 'envoltorio') { camObj.obj.set(0.25, 1.15, 0); camObj.pos.set(0.6, 1.4, 4.2); }
-    else if (tipo === 'baile') { camObj.obj.set(0, 1.05, 0); camObj.pos.set(0, 1.6, 7.6); }
-    else { camObj.obj.set(0, 0.95, 0); camObj.pos.set(0, 1.5, 6.8); }
     // la mochila se ve de espaldas
     giro = tipo === 'mochila' ? Math.PI : tipo === 'baile' ? -0.35 : 0;
+    // encuadre según lo que se mira
+    encuadrar();
+  }
+  function encuadrar() {
+    if (enSala) return;
+    const tipo = probando ? SKIN[probando].tipo : null;
+    if (tipo === 'planeador') { camObj.obj.set(0, 4.6, 0); camObj.pos.set(0, 3.4, 19); camObj.ancho = 6; }
+    else if (tipo === 'pico' || tipo === 'envoltorio') { camObj.obj.set(0.25, 1.15, 0); camObj.pos.set(0.6, 1.4, 4.2); camObj.ancho = 1.5; }
+    else if (tipo === 'baile') { camObj.obj.set(0, 1.05, 0); camObj.pos.set(0, 1.55, 6.6); camObj.ancho = 2.6; } // con lugar para los brazos
+    else { camObj.obj.set(0, 0.95, 0); camObj.pos.set(0, 1.45, 5.9); camObj.ancho = 2; }
+  }
+
+  // lista: [{ id, nombre, color, sk, yo, host }] (hasta 5 a la vista: vos al medio y los demás alternando a los costados)
+  function ponerSala(lista, capa) {
+    if (!lista && !enSala) return;
+    enSala = !!lista;
+    if (enSala) musica.parar('vitrina:'); // la música del baile que se estaba probando no sigue en la sala
+    plataforma.visible = aro.visible = !enSala;
+    if (pj) pj.visible = !enSala;
+    grupoSala.visible = enSala;
+    if (!enSala) {
+      for (const f of enFila) f.el.remove();
+      encuadrar();
+      return;
+    }
+    const orden = [...lista.filter((p) => p.yo), ...lista.filter((p) => !p.yo)].slice(0, 5);
+    const clave = JSON.stringify(orden.map((p) => [p.id, p.nombre, p.color, p.sk, p.host, p.yo]));
+    if (clave === claveSala) {
+      for (const f of enFila) if (f.el.parentNode !== capa) capa.append(f.el);
+      encuadrarSala();
+      return;
+    }
+    claveSala = clave;
+    for (const f of enFila) f.el.remove();
+    for (const o of [...grupoSala.children]) {
+      grupoSala.remove(o);
+      o.traverse((m) => { if (m.userData.aroSala) m.material.dispose(); });
+    }
+    enFila = [];
+    const LUGAR = [0, 1, -1, 2, -2], SEP = 1.6;
+    // con 2 o 4 la fila queda corrida para un lado: se centra
+    const lugares = orden.map((_, i) => LUGAR[i]);
+    const corrido = (Math.min(...lugares) + Math.max(...lugares)) / 2;
+    orden.forEach((p, i) => {
+      const x = (LUGAR[i] - corrido) * SEP, z = -Math.abs(LUGAR[i]) * 0.45;
+      const base = new THREE.Group();
+      base.position.set(x, 0, z);
+      const plat = new THREE.Mesh(geoPlat, matPlat);
+      plat.position.y = -0.07;
+      plat.receiveShadow = true;
+      const anillo = new THREE.Mesh(geoAro, new THREE.MeshBasicMaterial({ color: p.color || '#ffd23f' }));
+      anillo.userData.aroSala = true;
+      anillo.rotation.x = Math.PI / 2;
+      anillo.position.y = 0.005;
+      const c = createCharacter(p.color || '#ff5a5f', { ...EQUIPO_INICIAL, ...(p.sk || {}) });
+      c.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      c.userData.estado = 'ground';
+      // de frente a la cámara, un poco girados hacia el medio
+      c.rotation.y = Math.PI - x * 0.12;
+      // que no respiren todos al mismo tiempo
+      for (let k = Math.floor(Math.random() * 25); k > 0; k--) animateCharacter(c, 'ground', 0, 0.1, false, {});
+      base.add(plat, anillo, c);
+      grupoSala.add(base);
+      const el = document.createElement('div');
+      el.className = 'sala-nombre' + (p.yo ? ' yo' : '');
+      el.style.setProperty('--c', p.color || '#ffd23f');
+      el.innerHTML = `${p.host ? '<i title="Anfitrión">👑</i>' : ''}<b></b>${p.yo ? '<small>vos</small>' : ''}`;
+      el.querySelector('b').textContent = p.nombre;
+      capa.append(el);
+      enFila.push({ obj: c, cabeza: new THREE.Vector3(x, 2.02, z), el });
+    });
+    anchoSala = (Math.max(0, ...lugares.map((l) => Math.abs(l - corrido))) * SEP + 0.85) * 2;
+    encuadrarSala();
+  }
+  function encuadrarSala() {
+    camObj.obj.set(0, 1.25, -0.3);
+    camObj.pos.set(0, 1.6, 7.4);
+    camObj.ancho = anchoSala;
   }
 
   function tamaño() {
@@ -87,7 +175,7 @@ export function crearVitrina(canvas) {
 
   // arrastrar para girar
   let arrastre = null;
-  canvas.addEventListener('pointerdown', (e) => { arrastre = { x: e.clientX, g: giro }; girando = true; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointerdown', (e) => { if (enSala) return; arrastre = { x: e.clientX, g: giro }; girando = true; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', (e) => { if (arrastre) giro = arrastre.g + (e.clientX - arrastre.x) * 0.012; });
   const fin = () => { arrastre = null; setTimeout(() => { girando = false; }, 1500); };
   canvas.addEventListener('pointerup', fin);
@@ -98,16 +186,30 @@ export function crearVitrina(canvas) {
     requestAnimationFrame(cuadro);
     const dt = Math.min(reloj.getDelta(), 0.05);
     if (!activa || !canvas.offsetParent || !tamaño()) return;
-    if (pj) {
+    if (pj && !enSala) {
       if (!girando && !arrastre && !pj.userData.baile) giro += dt * 0.35;
       // personaje mira a -Z: rotación PI lo pone de frente a la cámara
       pj.rotation.y = Math.PI + giro;
       animateCharacter(pj, pj.userData.estado, 0, dt, false, { dance: pj.userData.baile });
     }
-    camara.position.lerp(camObj.pos, 1 - Math.exp(-dt * 6));
+    if (enSala) for (const f of enFila) animateCharacter(f.obj, 'ground', 0, dt, false, {});
+    // si a lo ancho no entra lo que hay que mostrar, la cámara se aleja en la misma dirección
+    _cam.subVectors(camObj.pos, camObj.obj);
+    const visible = 2 * _cam.length() * TAN * camara.aspect;
+    if (visible < camObj.ancho) _cam.multiplyScalar(camObj.ancho / visible);
+    _cam.add(camObj.obj);
+    camara.position.lerp(_cam, 1 - Math.exp(-dt * 6));
     objetivo.lerp(camObj.obj, 1 - Math.exp(-dt * 6));
     camara.lookAt(objetivo);
     renderer.render(escena, camara);
+    // nombres arriba de cada uno (HTML encima del canvas)
+    if (enSala) {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      for (const f of enFila) {
+        _p.copy(f.cabeza).project(camara);
+        f.el.style.transform = `translate(${((_p.x + 1) / 2) * w}px, ${((1 - _p.y) / 2) * h}px) translate(-50%, -100%)`;
+      }
+    }
   }
   cuadro();
 
@@ -239,5 +341,7 @@ export function crearVitrina(canvas) {
       return p;
     },
     activa(v) { activa = v; if (!v) musica.parar(); },
+    sala: ponerSala,
+    get enSala() { return enSala; },
   };
 }

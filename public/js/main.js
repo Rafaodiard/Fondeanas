@@ -4,7 +4,7 @@ import { loadAssets, cloneAsset, bakedParts, ASSETS } from './assets.js';
 import { createChest, abrirCofre, animarLoot, luzLoot } from './loot.js';
 import { createCharacter, animateCharacter, createBus, createNameTag, createItemMesh, setHeld, weaponAction, stopWeaponAction, weaponShot, vestirPersonaje } from './models.js';
 import { avanzarAspecto } from './aspecto.js';
-import { iniciarMenu, sesion, ponerCuenta, avisoPavos, abrirSobreSala, colorDelJugador, fotoSkin } from './menu.js';
+import { iniciarMenu, sesion, ponerCuenta, avisoPavos, abrirSobreSala, colorDelJugador, salaEnVitrina, fotoSkin } from './menu.js';
 import { clipBaile, EQUIPO_INICIAL } from './skins.js';
 import { crearRuleta } from './ruletaBailes.js';
 import { musica } from './musica.js';
@@ -26,6 +26,7 @@ import { crearConstruccion } from './construir.js';
 import { crearManejo } from './manejar.js';
 import { crearGolpes, objetivoDe, aMensaje } from './golpes.js';
 import { crearMapa } from './mapaHud.js';
+import { crearEfectos } from './efectos.js';
 import { acelerar as acelerarRayos } from './rayos.js';
 import { precalcularDeAPoco, actualizarDetalle, sinDetalle, estadisticas as detalleStats, DETALLE } from './detalle.js';
 
@@ -152,10 +153,9 @@ alCambiar((tipo) => {
 });
 cargarDistribucion();
 
-const stormMat = new THREE.MeshBasicMaterial({ color: '#8a4dff', transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false, fog: false });
-const stormMesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 2000, 96, 1, true), stormMat);
-stormMesh.visible = false;
-scene.add(stormMesh);
+// Efectos visuales (efectos.js): partículas, estelas de balas, fogonazos, sacudida, daño direccional y la tormenta
+// (pared animada, bruma violeta, viñeta que late con el daño, motas, relámpagos, sonido y aviso).
+const fx = crearEfectos({ scene, camera, renderer, hud: ui.hud, sfx });
 
 // ---------- Estado ----------
 let ws = null, myId = null, room = null, world = null, serverOffset = 0;
@@ -172,7 +172,6 @@ const me = {
 };
 let bus = null;
 let mouseDown = false, mouseClicked = false, locked = false, rmbDown = false;
-const tracers = [];
 const effects = [];
 const dmgNums = [];
 let interact = null;
@@ -265,7 +264,13 @@ resumenMenuBots();
 alCambiar((tipo, id) => { if (tipo === 'opcion' && (!id || id.startsWith('bots'))) resumenMenuBots(); });
 ui.code.addEventListener('keydown', (e) => { if (e.key === 'Enter') enter('join'); });
 ui.btnStart.onclick = () => sendMsg({ t: 'start' });
-ui.roomCode.onclick = () => navigator.clipboard?.writeText(room.code).catch(() => {});
+let copiadoT = 0;
+ui.roomCode.onclick = () => {
+  navigator.clipboard?.writeText(room.code).catch(() => {});
+  ui.roomCode.classList.add('copiado'); // cartel "¡Copiado!" (style.css)
+  clearTimeout(copiadoT);
+  copiadoT = setTimeout(() => ui.roomCode.classList.remove('copiado'), 1400);
+};
 const urlCode = new URLSearchParams(location.search).get('sala');
 if (urlCode) ui.code.value = urlCode.toUpperCase();
 
@@ -334,7 +339,14 @@ function handle(m) {
       const so = others.get(m.id);
       if (so) { so.mesh.userData.recoil = 1; weaponShot(so.mesh, m.w, so.aiming); }
       const from = new THREE.Vector3().fromArray(m.from), to = new THREE.Vector3().fromArray(m.to);
-      if (WEAPONS[m.w]?.rocket) addRocket(from, to); else addTracer(from, to, m.w);
+      if (WEAPONS[m.w]?.rocket) addRocket(from, to);
+      else {
+        fx.estela(from, to, m.w);
+        const largo = from.distanceTo(to);
+        if (largo > 0.1 && from.distanceTo(camera.position) < 200) fx.fogonazo(from, to.clone().sub(from).divideScalar(largo), m.w);
+        // si no llegó al alcance máximo, pegó en algo
+        if (largo < (WEAPONS[m.w]?.range || 0) - 1 && to.distanceTo(camera.position) < 150) fx.impacto(to, null);
+      }
       sfx.shot(m.w, from.distanceTo(me.pos));
       break;
     }
@@ -346,6 +358,7 @@ function handle(m) {
       setTimeout(() => ui.hit.classList.remove('show'), 90);
       if (m.shield) sfx.shieldHit(); else sfx.hit(m.head);
       addDmgNum(new THREE.Vector3(m.pos[0], m.pos[1] + 2.2, m.pos[2]), m.dmg, m.head ? '#ffd23f' : m.shield ? '#6ec6ff' : '#ffffff');
+      fx.golpeJugador(new THREE.Vector3(m.pos[0], m.pos[1] + (m.head ? 1.9 : 1.2), m.pos[2]), m.shield, m.head);
       break;
     case 'inv': onInventory(m); break;
     case 'itemsAdd': for (const it of m.items) addItem(it); break;
@@ -358,6 +371,7 @@ function handle(m) {
       cons.alAgregar(m.s);
       if (m.s.dano) golpes.vidaStruct(world.structs.get(m.s.key), m.s.dano, false);
       if (me.pos.distanceTo(new THREE.Vector3(m.s.i * GRID, m.s.y, m.s.j * GRID)) < 40) sfx.build();
+      if (me.pos.distanceTo(new THREE.Vector3(m.s.i * GRID, m.s.y, m.s.j * GRID)) < 60) fx.construir(new THREE.Vector3(m.s.i * GRID + GRID / 2, m.s.y, m.s.j * GRID + GRID / 2), MATERIALS[m.s.mat]?.color || '#c8a27a', GRID);
       break;
     case 'structDel': {
       // la pieza rota y las que se cayeron por quedar sin apoyo
@@ -366,7 +380,11 @@ function handle(m) {
         const s = key && world.structs.get(key);
         if (!s) continue;
         const c = new THREE.Vector3(s.i * GRID + 2, s.y + 2, s.j * GRID + 2);
-        explosionFx(c, MATERIALS[s.mat].color, 0.6);
+        if (c.distanceTo(camera.position) < 120) {
+          const caja = [c.x - 2, s.y, c.z - 2, c.x + 2, s.y + GRID, c.z + 2];
+          escombros(caja, MATERIALS[s.mat].color);
+          fx.romper(caja, MATERIALS[s.mat].color);
+        }
         if (c.distanceTo(me.pos) < 60) cerca = true;
         golpes.alRomper({ tipo: 'key', id: key });
         world.removeStruct(key);
@@ -386,8 +404,8 @@ function handle(m) {
         const p = world.romperPieza(id);
         golpes.alRomper({ tipo: 'pz', id });
         if (!p) continue;
-        escombros(p);
         const a = p.aabb;
+        if (Math.hypot((a[0] + a[3]) / 2 - camera.position.x, (a[2] + a[5]) / 2 - camera.position.z) < 120) { escombros(a, p.color); fx.romper(a, p.color); }
         if (Math.hypot((a[0] + a[3]) / 2 - me.pos.x, (a[2] + a[5]) / 2 - me.pos.z) < 60) cerca = true;
       }
       if (cerca) sfx.structBreak();
@@ -423,8 +441,10 @@ function onInventory(m) {
     ui.damage.classList.add('show'); setTimeout(() => ui.damage.classList.remove('show'), 120);
     if (!m.storm) sfx.hurt();
   }
-  if (m.hp > me.hp + 0.5) sfx.heal();
-  if (m.shield > me.shield + 0.5) sfx.shield();
+  if (m.storm) fx.danioTormenta(performance.now()); // el pulso violeta y el zumbido van una vez por segundo
+  else if (m.from && m.hp + m.shield < prevHp) { const o = others.get(m.from); if (o) fx.danioDesde(o.mesh.position, me.pos); }
+  if (m.hp > me.hp + 0.5) { sfx.heal(); if (me.mesh) fx.curar(me.pos, false); }
+  if (m.shield > me.shield + 0.5) { sfx.shield(); if (me.mesh) fx.curar(me.pos, true); }
   me.hp = m.hp; me.shield = m.shield;
   // Conservar la munición local del arma que se está disparando para no "saltar" por la latencia.
   me.slots = m.slots; me.ammo = m.ammo; me.mats = m.mats;
@@ -476,7 +496,7 @@ function ensureWorld(fresh = false) {
   if (world && world.seed === room.seed && !fresh) return;
   if (world) {
     // Partida nueva en la misma sala: rehacer el mundo para resetear árboles, cofres y construcciones.
-    const keep = new Set([sun, sun.target, stormMesh, bus, me.mesh, ...[...others.values()].map((o) => o.mesh)]);
+    const keep = new Set([sun, sun.target, bus, me.mesh, ...[...others.values()].map((o) => o.mesh)]);
     for (const obj of [...scene.children]) if (!keep.has(obj) && !obj.isLight && !obj.userData.keep) scene.remove(obj);
     for (const it of items.values()) scene.remove(it.mesh);
     items.clear();
@@ -499,6 +519,7 @@ function addItem(it) {
 function removeItem(id) {
   const e = items.get(id);
   if (!e) return;
+  if (me.mesh && e.mesh.position.distanceTo(me.pos) < 5) fx.recoger(e.mesh.position, itemColor(e.it)); // lo juntó alguien acá cerca
   scene.remove(e.mesh);
   items.delete(id);
 }
@@ -512,7 +533,7 @@ function showLobby() {
   if (me.mesh) me.mesh.visible = false;
   for (const o of others.values()) o.mesh.visible = false;
   if (bus) bus.visible = false;
-  stormMesh.visible = false;
+  fx.reiniciar();
   mapa.cerrar();
   document.exitPointerLock?.();
   ui.roomCode.textContent = room.code;
@@ -521,8 +542,11 @@ function showLobby() {
   const nBots = cuantosBots(bots.total, personas.length);
   const dif = BOT_DIFICULTADES[bots.dif] || 'Normal';
   ui.playerList.innerHTML = personas.map((p) =>
-    `<li><span class="dot" style="background:${p.color}"></span>${escapeHtml(p.name)}${p.id === room.hostId ? ' 👑' : ''}${p.id === myId ? ' (vos)' : ''}</li>`).join('') +
-    (nBots ? `<li class="bot"><span class="dot" style="background:#5ad65a"></span>🤖 + ${nBots} ${nBots === 1 ? 'bot' : 'bots'} (${dif})</li>` : '');
+    `<li${p.id === myId ? ' class="yo"' : ''}><span class="dot" style="background:${p.color}">${escapeHtml([...(p.name || '?')][0].toUpperCase())}</span><span class="pl-nombre">${escapeHtml(p.name)}</span>${p.id === room.hostId ? '<span class="pl-tag host">👑 Anfitrión</span>' : ''}${p.id === myId ? '<span class="pl-tag">Vos</span>' : ''}</li>`).join('') +
+    (nBots ? `<li class="bot"><span class="dot" style="background:#5ad65a">🤖</span><span class="pl-nombre">+ ${nBots} ${nBots === 1 ? 'bot' : 'bots'}</span><span class="pl-tag">${dif}</span></li>` : '');
+  $('salaCuenta').textContent = `${personas.length} ${personas.length === 1 ? 'persona' : 'personas'}${nBots ? ` + ${nBots} ${nBots === 1 ? 'bot' : 'bots'}` : ''}`;
+  // los de la sala, en 3D en el fondo (la vitrina del menú se muda acá)
+  salaEnVitrina(personas.map((p) => ({ id: p.id, nombre: p.name, color: p.color, sk: p.sk, yo: p.id === myId, host: p.id === room.hostId })));
   const host = room.hostId === myId;
   ui.btnStart.classList.toggle('hidden', !host);
   ui.waitHost.classList.toggle('hidden', host);
@@ -569,7 +593,7 @@ function setupMatch(snap) {
   autos.iniciar(snap?.autos);
   mapa.reiniciar(snap?.marcas);
   bus.visible = true;
-  stormMesh.visible = true;
+  fx.reiniciar();
   updateHp(); updateSlots();
   showCenter('');
   if (!locked) ui.click.classList.remove('hidden');
@@ -655,6 +679,12 @@ function nameOf(id) {
 const CAUSES = { storm: 'la tormenta', fall: 'una caída', pico: 'Pico', auto: 'un auto' };
 function onDeath(m) {
   mapa.quitar(m.id); // la marca de un eliminado se va
+  {
+    // el eliminado se desarma en luz de su color
+    const o = others.get(m.id), yo = m.id === myId;
+    const pos = yo ? me.pos : o?.mesh.visible ? o.mesh.position : null;
+    if (pos && pos.distanceTo(camera.position) < 150) fx.eliminado(pos, yo ? me.color : o.info?.color);
+  }
   for (const p of m.players) {
     if (p.id === myId) me.kills = p.kills;
     const o = others.get(p.id);
@@ -1139,6 +1169,8 @@ function tryShoot(it, def) {
   me.lastShot = t;
   it.mag--;
   const muzzle = (me.mesh.userData.muzzle || me.mesh.userData.gun).getWorldPosition(new THREE.Vector3());
+  const camDir0 = camera.getWorldDirection(new THREE.Vector3());
+  if (!def.rocket) fx.fogonazo(muzzle, camDir0, it.w);
   me.mesh.userData.recoil = 1;
   weaponShot(me.mesh, it.w, me.aiming);
   me.dance = false;
@@ -1162,7 +1194,7 @@ function tryShoot(it, def) {
       e.n++; e.head = e.head || !!res.head;
       tally.set(k, e);
     }
-    if (!def.rocket) { addTracer(muzzle, end, it.w); if (!res.pid) sparks(end, '#ffe9a8', 3); }
+    if (!def.rocket) { fx.estela(muzzle, end, it.w); if (!res.pid && res.dist < def.range - 0.5) fx.impacto(end, res.n, colorSuperficie(res)); }
   }
   if (def.rocket) addRocket(muzzle, mainEnd);
   for (const e of tally.values()) { const o = objetivoDe(e); if (o) { golpes.mostrar(o); break; } }
@@ -1173,13 +1205,14 @@ function tryShoot(it, def) {
   if (it.mag === 0) setTimeout(startReload, 150);
 }
 
-const tracerMats = {};
-function addTracer(a, b, w) {
-  const col = w === 'escopeta' ? '#ffb347' : w === 'francotirador' ? '#ffffff' : '#fff3a0';
-  tracerMats[col] ||= new THREE.LineBasicMaterial({ color: col, transparent: true });
-  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), tracerMats[col].clone());
-  scene.add(line);
-  tracers.push({ line, life: 0.08 });
+// Color del polvo de un impacto según lo que se golpeó.
+function colorSuperficie(res) {
+  if (res.key) return MATERIALS[world.structs.get(res.key)?.mat]?.color || '#c8a27a';
+  if (res.pz !== undefined) return world.piezas[res.pz]?.color || '#b8b0a2';
+  if (res.res === 'tree') return '#8a6a45';
+  if (res.res === 'rock') return '#9a978f';
+  if (res.auto !== undefined) return '#9aa3ad';
+  return '#b9a98a'; // terreno
 }
 
 function addRocket(from, to) {
@@ -1192,21 +1225,18 @@ function addRocket(from, to) {
 }
 
 function explosionFx(at, color = '#ff9a3c', scale = 1) {
-  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 }));
-  m.position.copy(at);
-  scene.add(m);
-  effects.push({ obj: m, life: 0.45, total: 0.45, grow: 5 * scale });
+  fx.explosion(at, color, scale);
   if (scale >= 1) sfx.boom(at.distanceTo(me.pos));
 }
 
-const sparkGeo = new THREE.BoxGeometry(0.08, 0.08, 0.08);
-// Escombros de una pieza del mapa que se rompe: pedazos de su color que saltan y caen.
+// Escombros de algo que se rompe (pieza del mapa o construcción): pedazos de su color que saltan y caen.
+// a = caja [x0, y0, z0, x1, y1, z1]
 const escombroGeo = new THREE.BoxGeometry(1, 1, 1), escombroMats = new Map();
-function escombros(p) {
-  const a = p.aabb, vol = (a[3] - a[0]) * (a[4] - a[1]) * (a[5] - a[2]);
-  const n = Math.max(4, Math.min(18, Math.round(vol * 2)));
-  if (!escombroMats.has(p.color)) escombroMats.set(p.color, new THREE.MeshLambertMaterial({ color: p.color || '#aaaaaa' }));
-  const mat = escombroMats.get(p.color);
+function escombros(a, color) {
+  const vol = (a[3] - a[0]) * (a[4] - a[1]) * (a[5] - a[2]);
+  const n = Math.max(4, Math.min(opcion('efectos') === 'bajos' ? 8 : 18, Math.round(vol * 2)));
+  if (!escombroMats.has(color)) escombroMats.set(color, new THREE.MeshLambertMaterial({ color: color || '#aaaaaa' }));
+  const mat = escombroMats.get(color);
   for (let i = 0; i < n; i++) {
     const s = new THREE.Mesh(escombroGeo, mat);
     s.scale.set(0.15 + Math.random() * 0.35, 0.1 + Math.random() * 0.25, 0.15 + Math.random() * 0.35);
@@ -1217,15 +1247,7 @@ function escombros(p) {
     effects.push({ obj: s, life, total: life, vel: new THREE.Vector3((Math.random() - 0.5) * 5, Math.random() * 4, (Math.random() - 0.5) * 5) });
   }
 }
-function sparks(at, color, n = 6) {
-  const mat = new THREE.MeshBasicMaterial({ color });
-  for (let i = 0; i < n; i++) {
-    const s = new THREE.Mesh(sparkGeo, mat);
-    s.position.copy(at);
-    scene.add(s);
-    effects.push({ obj: s, life: 0.35, total: 0.35, vel: new THREE.Vector3((Math.random() - 0.5) * 6, Math.random() * 5, (Math.random() - 0.5) * 6) });
-  }
-}
+function sparks(at, color, n = 6) { fx.chispas(at, color, n); }
 
 function addDmgNum(pos, dmg, color, cls = '') {
   if (!opcion('numerosDanio')) return;
@@ -1238,18 +1260,11 @@ function addDmgNum(pos, dmg, color, cls = '') {
 }
 
 function updateEffects(dt) {
-  for (let i = tracers.length - 1; i >= 0; i--) {
-    const tr = tracers[i];
-    tr.life -= dt;
-    tr.line.material.opacity = Math.max(0, tr.life / 0.08);
-    if (tr.life <= 0) { scene.remove(tr.line); tr.line.geometry.dispose(); tracers.splice(i, 1); }
-  }
   for (let i = effects.length - 1; i >= 0; i--) {
     const e = effects[i];
     e.life -= dt;
     const k = 1 - e.life / e.total;
-    if (e.rocket) e.obj.position.lerpVectors(e.from, e.to, Math.min(1, k));
-    else if (e.grow) { e.obj.scale.setScalar(1 + k * e.grow); e.obj.material.opacity = 0.9 * (1 - k); }
+    if (e.rocket) { e.obj.position.lerpVectors(e.from, e.to, Math.min(1, k)); fx.humoCohete(e.obj.position, dt); }
     else if (e.vel) { e.vel.y -= 15 * dt; e.obj.position.addScaledVector(e.vel, dt); }
     if (e.life <= 0) { scene.remove(e.obj); effects.splice(i, 1); }
   }
@@ -1278,7 +1293,7 @@ function stormAt(t) {
       const k = (s - a.t) / (b.t - a.t || 1);
       const moving = a.r !== b.r;
       const next = !moving && ph[i + 2] ? ph[i + 2] : b;
-      return { r: a.r + (b.r - a.r) * k, x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, next, wait: b.t - s, moving };
+      return { r: a.r + (b.r - a.r) * k, x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, dps: b.dps, next, wait: b.t - s, moving };
     }
   }
   const last = ph[ph.length - 1];
@@ -1350,6 +1365,8 @@ function updateMe(dt) {
 
   const g2 = Math.max(world.groundHeight(me.pos.x, me.pos.z, me.pos.y), SWIM_Y);
   if (me.pos.y <= g2) {
+    // aterrizaje: polvo (o salpicadura en el agua) según lo rápido que venía cayendo
+    if (!me.onGround && (me.minVy < -7 || me.state !== 'ground')) fx.aterrizar(me.pos, g2 <= SWIM_Y + 0.01, Math.min(-me.minVy, 40) / 20);
     if (me.state === 'falling' || me.state === 'glider') { me.state = 'ground'; me.vel.y = 0; me.minVy = 0; }
     // Daño por caída
     if (me.state === 'ground' && me.minVy < -20 && g2 > SWIM_Y) sendMsg({ t: 'fall', dmg: Math.round((-me.minVy - 20) * 5) });
@@ -1530,13 +1547,10 @@ function updateCrosshair(dt, scoped) {
   ui.crosshair.style.setProperty('--gap', crossGap.toFixed(1) + 'px');
 }
 
+// La pared, la bruma y el aviso de la tormenta los dibuja efectos.js con lo que devuelve esto.
 function updateStorm(t) {
-  if (!room?.storm || room.phase === 'lobby') { stormMesh.visible = false; return null; }
+  if (!room?.storm || room.phase === 'lobby') return null;
   const s = stormAt(t);
-  stormMesh.visible = true;
-  stormMesh.position.set(s.x, 400, s.z);
-  stormMesh.scale.set(Math.max(s.r, 0.1), 1, Math.max(s.r, 0.1));
-  stormMat.opacity = 0.22 + Math.sin(t / 400) * 0.04;
   const sec = Math.max(0, Math.ceil(s.wait));
   ui.storm.textContent = s.moving ? `🌀 La tormenta avanza · ${sec}s` : s.wait > 0 ? `🌀 Se cierra en ${sec}s` : '🌀 Tormenta final';
   return s;
@@ -1562,7 +1576,7 @@ function updateHud(t) {
   autos.hud();
 }
 
-let fpsN = 0, fpsT = 0;
+let fpsN = 0, fpsT = 0, tormentaAhora = null;
 function frame() {
   requestAnimationFrame(frame);
   const rawDt = clock.getDelta();
@@ -1571,6 +1585,7 @@ function frame() {
   fpsN++; fpsT += rawDt;
   if (fpsT >= 0.5) { if (opcion('fps')) $('fps').textContent = `${Math.round(fpsN / fpsT)} FPS`; fpsN = 0; fpsT = 0; }
   const t = now();
+  tormentaAhora = null;
   if (world && room && room.phase !== 'lobby') {
     updateBus(t);
     if (['falling', 'glider', 'ground'].includes(me.state)) { updateMe(dt); cons.update(dt, mouseDown); updateUse(dt); }
@@ -1580,8 +1595,8 @@ function frame() {
     updateItems(t);
     world.updateStructs();
     golpes.update(dt, me.state === 'ground' && (!!me.build || cons.editando || me.sel === -1));
-    const s = updateStorm(t);
-    mapa.update(dt, t, s);
+    tormentaAhora = updateStorm(t);
+    mapa.update(dt, t, tormentaAhora);
     updateHud(t);
     sendTimer -= dt;
     if (sendTimer <= 0 && ['falling', 'glider', 'ground', 'auto'].includes(me.state)) {
@@ -1593,7 +1608,14 @@ function frame() {
   }
   actualizarBailes();
   updateEffects(dt);
+  const jugando = ['falling', 'glider', 'ground', 'auto'].includes(me.state);
+  const hs = Math.hypot(me.vel.x, me.vel.z);
+  fx.update(dt, {
+    t, tormenta: tormentaAhora, estado: me.state, jugador: jugando ? me.pos : null, vida: me.hp, vivo: jugando || me.state === 'bus',
+    corriendo: me.state === 'ground' && me.onGround && (hs > 8 || !!me.desliz) && (world?.groundHeight(me.pos.x, me.pos.z, me.pos.y) ?? 0) > SWIM_Y,
+  });
   updateCamera(dt, t);
+  fx.aplicarCamara(camera);
   const focus = ['ground', 'glider', 'falling', 'auto'].includes(me.state) ? me.pos : camera.position;
   sun.target.position.copy(focus);
   sun.position.copy(focus).addScaledVector(SUN_DIR, 300);
@@ -1615,7 +1637,7 @@ frame();
 import * as ITEMS from "./items.js";
 window.__WEAPONS = ITEMS.WEAPONS;
 window.__game = {
-  detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, autos, golpes, castRay, mapa,
+  detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, fx, stormAt: (t) => (room?.storm ? stormAt(t ?? now()) : null), selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, autos, golpes, castRay, mapa,
   ruleta, empezarBaile, musica,
   get room() { return room; }, get world() { return world; },
 };

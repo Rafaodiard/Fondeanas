@@ -9,6 +9,8 @@ Archivo: `public/js/menu.js` (2026-11-26). El menú principal con cuentas. Pide 
 - Pestañas: **Jugar** (el panel de siempre), **Tienda** (destacadas, del día, reloj hasta el cambio y reroll), **Casillero** (por tipo: equipar y vender), **Cajas** (probabilidades, *Ver qué trae* y la ruleta), **Apuestas** (cara o cruz y contrato) y **Admin** (solo la cuenta admin).
 - A la derecha, la [[vitrina.js]] y el detalle de la skin elegida (`#detalle`) con *Comprar*, *Equipar* o *Vender* (vender pide tocar dos veces).
 - Exporta `iniciarMenu()`, `sesion` (token y cuenta), `ponerCuenta(c)`, `avisoPavos(m)`, `abrirSobreSala()` (el casillero arriba de la sala de espera) y `colorDelJugador(c)`. Para pruebas: `window.__menu`.
+- `#menu` lleva `data-pestana` con la pestaña abierta: el CSS usa `data-pestana="jugar"` para poner el personaje grande a la izquierda y el panel de jugar a la derecha (2026-11-28).
+- **Vitrina en la sala de espera** (2026-11-28): `salaEnVitrina(lista)` (la llama [[main.js]] en `showLobby`) guarda a los de la sala. Un `MutationObserver` sobre `#menu` y `#lobby` decide dónde va el único canvas de la [[vitrina.js]]: con el menú a la vista, a la derecha del menú (`.m-lado`); con la sala a la vista y el menú cerrado, al fondo de la sala (`#salaEscena`) en modo sala; en la partida no dibuja.
 
 ## Bailes (2026-11-28)
 

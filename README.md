@@ -115,7 +115,7 @@ Las contraseñas se guardan con scrypt y las sesiones como hash, todo lo que cam
 
 ```bash
 node tools/cuentas/pruebas.mjs   # cuentas, tienda, probabilidades de las cajas, apuestas, admin, API y pavos por partida
-node tools/menu/pruebas.mjs      # el menú en el navegador: crear cuenta, comprar, equipar, caja, cara o cruz, admin y partida
+node tools/menu/pruebas.mjs      # el menú en el navegador: crear cuenta, comprar, equipar, caja, cara o cruz, admin, sala de espera en 3D y partida
 node tools/skins/pruebas.mjs     # la vitrina de skins carga sin errores, los accesorios van en su lugar y cada baile se baila
 ```
 
@@ -141,6 +141,15 @@ Los bailes se compran en la tienda o salen de las cajas como cualquier skin, y c
 node tools/bailes/pruebas.mjs             # catálogo, clips, música al tempo, ruleta de la cuenta, tienda, Caja Fiesta y el baile por red
 node tools/bailes/pruebas_navegador.mjs   # en el navegador: la ruleta con B, elegir, cortar, animación, música y lo que ve el otro jugador
 ```
+
+## Menú y sala de espera
+
+- **Menú:** fondo azul con rayos de luz que giran y chispas que suben, logo y botones con la fuente Anton (guardada en `public/fonts/`, no se baja de otro sitio). En *Jugar* tu personaje aparece grande a la izquierda (se gira arrastrando) y a la derecha el panel *Listo para saltar*: nombre, **Crear sala**, **Jugar con bots** y unirse con un código.
+- **Sala de espera:** de fondo la isla y, adelante, los de la sala en 3D uno al lado del otro (hasta 5, vos al medio), cada uno con sus skins y su nombre arriba (👑 el anfitrión). A la derecha el código grande (tocalo para copiarlo), la lista de jugadores, los bots y **Empezar**.
+- En el celular las pestañas se deslizan de costado y el personaje queda arriba del panel. Si la compu tiene activado *reducir movimiento*, el fondo y los botones no se animan.
+
+![Menú: el personaje grande y el panel de jugar](docs/lobby_menu.jpg)
+![Sala de espera con los jugadores en 3D](docs/lobby_sala.jpg)
 
 ## El mapa
 
@@ -200,6 +209,13 @@ Para recorrer la isla sin jugar, con el servidor levantado abrí http://localhos
 - **Construcción** (ver abajo): pared, piso, rampa y techo en una grilla de 4 m, en madera, piedra o metal, que se pueden editar.
 - **Escudo y curación:** vendas, botiquín, frasco azul y bidón azul.
 - **Mapa, brújula y marcas:** arriba a la derecha hay un minimapa que te sigue (con el norte arriba; se aleja en el bus y en la caída) con la tormenta, la próxima zona, el recorrido del bus, los autos y tus marcas; si estás afuera de la zona, una línea te muestra por dónde ir. Arriba al centro, una brújula con hacia dónde mirás y a cuántos metros está cada marca. Con **M** se abre el mapa grande de la isla (relieve, agua, río, calles, casas, grilla A–J / 1–10 y los pueblos): rueda para acercar, arrastrar para moverlo y **clic para marcar** un lugar (otro clic la mueve, clic sobre ella o clic derecho la saca). También se marca sin abrir el mapa con el **clic de la rueda** (o T) mirando a un lugar. Cada jugador tiene una marca de su color que se ve en el mapa, en el minimapa, en la brújula y en el mundo como un haz de luz con la distancia. La ve toda la sala (se puede desactivar en Configuración).
+- **Tormenta que se nota.** La pared se mueve (remolinos que suben, rayas y ondas) y se ve más fuerte de cerca, con motas brillantes que suben pegadas a ella. Adentro de la tormenta la niebla se cierra y todo se tiñe de violeta (también el cielo), aparece una viñeta violeta que late con cada golpe (una vez por segundo, con un zumbido), vuelan motas con el viento, caen relámpagos con trueno y suena la tormenta. Arriba al centro, un aviso fijo dice el daño por segundo y a cuántos metros está la zona segura, con una flecha que apunta hacia ella. Cuando la tormenta empieza a cerrarse aparece un anuncio con sonido. Antes no se notaba porque el servidor saca la vida en golpes muy chiquitos (10 por segundo) que no llegaban a prender la viñeta roja.
+
+  ![Adentro de la tormenta: bruma violeta, viñeta, motas y el aviso con la flecha a la zona segura](docs/tormenta_adentro.jpg)
+  ![La pared de la tormenta de cerca, desde la zona segura](docs/tormenta_pared.jpg)
+
+- **Efectos en todo el juego:** las balas dejan estelas que viajan hasta donde pegan, cada tiro tiene fogonazo y cada impacto chispas y polvo del color de lo que golpeaste (azules si le pegás al escudo de alguien, amarillas en la cabeza). Las explosiones tienen bola de fuego, humo, chispas y sacuden la cámara si estás cerca; los cohetes dejan estela de humo. Al construir sale polvo de la base, al romper algo saltan pedazos y polvo, al juntar loot brilla del color del objeto, al aterrizar se levanta polvo (o salpica el agua), al correr sale polvito de los pasos, al curarte o ponerte escudo suben brillitos, y el que es eliminado se desarma en luz de su color. En pantalla: arcos rojos que marcan de dónde te pegaron y bordes rojos que laten con poca vida. Todo está pensado para no pesar: las partículas son dos dibujos por cuadro con tope fijo y las estelas uno. En Configuración (Video) hay *Efectos visuales* (Altos / Bajos) y *Sacudida de cámara*. Las pruebas: `node tools/efectos/pruebas.mjs` (con `CAPTURAS=carpeta` guarda capturas).
+
 - Al morir, el jugador tira todo lo que tenía. También hay daño por caída, tormenta por fases, números de daño, killfeed, chat, modo espectador y sonidos sintetizados.
 
 ## Construcción
@@ -274,7 +290,7 @@ En pantalla no hay una lista de controles: en el auto aparece una ayuda corta co
 El panel tiene cuatro pestañas y todo se guarda en el navegador (`localStorage`), así que queda para la próxima vez:
 
 - **Juego:** sensibilidad del mouse, sensibilidad apuntando y con mira telescópica, invertir el eje vertical, apuntar manteniendo o alternando, correr siempre, números de daño, las opciones de construcción (confirmar la edición al soltar, construir seguido, volver a la pared al entrar a construir), compartir tus marcas con la sala, zoom del minimapa (cerca, medio o lejos), y los bots de las salas que crees (hasta cuántos jugadores completan y su dificultad).
-- **Video:** calidad gráfica (baja sin sombras, media y alta), resolución 3D, campo de visión, color de la mira y contador de FPS.
+- **Video:** calidad gráfica (baja sin sombras, media y alta), resolución 3D, campo de visión, color de la mira, contador de FPS, efectos visuales (altos o bajos: menos partículas) y sacudida de cámara.
 - **Sonido:** volumen general y música de los bailes.
 - **Controles:** cambiar cualquier tecla. Si elegís una que ya usaba otra acción, se la saca a esa y te avisa. Una tecla puede repetirse entre combate y construcción (por ejemplo, R recarga y en modo construcción gira la rampa) porque no se usan a la vez. Lo mismo con los controles del auto (grupo *Vehículos*): solo valen sentado en un auto, así que repiten las de a pie.
 
@@ -337,7 +353,9 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/items.js`: armas, rarezas, munición, consumibles y materiales, y el punto débil del pico (`PUNTO_DEBIL`) (lo usan el cliente y el servidor).
 - `public/js/golpes.js`: daño visible en el cliente: grietas encima de las piezas dañadas (shader procedural), barra de vida de lo que golpeás o mirás y el punto débil del pico (círculo, crítico, número, aro y sonido). El servidor elige el punto débil y decide si un golpe fue crítico.
 - `tools/golpes/pruebas.mjs`: pruebas del punto débil y la vida de lo dañado contra el servidor de verdad (por WebSocket): `node tools/golpes/pruebas.mjs`.
-- `public/js/audio.js`: efectos de sonido sintetizados. `public/js/musica.js`: la música de cada baile, sintetizada al tempo de su animación. `public/js/ruletaBailes.js`: la ruleta de bailes de la partida. `tools/bailes/`: sus pruebas.
+- `public/js/audio.js`: efectos de sonido sintetizados (también los de la tormenta: ruido y viento en loop, golpe, trueno, entrar y salir, y el aviso de que se cierra).
+- `public/js/efectos.js` (y `public/efectos.css`): efectos visuales del cliente: partículas (dos sistemas de puntos con tope), estelas de las balas, fogonazos, impactos, explosiones, polvo, escombros, brillos, sacudida de cámara, daño direccional, poca vida y todo lo de la tormenta (pared con shader, bruma violeta, viñeta, motas, relámpagos, sonido, aviso y anuncio). `tools/efectos/pruebas.mjs`: sus pruebas (necesitan Playwright).
+- `public/js/musica.js`: la música de cada baile, sintetizada al tempo de su animación. `public/js/ruletaBailes.js`: la ruleta de bailes de la partida. `tools/bailes/`: sus pruebas.
 - `public/models/*.glb`: modelos 3D hechos en Blender (personaje, bus volador, auto, paracaídas, armas y pico, pino, árbol, roca, cofre y objetos del piso). El color de la ropa y de las rarezas se tiñe en el juego.
 - `public/js/loot.js`: objetos del piso y cofres en el juego, con sus efectos (anillo, haz y chispas por rareza, aura del cofre, apertura animada y loot que sale volando). `public/loot.html`: vitrina del loot (`/loot.html`).
 - `public/js/lugarLoot.js`: dónde cae el loot sin atravesar paredes (compartido por el servidor, el cliente y las pruebas): reparte lo que sale de un cofre o de un jugador, acomoda lo que tapa una construcción nueva y deja caer lo que quedó en el aire. `tools/loot/pruebas.mjs`: sus pruebas (`node tools/loot/pruebas.mjs`).
@@ -357,7 +375,8 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `tools/construccion/pruebas.mjs`: pruebas de la construcción. `tools/construccion/red.mjs`: el servidor rechaza piezas que no encajan.
 - `public/js/skins.js`: catálogo de skins, rarezas y precios (cliente y servidor). `public/js/tienda.js`: reglas de la tienda, cajas, apuestas y pavos por partida (cliente y servidor).
 - `public/js/aspecto.js`: cómo se ve cada skin (shader de colores, patrones y efectos, accesorios colgados de los huesos). `public/models/skins.glb`: los accesorios, hechos con `tools/blender/skins_base.py`, `skins.py` y `skins_export.py`. `public/skins.html`: vitrina de todas las skins.
-- `public/js/menu.js`: el menú con cuentas (tienda, casillero, cajas, apuestas, admin). `public/js/vitrina.js`: el personaje del menú y las fotos de las tarjetas.
+- `public/js/menu.js`: el menú con cuentas (tienda, casillero, cajas, apuestas, admin) y quién lleva la vitrina a la sala de espera. `public/js/vitrina.js`: el personaje del menú, los de la sala de espera en 3D (modo sala) y las fotos de las tarjetas.
+- `public/fonts/`: la fuente Anton de los títulos y botones (licencia OFL en `OFL-anton.txt`). El estilo del menú y la sala está al final de `public/style.css` (*Lobby con estilo*).
 - `servidor/cuentas.js`: cuentas, pavos, skins, tienda, cajas, apuestas y admin. `servidor/api.js`: la API `/api/*`. `servidor/almacenPg.js`: guardar en Postgres con `DATABASE_URL`.
 - `public/js/controles.js`: registro central de acciones y teclas (con contexto: siempre, combate, construcción o vehículo) y de las opciones del juego, guardados en `localStorage`. Cualquier control u opción nueva se agrega acá con `registrarAccion` / `registrarOpcion`.
 - `public/js/configuracion.js`: el panel de configuración (pestañas Juego, Video, Sonido y Controles).

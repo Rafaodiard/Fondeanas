@@ -4,9 +4,11 @@ Volver a [[Inicio]] · sistema: [[Cuentas, tienda y skins (sistema)]]
 
 Archivo: `public/js/vitrina.js` (2026-11-26). El personaje del menú parado en una plataforma, con las skins puestas, y las fotos de las tarjetas.
 
-- Usa su propio canvas (`#vitrina`) y renderer, así no toca la escena del juego. Solo dibuja mientras el menú está a la vista.
+- Usa su propio canvas (`#vitrina`) y renderer, así no toca la escena del juego. Solo dibuja mientras se ve el menú o la sala de espera.
+- Si el canvas es angosto, la cámara se aleja hasta que entre la plataforma entera (`camObj.ancho`, metros que tienen que entrar a lo ancho).
 - `mostrar(sk, color)`: lo que tenés equipado. `probar(id)`: te pone esa skin para verla (la mochila de espaldas, el planeador abierto, el pico y el envoltorio de cerca). `soltar()`: vuelve a lo equipado. Se gira arrastrando.
 - `foto(id)` → promesa con la URL de una foto de 256 px: traje de cuerpo entero, mochila, pico y rifle con el envoltorio solos, planeador abierto. Se sacan de a una por cuadro, a una textura aparte con el mismo tono que la pantalla (como [[iconos.js]]), y quedan guardadas.
+- **Modo sala** (2026-11-28): `sala(lista, capaNombres)` muestra a los de la sala de espera en fila (hasta 5: vos al medio y los demás alternando a los costados), cada uno con sus skins, en una plataforma con un aro de su color, y su nombre en HTML arriba de la cabeza (`.sala-nombre` dentro de `#salaNombres`, con 👑 para el anfitrión y *vos*). `sala(null)` vuelve a la vitrina normal. En modo sala no se gira arrastrando. `enSala` dice en qué modo está. Quién muda el canvas a la sala es [[menu.js]] (`salaEnVitrina`).
 
 ## Bailes (2026-11-28)
 

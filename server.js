@@ -83,7 +83,7 @@ const api = crearApi(cuentas, { alCambiarCuenta });
 // ---------- HTTP estático ----------
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.glb': 'model/gltf-binary', '.png': 'image/png', '.json': 'application/json',
+  '.glb': 'model/gltf-binary', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2',
 };
 // Versión del código: huella de los archivos del juego al arrancar. Si después cambian en el disco (un git pull con el
 // servidor prendido), el servidor sigue corriendo lo viejo: lo avisa en la consola y en el juego, para reiniciarlo.

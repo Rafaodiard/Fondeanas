@@ -6,6 +6,8 @@
 //   ponerCuenta(c)           cuando el servidor avisa por WebSocket que cambió la cuenta
 //   avisoPavos(m)            cartel "+N pavos" al terminar la partida
 //   abrirSobreSala()         abre el casillero arriba de la sala de espera
+//   salaEnVitrina(lista)     los jugadores de la sala de espera, para mostrarlos en 3D en el fondo de la sala
+//   fotoSkin(id)             la miniatura de una skin (la usa la ruleta de bailes de la partida)
 import { SKINS, SKIN, RAREZAS, TIPOS, ORDEN_TIPOS, OPCIONALES, EQUIPO_INICIAL, RANURAS_BAILE, precio, vendible, puesta as estaPuesta } from './skins.js';
 import { CAJAS, CAJA, probabilidades, poolCaja, MONEDA, CONTRATO, precioVenta } from './tienda.js';
 import { crearVitrina } from './vitrina.js';
@@ -137,6 +139,7 @@ function menuCuenta() {
 // ---------- pestañas ----------
 function abrir(p) {
   pestana = p;
+  $('menu').dataset.pestana = p; // el CSS acomoda la pestaña Jugar con el personaje grande
   for (const b of document.querySelectorAll('#pestanas [data-p]')) b.classList.toggle('on', b.dataset.p === p);
   for (const s of document.querySelectorAll('#menu .pest')) s.classList.toggle('hidden', s.id !== `p-${p}`);
   elegir(null);
@@ -568,6 +571,25 @@ function cerrarSobreSala() {
   $('menu').classList.add('hidden');
 }
 
+// ---------- la vitrina en la sala de espera ----------
+// El canvas de la vitrina es uno solo: con el menú a la vista va a la derecha del menú; con la sala de espera a la vista
+// (y el menú cerrado) se muda al fondo de la sala y muestra a todos en fila (vitrina.sala). En la partida no dibuja.
+let listaSala = null;
+export function salaEnVitrina(lista) {
+  listaSala = lista;
+  ubicarVitrina();
+}
+function ubicarVitrina() {
+  if (!vitrina) return;
+  const canvas = $('vitrina');
+  const menuVisible = !$('menu').classList.contains('hidden');
+  const enSala = !menuVisible && !$('lobby').classList.contains('hidden') && !!listaSala;
+  const destino = enSala ? $('salaEscena') : document.querySelector('#menu .m-lado');
+  if (canvas.parentElement !== destino) destino.prepend(canvas);
+  vitrina.sala(enSala ? listaSala : null, $('salaNombres'));
+  vitrina.activa(menuVisible || enSala);
+}
+
 // ---------- arranque ----------
 export async function iniciarMenu() {
   vitrina = crearVitrina($('vitrina'));
@@ -579,8 +601,10 @@ export async function iniciarMenu() {
   $('lgCambiar').onclick = () => mostrarLogin($('login').dataset.modo === 'crear' ? 'entrar' : 'crear');
   $('lgInvitado').onclick = () => { $('login').classList.add('hidden'); guardado('sf-invitado', '1'); };
   $('btnVolverSala').onclick = cerrarSobreSala;
-  // sin vitrina cuando el menú no se ve (en la partida)
-  new MutationObserver(() => vitrina.activa(!$('menu').classList.contains('hidden'))).observe($('menu'), { attributes: true, attributeFilter: ['class'] });
+  // sin vitrina cuando no se ve ni el menú ni la sala (en la partida)
+  const obs = new MutationObserver(ubicarVitrina);
+  obs.observe($('menu'), { attributes: true, attributeFilter: ['class'] });
+  obs.observe($('lobby'), { attributes: true, attributeFilter: ['class'] });
   ponerCuenta(null);
   abrir('jugar');
   if (token) {
