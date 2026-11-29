@@ -296,11 +296,95 @@ export function abrirCofre(g, animar) {
   u.fx = { rafaga, flash };
 }
 
+// El cofre tenía el acceso a la tienda pirata: un haz dorado enorme sube al cielo (se ve de lejos), anillo en el piso
+// y una columna de chispas grandes. Dura unos 9 s y se apaga.
+const PIRATA_DUR = 9;
+let _texPirata = null;
+function texturaHazPirata() {
+  if (_texPirata) return _texPirata;
+  const cv = document.createElement('canvas');
+  cv.width = 64; cv.height = 256;
+  const c = cv.getContext('2d');
+  const img = c.createImageData(64, 256);
+  for (let y = 0; y < 256; y++) {
+    const v = Math.pow(y / 255, 1.3); // la fila de abajo del lienzo queda abajo del plano
+    for (let x = 0; x < 64; x++) {
+      const u = (x - 31.5) / 32;
+      const a = Math.round(255 * v * Math.exp(-u * u * 3) * (1 - u * u));
+      const k = (y * 64 + x) * 4;
+      img.data[k] = img.data[k + 1] = img.data[k + 2] = 255;
+      img.data[k + 3] = Math.max(0, a);
+    }
+  }
+  c.putImageData(img, 0, 0);
+  _texPirata = new THREE.CanvasTexture(cv);
+  _texPirata.colorSpace = THREE.SRGBColorSpace;
+  return _texPirata;
+}
+export function cofrePirata(g, dur = PIRATA_DUR) {
+  const T = texturas();
+  const u = g.userData;
+  if (u.pirata) return;
+  const oro = new THREE.Color('#ffa51f');
+  const haz = new THREE.Group();
+  // un plano ancho y otro medio (el resplandor) y uno angosto y más claro (el núcleo); el grupo mira a la cámara
+  // textura propia: ancha y suave de costado, fuerte abajo (en el cofre) y se apaga hacia el cielo. El resplandor va con
+  // mezcla normal para que se vea dorado contra el cielo (sumando luz quedaba blanco).
+  const tex = texturaHazPirata();
+  for (const [r, ancho, alto, op] of [[0, 24, 70, 0.6], [0, 9, 64, 0.85]]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(ancho, alto), aditivo(tex, oro, 0));
+    m.material.blending = THREE.NormalBlending;
+    m.material.fog = false; // con bruma el dorado se pierde en el color del cielo
+    m.material.side = THREE.DoubleSide;
+    m.position.y = alto / 2;
+    m.rotation.y = r;
+    m.userData.op = op;
+    haz.add(m);
+  }
+  const nucleo = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 54), aditivo(tex, new THREE.Color('#fff2c0'), 0));
+  nucleo.material.side = THREE.DoubleSide;
+  nucleo.material.fog = false;
+  nucleo.position.y = 27;
+  nucleo.userData.op = 1;
+  haz.add(nucleo);
+  const anillo = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), aditivo(T.anillo, oro, 0));
+  anillo.rotation.x = -Math.PI / 2;
+  anillo.position.y = 0.05;
+  const columna = chispas(70, oro, 1.5, 9, 0.28);
+  const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.radial, color: '#fff0c0', transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
+  flash.position.y = 1;
+  for (const o of [haz, anillo, columna, flash]) { o.frustumCulled = false; g.add(o); }
+  for (const m of haz.children) m.frustumCulled = false;
+  u.pirata = { t0: performance.now(), dur, haz, anillo, columna, flash };
+}
+function animarPirata(g, ahora, cam) {
+  const u = g.userData;
+  const P = u.pirata;
+  const e = (ahora - P.t0) / 1000;
+  if (e > P.dur) {
+    for (const o of [P.haz, P.anillo, P.columna, P.flash]) { g.remove(o); o.traverse?.((k) => k.geometry?.dispose()); }
+    u.pirata = null;
+    return;
+  }
+  const sube = Math.min(1, e / 0.6), apaga = Math.min(1, (P.dur - e) / 2.5);
+  const late = 0.85 + 0.15 * Math.sin(e * 6);
+  P.haz.scale.set(1 + 0.5 * Math.exp(-e * 3), sube, 1);
+  P.haz.rotation.y = Math.atan2(cam.x - g.position.x, cam.z - g.position.z) - g.rotation.y; // el haz mira a la cámara
+  P.haz.children.forEach((m) => { m.material.opacity = m.userData.op * sube * apaga * late; });
+  P.anillo.material.opacity = 0.8 * apaga * late;
+  P.anillo.scale.setScalar(0.6 + Math.min(1, e / 0.5) * 0.6 + 0.08 * Math.sin(e * 4));
+  P.columna.material.opacity = apaga;
+  moverChispas(P.columna, e * 2.2);
+  P.flash.material.opacity = Math.max(0, 1 - e / 0.6);
+  P.flash.scale.setScalar(2 + e * 16);
+}
+
 const easeOutBack = (p) => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
 
 function animarCofre(g, ahora, cam) {
   const u = g.userData;
   if (!u.motas) return;
+  if (u.pirata) animarPirata(g, ahora, cam);
   const d2 = g.position.distanceToSquared(cam);
   if (!u.open) {
     if (d2 > LEJOS_FX * LEJOS_FX) { u.motas.visible = false; return; }
@@ -348,7 +432,7 @@ export function animarLoot(items, cofres, t, camera, world = null) {
     animarCofre(c, ahora, cam);
     // lejos y quieto (sin abrirse) no cambia nada de su forma: no se le recalculan las ~12 matrices por cuadro.
     // world.moveChest/openChest lo recalculan a mano cuando cambia.
-    const quieto = !c.userData.abriendo && c.position.distanceToSquared(cam) > LEJOS_FX * LEJOS_FX;
+    const quieto = !c.userData.abriendo && !c.userData.pirata && c.position.distanceToSquared(cam) > LEJOS_FX * LEJOS_FX;
     if (quieto && c.matrixWorldAutoUpdate) c.updateMatrixWorld(true); // el último cuadro con todo al día
     c.matrixWorldAutoUpdate = !quieto;
   }

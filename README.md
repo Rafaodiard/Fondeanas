@@ -1,6 +1,6 @@
 # Salto Final
 
-Battle royale 3D para navegador: una isla con 10 pueblos distintos, bus volador, caída libre con planeo y picada, paracaídas que se abre y se cierra, deslizarse, tormenta que se achica, salas privadas a las que se entra con un código, bots para jugar solo o completar la sala, y cuentas con pavos, tienda, cajas, 84 skins y 11 bailes con su propia música.
+Battle royale 3D para navegador: una isla con 10 pueblos distintos, bus volador, caída libre con planeo y picada, paracaídas que se abre y se cierra, deslizarse, tormenta que se achica, salas privadas a las que se entra con un código, bots para jugar solo o completar la sala, y cuentas con pavos, tienda, cajas, 84 skins, 11 bailes con su propia música y un acceso a la tienda pirata que toca 1 en 500 al abrir un cofre.
 
 ## Cómo jugar en tu compu
 
@@ -99,7 +99,8 @@ Al abrir el juego podés **crear una cuenta** (arrancás con **1000 pavos**, la 
 - **Cajas:** ruleta como en los shooters. Recluta (300), Arsenal (400, picos y envoltorios), Salvaje (600, monstruos, animales, robots y mochilas), Fiesta (350, solo bailes) y Leyenda (1200, de Rara para arriba). El menú muestra la probabilidad de cada rareza. Si sale una repetida, devuelve la mitad de lo que vale.
 - **Apuestas:** cara o cruz (de 10 a 2000 pavos, 50 y 50) y contrato (5 skins de una rareza por 1 de la siguiente).
 - **Pavos por partida:** 20 por jugar, 25 por eliminar a una persona, 10 por un bot (hasta 20), y 150 por ganar contra personas o 60 si eran solo bots.
-- **Cuenta admin:** la crean las variables de entorno al arrancar (nunca hay una contraseña en el repo). Tiene la pestaña *Admin* para buscar usuarios y darles o sacarles pavos y skins.
+- **Cuenta admin:** la crean las variables de entorno al arrancar (nunca hay una contraseña en el repo). Tiene la pestaña *Admin* para buscar usuarios y darles o sacarles pavos y skins (y darles un acceso a la tienda pirata, para probarla).
+- **Tienda pirata:** cada cofre que abrís en una partida con cuenta tiene **1 chance en 500** de darte el **acceso a la tienda pirata**. Aparece el cartel dorado *ACCESO PIRATA · ENCONTRASTE* con rayos y chispas, y el cofre larga un haz dorado que ve toda la sala. Al volver al menú se abre *¡Acceso a la tienda pirata desbloqueado!*: al tocar **Reclamar**, por **14 días** todo lo de tu tienda del día sale **gratis** (con la cuenta regresiva en la tienda). Se guarda en la cuenta y no se transfiere; lo reclamado gratis no se vende ni va a contratos; el reroll, las cajas y las apuestas siguen costando. Otro acceso con la tienda activa suma 14 días más.
 
 ```bash
 SF_ADMIN_USUARIO=Rafael SF_ADMIN_CLAVE='una-clave-larga' npm start
@@ -111,6 +112,7 @@ SF_ADMIN_USUARIO=Rafael SF_ADMIN_CLAVE='una-clave-larga' npm start
 | `DATABASE_URL` | guarda las cuentas en Postgres (para hostings sin disco fijo, como Render gratis con Neon). Si está pero la base no responde, el servidor no arranca, para no perder cuentas |
 | `SF_DATOS` | sin `DATABASE_URL`, carpeta donde va `cuentas.json` (por defecto `datos/`, que no se sube a git) |
 | `SF_LIMITE_LOGIN` | intentos de entrar o registrarse por minuto y por IP (12) |
+| `SF_PIRATA_CHANCE` | chance de encontrar el acceso a la tienda pirata por cofre, de 0 a 1 (1 en 500 si no está). Para probar la animación: `SF_PIRATA_CHANCE=1` |
 
 Las contraseñas se guardan con scrypt y las sesiones como hash, todo lo que cambia pavos o skins lo decide el servidor. Para ver todas las skins: `/skins.html`. Pruebas:
 
@@ -118,6 +120,7 @@ Las contraseñas se guardan con scrypt y las sesiones como hash, todo lo que cam
 node tools/cuentas/pruebas.mjs   # cuentas, tienda, probabilidades de las cajas, apuestas, admin, API y pavos por partida
 node tools/menu/pruebas.mjs      # el menú en el navegador: crear cuenta, comprar, equipar, caja, cara o cruz, admin, sala de espera en 3D y partida
 node tools/skins/pruebas.mjs     # la vitrina de skins carga sin errores, los accesorios van en su lugar y cada baile se baila
+node tools/pirata/pruebas.mjs    # tienda pirata: chance 1 en 500, 14 días gratis, no se vende, cofres en el servidor (CAPTURAS=carpeta: en el navegador)
 ```
 
 ### Bailes
@@ -395,7 +398,8 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/aspecto.js`: cómo se ve cada skin (shader de colores, patrones y efectos, accesorios colgados de los huesos). `public/models/skins.glb`: los accesorios, hechos con `tools/blender/skins_base.py`, `skins.py` y `skins_export.py`. `public/skins.html`: vitrina de todas las skins.
 - `public/js/menu.js`: el menú con cuentas (tienda, casillero, cajas, apuestas, admin) y quién lleva la vitrina a la sala de espera. `public/js/vitrina.js`: el personaje del menú, los de la sala de espera en 3D (modo sala) y las fotos de las tarjetas.
 - `public/fonts/`: la fuente Anton de los títulos y botones (licencia OFL en `OFL-anton.txt`). El estilo del menú y la sala está al final de `public/style.css` (*Lobby con estilo*).
-- `servidor/cuentas.js`: cuentas, pavos, skins, tienda, cajas, apuestas y admin. `servidor/api.js`: la API `/api/*`. `servidor/almacenPg.js`: guardar en Postgres con `DATABASE_URL`.
+- `public/js/pirata.js` y `public/pirata.css`: la tienda pirata (medalla, cartel en la partida, pantalla de reclamar, tienda gratis).
+- `servidor/cuentas.js`: cuentas, pavos, skins, tienda (y tienda pirata), cajas, apuestas y admin. `servidor/api.js`: la API `/api/*`. `servidor/almacenPg.js`: guardar en Postgres con `DATABASE_URL`.
 - `public/js/controles.js`: registro central de acciones y teclas (con contexto: siempre, combate, construcción o vehículo) y de las opciones del juego, guardados en `localStorage`. Cualquier control u opción nueva se agrega acá con `registrarAccion` / `registrarOpcion`.
 - `public/js/configuracion.js`: el panel de configuración (pestañas Juego, Video, Sonido y Controles).
 - `tools/controles/pruebas.mjs`: pruebas del registro de controles y opciones.
@@ -403,6 +407,11 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 ## Capturas
 
 ![Tienda del día: destacadas, del día y el personaje probándose la skin elegida](docs/menu_tienda.jpg)
+![Tienda pirata: el cartel dorado al encontrar el acceso en un cofre](docs/pirata_cartel.jpg)
+![Tienda pirata: el haz dorado que larga el cofre (lo ve toda la sala)](docs/pirata_haz.jpg)
+![Tienda pirata: ¡Acceso a la tienda pirata desbloqueado! con el botón Reclamar](docs/pirata_desbloqueado.jpg)
+![Tienda pirata: reclamado, todo gratis por 14 días](docs/pirata_reclamado.jpg)
+![Tienda pirata activa: precios tachados, GRATIS y cuenta regresiva](docs/pirata_tienda.jpg)
 ![Caja abierta: la ruleta frena en el premio](docs/menu_caja.jpg)
 ![Apuestas: cara o cruz y contrato](docs/menu_apuestas.jpg)
 ![Panel admin: dar pavos y skins](docs/menu_admin.jpg)

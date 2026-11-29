@@ -18,6 +18,9 @@ export const REPETIDA = 0.5;       // una skin repetida de una caja devuelve el 
 export const MONEDA = { min: 10, max: 2000 };
 export const CONTRATO = { cantidad: 5 };
 // Pavos por partida (los da el servidor al morir o al terminar la partida)
+// Acceso a la tienda pirata: al abrir un cofre en la partida (con cuenta) hay 1 chance en 500 de encontrarlo. Se guarda
+// en la cuenta como una ficha sin usar; al reclamarla, por 14 días todo lo de la tienda del día se lleva gratis.
+export const PIRATA = { chance: 1 / 500, dias: 14 };
 export const PREMIOS = { partida: 20, killPersona: 25, killBot: 10, victoria: 150, victoriaBots: 60, maxKills: 20 };
 
 // Cajas: peso de cada rareza (Común … Legendaria) y qué skins entran.

@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { World, makeStructMesh, MODEL } from './world.js';
 import { loadAssets, cloneAsset, bakedParts, ASSETS } from './assets.js';
-import { createChest, abrirCofre, animarLoot, luzLoot } from './loot.js';
+import { createChest, abrirCofre, cofrePirata, animarLoot, luzLoot } from './loot.js';
 import { createCharacter, animateCharacter, createBus, createNameTag, createItemMesh, setHeld, weaponAction, stopWeaponAction, weaponShot, vestirPersonaje } from './models.js';
 import { avanzarAspecto } from './aspecto.js';
 import { iniciarMenu, sesion, ponerCuenta, avisoPavos, abrirSobreSala, colorDelJugador, salaEnVitrina, fotoSkin } from './menu.js';
 import { clipBaile, EQUIPO_INICIAL } from './skins.js';
 import { crearRuleta } from './ruletaBailes.js';
 import { musica } from './musica.js';
+import { hallazgo } from './pirata.js';
 import {
   WEAPONS, CONSUMABLES, AMMO, MATERIALS, MAT_ORDER, RARITIES, BUILD_COST, PICKAXE, SLOTS, GRID, DIRS, CHEST_HOLD, seRecogeSolo,
   itemLabel, itemColor, weaponReload, structKey,
@@ -60,7 +61,7 @@ await loadAssets((k) => { ui.menuError.textContent = `Cargando modelos… ${Math
   window.__detalleListo = precalcularDeAPoco(['cofre', 'armas', 'objetos', 'auto', 'personaje', 'skins', 'bus'].map((n) => ASSETS[n]))
     .then(() => { window.__detalleMs = performance.now() - t0; });
 }
-MODEL.clone = cloneAsset; MODEL.baked = bakedParts; MODEL.cofre = createChest; MODEL.abrirCofre = abrirCofre;
+MODEL.clone = cloneAsset; MODEL.baked = bakedParts; MODEL.cofre = createChest; MODEL.abrirCofre = abrirCofre; MODEL.cofrePirata = cofrePirata;
 btns.forEach((b) => { b.disabled = false; });
 ui.menuError.textContent = '';
 await iniciarMenu(); // cuentas, tienda y vitrina (menu.js)
@@ -282,6 +283,9 @@ function handle(m) {
     case 'error': ui.menuError.textContent = m.message; break;
     case 'cuenta': ponerCuenta(m.cuenta); break;
     case 'pavos': avisoPavos(m); break;
+    // tienda pirata: a vos te tocó el acceso (cartel grande) / alguien abrió el cofre que lo tenía (haz dorado)
+    case 'pirata': ponerCuenta(m.cuenta); hallazgo(); break;
+    case 'cofrePirata': world?.cofrePirata(m.idx); break;
     case 'welcome':
       myId = m.id;
       if (m.cuenta) ponerCuenta(m.cuenta);

@@ -38,3 +38,4 @@ Memoria secundaria del proyecto: decisiones, reglas y hechos que dijo Rafael. Un
 - [[Cofres con mantener y recogida automática]]: el pedido de abrir los cofres manteniendo la tecla y de agarrar solas las balas y los materiales (2026-11-29).
 - [[Mapa según la cantidad de jugadores]]: el pedido de que el mapa sea más grande o más chico según cuántos juegan, y lo que se decidió (zona de juego con la tormenta, no escalar la isla, solo = isla entera).
 - [[Lobby con estilo]]: el pedido de mejorar cómo se ve el lobby y lo que se decidió (fuente Anton guardada en el repo, personajes de la sala en 3D, sin efectos caros).
+- [[Tienda pirata (pedido)]]: el pedido del acceso a la tienda pirata (1 en 500, tienda gratis 14 días) y lo que se decidió (por cofre, solo con cuenta, qué entra en "gratis").
