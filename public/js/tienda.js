@@ -1,6 +1,6 @@
 // Reglas de la tienda de skins (compartidas: el servidor las aplica y el cliente las muestra). Sin dependencias del
 // navegador ni de Node. Toda la plata es virtual: pavos del juego, sin compras reales.
-//   - Tienda diaria rotativa estilo battle royale: 2 destacados + 6 diarios, cambia todos los días a las 00:00 (hora de
+//   - Tienda diaria rotativa estilo battle royale: 2 destacados + 6 diarios (siempre con al menos un baile), cambia todos los días a las 00:00 (hora de
 //     Buenos Aires). Cada cuenta tiene su propia rotación porque se puede volver a sortear (reroll) pagando pavos.
 //   - Cajas estilo "cases": cada caja tiene su lista de skins y la probabilidad de cada rareza. Si sale una que ya
 //     tenés, te devuelve pavos.
@@ -31,6 +31,8 @@ export const CAJAS = [
     desc: 'Solo picos y envoltorios.', filtro: (s) => s.tipo === 'pico' || s.tipo === 'envoltorio' },
   { id: 'salvaje', nombre: 'Caja Salvaje', precio: 600, pesos: [0, 45, 33, 16, 6], color: '#b35cff',
     desc: 'Monstruos, animales y robots, con sus mochilas.', filtro: (s) => (s.tipo === 'personaje' && s.tag !== 'humano') || s.tipo === 'mochila' },
+  { id: 'fiesta', nombre: 'Caja Fiesta', precio: 350, pesos: [40, 32, 18, 8, 2], color: '#ff4fd8',
+    desc: 'Solo bailes, con su música.', filtro: (s) => s.tipo === 'baile' },
   { id: 'leyenda', nombre: 'Caja Leyenda', precio: 1200, pesos: [0, 0, 55, 33, 12], color: '#ffb02e',
     desc: 'Solo Raras, Épicas y Legendarias.', filtro: (s) => true },
 ];
@@ -122,8 +124,9 @@ export function rotacion(semilla, tiene = () => false) {
   destacados.push(sacar((s) => s.tipo === 'personaje' && s.rareza >= 3, [0, 0, 0, 60, 40]));
   for (let i = 1; i < TIENDA.destacados; i++) destacados.push(sacar((s) => ['personaje', 'mochila', 'pico'].includes(s.tipo) && s.rareza >= 3, [0, 0, 0, 60, 40]));
   const diarios = [];
-  // al menos dos trajes en los diarios
-  for (let i = 0; i < TIENDA.diarios; i++) diarios.push(sacar(i < 2 ? (s) => s.tipo === 'personaje' && s.rareza <= 2 : () => true, PESOS_TIENDA));
+  // al menos dos trajes y un baile en los diarios
+  const filtroDiario = (i) => (i < 2 ? (s) => s.tipo === 'personaje' && s.rareza <= 2 : i === 2 ? (s) => s.tipo === 'baile' : () => true);
+  for (let i = 0; i < TIENDA.diarios; i++) diarios.push(sacar(filtroDiario(i), PESOS_TIENDA));
   return { destacados: destacados.filter(Boolean), diarios: diarios.filter(Boolean) };
 }
 

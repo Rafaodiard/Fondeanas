@@ -23,3 +23,7 @@ La lógica de todas estas pantallas está en [[main.js]].
 Al final de `public/style.css`, bloque *Lobby con estilo*: variables `--sf-*` (fuente de títulos, amarillo, naranja, panel), fuente **Anton** servida desde `public/fonts/anton.woff2` (licencia OFL en `public/fonts/OFL-anton.txt`, [[server.js]] la manda como `font/woff2`), botones con relieve (el principal con un brillo que cruza y *Empezar* con un latido), paneles con borde de color arriba, entradas suaves de los paneles y la lista, y todo el movimiento se apaga con `prefers-reduced-motion`. En 860 px o menos las pestañas quedan en una fila que se desliza de costado. Sin `backdrop-filter` (cuesta mucho arriba del canvas del juego).
 
 - [[Tienda pirata]] (2026-11-29): `public/pirata.css`; [[pirata.js]] agrega `#pirataHallazgo` (el cartel "ACCESO PIRATA" arriba del HUD) y `#pirataPantalla` (la pantalla de "acceso desbloqueado" arriba del menú o la sala).
+
+## Ruleta de bailes (2026-11-28)
+
+`#ruletaBailes` (dentro de `#hud`, al centro): la ruleta de bailes que se abre manteniendo B. La arma [[ruletaBailes.js]]; ver [[Bailes]].

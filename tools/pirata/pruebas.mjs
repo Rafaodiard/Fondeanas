@@ -6,7 +6,8 @@
 // 1) la lógica (servidor/cuentas.js): chance, fichas, activar, 14 días, gratis, no se vende ni va a contratos, admin,
 //    guardado y cuentas viejas sin el campo
 // 2) el servidor de verdad (SF_PIRATA_CHANCE=1): abrir un cofre con cuenta lo da (y avisa a la sala con el haz), sin
-//    cuenta no; reclamar por la API y comprar gratis
+//    cuenta no; reclamar por la API y comprar gratis (con SF_JUGADORES_MAPA=30 se juega la isla entera y todos los
+//    cofres arrancan cerrados)
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -17,6 +18,7 @@ import WebSocket from 'ws';
 import { Cuentas } from '../../servidor/cuentas.js';
 import { SKIN, SKINS, precio } from '../../public/js/skins.js';
 import { PIRATA, rng } from '../../public/js/tienda.js';
+import { CHEST_HOLD } from '../../public/js/items.js';
 import { World } from '../../public/js/world.js';
 
 const require = createRequire(import.meta.url);
@@ -26,6 +28,8 @@ let fallas = 0;
 const ok = (c, m) => { console.log(c ? '  ok ' : 'FALLA', m); if (!c) fallas++; };
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'sf-pirata-'));
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+// los cofres se abren manteniendo la tecla CHEST_HOLD segundos: chestStart, esperar y chest
+const abrirCofre = async (ws, idx) => { ws.send(JSON.stringify({ t: 'chestStart', idx })); await espera(CHEST_HOLD * 1000 + 100); ws.send(JSON.stringify({ t: 'chest', idx })); };
 const DIA = 86400000;
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -131,12 +135,12 @@ const PORT = 4100 + Math.floor(Math.random() * 400);
 const BASE = `http://127.0.0.1:${PORT}`;
 const datos = tmp();
 const srv = spawn(process.execPath, ['server.js'], {
-  cwd: RAIZ, env: { ...process.env, PORT: String(PORT), SF_DATOS: datos, SF_PIRATA_CHANCE: '1', SF_LIMITE_LOGIN: '1000', SF_ADMIN_USUARIO: '', SF_ADMIN_CLAVE: '' },
+  cwd: RAIZ, env: { ...process.env, PORT: String(PORT), SF_DATOS: datos, SF_PIRATA_CHANCE: '1', SF_JUGADORES_MAPA: '30', SF_LIMITE_LOGIN: '1000', SF_ADMIN_USUARIO: '', SF_ADMIN_CLAVE: '' },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 await new Promise((res, rej) => {
   let out = '';
-  srv.stdout.on('data', (d) => { out += d; if (out.includes('Salto Final en')) res(); });
+  srv.stdout.on('data', (d) => { out += d;  if (out.includes('Salto Final en')) res(); });
   srv.stderr.on('data', (d) => { out += d; });
   srv.on('exit', () => rej(new Error(`el servidor se cerró:\n${out}`)));
 });
@@ -170,11 +174,11 @@ try {
   }
   await espera(200);
   a.msgs.length = 0; b.msgs.length = 0;
-  b.send(JSON.stringify({ t: 'chest', idx: i2 }));
+  await abrirCofre(b, i2);
   ok(await esperar(b, (m) => m.t === 'chestOpen' && m.idx === i2), 'el invitado abre un cofre');
   await espera(400);
   ok(!b.msgs.some((m) => m.t === 'pirata' || m.t === 'cofrePirata'), 'sin cuenta el acceso no sale (no habría dónde guardarlo)');
-  a.send(JSON.stringify({ t: 'chest', idx: i1 }));
+  await abrirCofre(a, i1);
   const pm = await esperar(a, (m) => m.t === 'pirata');
   ok(pm && pm.idx === i1 && pm.cuenta.pirata.fichas === 1 && !pm.cuenta.pirata.activa, 'con cuenta y SF_PIRATA_CHANCE=1: al abrir el cofre llega el acceso, guardado sin reclamar');
   const cp = await esperar(b, (m) => m.t === 'cofrePirata');
@@ -208,7 +212,7 @@ if (CAPTURAS) {
     await page.goto(`${BASE}/`);
     await page.waitForFunction(() => window.__game && window.__menu?.sesion.cuenta && !document.getElementById('btnCreate').disabled, null, { timeout: 120000 });
     await page.evaluate(() => document.getElementById('btnCreate').click());
-    await page.waitForFunction(() => !document.getElementById('lobby').classList.contains('hidden'), null, { timeout: 30000 });
+    await page.waitForFunction(() => !document.getElementById('lobby').classList.contains('hidden'), null, { timeout: 120000 });
     await page.evaluate(() => document.getElementById('btnStart').click());
     await page.waitForFunction(() => !document.getElementById('hud').classList.contains('hidden'), null, { timeout: 60000 });
     // el servidor deja saltar recién en la fase 'playing' (y abrir cofres solo en tierra)
@@ -235,7 +239,16 @@ if (CAPTURAS) {
     // esté arriba o abajo de lo que dice groundHeight)
     await page.evaluate((c) => window.__game.sendMsg({ t: 'state', p: [c.x + 1.2, c.y, c.z + 1.2], s: 'ground' }), cofre);
     await espera(300);
-    await page.evaluate((i) => window.__game.sendMsg({ t: 'chest', idx: i }), cofre.idx);
+    // se mantiene "apretado" CHEST_HOLD segundos (sin placa de video cada cuadro tarda segundos y el chest llegaría
+    // pasado el margen que da el servidor) y se repite la posición al lado del cofre
+    await page.evaluate(([c, hold]) => {
+      const g = window.__game, aca = () => g.sendMsg({ t: 'state', p: [c.x + 1.2, c.y, c.z + 1.2], s: 'ground' });
+      const dibujar = g.renderer.render;
+      g.renderer.render = () => {}; // mientras tanto no se dibuja, así los cuadros no tardan segundos
+      aca();
+      g.sendMsg({ t: 'chestStart', idx: c.idx });
+      setTimeout(() => { aca(); g.sendMsg({ t: 'chest', idx: c.idx }); g.renderer.render = dibujar; }, hold * 1000 + 150);
+    }, [cofre, CHEST_HOLD]);
     await page.waitForFunction(() => document.getElementById('pirataHallazgo')?.classList.contains('ver'), null, { timeout: 60000 }).catch(async (e) => {
       console.log(await page.evaluate((i) => { const g = window.__game; return JSON.stringify({ abierto: g.world.chestMeshes[i].userData.open, estado: g.me.state, fase: g.room.phase, cuenta: !!window.__menu.sesion.cuenta, pirata: window.__menu.sesion.cuenta?.pirata }); }, cofre.idx));
       throw e;

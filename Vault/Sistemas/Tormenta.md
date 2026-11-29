@@ -1,9 +1,9 @@
 # Tormenta
 
-Volver a [[Inicio]] · código en [[server.js]] (`startMatch`, `stormAt`, `tick`), [[main.js]] (`stormAt`, `updateStorm`) y [[efectos.js]] (cómo se ve)
+Volver a [[Inicio]] · código en [[server.js]] (`startMatch`, `stormAt`, `tick`), [[zonaJuego.js]] (las fases según cuántos juegan), [[main.js]] (`stormAt`, `updateStorm`) y [[efectos.js]] (cómo se ve)
 
-- Empieza junto con el bus. El centro final se elige al azar cerca del medio de la isla.
-- Fases (segundos desde el arranque → radio, daño por segundo):
+- Empieza junto con el bus. Las fases las arma `planearPartida` de [[zonaJuego.js]] según cuántos juegan ([[Mapa según los jugadores]]).
+- **Isla entera** (1 jugador o 18 o más): el centro final se elige al azar cerca del medio de la isla. Fases (segundos desde el arranque → radio, daño por segundo):
 
 | t | radio | daño/s |
 |---|---|---|
@@ -13,6 +13,7 @@ Volver a [[Inicio]] · código en [[server.js]] (`startMatch`, `stormAt`, `tick`
 | 275–305 | se achica a 45 | 8 |
 | 340–370 | se cierra a 0 | 15 |
 
+- **Zona más chica** (2 a 17 jugadores): el primer círculo es la zona de juego (radio r, de 170 a 461 m, centrado donde cayó la zona) y afuera es tormenta desde el principio. Después r → max(90, 0,66 r) → max(55, 0,28 r) → max(25, 0,09 r) → 0, con el último centro hasta 0,45 r del centro de la zona y en tierra. Los tiempos son los de la tabla por `0,6 + 0,4 · r / 500` (con 2 jugadores: se cierra en 59 s y termina a los 272 s), y el primer círculo dura al menos el bus + 35 s. Los daños por segundo son los mismos.
 - Entre fases el radio y el centro se interpolan linealmente.
 - El daño **ignora el escudo** y no afecta a los que siguen en el bus.
 - El servidor manda el daño 10 veces por segundo (un `inv` con `storm: true` en cada tick de 100 ms), así que con 1 o 2 de daño por segundo cada golpe es de 0,1 o 0,2 y no llegaba a prender la viñeta roja de daño (que pide más de 0,5): por eso "no se notaba" (2026-11-29).

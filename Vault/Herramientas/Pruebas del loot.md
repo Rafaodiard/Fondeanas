@@ -12,4 +12,12 @@ Archivo: `tools/loot/pruebas.mjs` (2026-11-26). Se corre con `node tools/loot/pr
 - En campo abierto sigue saliendo a 1-1,8 m.
 - Cliente: el salto desde el cofre ([[loot.js]] `animarLoot` con el `world`) no corta el piso de un balcón y no pasa un techo bajo.
 
+## Cofres con mantener y recogida automática
+
+Archivo: `tools/loot/recoger.mjs` (2026-11-29). `node tools/loot/recoger.mjs` (unos 2-3 minutos con el navegador; `SIN_NAVEGADOR=1` lo saltea; `CAPTURAS=carpeta` guarda `cofre_mantener.png` y `recoger_solo.png`). Levanta [[server.js]] en otro puerto y revisa:
+
+- Servidor: sin `chestStart`, antes de tiempo, cancelado o alejándose el cofre no se abre; manteniendo `CHEST_HOLD` sí. En pleno salto nada se agarra solo; después la munición y la madera se agarran solas, el arma y la curación no, el arma se sigue agarrando con `pickup` y a 2,1 m no se agarra nada. Con `SF_MATS=999` la madera queda en el piso.
+- Pared en el medio (la misma cuenta que `recogerSolo`): desde cada lugar de loot hacia 16 lados, todo lado con una pared o vidrio en el medio queda tapado (128 de 128) y casi todos los libres quedan libres.
+- Navegador (Playwright + swiftshader): el cartel dice que hay que mantener, la barra se llena, soltar antes cancela, mantener abre el cofre y la madera se agarra sola con aviso. Para ver la barra a medio llenar pone el reloj de la página en cámara lenta.
+
 Correrla después de tocar [[lugarLoot.js]], [[colision.js]], [[construccion.js]], [[planos.js]] o el reparto del loot en [[server.js]].

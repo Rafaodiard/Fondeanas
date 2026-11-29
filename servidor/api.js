@@ -1,6 +1,6 @@
 // API HTTP de cuentas y tienda (JSON). La usa el menú del juego (public/js/menu.js).
 //   POST /api/registro {usuario, clave}        POST /api/entrar {usuario, clave}        POST /api/salir
-//   GET  /api/cuenta                           POST /api/equipar {tipo, id}
+//   GET  /api/cuenta                           POST /api/equipar {tipo, id, ranura?}
 //   POST /api/tienda/comprar {id}              POST /api/tienda/reroll                   POST /api/vender {id}
 //   POST /api/tienda/pirata (reclama un acceso a la tienda pirata: 14 días todo gratis)
 //   POST /api/cajas/abrir {caja}               POST /api/apuestas/moneda {monto, lado}   POST /api/apuestas/contrato {ids}
@@ -78,7 +78,7 @@ export function crearApi(cuentas, { alCambiarCuenta = () => {} } = {}) {
     switch (`${req.method} ${ruta}`) {
       case 'GET /api/cuenta': out = { ok: true, cuenta: cuentas.publica(u) }; break;
       case 'POST /api/salir': out = cuentas.salir(tk); break;
-      case 'POST /api/equipar': out = cuentas.equipar(u, cuerpo.tipo, cuerpo.id); break;
+      case 'POST /api/equipar': out = cuentas.equipar(u, cuerpo.tipo, cuerpo.id, cuerpo.ranura); break;
       case 'POST /api/tienda/comprar': out = cuentas.comprar(u, cuerpo.id); break;
       case 'POST /api/tienda/reroll': out = cuentas.reroll(u); break;
       case 'POST /api/tienda/pirata': out = cuentas.activarPirata(u); break;

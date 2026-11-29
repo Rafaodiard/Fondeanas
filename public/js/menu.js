@@ -9,7 +9,8 @@
 //   salaEnVitrina(lista)     los jugadores de la sala de espera, para mostrarlos en 3D en el fondo de la sala
 //   Tienda pirata (pirata.js): con un acceso sin reclamar se abre la pantalla de "acceso desbloqueado" al volver al menú
 //   o a la sala; con uno activo la tienda muestra todo GRATIS y cuánto falta.
-import { SKINS, SKIN, RAREZAS, TIPOS, ORDEN_TIPOS, OPCIONALES, EQUIPO_INICIAL, precio, vendible } from './skins.js';
+//   fotoSkin(id)             la miniatura de una skin (la usa la ruleta de bailes de la partida)
+import { SKINS, SKIN, RAREZAS, TIPOS, ORDEN_TIPOS, OPCIONALES, EQUIPO_INICIAL, RANURAS_BAILE, precio, vendible, puesta as estaPuesta } from './skins.js';
 import { CAJAS, CAJA, probabilidades, poolCaja, MONEDA, CONTRATO, precioVenta } from './tienda.js';
 import { crearVitrina } from './vitrina.js';
 import { iconoPirata, pantallaDesbloqueo, faltaPirata } from './pirata.js';
@@ -28,6 +29,7 @@ let vitrina = null;
 let pestana = 'jugar';
 let seleccion = null;      // id de la skin elegida (se prueba en la vitrina)
 let tipoCasillero = 'personaje';
+let ranuraBaile = null;   // lugar de la ruleta de bailes elegido en el casillero (null = el primero libre)
 let elegidasContrato = [];
 let adminSel = null;
 let colorJugador = '#ff5a5f';
@@ -35,6 +37,8 @@ let pirataRecibida = 0;     // performance.now() cuando llegó cuenta.pirata.que
 export const sesion = { get token() { return token; }, get cuenta() { return cuenta; } };
 const oyentes = [];
 export function alCambiarCuenta(fn) { oyentes.push(fn); }
+// la miniatura de una skin (la de la tienda): la usa la ruleta de bailes en la partida
+export const fotoSkin = (id) => (vitrina ? vitrina.foto(id) : Promise.resolve(''));
 
 // ---------- API ----------
 async function api(ruta, cuerpo, { diferir = false } = {}) {
@@ -230,18 +234,25 @@ function dibujarDetalle() {
     return;
   }
   const r = RAREZAS[s.rareza];
-  const mia = tiene(s.id), puesta = cuenta?.equipo?.[s.tipo] === s.id;
+  const mia = tiene(s.id), puesta = estaPuesta(cuenta?.equipo, s);
   const enTienda = cuenta && [...cuenta.tienda.destacados, ...cuenta.tienda.diarios].includes(s.id);
   let acciones = '';
   if (cuenta) {
-    if (mia) {
+    if (mia && s.tipo === 'baile') {
+      const donde = ranuraBaile !== null ? ` en el lugar ${ranuraBaile + 1}` : '';
+      acciones += puesta && (ranuraBaile === null || cuenta.equipo.bailes[ranuraBaile] === s.id)
+        ? `<span class="chip ok">En la ruleta</span><button class="chico" data-acc="sacarBaile">Sacar de la ruleta</button>`
+        : `<button class="primary chico" data-acc="equipar">${puesta ? `Pasar al lugar ${ranuraBaile + 1}` : `Poner en la ruleta${donde}`}</button>`; // ya en otro lugar: se cambian
+      if (vendible(s)) acciones += `<button class="chico peligro" data-acc="vender">Vender por ${fmt(precioVenta(s))}</button>`;
+    } else if (mia) {
       acciones += puesta ? '<span class="chip ok">Equipada</span>' : `<button class="primary chico" data-acc="equipar">Equipar</button>`;
       if (dePirata(s.id)) acciones += '<span class="chip pirata">De la tienda pirata</span>';
       else if (vendible(s) && !SKINS.some((t) => t.incluye === s.id && cuenta.skins.includes(t.id))) acciones += `<button class="chico peligro" data-acc="vender">Vender por ${fmt(precioVenta(s))}</button>`;
     } else if (enTienda) acciones += pirataActiva() ? `<button class="primary chico btn-pirata" data-acc="comprar">${iconoPirata()} Reclamar gratis</button>` : `<button class="primary chico" data-acc="comprar">Comprar · ${fmt(precio(s))} pavos</button>`;
     else acciones += `<span class="chip">No la tenés</span>`;
   }
-  const incluye = s.incluye && SKIN[s.incluye] ? `<p class="d-incl">Trae la mochila <b>${esc(SKIN[s.incluye].nombre)}</b></p>` : '';
+  const incluye = s.incluye && SKIN[s.incluye] ? `<p class="d-incl">Trae la mochila <b>${esc(SKIN[s.incluye].nombre)}</b></p>`
+    : s.tipo === 'baile' ? '<p class="d-incl">Con su propia música. En la partida, mantené <b>B</b> y elegilo en la ruleta.</p>' : '';
   d.innerHTML = `<div class="d-cab" style="--r:${r.color}"><b>${esc(s.nombre)}</b><span>${TIPOS[s.tipo].uno} ${r.name}</span></div>
     <p class="d-desc">${esc(s.desc || '')}</p>${incluye}<div class="d-acc">${acciones}</div><p id="dError" class="error"></p>`;
   for (const b of d.querySelectorAll('[data-acc]')) b.onclick = () => accion(b.dataset.acc, s, b);
@@ -250,7 +261,9 @@ function dibujarDetalle() {
 async function accion(que, s, boton) {
   if (boton) boton.disabled = true;
   let j;
-  if (que === 'equipar') j = await api('equipar', { tipo: s.tipo, id: s.id });
+  if (que === 'equipar') j = await api('equipar', s.tipo === 'baile' ? { tipo: 'baile', id: s.id, ranura: ranuraBaile } : { tipo: s.tipo, id: s.id });
+  if (que === 'sacarBaile') j = await api('equipar', { tipo: 'baile', id: null, ranura: cuenta.equipo.bailes.indexOf(s.id) });
+  if (j?.ok && s.tipo === 'baile') ranuraBaile = null;
   if (que === 'comprar') { j = await api('tienda/comprar', { id: s.id }); if (j.ok) avisar(`¡${s.nombre} es tuya!`, j.gratis ? 'Gratis, de la tienda pirata' : ''); }
   if (que === 'vender') {
     if (boton && !boton.dataset.seguro) { boton.dataset.seguro = 1; boton.disabled = false; boton.textContent = '¿Seguro? Tocá de nuevo'; return; }
@@ -307,8 +320,9 @@ function dibujarCasillero(el) {
   el.innerHTML = `<div class="m-cab"><h2>Casillero</h2><span class="hint">${cuenta.skins.length} de ${SKINS.length} skins</span></div>
     <div class="subpest">${ORDEN_TIPOS.map((t) => `<button data-t="${t}" class="${t === tipoCasillero ? 'on' : ''}">${TIPOS[t].icono} ${TIPOS[t].nombre} <small>${mias(t).length}/${total(t)}</small></button>`).join('')}</div>
     <div class="grilla" id="cGrilla"></div>`;
-  for (const b of el.querySelectorAll('.subpest [data-t]')) b.onclick = () => { tipoCasillero = b.dataset.t; elegir(null); dibujar(); };
+  for (const b of el.querySelectorAll('.subpest [data-t]')) b.onclick = () => { tipoCasillero = b.dataset.t; ranuraBaile = null; elegir(null); dibujar(); };
   const g = $('cGrilla');
+  if (tipoCasillero === 'baile') g.before(ruletaCasillero());
   if (OPCIONALES.has(tipoCasillero)) {
     const nada = document.createElement('button');
     nada.type = 'button';
@@ -319,10 +333,35 @@ function dibujarCasillero(el) {
   }
   const lista = mias(tipoCasillero).sort((a, b) => b.rareza - a.rareza || a.nombre.localeCompare(b.nombre));
   for (const s of lista) {
-    const puesta = cuenta.equipo[s.tipo] === s.id;
-    g.append(tarjeta(s.id, { clase: puesta ? 'puesta' : '', marca: puesta ? '✔ Puesta' : '' }));
+    const puesta = estaPuesta(cuenta.equipo, s);
+    g.append(tarjeta(s.id, { clase: puesta ? 'puesta' : '', marca: puesta ? (s.tipo === 'baile' ? `✔ Lugar ${cuenta.equipo.bailes.indexOf(s.id) + 1}` : '✔ Puesta') : '' }));
   }
   if (!lista.length) g.insertAdjacentHTML('beforeend', `<p class="hint">Todavía no tenés ${TIPOS[tipoCasillero].nombre.toLowerCase()}. Conseguilas en la tienda o en las cajas.</p>`);
+}
+
+// La ruleta de bailes en el casillero: los RANURAS_BAILE lugares. Tocar un lugar lo elige (el próximo baile que se
+// ponga va ahí); la ✕ lo vacía.
+function ruletaCasillero() {
+  const bailes = cuenta.equipo.bailes || [];
+  const el = document.createElement('div');
+  el.className = 'rl-editor';
+  el.innerHTML = `<p class="hint">Tu ruleta de bailes. Elegí un lugar y después un baile. En la partida mantené <b>B</b>, mové el mouse y soltá.</p>
+    <div class="rl-ranuras">${Array.from({ length: RANURAS_BAILE }, (_, i) => {
+      const s = SKIN[bailes[i]];
+      return `<button type="button" data-r="${i}" class="rl-ranura ${i === ranuraBaile ? 'on' : ''} ${s ? 'llena' : ''}" ${s ? `style="--r:${RAREZAS[s.rareza].color}"` : ''}>
+        <small>${i + 1}</small><b>${s ? esc(s.nombre) : 'Vacío'}</b>${s ? `<span class="rl-quitar" data-q="${i}" title="Sacar">✕</span>` : ''}</button>`;
+    }).join('')}</div>`;
+  for (const b of el.querySelectorAll('[data-r]')) {
+    b.onclick = async (e) => {
+      const q = e.target.closest('[data-q]');
+      if (q) { e.stopPropagation(); await api('equipar', { tipo: 'baile', id: null, ranura: Number(q.dataset.q) }); return; }
+      const i = Number(b.dataset.r);
+      ranuraBaile = ranuraBaile === i ? null : i;
+      if (bailes[i] && ranuraBaile === i) elegir(bailes[i]);
+      dibujar();
+    };
+  }
+  return el;
 }
 
 // ---------- cajas ----------

@@ -6,6 +6,8 @@
 //   pico       el pico (modelos nuevos de skins.glb o el de armas.glb con otro acabado)
 //   planeador  la tela del paracaídas
 //   envoltorio el acabado de las armas
+//   baile      un baile (clip del héroe en animaciones_bailes.glb, tools/blender/heroe_bailes.py) con su música
+//              (public/js/musica.js). Se equipan hasta RANURAS_BAILE en la ruleta (equipo.bailes) y se bailan con B.
 // El aspecto ("look") lo interpreta public/js/aspecto.js:
 //   zonas del héroe: chaleco, pantalon, camisa (y guantes/rodilleras), bufanda, cuero (botas, cinturones y pelo), piel
 //   patron:  { tipo, a, b, c, esc, en: [zonas] }   tipos: camo, rayas, cuadros, manchas, escamas, vendas, circuito,
@@ -26,8 +28,9 @@ export const TIPOS = {
   pico: { nombre: 'Picos', uno: 'Pico', icono: '⛏' },
   planeador: { nombre: 'Planeadores', uno: 'Planeador', icono: '🪂' },
   envoltorio: { nombre: 'Envoltorios', uno: 'Envoltorio', icono: '🎨' },
+  baile: { nombre: 'Bailes', uno: 'Baile', icono: '💃' },
 };
-export const ORDEN_TIPOS = ['personaje', 'mochila', 'pico', 'planeador', 'envoltorio'];
+export const ORDEN_TIPOS = ['personaje', 'mochila', 'pico', 'planeador', 'envoltorio', 'baile'];
 
 // Precio en pavos por tipo y rareza (Común, Poco común, Rara, Épica, Legendaria).
 export const PRECIOS = {
@@ -36,6 +39,7 @@ export const PRECIOS = {
   pico: [200, 400, 600, 900, 1300],
   planeador: [200, 400, 600, 900, 1300],
   envoltorio: [100, 250, 400, 600, 900],
+  baile: [150, 300, 500, 800, 1200],
 };
 
 const TODO = ['chaleco', 'pantalon', 'camisa', 'bufanda', 'cuero', 'piel'];
@@ -269,28 +273,72 @@ const ENVOLTORIOS = [
 ];
 
 // ---------------------------------------------------------------------------------------------------------------
+// BAILES. clip: animación del héroe; bpm: tempo de la animación (la música va al mismo tempo); foto: en qué parte del
+// clip (0 a 1) se saca la foto de la tarjeta. Todos originales.
+const BAILES = [
+  { id: 'paso_basico', nombre: 'Paso Básico', rareza: 0, gratis: true, clip: 'Baile', bpm: 96, foto: 0.12, desc: 'Paso al costado, rebote y los brazos arriba. Viene con la cuenta.' },
+  { id: 'palmas', nombre: 'Palmas Arriba', rareza: 0, clip: 'Palmas', bpm: 120, foto: 0.5, desc: 'Paso y cierre, y que aplauda toda la isla.' },
+  { id: 'modo_robot', nombre: 'Modo Robot', rareza: 1, clip: 'Robot', bpm: 120, foto: 0.16, desc: 'Movimientos secos, como un robot recién encendido.' },
+  { id: 'cumbia', nombre: 'Cumbia del Muelle', rareza: 1, clip: 'Cumbia', bpm: 90, foto: 0.25, desc: 'Un pie atrás, después el otro, y la cadera que acompaña.' },
+  { id: 'twist', nombre: 'Twist de Feria', rareza: 1, clip: 'Twist', bpm: 131, foto: 0.5, desc: 'Gira la cadera para un lado y los hombros para el otro.' },
+  { id: 'disco', nombre: 'Fiebre Disco', rareza: 2, clip: 'Disco', bpm: 120, foto: 0.02, desc: 'Arriba a la derecha, abajo a la izquierda. Clásico de pista.' },
+  { id: 'ola', nombre: 'La Ola', rareza: 2, clip: 'Ola', bpm: 120, foto: 0.3, desc: 'Una onda que entra por una mano y sale por la otra.' },
+  { id: 'rockero', nombre: 'Guitarra Invisible', rareza: 3, clip: 'Rockero', bpm: 144, foto: 0.8, desc: 'Cabeceo, rasguido y cuernos para el final.' },
+  { id: 'malambo', nombre: 'Malambo', rareza: 3, clip: 'Malambo', bpm: 120, foto: 0.06, desc: 'Zapateo criollo: talón, planta, cepillado y golpe.' },
+  { id: 'trompo', nombre: 'Trompo', rareza: 4, clip: 'Trompo', bpm: 120, foto: 0.62, desc: 'Una vuelta entera en una pierna y a recibir los aplausos.' },
+  { id: 'campeon', nombre: 'Campeón', rareza: 4, clip: 'Campeon', bpm: 120, foto: 0.35, desc: 'Saltos, bíceps para la tribuna y el dedo al cielo.' },
+];
+
+// ---------------------------------------------------------------------------------------------------------------
 const conTipo = (lista, tipo) => lista.map((s) => ({ ...s, tipo }));
 export const SKINS = [
   ...conTipo(TRAJES, 'personaje'), ...conTipo(MOCHILAS, 'mochila'), ...conTipo(PICOS, 'pico'),
-  ...conTipo(PLANEADORES, 'planeador'), ...conTipo(ENVOLTORIOS, 'envoltorio'),
+  ...conTipo(PLANEADORES, 'planeador'), ...conTipo(ENVOLTORIOS, 'envoltorio'), ...conTipo(BAILES, 'baile'),
 ];
 export const SKIN = Object.fromEntries(SKINS.map((s) => [s.id, s]));
 export const GRATIS = SKINS.filter((s) => s.gratis).map((s) => s.id);
+// Ruleta de bailes: cuántos bailes se pueden llevar a la partida (se elige con B)
+export const RANURAS_BAILE = 6;
+const BAILES_INICIAL = Object.freeze(['paso_basico', ...Array(RANURAS_BAILE - 1).fill(null)]);
 // lo que tiene puesto alguien que recién se crea la cuenta (o un invitado); mochila/envoltorio null = nada
-export const EQUIPO_INICIAL = { personaje: 'recluta', mochila: null, pico: 'pico', planeador: 'clasico', envoltorio: null };
+export const EQUIPO_INICIAL = { personaje: 'recluta', mochila: null, pico: 'pico', planeador: 'clasico', envoltorio: null, bailes: BAILES_INICIAL };
 // estos tipos se pueden dejar vacíos
 export const OPCIONALES = new Set(['mochila', 'envoltorio']);
 
 export const precio = (s) => (s && !s.gratis ? PRECIOS[s.tipo][s.rareza] : 0);
+// el clip de animación de un baile (id de skin); true = el de siempre (clientes viejos mandaban true)
+export const clipBaile = (id) => (SKIN[id]?.tipo === 'baile' ? SKIN[id].clip : id === true ? 'Baile' : null);
+// ¿la skin está puesta? (los bailes van en la ruleta, el resto en su lugar)
+// El baile que un jugador dice estar bailando ('state' → b): solo uno de los de su ruleta o el gratis; true (los
+// clientes viejos y los bots de antes) es el paso básico. Devuelve el id del baile o false. Lo usa server.js.
+export function baileValido(equipo, b) {
+  if (!b) return false;
+  if (b === true) return 'paso_basico';
+  const s = typeof b === 'string' ? SKIN[b] : null;
+  if (s?.tipo !== 'baile') return false;
+  return s.gratis || (equipo?.bailes || []).includes(b) ? b : false;
+}
+export const puesta = (equipo, s) => !!s && !!equipo && (s.tipo === 'baile' ? (equipo.bailes || []).includes(s.id) : equipo[s.tipo] === s.id);
 export const vendible = (s) => !!s && !s.gratis;
 
 // Equipo válido: cada tipo con una skin de ese tipo (o vacío si se puede). Lo que no se reconoce vuelve al inicial.
 export function equipoValido(eq, tiene = () => true) {
   const out = { ...EQUIPO_INICIAL };
   for (const tipo of ORDEN_TIPOS) {
+    if (tipo === 'baile') continue;
     const id = eq?.[tipo];
     if (id === null && OPCIONALES.has(tipo)) out[tipo] = null;
     else if (typeof id === 'string' && SKIN[id]?.tipo === tipo && (SKIN[id].gratis || tiene(id))) out[tipo] = id;
   }
+  // la ruleta: RANURAS_BAILE lugares, cada uno un baile que tenés (sin repetir) o vacío
+  if (Array.isArray(eq?.bailes)) {
+    const vistos = new Set();
+    out.bailes = Array.from({ length: RANURAS_BAILE }, (_, i) => {
+      const id = eq.bailes[i];
+      if (typeof id !== 'string' || SKIN[id]?.tipo !== 'baile' || vistos.has(id) || !(SKIN[id].gratis || tiene(id))) return null;
+      vistos.add(id);
+      return id;
+    });
+  } else out.bailes = [...BAILES_INICIAL];
   return out;
 }

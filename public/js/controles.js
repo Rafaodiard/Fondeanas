@@ -197,7 +197,7 @@ A('derecha', 'Derecha', 'Movimiento', ['KeyD', 'ArrowRight']);
 A('correr', 'Correr', 'Movimiento', ['ShiftLeft']);
 A('saltar', 'Saltar / saltar del bus / abrir y cerrar el paracaídas', 'Movimiento', ['Space']);
 A('deslizar', 'Deslizarse (corriendo)', 'Movimiento', ['ControlLeft']);
-A('bailar', 'Bailar', 'Movimiento', ['KeyB']);
+A('bailar', 'Bailar (mantener para elegir en la ruleta)', 'Movimiento', ['KeyB']);
 
 A('disparar', 'Disparar / usar', 'Combate', ['Mouse0']);
 A('apuntar', 'Apuntar', 'Combate', ['Mouse2'], 'combate');
@@ -250,3 +250,4 @@ O({ id: 'colorMira', nombre: 'Color de la mira', grupo: 'Video', tipo: 'lista', 
 O({ id: 'fps', nombre: 'Mostrar FPS', grupo: 'Video', tipo: 'si-no', def: false });
 
 O({ id: 'volumen', nombre: 'Volumen general', grupo: 'Sonido', tipo: 'rango', min: 0, max: 1, paso: 0.05, def: 1, fmt: pct });
+O({ id: 'musicaBailes', nombre: 'Música de los bailes', ayuda: 'La tuya y la de quien baile cerca', grupo: 'Sonido', tipo: 'rango', min: 0, max: 1, paso: 0.05, def: 0.7, fmt: pct });

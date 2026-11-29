@@ -6,7 +6,7 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { SKIN, SKINS, GRATIS, EQUIPO_INICIAL, OPCIONALES, equipoValido, precio } from '../public/js/skins.js';
+import { SKIN, SKINS, GRATIS, EQUIPO_INICIAL, OPCIONALES, RANURAS_BAILE, equipoValido, precio } from '../public/js/skins.js';
 import {
   PAVOS_INICIALES, TIENDA, CAJA, MONEDA, diaDe, proximoCambio, costoReroll, rotacion, hash, tirarCaja, cintaCaja,
   contratoValido, tirarContrato, precioVenta, reintegroRepetida, premioPartida, PIRATA,
@@ -101,7 +101,7 @@ export class Cuentas {
     if (pass.length < CLAVE_MIN || pass.length > 200) return error(`La contraseña tiene que tener al menos ${CLAVE_MIN} caracteres.`);
     if (this.usuario(usuario)) return error('Ese usuario ya existe.', 409);
     const u = {
-      usuario, clave: await hashClave(pass), creada: this.ahora(), pavos: PAVOS_INICIALES, skins: [], equipo: { ...EQUIPO_INICIAL },
+      usuario, clave: await hashClave(pass), creada: this.ahora(), pavos: PAVOS_INICIALES, skins: [], equipo: equipoValido(null),
       admin: !!admin, tienda: null, pirata: null, stats: { partidas: 0, victorias: 0, kills: 0, ganados: 0 }, historial: [],
     };
     if (this.usuario(usuario)) return error('Ese usuario ya existe.', 409); // por si se registró mientras se calculaba el hash
@@ -193,7 +193,8 @@ export class Cuentas {
     u.skins.splice(i, 1);
     if (u.pirata) u.pirata.reclamadas = u.pirata.reclamadas.filter((x) => x !== id);
     const s = SKIN[id];
-    if (s && u.equipo[s.tipo] === id) u.equipo[s.tipo] = EQUIPO_INICIAL[s.tipo];
+    if (s?.tipo === 'baile') { if (Array.isArray(u.equipo.bailes)) u.equipo.bailes = u.equipo.bailes.map((b) => (b === id ? null : b)); }
+    else if (s && u.equipo[s.tipo] === id) u.equipo[s.tipo] = EQUIPO_INICIAL[s.tipo];
     return true;
   }
   sumar(u, n) { u.pavos = Math.max(0, Math.min(MAX_PAVOS, u.pavos + n)); }
@@ -229,8 +230,9 @@ export class Cuentas {
     return { ok: true, cuenta: this.publica(u) };
   }
 
-  equipar(u, tipo, id) {
-    if (!EQUIPO_INICIAL.hasOwnProperty(tipo)) return error('Tipo de skin desconocido.');
+  equipar(u, tipo, id, ranura) {
+    if (tipo === 'baile') return this.equiparBaile(u, id, ranura);
+    if (!EQUIPO_INICIAL.hasOwnProperty(tipo) || tipo === 'bailes') return error('Tipo de skin desconocido.');
     if (id === null || id === undefined || id === '') {
       if (!OPCIONALES.has(tipo)) return error('Ese lugar no puede quedar vacío.');
       u.equipo[tipo] = null;
@@ -240,6 +242,35 @@ export class Cuentas {
       if (!this.tiene(u, id)) return error('Todavía no tenés esa skin.', 403);
       u.equipo[tipo] = id;
     }
+    this.guardar();
+    return { ok: true, cuenta: this.publica(u) };
+  }
+
+  // Ruleta de bailes: pone el baile en la ranura (0 a RANURAS_BAILE-1). Sin ranura va al primer lugar libre (o al
+  // primero si está llena). Si ya estaba en otra ranura se cambian de lugar. id null vacía la ranura.
+  equiparBaile(u, id, ranura) {
+    const actual = equipoValido(u.equipo, (x) => this.tiene(u, x)).bailes;
+    if (ranura !== undefined && ranura !== null && ranura !== '') {
+      ranura = entero(ranura);
+      if (!Number.isInteger(ranura) || ranura < 0 || ranura >= RANURAS_BAILE) return error('Esa ranura de la ruleta no existe.');
+    } else ranura = null;
+    if (id === null || id === undefined || id === '') {
+      if (ranura === null) return error('Elegí qué ranura vaciar.');
+      actual[ranura] = null;
+    } else {
+      const s = SKIN[id];
+      if (!s || s.tipo !== 'baile') return error('Ese no es un baile.');
+      if (!this.tiene(u, id)) return error('Todavía no tenés ese baile.', 403);
+      const antes = actual.indexOf(id);
+      if (ranura === null) {
+        if (antes >= 0) return { ok: true, cuenta: this.publica(u) };
+        ranura = actual.indexOf(null);
+        if (ranura < 0) ranura = 0;
+      }
+      if (antes >= 0) actual[antes] = actual[ranura];
+      actual[ranura] = id;
+    }
+    u.equipo = { ...u.equipo, bailes: actual };
     this.guardar();
     return { ok: true, cuenta: this.publica(u) };
   }

@@ -48,7 +48,7 @@ Los autos van en [[manejar.js]] (`crearManejo`). [[main.js]] le pasa los mensaje
 
 - `enter(type, conBots)`: al crear una sala guarda en `alCrear` los bots de Configuración; al llegar `welcome` manda `bots` y, con *Jugar con bots* (`#btnBots`), también `start`.
 - `cambiarBots` (los `<select>` de la sala `#botsTotal` y `#botsDif`): guarda las opciones con `fijarOpcion` y manda `bots`. `resumenMenuBots` escribe debajo del botón del menú el total y la dificultad.
-- `showLobby`: lista solo a las personas (cuadrado con su color y su inicial, etiquetas *Anfitrión* y *Vos*), agrega "🤖 + N bots" con la dificultad, escribe la cuenta en `#salaCuenta`, muestra los selectores solo al anfitrión y el botón dice "Empezar con N bots". Desde el 2026-11-28 también le pasa los de la sala a `salaEnVitrina` de [[menu.js]] para verlos en 3D en el fondo. Tocar el código (`#roomCode`) lo copia y le pone la clase `copiado` 1,4 s (cartel *¡Copiado!*).
+- `showLobby`: lista solo a las personas (cuadrado con su color y su inicial, etiquetas *Anfitrión* y *Vos*), agrega "🤖 + N bots" con la dificultad, escribe la cuenta en `#salaCuenta` y el tamaño del mapa en `#salaMapa` (`tamanoMapa` de [[zonaJuego.js]] con personas + bots; en el bus el cartel dice para cuántos jugadores es), muestra los selectores solo al anfitrión y el botón dice "Empezar con N bots". Desde el 2026-11-28 también le pasa los de la sala a `salaEnVitrina` de [[menu.js]] para verlos en 3D en el fondo. Tocar el código (`#roomCode`) lo copia y le pone la clase `copiado` 1,4 s (cartel *¡Copiado!*).
 - `onMatchEnd`: con `botsVivos` muestra "Quedaban N bots en pie".
 - Los bots llegan en `room.players` (con `bot: true`) y se dibujan y animan como cualquier otro jugador (`others`). Ver [[Bots]].
 
@@ -67,3 +67,15 @@ Los autos van en [[manejar.js]] (`crearManejo`). [[main.js]] le pasa los mensaje
 
 [[efectos.js]] (`crearEfectos`, guardado en `fx`) reemplazó al cilindro de la tormenta (`stormMesh`), a `addTracer` (líneas nuevas en cada tiro) y a las chispas y explosiones hechas con mallas sueltas. Llamadas: `fx.update(dt, …)` y `fx.aplicarCamara(camera)` en `frame` (antes y después de `updateCamera`), `fx.reiniciar()` en `showLobby` y `setupMatch`, `fx.fogonazo` / `fx.estela` / `fx.impacto` en `tryShoot` y en `case 'shot'`, `fx.golpeJugador` en `hitConfirm`, `fx.danioTormenta` / `fx.danioDesde` / `fx.curar` en `onInventory`, `fx.construir` en `structAdd`, `fx.romper` en `structDel` y `pzRota`, `fx.recoger` en `removeItem`, `fx.eliminado` en `onDeath`, `fx.aterrizar` en `updateMe` y `fx.humoCohete` en `updateEffects`. `window.__game` suma `fx` y `stormAt()` para las pruebas.
 
+## Bailes (2026-11-28)
+
+- `ruleta` ([[ruletaBailes.js]]): `apretarBailar` (B) corta el baile si estabas bailando o empieza a contar; `actualizarBailes` (cada cuadro) abre la ruleta si B sigue apretada más de `TOQUE_BAILE` (220 ms); `soltarBailar` baila lo elegido o, si fue un toque corto, el último (`ultimoBaile`) o el primero de la ruleta. Con la ruleta abierta el mouse va a `ruleta.mover` (la cámara no gira) y en `hacer()` solo cuenta el clic, que baila el elegido. `soltarEntradas` la cierra.
+- `me.dance` es el id del baile (o `false`) y `me.danceDesde` cuándo empezó; `animateCharacter` recibe `clipBaile(me.dance)`. `state` manda `b: me.dance || false`.
+- Los demás: `o.dance` sale de `m.b` (`true` = `paso_basico`) y `o.danceDesde` cambia cuando cambia el baile.
+- Música (`actualizarBailes`, [[musica.js]]): la de tu baile (clave `juego:yo:<inicio>`) o, si no bailás, la del que baila más cerca hasta `OIDO_BAILE` (30 m), más baja con la distancia (clave `juego:<id>:<inicio>`). Afuera de la partida corta las claves `juego:`. Ver [[Bailes]].
+
+## Cofres y recogida (2026-11-29)
+
+- `doInteract` con un cofre llama a `empezarCofre` (manda `chestStart`); `updateCofre` (en cada cuadro, con el reloj real) cancela con `chestCancel` si se suelta `interactuar` (`activa`), te alejás más de `PICKUP_RANGE`, dejás el piso o el cofre se abrió, y al llegar a `CHEST_HOLD` manda `chest`. `cofrePedido` no vuelve a ofrecer ese cofre 1,5 s mientras llega `chestOpen`. `updatePrompt` muestra "Mantené para abrir el cofre" y, mientras se mantiene, "Abriendo cofre…" con la barra `.carga` de [[index.html]] / `style.css`.
+- `findInteract` ya no ofrece munición ni materiales (`seRecogeSolo`): los agarra solos el servidor. El `inv` con `auto` suma un aviso por cada cosa agarrada.
+- `window.__game.abriendo` (para las pruebas de [[Pruebas del loot]]).

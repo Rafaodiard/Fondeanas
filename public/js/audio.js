@@ -135,6 +135,11 @@ function brillo(delay = 0, dur = 0.9, vol = 0.35) {
   src.connect(f); f.connect(g); g.connect(master);
   src.start(t);
 }
+/** El contexto de audio y la salida general (con el volumen general), para la música de los bailes (musica.js). */
+export function salidaAudio() {
+  const c = ac();
+  return c ? { ctx: c, master } : null;
+}
 
 export const sfx = {
   unlock: () => ac(),

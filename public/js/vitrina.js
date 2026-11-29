@@ -5,9 +5,11 @@
 // uno con sus skins y su nombre arriba (modo sala).
 //   crearVitrina(canvas)        → { mostrar(sk, color), probar(id), soltar(), foto(id) → Promise<url>, activa(bool),
 //                                   sala(lista | null, capaNombres) }
+// Probar un baile lo baila en la plataforma con su música (musica.js); la foto de un baile es un cuadro del baile.
 import * as THREE from 'three';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { setRigEnv } from './rig.js';
+import { setRigEnv, posarBaile } from './rig.js';
+import { musica } from './musica.js';
 import { createCharacter, animateCharacter, setHeld, createWeaponModel } from './models.js';
 import { modeloPico, modeloMochila, envolver } from './aspecto.js'; // el tiempo de los efectos lo avanza main.js
 import { cloneAsset } from './assets.js';
@@ -66,17 +68,20 @@ export function crearVitrina(canvas) {
   function armar() {
     if (pj) escena.remove(pj);
     const sk = { ...equipo };
-    if (probando) sk[SKIN[probando].tipo] = probando;
+    const tipo = probando ? SKIN[probando].tipo : null;
+    if (probando && tipo !== 'baile') sk[tipo] = probando;
     pj = createCharacter(colorPj, sk);
     pj.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     pj.visible = !enSala;
-    const tipo = probando ? SKIN[probando].tipo : null;
     if (tipo === 'envoltorio') setHeld(pj, 'rifle', RAREZAS[SKIN[probando].rareza].color);
     pj.userData.estado = tipo === 'planeador' ? 'glider' : 'ground';
+    pj.userData.baile = tipo === 'baile' ? SKIN[probando].clip : null;
+    if (tipo === 'baile') musica.tocar(probando, { clave: `vitrina:${probando}:${Date.now()}` });
+    else musica.parar();
     if (tipo === 'planeador') pj.position.y = 0.4;
     escena.add(pj);
     // la mochila se ve de espaldas
-    giro = tipo === 'mochila' ? Math.PI : 0;
+    giro = tipo === 'mochila' ? Math.PI : tipo === 'baile' ? -0.35 : 0;
     // encuadre según lo que se mira
     encuadrar();
   }
@@ -85,6 +90,7 @@ export function crearVitrina(canvas) {
     const tipo = probando ? SKIN[probando].tipo : null;
     if (tipo === 'planeador') { camObj.obj.set(0, 4.6, 0); camObj.pos.set(0, 3.4, 19); camObj.ancho = 6; }
     else if (tipo === 'pico' || tipo === 'envoltorio') { camObj.obj.set(0.25, 1.15, 0); camObj.pos.set(0.6, 1.4, 4.2); camObj.ancho = 1.5; }
+    else if (tipo === 'baile') { camObj.obj.set(0, 1.05, 0); camObj.pos.set(0, 1.55, 6.6); camObj.ancho = 2.6; } // con lugar para los brazos
     else { camObj.obj.set(0, 0.95, 0); camObj.pos.set(0, 1.45, 5.9); camObj.ancho = 2; }
   }
 
@@ -92,6 +98,7 @@ export function crearVitrina(canvas) {
   function ponerSala(lista, capa) {
     if (!lista && !enSala) return;
     enSala = !!lista;
+    if (enSala) musica.parar('vitrina:'); // la música del baile que se estaba probando no sigue en la sala
     plataforma.visible = aro.visible = !enSala;
     if (pj) pj.visible = !enSala;
     grupoSala.visible = enSala;
@@ -180,10 +187,10 @@ export function crearVitrina(canvas) {
     const dt = Math.min(reloj.getDelta(), 0.05);
     if (!activa || !canvas.offsetParent || !tamaño()) return;
     if (pj && !enSala) {
-      if (!girando && !arrastre) giro += dt * 0.35;
+      if (!girando && !arrastre && !pj.userData.baile) giro += dt * 0.35;
       // personaje mira a -Z: rotación PI lo pone de frente a la cámara
       pj.rotation.y = Math.PI + giro;
-      animateCharacter(pj, pj.userData.estado, 0, dt, false, {});
+      animateCharacter(pj, pj.userData.estado, 0, dt, false, { dance: pj.userData.baile });
     }
     if (enSala) for (const f of enFila) animateCharacter(f.obj, 'ground', 0, dt, false, {});
     // si a lo ancho no entra lo que hay que mostrar, la cámara se aleja en la misma dirección
@@ -239,6 +246,12 @@ export function crearVitrina(canvas) {
       c.rotation.y = Math.PI - 0.5;
       animateCharacter(c, 'glider', 0, 0.016, false, {});
       return { obj: c, mira: new THREE.Vector3(0, 4.9, 0), dist: 21, alto: -0.2 };
+    }
+    if (s.tipo === 'baile') {
+      const c = createCharacter('#ff5a5f', sk);
+      c.rotation.y = Math.PI - 0.3;
+      posarBaile(c, s.clip, s.foto || 0);
+      return { obj: c, mira: new THREE.Vector3(0, 1.12, 0), dist: 5.9, alto: 0.2 };
     }
     let obj = null;
     if (s.tipo === 'mochila') obj = modeloMochila(s.id);
@@ -316,6 +329,8 @@ export function crearVitrina(canvas) {
       armar();
     },
     soltar() { if (probando) { probando = null; armar(); } },
+    // al ocultar el menú (empieza la partida) se corta la música del baile que se estaba probando
+    callar() { musica.parar(); },
     get probando() { return probando; },
     foto(id) {
       if (fotos.has(id)) return Promise.resolve(fotos.get(id));
@@ -325,7 +340,7 @@ export function crearVitrina(canvas) {
       procesar();
       return p;
     },
-    activa(v) { activa = v; },
+    activa(v) { activa = v; if (!v) musica.parar(); },
     sala: ponerSala,
     get enSala() { return enSala; },
   };

@@ -25,3 +25,7 @@ Archivo: `public/js/audio.js`. Efectos de sonido sintetizados con WebAudio, sin 
 - `sfx.tormentaGolpe()` (zumbido eléctrico + golpe grave, una vez por segundo con el daño), `sfx.trueno(lejos)`, `sfx.entrarTormenta()`, `sfx.salirTormenta()` y `sfx.tormentaAvanza()` (cuando empieza a cerrarse). Ver [[Tormenta]].
 
 - `sfx.pirata()` (golpe grave, fanfarria que sube y campanitas) y `sfx.pirataReclamar()` (lluvia de monedas), con los ayudantes `campana(f)` y `brillo()`. Los usa [[pirata.js]] ([[Tienda pirata]]).
+
+## Bailes (2026-11-28)
+
+- `salidaAudio()` → `{ ctx, master }` (o `null`): el contexto y la ganancia maestra, para que [[musica.js]] conecte la música de los bailes al mismo volumen general.
