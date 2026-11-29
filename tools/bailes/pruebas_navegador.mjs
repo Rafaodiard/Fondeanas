@@ -112,7 +112,12 @@ try {
   await page.evaluate(() => window.__game.ruleta.mover(52, -30));
   const r2 = await page.evaluate(() => ({ el: window.__game.ruleta.elegido, centro: document.querySelector('.rb-centro b').textContent, on: [...document.querySelectorAll('.rb-sector')].findIndex((s) => s.classList.contains('on')) }));
   ok(r2.el === 'cumbia' && r2.on === 1 && r2.centro === 'Cumbia del Muelle', 'el mouse hacia arriba a la derecha elige el lugar 2 (Cumbia)');
-  if (CAPTURAS) { fs.mkdirSync(CAPTURAS, { recursive: true }); await page.screenshot({ path: path.join(CAPTURAS, 'ruleta.png'), timeout: 240000 }); }
+  if (CAPTURAS) {
+    // sin el cartel de "Hacé clic para jugar" (acá el mouse no está capturado; jugando no aparece)
+    await page.evaluate(() => document.getElementById('clickToPlay').classList.add('hidden'));
+    fs.mkdirSync(CAPTURAS, { recursive: true });
+    await page.screenshot({ path: path.join(CAPTURAS, 'ruleta.png'), timeout: 240000 });
+  }
   b.msgs.length = 0;
   await page.keyboard.up('KeyB');
   await espera(120);

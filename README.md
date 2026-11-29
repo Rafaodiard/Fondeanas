@@ -372,6 +372,8 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 ![Los 38 trajes: humanos, monstruos, animales y robots, todos del mismo tamaño](docs/skins_trajes.jpg)
 ![Mochilas](docs/skins_mochilas.jpg)
 ![Picos](docs/skins_picos.jpg)
+![Los 11 bailes, de izquierda a derecha: Paso Básico, Palmas Arriba, Modo Robot, Cumbia del Muelle, Twist de Feria, Fiebre Disco, La Ola, Guitarra Invisible, Malambo, Trompo y Campeón](docs/bailes.jpg)
+![Ruleta de bailes en la partida: mantené B y elegí con el mouse](docs/bailes_ruleta.jpg)
 
 ![Golpe crítico en el punto débil: 100 de daño, chispas celestes y la barra de vida de la pared](docs/golpes_critico.jpg)
 ![Paredes con distinto daño: las grietas se abren a medida que pierden vida](docs/golpes_grietas.jpg)
