@@ -115,8 +115,11 @@ export function crearVitrina(canvas) {
     }
     enFila = [];
     const LUGAR = [0, 1, -1, 2, -2], SEP = 1.6;
+    // con 2 o 4 la fila queda corrida para un lado: se centra
+    const lugares = orden.map((_, i) => LUGAR[i]);
+    const corrido = (Math.min(...lugares) + Math.max(...lugares)) / 2;
     orden.forEach((p, i) => {
-      const x = LUGAR[i] * SEP, z = -Math.abs(LUGAR[i]) * 0.45;
+      const x = (LUGAR[i] - corrido) * SEP, z = -Math.abs(LUGAR[i]) * 0.45;
       const base = new THREE.Group();
       base.position.set(x, 0, z);
       const plat = new THREE.Mesh(geoPlat, matPlat);
@@ -143,7 +146,7 @@ export function crearVitrina(canvas) {
       capa.append(el);
       enFila.push({ obj: c, cabeza: new THREE.Vector3(x, 2.02, z), el });
     });
-    anchoSala = (Math.max(0, ...orden.map((_, i) => Math.abs(LUGAR[i]))) * SEP + 0.85) * 2;
+    anchoSala = (Math.max(0, ...lugares.map((l) => Math.abs(l - corrido))) * SEP + 0.85) * 2;
     encuadrarSala();
   }
   function encuadrarSala() {
