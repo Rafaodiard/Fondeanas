@@ -239,8 +239,8 @@ if (!process.env.SIN_NAVEGADOR) {
     await page.waitForFunction(() => Date.now() > window.__game.room.bus.start + 500, null, { timeout: 20000 });
     // sin el mouse capturado aparece "Hacé clic para jugar" justo donde va el cartel: en las capturas se esconde
     if (CAPTURAS) await page.addStyleTag({ content: '#clickToPlay { display: none !important; }' });
-    const seed = await page.evaluate(() => window.__game.room.seed);
-    const { c, lugar } = elegirCofre(new World(seed, 1200), 5);
+    const { seed, isla } = await page.evaluate(() => ({ seed: window.__game.room.seed, isla: window.__game.room.islandSize }));
+    const { c, lugar } = elegirCofre(new World(seed, isla), 5);
     const pararse = (q, yaw = null) => page.evaluate(([q, mira]) => {
       const g = window.__game;
       if (g.me.state === 'bus') g.sendMsg({ t: 'jump' });
