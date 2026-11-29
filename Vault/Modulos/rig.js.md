@@ -32,3 +32,8 @@ Usa [[assets.js]]. Lo usan [[models.js]], [[main.js]] y [[visor.html]].
 ## Sentado en un auto (2026-11-26)
 
 Con `state === 'auto'`, `animateRig` llama a `animarSentado`: pose `Quieto`, piernas dobladas por asiento (tabla `PIERNA`: el conductor con los pies en los pedales, atrás más encogidos), espalda contra el respaldo y brazos con IK de dos huesos (`ik`, `alinear`): el conductor lleva las manos a `x.manos` (dos puntos del aro del volante que le pasa [[manejar.js]]) y gira las muñecas con `x.giro`; los pasajeros apoyan las manos en los muslos. El arma no se ve. `CADERA_SENTADO` es la altura de la cadera sobre la suela en esa pose (para apoyar la cola en el almohadón). Ver [[Autos]].
+
+## Bailes (2026-11-28)
+
+- `animateRig` recibe en `x.dance` el nombre del clip del baile (lo da `clipBaile` de [[skins.js]]; `true` = `Baile`). Cuando cambia el baile, el reloj de ese clip vuelve a 0: así arranca junto con su música ([[musica.js]]).
+- `posarBaile(char, clip, k)`: deja al personaje quieto en la fracción `k` de un clip (solo ese clip con peso). Lo usa [[vitrina.js]] para las fotos de los bailes. Ver [[Bailes]].

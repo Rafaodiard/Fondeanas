@@ -11,7 +11,7 @@ import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import WebSocket from 'ws';
 import { Cuentas, claveCorrecta } from '../../servidor/cuentas.js';
-import { SKIN, SKINS, GRATIS, PRECIOS, precio, equipoValido, EQUIPO_INICIAL } from '../../public/js/skins.js';
+import { SKIN, SKINS, GRATIS, PRECIOS, precio, equipoValido, EQUIPO_INICIAL, puesta } from '../../public/js/skins.js';
 import {
   CAJAS, CAJA, probabilidades, tirarCaja, poolCaja, rotacion, rng, costoReroll, diaDe, contratoValido, premioPartida, PAVOS_INICIALES,
 } from '../../public/js/tienda.js';
@@ -96,7 +96,7 @@ console.log('Cuentas (lógica)');
   const cb = c.comprar(u, barata);
   ok(cb.ok && u.pavos === antes - precio(SKIN[barata]) && u.skins.includes(barata), `comprar descuenta el precio exacto (${SKIN[barata].nombre})`);
   ok(!c.comprar(u, barata).ok && u.pavos === antes - precio(SKIN[barata]), 'no se puede comprar dos veces lo mismo');
-  ok(c.equipar(u, SKIN[barata].tipo, barata).ok && c.publica(u).equipo[SKIN[barata].tipo] === barata, 'se puede equipar lo comprado');
+  ok(c.equipar(u, SKIN[barata].tipo, barata).ok && puesta(c.publica(u).equipo, SKIN[barata]), 'se puede equipar lo comprado');
   ok(!c.equipar(u, 'personaje', 'dragon').ok, 'no se puede equipar lo que no tenés');
   ok(!c.equipar(u, 'personaje', null).ok && c.equipar(u, 'mochila', null).ok, 'el traje no puede quedar vacío; la mochila sí');
 

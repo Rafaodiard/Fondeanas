@@ -1,6 +1,6 @@
 # Salto Final
 
-Battle royale 3D para navegador: una isla con 10 pueblos distintos, bus volador, caída libre con planeo y picada, paracaídas que se abre y se cierra, deslizarse, tormenta que se achica, salas privadas a las que se entra con un código, bots para jugar solo o completar la sala, y cuentas con pavos, tienda, cajas y 84 skins.
+Battle royale 3D para navegador: una isla con 10 pueblos distintos, bus volador, caída libre con planeo y picada, paracaídas que se abre y se cierra, deslizarse, tormenta que se achica, salas privadas a las que se entra con un código, bots para jugar solo o completar la sala, y cuentas con pavos, tienda, cajas, 84 skins y 11 bailes con su propia música.
 
 ## Cómo jugar en tu compu
 
@@ -92,9 +92,10 @@ node tools/bots/partida.mjs      # una partida entera solo con bots (12 jugadore
 Al abrir el juego podés **crear una cuenta** (arrancás con **1000 pavos**, la moneda del juego) o seguir como invitado. Los pavos son virtuales: no se compran ni se cambian por plata.
 
 - **Skins (84):** 38 trajes (16 humanos, 10 monstruos, 8 animales, 4 robots), 14 mochilas, 11 picos, 10 planeadores y 11 envoltorios para las armas, en las mismas cinco rarezas del loot (Común a Legendaria). Todas usan el mismo esqueleto, el mismo tamaño y la misma hitbox: son solo de mirar, ninguna da ventaja. Se ven en la partida, también en los demás jugadores y en los bots.
-- **Tienda:** 2 destacadas y 6 del día, distintas para cada cuenta, que cambian a la medianoche de Buenos Aires. **Reroll** para volver a sortearla: 100, 200, 400, 800 y 1600 pavos.
+- **Bailes (11):** ver [Bailes](#bailes).
+- **Tienda:** 2 destacadas y 6 del día (uno de ellos siempre es un baile), distintas para cada cuenta, que cambian a la medianoche de Buenos Aires. **Reroll** para volver a sortearla: 100, 200, 400, 800 y 1600 pavos.
 - **Casillero:** equipar lo que tenés y vender (devuelve el 40 %). En la sala de espera, *🎒 Cambiar skins*.
-- **Cajas:** ruleta como en los shooters. Recluta (300), Arsenal (400, picos y envoltorios), Salvaje (600, monstruos, animales, robots y mochilas) y Leyenda (1200, de Rara para arriba). El menú muestra la probabilidad de cada rareza. Si sale una repetida, devuelve la mitad de lo que vale.
+- **Cajas:** ruleta como en los shooters. Recluta (300), Arsenal (400, picos y envoltorios), Salvaje (600, monstruos, animales, robots y mochilas), Fiesta (350, solo bailes) y Leyenda (1200, de Rara para arriba). El menú muestra la probabilidad de cada rareza. Si sale una repetida, devuelve la mitad de lo que vale.
 - **Apuestas:** cara o cruz (de 10 a 2000 pavos, 50 y 50) y contrato (5 skins de una rareza por 1 de la siguiente).
 - **Pavos por partida:** 20 por jugar, 25 por eliminar a una persona, 10 por un bot (hasta 20), y 150 por ganar contra personas o 60 si eran solo bots.
 - **Cuenta admin:** la crean las variables de entorno al arrancar (nunca hay una contraseña en el repo). Tiene la pestaña *Admin* para buscar usuarios y darles o sacarles pavos y skins.
@@ -115,7 +116,30 @@ Las contraseñas se guardan con scrypt y las sesiones como hash, todo lo que cam
 ```bash
 node tools/cuentas/pruebas.mjs   # cuentas, tienda, probabilidades de las cajas, apuestas, admin, API y pavos por partida
 node tools/menu/pruebas.mjs      # el menú en el navegador: crear cuenta, comprar, equipar, caja, cara o cruz, admin, sala de espera en 3D y partida
-node tools/skins/pruebas.mjs     # la vitrina de skins carga sin errores y los accesorios van en su lugar
+node tools/skins/pruebas.mjs     # la vitrina de skins carga sin errores, los accesorios van en su lugar y cada baile se baila
+```
+
+### Bailes
+
+Los bailes se compran en la tienda o salen de las cajas como cualquier skin, y cada uno trae **su propia música**, hecha para su tempo. Todos son originales, animados sobre el mismo personaje.
+
+| Baile | Rareza | Pavos |
+|---|---|---|
+| Paso Básico | Común | gratis (viene con la cuenta) |
+| Palmas Arriba | Común | 150 |
+| Modo Robot, Cumbia del Muelle, Twist de Feria | Poco común | 300 |
+| Fiebre Disco, La Ola | Rara | 500 |
+| Guitarra Invisible, Malambo | Épica | 800 |
+| Trompo, Campeón | Legendaria | 1200 |
+
+- **Ruleta de 6 bailes:** en el *Casillero*, pestaña Bailes, elegís un lugar de la ruleta y le ponés un baile (✕ lo vacía). Al probar un baile en el menú, el personaje lo baila con su música.
+- **En la partida:** **mantené B** y se abre la ruleta; mové el mouse hacia el baile y **soltá B** (o hacé clic). **Un toque corto de B** repite el último baile y **B mientras bailás** lo corta. Moverse, saltar o disparar también lo cortan.
+- Los demás ven tu baile y escuchan su música si están cerca (hasta 30 m, más bajo cuanto más lejos). Se baja o se apaga en **⚙ Configuración → Sonido → Música de los bailes**.
+- El servidor solo deja bailar lo que tenés en la ruleta. Los bots tienen su ruleta y a veces festejan bailando cuando eliminan a alguien.
+
+```bash
+node tools/bailes/pruebas.mjs             # catálogo, clips, música al tempo, ruleta de la cuenta, tienda, Caja Fiesta y el baile por red
+node tools/bailes/pruebas_navegador.mjs   # en el navegador: la ruleta con B, elegir, cortar, animación, música y lo que ve el otro jugador
 ```
 
 ## Menú y sala de espera
@@ -241,7 +265,7 @@ Estas son las teclas de fábrica. **Todas se pueden cambiar** desde **⚙ Config
 | Q | Entrar y salir del modo construcción |
 | F | Editar la construcción que mirás / confirmar la edición |
 | G | Tirar el objeto que tenés en la mano |
-| B | Bailar |
+| B | Bailar: mantener abre la ruleta de bailes, un toque repite el último, otra vez lo corta |
 | M | Abrir y cerrar el mapa (con el mapa abierto: clic marca, clic derecho saca la marca, rueda acerca, arrastrar mueve) |
 | Clic de la rueda o T | Marcar el lugar al que apuntás (otra vez en el mismo lugar la saca) |
 | Enter | Chat |
@@ -267,7 +291,7 @@ El panel tiene cuatro pestañas y todo se guarda en el navegador (`localStorage`
 
 - **Juego:** sensibilidad del mouse, sensibilidad apuntando y con mira telescópica, invertir el eje vertical, apuntar manteniendo o alternando, correr siempre, números de daño, las opciones de construcción (confirmar la edición al soltar, construir seguido, volver a la pared al entrar a construir), compartir tus marcas con la sala, zoom del minimapa (cerca, medio o lejos), y los bots de las salas que crees (hasta cuántos jugadores completan y su dificultad).
 - **Video:** calidad gráfica (baja sin sombras, media y alta), resolución 3D, campo de visión, color de la mira, contador de FPS, efectos visuales (altos o bajos: menos partículas) y sacudida de cámara.
-- **Sonido:** volumen general.
+- **Sonido:** volumen general y música de los bailes.
 - **Controles:** cambiar cualquier tecla. Si elegís una que ya usaba otra acción, se la saca a esa y te avisa. Una tecla puede repetirse entre combate y construcción (por ejemplo, R recarga y en modo construcción gira la rampa) porque no se usan a la vez. Lo mismo con los controles del auto (grupo *Vehículos*): solo valen sentado en un auto, así que repiten las de a pie.
 
 Las pruebas del registro de controles y opciones:
@@ -331,6 +355,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `tools/golpes/pruebas.mjs`: pruebas del punto débil y la vida de lo dañado contra el servidor de verdad (por WebSocket): `node tools/golpes/pruebas.mjs`.
 - `public/js/audio.js`: efectos de sonido sintetizados (también los de la tormenta: ruido y viento en loop, golpe, trueno, entrar y salir, y el aviso de que se cierra).
 - `public/js/efectos.js` (y `public/efectos.css`): efectos visuales del cliente: partículas (dos sistemas de puntos con tope), estelas de las balas, fogonazos, impactos, explosiones, polvo, escombros, brillos, sacudida de cámara, daño direccional, poca vida y todo lo de la tormenta (pared con shader, bruma violeta, viñeta, motas, relámpagos, sonido, aviso y anuncio). `tools/efectos/pruebas.mjs`: sus pruebas (necesitan Playwright).
+- `public/js/musica.js`: la música de cada baile, sintetizada al tempo de su animación. `public/js/ruletaBailes.js`: la ruleta de bailes de la partida. `tools/bailes/`: sus pruebas.
 - `public/models/*.glb`: modelos 3D hechos en Blender (personaje, bus volador, auto, paracaídas, armas y pico, pino, árbol, roca, cofre y objetos del piso). El color de la ropa y de las rarezas se tiñe en el juego.
 - `public/js/loot.js`: objetos del piso y cofres en el juego, con sus efectos (anillo, haz y chispas por rareza, aura del cofre, apertura animada y loot que sale volando). `public/loot.html`: vitrina del loot (`/loot.html`).
 - `public/js/lugarLoot.js`: dónde cae el loot sin atravesar paredes (compartido por el servidor, el cliente y las pruebas): reparte lo que sale de un cofre o de un jugador, acomoda lo que tapa una construcción nueva y deja caer lo que quedó en el aire. `tools/loot/pruebas.mjs`: sus pruebas (`node tools/loot/pruebas.mjs`).
@@ -338,7 +363,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/models.js`: arma los personajes, el bus, el paracaídas, las armas y los objetos del piso a partir de los GLB. Si un GLB no carga, usa modelos low-poly hechos con primitivas como respaldo.
 - `public/js/rig.js`: anima el personaje con su esqueleto (capas de piernas, torso y brazo izquierdo, mezcla de locomoción, poses de armas, recargas, bombeo y retroceso por arma, caída libre, paracaídas, aterrizaje y deslizarse). Cuelga el paracaídas de los hombros, lo abre con la vela inflándose, baja los frenos y dibuja sus cuerdas hasta las manos. Después dobla la columna para mirar y apuntar adonde va la cámara, con topes para que los brazos no se metan en el cuerpo.
 - `public/visor.html`: visor del personaje para revisar sus animaciones (`/visor.html`), con controles para la caída (planeo / picada), el paracaídas (giro y freno), aterrizar y deslizarse.
-- `tools/blender/`: scripts de Blender que generan el personaje (`heroe_*.py`; `heroe_caida.py` hace los clips de caída, paracaídas, aterrizaje y deslizarse sobre el esqueleto que trae `heroe_importar.py` del GLB del juego), el paracaídas (`paracaidas.py`), las armas (`armas_*.py`), el bus volador (`bus.py`) y sus animaciones, el auto (`auto.py`), y el cofre y los objetos del piso (`loot_modelos.py`, `loot_export.py`). `heroe_reemplazar_clips.mjs` cambia solo algunos clips del personaje sin tocar el resto del GLB. `recargas_control.py`, `armas_choque.py` y `brazos_choque.py` revisan las animaciones sin renderizar (brazos, saltos entre cuadros, cuánto se mete el arma en el cuerpo y cuánto se meten los brazos y las manos en el cuerpo con las mismas mezclas del juego, mirando derecho, abajo y arriba). `tools/texturas/`: máscaras de la cara y el tatuaje.
+- `tools/blender/`: scripts de Blender que generan el personaje (`heroe_*.py`; `heroe_caida.py` hace los clips de caída, paracaídas, aterrizaje y deslizarse y `heroe_bailes.py` los bailes de la tienda (`public/models/animaciones_bailes.glb`), sobre el esqueleto que trae `heroe_importar.py` del GLB del juego), el paracaídas (`paracaidas.py`), las armas (`armas_*.py`), el bus volador (`bus.py`) y sus animaciones, el auto (`auto.py`), y el cofre y los objetos del piso (`loot_modelos.py`, `loot_export.py`). `heroe_reemplazar_clips.mjs` cambia solo algunos clips del personaje sin tocar el resto del GLB. `recargas_control.py`, `armas_choque.py` y `brazos_choque.py` revisan las animaciones sin renderizar (brazos, saltos entre cuadros, cuánto se mete el arma en el cuerpo y cuánto se meten los brazos y las manos en el cuerpo con las mismas mezclas del juego, mirando derecho, abajo y arriba). `tools/texturas/`: máscaras de la cara y el tatuaje.
 - `Vault/`: vault de Obsidian que documenta el proyecto (empezar por `Vault/Inicio.md`) y grafo del código generado con graphify en `Vault/graphify-out`.
 - `public/js/caida.js`: física de la caída libre (planeo / picada), el paracaídas (altura límite, frenos) y el deslizamiento, y los parámetros de animación que viajan por la red. Pruebas: `node tools/caida/pruebas.mjs`.
 - `public/js/main.js`: el juego en sí (cámara en tercera persona, física, disparo, HUD, red).
@@ -366,6 +391,8 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 ![Los 38 trajes: humanos, monstruos, animales y robots, todos del mismo tamaño](docs/skins_trajes.jpg)
 ![Mochilas](docs/skins_mochilas.jpg)
 ![Picos](docs/skins_picos.jpg)
+![Los 11 bailes, de izquierda a derecha: Paso Básico, Palmas Arriba, Modo Robot, Cumbia del Muelle, Twist de Feria, Fiebre Disco, La Ola, Guitarra Invisible, Malambo, Trompo y Campeón](docs/bailes.jpg)
+![Ruleta de bailes en la partida: mantené B y elegí con el mouse](docs/bailes_ruleta.jpg)
 
 ![Golpe crítico en el punto débil: 100 de daño, chispas celestes y la barra de vida de la pared](docs/golpes_critico.jpg)
 ![Paredes con distinto daño: las grietas se abren a medida que pierden vida](docs/golpes_grietas.jpg)

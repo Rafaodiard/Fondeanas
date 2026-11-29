@@ -12,6 +12,7 @@ Carpeta `public/models/`. Los carga [[assets.js]]; si alguno falla, [[models.js]
 | `bus.glb` | Bus volador: nodos `Carroceria`, `Helice_D`, `Helice_I` bajo `Bus` | [[models.js]] | (ninguno; `Baliza` y `Destello` destellan) |
 | `auto.glb` | Auto: nodos `Carroceria`, `Rueda_DI`, `Rueda_DD`, `Rueda_TI`, `Rueda_TD` (pivote en el buje) y `Volante` (inclinado, gira sobre su Z) bajo `Auto` | [[models.js]] (`createAuto`), [[manejar.js]] | `Pintura` (color de cada auto) |
 | `animaciones_caida.glb` | Solo esqueleto + clips de caída libre, paracaídas, aterrizaje y deslizarse | se suman a los clips de `personaje` en [[assets.js]] | |
+| `animaciones_bailes.glb` | Solo esqueleto + los 10 bailes de la tienda (`Palmas`, `Robot`, `Cumbia`, `Twist`, `Disco`, `Ola`, `Rockero`, `Malambo`, `Trompo`, `Campeon`) | se suman a los clips de `personaje` en [[assets.js]]; ver [[Bailes]] | |
 | `paracaidas.glb` | Paracaídas (vela con formas `Plegado`, `FrenoL`, `FrenoR` y vacíos `Freno_L/R` para las cuerdas de los frenos) | [[models.js]], [[rig.js]] | `Tela` |
 | `objetos.glb` | Objetos del piso: un nodo `objetos_<nombre>` por objeto (vendas, botiquín, frasco, bidón, `municion_<tipo>` ×5, `material_<material>` ×3) | [[loot.js]] | `Tinte` (franja de la munición y banda del cohete) |
 | `casa.glb` | Casa (vieja) | nadie: ya no se carga, las casas del mapa salen de [[planos.js]] | |
@@ -28,6 +29,7 @@ Carpeta `public/models/`. Los carga [[assets.js]]; si alguno falla, [[models.js]
 - `auto.glb`: `auto.py` → [[Pipeline del auto]].
 - `cofre.glb` y `objetos.glb`: `loot_modelos.py` + `loot_export.py` → [[Pipeline del loot]].
 - `animaciones_caida.glb`: `heroe_caida.py` (`exportar_caida`) → [[Pipeline del héroe]].
+- `animaciones_bailes.glb`: `heroe_bailes.py` (`exportar_bailes`) → [[Pipeline del héroe]].
 - `skins.glb`: `skins_base.py` + `skins.py` (`skins_export.py`) → [[Pipeline de skins]].
 - `paracaidas.glb`: `paracaidas.py` (`hacer_paracaidas`, `exportar_paracaidas`) → [[Pipeline del héroe]].
 - `planeador.glb` se borró el 2026-11-25: lo reemplazó el paracaídas. Si `paracaidas.glb` no carga, [[models.js]] arma un planeador con primitivas.

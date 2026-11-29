@@ -8,3 +8,8 @@ Archivo: `public/js/tienda.js` (2026-11-26). Reglas de la economía, compartidas
 - Cajas: `CAJAS` / `CAJA` (`precio`, `pesos` por rareza, `filtro`), `poolCaja`, `probabilidades`, `tirarCaja(caja, rand)`, `cintaCaja` (la tira de la ruleta con el premio en `pos`).
 - Tienda: `diaDe`, `proximoCambio`, `costoReroll`, `rotacion(semilla, tiene)` (mulberry32 con semilla `hash` FNV del usuario y el día).
 - `contratoValido`, `tirarContrato`, `precioVenta`, `reintegroRepetida`, `premioPartida({ killsPersonas, killsBots, gano, contraPersonas })`.
+
+## Bailes (2026-11-28)
+
+- `rotacion`: el tercero de los 6 del día es siempre un baile (además de los dos trajes).
+- Caja nueva `fiesta` (*Caja Fiesta*, 350 pavos, pesos 40 / 32 / 18 / 8 / 2): solo bailes. Ver [[Bailes]].

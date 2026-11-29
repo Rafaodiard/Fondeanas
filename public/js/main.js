@@ -4,7 +4,10 @@ import { loadAssets, cloneAsset, bakedParts, ASSETS } from './assets.js';
 import { createChest, abrirCofre, animarLoot, luzLoot } from './loot.js';
 import { createCharacter, animateCharacter, createBus, createNameTag, createItemMesh, setHeld, weaponAction, stopWeaponAction, weaponShot, vestirPersonaje } from './models.js';
 import { avanzarAspecto } from './aspecto.js';
-import { iniciarMenu, sesion, ponerCuenta, avisoPavos, abrirSobreSala, colorDelJugador, salaEnVitrina } from './menu.js';
+import { iniciarMenu, sesion, ponerCuenta, avisoPavos, abrirSobreSala, colorDelJugador, salaEnVitrina, fotoSkin } from './menu.js';
+import { clipBaile, EQUIPO_INICIAL } from './skins.js';
+import { crearRuleta } from './ruletaBailes.js';
+import { musica } from './musica.js';
 import {
   WEAPONS, CONSUMABLES, AMMO, MATERIALS, MAT_ORDER, RARITIES, BUILD_COST, PICKAXE, SLOTS, GRID, DIRS,
   itemLabel, itemColor, weaponReload, structKey,
@@ -318,7 +321,11 @@ function handle(m) {
       const o = others.get(m.id);
       if (!o) break;
       o.target.fromArray(m.p);
-      o.rotTarget = m.r; o.state = m.s; o.aiming = m.a; o.dance = !!m.b; o.x = leerParams(m.x);
+      o.rotTarget = m.r; o.state = m.s; o.aiming = m.a; o.x = leerParams(m.x);
+      // baile: el id (skins.js); true es el de los clientes viejos. Al cambiar arranca de cero, con su música
+      const b = typeof m.b === 'string' ? m.b : m.b ? 'paso_basico' : false;
+      if (b !== o.dance) o.danceDesde = performance.now();
+      o.dance = b;
       if (m.h) setHeld(o.mesh, m.h[0], m.h[1]);
       // recarga de los demás: empieza cuando aparece el tiempo restante y se corta si desaparece antes
       const rl = m.rl || 0;
@@ -758,6 +765,8 @@ function abrirConfigDesdeJuego() {
 }
 document.addEventListener('mousemove', (e) => {
   if (!locked) return;
+  // con la ruleta de bailes abierta el mouse elige el baile y la cámara queda quieta
+  if (ruleta.abierta) { ruleta.mover(e.movementX, e.movementY); return; }
   if (e.movementX || e.movementY) autos.movioMouse();
   const scoped = me.aiming && heldItem()?.kind === 'weapon' && WEAPONS[heldItem().w].scope;
   const sens = 0.0022 * opcion('sens') * (scoped ? opcion('sensMira') : me.aiming ? opcion('sensApunta') : 1);
@@ -802,7 +811,7 @@ document.addEventListener('keyup', (e) => liberar(e.code));
 // En partida, cerrar la pestaña sin querer (por ejemplo Ctrl+W mientras se desliza con Ctrl) pide confirmación.
 window.addEventListener('beforeunload', (e) => { if (PLAYING.includes(me.state)) { e.preventDefault(); e.returnValue = ''; } });
 window.addEventListener('blur', soltarEntradas);
-function soltarEntradas() { soltarTodo(); mouseDown = false; if (!opcion('apuntarAlternar')) { rmbDown = false; me.aiming = false; } }
+function soltarEntradas() { soltarTodo(); if (ruleta.abierta) ruleta.cerrar(); bApretada = 0; mouseDown = false; if (!opcion('apuntarAlternar')) { rmbDown = false; me.aiming = false; } }
 
 // Una tecla, botón o rueda: dispara las acciones que tenga asignadas en el contexto actual.
 function pulsar(code, e) {
@@ -815,9 +824,12 @@ function liberar(code) {
     if (a === 'disparar' && !activa('disparar')) mouseDown = false;
     if (a === 'editar') cons.soltarEditar(); // "Confirmar la edición al soltar"
     if (a === 'apuntar' && !opcion('apuntarAlternar') && !activa('apuntar')) { rmbDown = false; me.aiming = false; }
+    if (a === 'bailar' && !activa('bailar')) soltarBailar();
   }
 }
 function hacer(a, e) {
+  // con la ruleta de bailes abierta solo cuenta el clic (baila el elegido)
+  if (ruleta.abierta && a !== 'bailar') { if (a === 'disparar') { empezarBaile(ruleta.cerrar()); bApretada = 0; } return; }
   const ranura = /^ranura([1-5])$/.exec(a);
   if (ranura) { selectSlot(Number(ranura[1]) - 1); return; }
   switch (a) {
@@ -827,7 +839,7 @@ function hacer(a, e) {
     case 'recargar': startReload(); break;
     case 'interactuar': doInteract(); break;
     case 'tirar': dropHeld(); break;
-    case 'bailar': if (me.state === 'ground') me.dance = !me.dance; break;
+    case 'bailar': apretarBailar(); break;
     case 'deslizar': intentarDeslizar(); break;
     case 'pico': selectSlot(-1); break;
     case 'ranuraSiguiente': case 'ranuraAnterior':
@@ -850,6 +862,50 @@ function hacer(a, e) {
     default: break;
   }
 }
+// ---------- Bailes: ruleta (ruletaBailes.js) y música (musica.js) ----------
+// Mantener B abre la ruleta con los 6 bailes del casillero; al soltar se baila el elegido. Un toque corto repite el
+// último (o el primero de la ruleta) y B mientras se baila lo corta. Moverse, saltar o tirar también lo cortan.
+const ruleta = crearRuleta($('ruletaBailes'), { foto: fotoSkin });
+const TOQUE_BAILE = 220; // ms: más que esto con B apretada abre la ruleta
+const OIDO_BAILE = 30;   // m: hasta acá se escucha la música de otro que baila
+let bApretada = 0, ultimoBaile = null;
+const misBailes = () => me.sk?.bailes || EQUIPO_INICIAL.bailes;
+function apretarBailar() {
+  if (me.state !== 'ground') return;
+  if (me.dance) { me.dance = false; bApretada = 0; return; }
+  bApretada = performance.now();
+}
+function soltarBailar() {
+  if (ruleta.abierta) empezarBaile(ruleta.cerrar());
+  else if (bApretada) empezarBaile(misBailes().includes(ultimoBaile) ? ultimoBaile : misBailes().find(Boolean));
+  bApretada = 0;
+}
+function empezarBaile(id) {
+  if (!id || me.state !== 'ground' || me.desliz) return;
+  me.dance = id; me.danceDesde = performance.now(); ultimoBaile = id;
+}
+// por cuadro: abre la ruleta si B sigue apretada, la cierra si ya no se puede bailar y elige qué música suena
+function actualizarBailes() {
+  if (bApretada && !ruleta.abierta && performance.now() - bApretada > TOQUE_BAILE && me.state === 'ground') ruleta.abrir(misBailes());
+  if (ruleta.abierta && me.state !== 'ground') { ruleta.cerrar(); bApretada = 0; }
+  let id = null, clave = null, vol = 1;
+  if (room && room.phase !== 'lobby') {
+    if (me.dance && me.state === 'ground') { id = me.dance; clave = `juego:yo:${me.danceDesde}`; }
+    else {
+      // el que baila más cerca (también mirando a otro después de morir)
+      const desde = me.state === 'dead' || me.state === 'bus' ? camera.position : me.pos;
+      let cerca = OIDO_BAILE;
+      for (const [oid, o] of others) {
+        if (!o.dance || !o.mesh.visible) continue;
+        const d = o.mesh.position.distanceTo(desde);
+        if (d < cerca) { cerca = d; id = o.dance; clave = `juego:${oid}:${o.danceDesde}`; }
+      }
+      vol = Math.min(1, 1.25 * (1 - cerca / OIDO_BAILE));
+    }
+  }
+  if (id) musica.tocar(id, { clave, vol }); else musica.parar('juego:');
+}
+
 // Solo se apunta con un arma en la mano (con el pico, objetos o construyendo, el clic derecho no hace zoom).
 function canAim() {
   const it = heldItem();
@@ -1338,7 +1394,7 @@ function updateMe(dt) {
   me.mesh.rotation.y = me.desliz && !armado ? me.desliz.yaw : me.yaw;
   if (me.dance && (hs > 0.5 || me.state !== 'ground' || mouseDown)) me.dance = false;
   animateCharacter(me.mesh, me.state, hs, dt, armado,
-    { air: !me.onGround, vy: me.vel.y, pitch: me.pitch, dance: me.dance, caida: me.caida, giro: me.giro, freno: me.freno, desliz: !!me.desliz });
+    { air: !me.onGround, vy: me.vel.y, pitch: me.pitch, dance: clipBaile(me.dance), caida: me.caida, giro: me.giro, freno: me.freno, desliz: !!me.desliz });
   sfx.viento(me.state === 'falling' ? Math.min(1, -me.vel.y / 70) : me.state === 'glider' ? 0.25 : 0);
   if (me.desliz) sfx.deslizar(hs / DESLIZ.MAX); else sfx.deslizar(0);
   if (me.state === 'ground' && me.mesh.userData.headG) me.mesh.userData.headG.rotation.x = me.pitch * 0.5;
@@ -1381,7 +1437,7 @@ function updateOthers(dt) {
     const vy = (o.mesh.position.y - o.prev.y) / Math.max(dt, 1e-3);
     o.vy = (o.vy || 0) + (vy - (o.vy || 0)) * Math.min(1, dt * 10);
     const x = o.x || {};
-    animateCharacter(o.mesh, o.state, o.speed, dt, o.aiming, { air: !x.desliz && Math.abs(o.vy) > 1.6, vy: o.vy, pitch: 0, dance: o.dance, ...x });
+    animateCharacter(o.mesh, o.state, o.speed, dt, o.aiming, { air: !x.desliz && Math.abs(o.vy) > 1.6, vy: o.vy, pitch: 0, dance: clipBaile(o.dance), ...x });
   }
 }
 
@@ -1547,9 +1603,10 @@ function frame() {
       sendTimer = 1 / 15;
       const it = heldItem();
       const h = me.build ? [null] : !it ? ['pico'] : it.kind === 'weapon' ? [it.w, RARITIES[it.rarity].color] : ['item', CONSUMABLES[it.c].color];
-      sendMsg({ t: 'state', p: [+me.pos.x.toFixed(2), +me.pos.y.toFixed(2), +me.pos.z.toFixed(2)], r: +me.mesh.rotation.y.toFixed(3), s: me.state, x: paramsRed(me), a: (me.aiming || mouseDown) && it?.kind === 'weapon', h, b: !!me.dance, rl: me.reloading > 0 ? +me.reloading.toFixed(2) : 0 });
+      sendMsg({ t: 'state', p: [+me.pos.x.toFixed(2), +me.pos.y.toFixed(2), +me.pos.z.toFixed(2)], r: +me.mesh.rotation.y.toFixed(3), s: me.state, x: paramsRed(me), a: (me.aiming || mouseDown) && it?.kind === 'weapon', h, b: me.dance || false, rl: me.reloading > 0 ? +me.reloading.toFixed(2) : 0 });
     }
   }
+  actualizarBailes();
   updateEffects(dt);
   const jugando = ['falling', 'glider', 'ground', 'auto'].includes(me.state);
   const hs = Math.hypot(me.vel.x, me.vel.z);
@@ -1581,5 +1638,6 @@ import * as ITEMS from "./items.js";
 window.__WEAPONS = ITEMS.WEAPONS;
 window.__game = {
   detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, fx, stormAt: (t) => (room?.storm ? stormAt(t ?? now()) : null), selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, autos, golpes, castRay, mapa,
+  ruleta, empezarBaile, musica,
   get room() { return room; }, get world() { return world; },
 };

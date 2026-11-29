@@ -26,3 +26,8 @@ Opciones de fábrica: `sens`, `sensApunta`, `sensMira`, `invertirY`, `apuntarAlt
 ## Acciones del auto (2026-11-26)
 
 Contexto `vehiculo`, grupo *Vehículos*: `acelerar` (W, ↑), `frenar` (S, ↓), `doblarIzq` (A, ←), `doblarDer` (D, →), `frenoMano` (Espacio), `turbo` (Shift izquierdo), `bajarAuto` (E), `cambiarAsiento` (F), `bocina` (clic izquierdo, H). `accionesDe(code, 'vehiculo')` devuelve solo estas y las de `siempre`. `interactuar` pasó a llamarse *Agarrar / abrir / subir al auto*. Las usa [[manejar.js]].
+
+## Bailes (2026-11-28)
+
+- `bailar` (B) pasó a llamarse *Bailar (mantener para elegir en la ruleta)*: mantener abre la ruleta y un toque repite el último baile ([[Bailes]]).
+- Opción `musicaBailes` (*Música de los bailes*, grupo Sonido, de 0 a 100 %, 70 % de fábrica): volumen de la música de los bailes, la tuya y la de quien baile cerca ([[musica.js]]).

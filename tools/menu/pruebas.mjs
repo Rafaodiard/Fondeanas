@@ -87,7 +87,7 @@ try {
   await page.click(`.subpest [data-t="${tipo}"]`);
   await page.click(`#p-casillero .tarjeta[data-id="${barata}"]`);
   await page.click('#detalle [data-acc="equipar"]');
-  await page.waitForFunction(([t, id]) => window.__menu.sesion.cuenta.equipo[t] === id, [tipo, barata]);
+  await page.waitForFunction(([t, id]) => (t === 'baile' ? window.__menu.sesion.cuenta.equipo.bailes.includes(id) : window.__menu.sesion.cuenta.equipo[t] === id), [tipo, barata]);
   ok(true, `equipó ${barata} como ${tipo}`);
   await espera(800);
   await foto(page, 'casillero');

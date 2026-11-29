@@ -1,7 +1,7 @@
 // Partida de prueba con bots: levanta el servidor, entra como espectador, pone bots y mira qué hacen.
 // Uso: node tools/bots/partida.mjs [total=12] [dificultad=normal] [segundos=420]
 // Revisa que salten del bus, caigan, junten loot, abran cofres, se peleen, construyan, que ninguno se quede trabado
-// y que la partida termine con un ganador.
+// y que la partida termine con un ganador. Los bots festejan con bailes de su ruleta (tienen que ser de la ruleta).
 import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import path from 'path';
@@ -26,7 +26,7 @@ const ws = new WebSocket(`ws://localhost:${PORT}`);
 await new Promise((ok) => ws.on('open', ok));
 ws.send(JSON.stringify({ t: 'create', name: 'Espectador' }));
 const send = (m) => ws.send(JSON.stringify(m));
-const st = { saltos: 0, aterrizan: new Set(), agarra: 0, cofres: 0, tiros: 0, golpes: 0, construye: 0, muertes: [], ganador: null, bots: new Map(), mios: null };
+const st = { bailes: new Set(), baileAjeno: null, saltos: 0, aterrizan: new Set(), agarra: 0, cofres: 0, tiros: 0, golpes: 0, construye: 0, muertes: [], ganador: null, bots: new Map(), mios: null };
 const t0 = Date.now();
 let fin = null, miId = null;
 ws.on('message', (raw) => {
@@ -34,7 +34,7 @@ ws.on('message', (raw) => {
   if (m.t === 'welcome') { miId = m.id; send({ t: 'bots', total, dif }); }
   if (m.t === 'room' && m.room.phase === 'lobby' && m.room.bots.total === total && !st.empezo) { st.empezo = true; send({ t: 'start' }); }
   if (m.t === 'matchStart') {
-    for (const p of m.room.players) if (p.bot) st.bots.set(p.id, { name: p.name, pos: null, hist: [], vivo: true });
+    for (const p of m.room.players) if (p.bot) st.bots.set(p.id, { name: p.name, pos: null, hist: [], vivo: true, ruleta: p.sk?.bailes || [] });
     console.log(`partida con ${st.bots.size} bots (${dif})`);
   }
   if (m.t === 'jumped' || m.t === 'forceJump') st.saltos++;
@@ -42,6 +42,7 @@ ws.on('message', (raw) => {
     const b = st.bots.get(m.id);
     if (!b) return;
     b.pos = m.p; b.s = m.s;
+    if (m.b) { st.bailes.add(m.b); if (!b.ruleta.includes(m.b)) st.baileAjeno = `${b.name} bailó ${m.b}`; }
     if (m.s === 'ground') st.aterrizan.add(m.id);
     const t = Date.now();
     if (!b.hist.length || t - b.hist[b.hist.length - 1][0] > 1000) b.hist.push([t, m.p, m.s]);
@@ -82,6 +83,7 @@ function terminar() {
   console.log('muertes [seg, quién, por quién, causa]:');
   for (const m of st.muertes) console.log('  ', m.join(' · '));
   console.log('ganador:', st.ganador || '(ninguno)');
+  console.log('bailes de festejo:', [...st.bailes].join(', ') || '(ninguno)');
   if (trabados.size) console.log('trabados en algún momento:', [...trabados.values()].join('; '));
   const fallas = [];
   if (st.saltos < st.bots.size) fallas.push('no saltaron todos');
@@ -91,6 +93,7 @@ function terminar() {
   if (st.tiros < 20) fallas.push('casi no se dispararon');
   if (!fin) fallas.push('la partida no terminó');
   if (errores) fallas.push('el servidor tiró errores');
+  if (st.baileAjeno) fallas.push(`un bot bailó algo que no está en su ruleta (${st.baileAjeno})`);
   console.log(fallas.length ? 'FALLAS: ' + fallas.join(', ') : 'todo OK');
   ws.close(); srv.kill();
   process.exit(fallas.length ? 1 : 0);

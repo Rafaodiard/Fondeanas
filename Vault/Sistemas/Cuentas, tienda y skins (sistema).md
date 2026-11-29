@@ -1,6 +1,6 @@
 # Cuentas, tienda y skins (sistema)
 
-Volver a [[Inicio]] · pedido y decisiones en [[Cuentas, tienda y skins]] · código: [[cuentas.js]], [[api.js]], [[almacenPg.js]], [[skins.js]], [[tienda.js]], [[aspecto.js]], [[vitrina.js]], [[menu.js]]
+Volver a [[Inicio]] · pedido y decisiones en [[Cuentas, tienda y skins]] · bailes: [[Bailes]] · código: [[cuentas.js]], [[api.js]], [[almacenPg.js]], [[skins.js]], [[tienda.js]], [[aspecto.js]], [[vitrina.js]], [[menu.js]]
 
 Desde 2026-11-26. Cuentas con pavos (moneda virtual), skins cosméticas, tienda diaria, cajas, apuestas y una cuenta admin. Todo lo que cambia pavos o skins lo decide el servidor; el cliente pide por HTTP y muestra.
 
@@ -13,11 +13,11 @@ Desde 2026-11-26. Cuentas con pavos (moneda virtual), skins cosméticas, tienda 
 
 ## Skins
 
-Cinco tipos ([[skins.js]]): **traje**, **mochila**, **pico**, **planeador** y **envoltorio** (acabado de las armas). Rarezas: las mismas cinco del loot ([[Loot y rarezas]]). Todas comparten esqueleto y hitbox: ninguna da ventaja. Cómo se ven: [[aspecto.js]] y [[Pipeline de skins]].
+Seis tipos ([[skins.js]]): **traje**, **mochila**, **pico**, **planeador**, **envoltorio** (acabado de las armas) y **baile** (desde 2026-11-28, con su música y una ruleta de 6 lugares; ver [[Bailes]]). Rarezas: las mismas cinco del loot ([[Loot y rarezas]]). Todas comparten esqueleto y hitbox: ninguna da ventaja. Cómo se ven: [[aspecto.js]] y [[Pipeline de skins]].
 
 ## Tienda diaria
 
-Distinta para cada cuenta (semilla con el usuario y el día de Buenos Aires): 2 destacadas (Épicas o Legendarias, la primera siempre un traje) y 6 del día (al menos dos trajes). Cambia a la medianoche de Buenos Aires. **Reroll**: vuelve a sortear por 100, 200, 400, 800 y 1600 pavos (por día).
+Distinta para cada cuenta (semilla con el usuario y el día de Buenos Aires): 2 destacadas (Épicas o Legendarias, la primera siempre un traje) y 6 del día (al menos dos trajes y un baile). Cambia a la medianoche de Buenos Aires. **Reroll**: vuelve a sortear por 100, 200, 400, 800 y 1600 pavos (por día).
 
 ## Cajas (ruleta estilo CS)
 
@@ -26,6 +26,7 @@ Distinta para cada cuenta (semilla con el usuario y el día de Buenos Aires): 2 
 | Recluta | 300 | de todo | 50 / 30 / 14 / 5 / 1 |
 | Arsenal | 400 | picos y envoltorios | 30 / 35 / 22 / 10 / 3 |
 | Salvaje | 600 | trajes no humanos y mochilas | 0 / 45 / 33 / 16 / 6 |
+| Fiesta | 350 | solo bailes | 40 / 32 / 18 / 8 / 2 |
 | Leyenda | 1200 | de todo | 0 / 0 / 55 / 33 / 12 |
 
 Primero se sortea la rareza y después una skin de esa rareza. Si sale una que ya tenés, devuelve el 50 % de su precio. La ruleta del menú es solo para mostrar: el premio ya lo eligió el servidor (`cinta` y `pos`).
