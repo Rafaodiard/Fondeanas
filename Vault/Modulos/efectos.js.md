@@ -10,7 +10,7 @@ Archivo: `public/js/efectos.js` (solo cliente). Todo lo que se ve y no cambia la
 - **Estelas** (`Estelas`): hasta 48 cintas que miran a la cámara en una sola malla; la cabeza viaja del arma al impacto (520 m/s, escopeta 420, francotirador 950) con cola que se apaga, y se ensanchan de lejos para no quedar en menos de un píxel. Reemplazan a las líneas que creaba `addTracer` en cada tiro.
 - **Pared de la tormenta**: cilindro abierto de 128 lados con un `ShaderMaterial` (ruido 3D en coordenadas del mundo, así no hay costura): remolinos que suben, rayas verticales y ondas; más opaca y clara cuanto más cerca está la cámara (8 a 140 m) y se apaga arriba (180 a 750 m). Destella con los relámpagos (`uFlash`).
 - **Motas de la tormenta**: 420 puntos que se calculan enteros en la placa (se repiten en una caja de 46 m que sigue a la cámara y vuelan con el viento, que gira alrededor del centro de la tormenta); no gastan nada del procesador.
-- Opción *Efectos visuales* (`efectos`, Video: Altos / Bajos): en Bajos sale un 45 % de las partículas, la mitad de las motas, menos escombros y no hay polvo de pasos ni humo del fogonazo. Opción *Sacudida de cámara* (`sacudida`, sí). Ver [[Configuración y controles]].
+- Opción *Efectos visuales* (`efectos`, Video: Altos / Bajos; en las calidades Muy baja y Mínima de [[calidad.js]] van siempre como Bajos, con `fx.efectosPocos`): en Bajos sale un 45 % de las partículas, la mitad de las motas, menos escombros y no hay polvo de pasos ni humo del fogonazo. Opción *Sacudida de cámara* (`sacudida`, sí). Ver [[Configuración y controles]].
 - `tools/efectos/pruebas.mjs` mide que actualizar todo con las partículas al tope tarde menos de 4 ms por cuadro (en el navegador sin placa de la nube dio 0,07 a 0,14 ms).
 
 ## Efectos sueltos (los llama main.js)
@@ -41,6 +41,6 @@ Archivo: `public/js/efectos.js` (solo cliente). Todo lo que se ve y no cambia la
 
 ## Cada cuadro
 
-`fx.update(dt, { t, tormenta, estado, jugador, vida, vivo, corriendo })`: `tormenta` es lo que devuelve `updateStorm` (o `null` fuera de partida), `jugador` es `me.pos` si está jugando (si no, los efectos de la tormenta siguen a la cámara, por ejemplo mirando a otro). `fx.reiniciar()` en `showLobby` y `setupMatch` vacía todo y devuelve la niebla. Los objetos llevan `userData.keep` para que `ensureWorld` no los borre.
+`fx.update(dt, { t, tormenta, estado, jugador, vida, vivo, corriendo })`: `tormenta` es lo que devuelve `updateStorm` (o `null` fuera de partida), `jugador` es `me.pos` si está jugando (si no, los efectos de la tormenta siguen a la cámara, por ejemplo mirando a otro). `fx.reiniciar()` en `showLobby` y `setupMatch` vacía todo y devuelve la niebla. `fx.nieblaBase(cerca, lejos)` (2026-12-01): [[calidad.js]] acerca la niebla en las calidades bajas; si la bruma de la tormenta la está tiñendo, cambia la que va a volver al salir. Los objetos llevan `userData.keep` para que `ensureWorld` no los borre.
 
 Lo prueba `tools/efectos/pruebas.mjs` (ver [[Tormenta]]).

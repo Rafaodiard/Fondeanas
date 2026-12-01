@@ -89,15 +89,26 @@ await prueba('restablecer controles', async () => {
 });
 await prueba('opciones: valores de fábrica, inválidos ignorados, se guardan y avisan', async () => {
   const D = await cargar();
-  assert.equal(D.opcion('sens'), 1); assert.equal(D.opcion('fov'), 70); assert.equal(D.opcion('calidad'), 'alta');
+  assert.equal(D.opcion('sens'), 1); assert.equal(D.opcion('fov'), 70); assert.equal(D.opcion('calidad'), 'auto');
   let avisos = 0; D.alCambiar(() => avisos++);
   D.fijarOpcion('fov', 300); assert.equal(D.opcion('fov'), 70);
-  D.fijarOpcion('calidad', 'ultra'); assert.equal(D.opcion('calidad'), 'alta');
+  D.fijarOpcion('calidad', 'ultra'); assert.equal(D.opcion('calidad'), 'auto');
   D.fijarOpcion('fov', 90); D.fijarOpcion('invertirY', true); D.fijarOpcion('calidad', 'baja');
   assert.equal(avisos, 3);
   const E = await cargar();
   assert.equal(E.opcion('fov'), 90); assert.equal(E.opcion('invertirY'), true); assert.equal(E.opcion('calidad'), 'baja');
   E.restablecerOpciones(); assert.equal(E.opcion('fov'), 70);
+  E.fijarOpcion('calidad', 'muybaja');
+  const F = await cargar();
+  assert.equal(F.opcion('calidad'), 'muybaja');
+});
+await prueba('calidad: la guardada de antes de la automática vuelve a "auto" una sola vez', async () => {
+  datos.set('sf-opciones', JSON.stringify({ calidad: 'alta', fov: 80 }));
+  const D = await cargar();
+  assert.equal(D.opcion('calidad'), 'auto'); assert.equal(D.opcion('fov'), 80);
+  D.fijarOpcion('calidad', 'alta');
+  const E = await cargar();
+  assert.equal(E.opcion('calidad'), 'alta');
 });
 await prueba('localStorage roto no rompe nada', async () => {
   datos.set('sf-controles', '{no es json'); datos.set('sf-opciones', '"texto"');

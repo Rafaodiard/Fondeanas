@@ -13,6 +13,7 @@ Archivo: `public/js/mapaHud.js`. Minimapa, mapa grande, brújula y marcas del ju
 
 ## Minimapa (`#minimap`)
 
+- Se redibuja en cada cuadro, salvo en las calidades bajas de [[calidad.js]] (`update(dt, t, tormenta, hz)`: 20, 15 o 12 veces por segundo). Los colores del terreno salen de `world.terrainColors` ([[world.js]]).
 - Sigue al jugador con el norte arriba. Cuánto muestra depende del estado (`radioMinimapa`): en el bus 380 m de cada lado, cayendo 230 m, a pie según la opción `minimapaZoom` (`RADIO_MINIMAPA`: cerca 70, medio 115, lejos 180) y en auto ×1,45. Cambia suave.
 - Encima (`capasDinamicas`, compartido con el mapa grande): afuera de la [[Tormenta]] teñido de violeta, borde actual violeta y próxima zona punteada en blanco, recorrido del bus y el bus mientras vuela, autos (`autos.minimapa` de [[manejar.js]]), línea punteada hasta la próxima zona si estás afuera, nombres de los pueblos que entran enteros, marcas (si quedan afuera, contra el borde), flecha del jugador (o el bus) y la "N".
 - Muerto: sigue al jugador que estás mirando; sin nadie, muestra la isla entera.

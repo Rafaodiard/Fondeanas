@@ -310,7 +310,7 @@ En pantalla no hay una lista de controles: en el auto aparece una ayuda corta co
 El panel tiene cuatro pestañas y todo se guarda en el navegador (`localStorage`), así que queda para la próxima vez:
 
 - **Juego:** sensibilidad del mouse, sensibilidad apuntando y con mira telescópica, invertir el eje vertical, apuntar manteniendo o alternando, correr siempre, números de daño, las opciones de construcción (confirmar la edición al soltar, construir seguido, volver a la pared al entrar a construir), compartir tus marcas con la sala, zoom del minimapa (cerca, medio o lejos), y los bots de las salas que crees (hasta cuántos jugadores completan y su dificultad).
-- **Video:** calidad gráfica (baja sin sombras, media y alta), resolución 3D, campo de visión, color de la mira, contador de FPS, efectos visuales (altos o bajos: menos partículas) y sacudida de cámara.
+- **Video:** calidad gráfica (Automática por defecto, Mínima, Muy baja, Baja, Media o Alta; ver [Calidad automática](#calidad-automática-y-compus-flojas)), resolución 3D, campo de visión, color de la mira, contador de FPS, efectos visuales (altos o bajos: menos partículas) y sacudida de cámara.
 - **Sonido:** volumen general y música de los bailes.
 - **Controles:** cambiar cualquier tecla. Si elegís una que ya usaba otra acción, se la saca a esa y te avisa. Una tecla puede repetirse entre combate y construcción (por ejemplo, R recarga y en modo construcción gira la rampa) porque no se usan a la vez. Lo mismo con los controles del auto (grupo *Vehículos*): solo valen sentado en un auto, así que repiten las de a pie.
 
@@ -321,6 +321,29 @@ node tools/controles/pruebas.mjs
 ```
 
 ## Rendimiento
+
+### Calidad automática y compus flojas
+
+Desde el 2026-12-01 el juego se adapta a la compu (`public/js/calidad.js`) y no dibuja lo que no se ve:
+
+- **Calidad Automática (por defecto):** al abrir el juego mira qué placa de video tenés y arranca en un nivel acorde (placa integrada → Baja, dedicada → Alta). En la partida mide los FPS: si van por debajo de 40 baja un nivel solo, y si sobran (más de 57 durante 10 s) sube uno. Lo que aprendió queda guardado para la próxima vez. Si elegís un nivel a mano, se respeta.
+- **Niveles:** Alta (como siempre), Media (sombras más chicas), Baja (sin sombras), **Muy baja** y **Mínima** (además menos resolución, niebla más cerca, sin nubes, menos partículas, cofres y loot solo de cerca y el minimapa se redibuja menos seguido). Con *Mostrar FPS* el contador dice en qué nivel estás.
+- **Lo que no se ve no se dibuja:** el terreno va en 36 trozos (antes era una sola malla de 180 mil triángulos que se dibujaba entera aunque miraras al piso), lo que queda más lejos que la distancia de dibujo no se dibuja, y los cofres, el loot, los autos y los otros jugadores se apagan si están fuera de la pantalla o **tapados** por paredes o el terreno (rayos desde la cámara, de a poco en cada cuadro). En Alta, eso no cambia ni un píxel de la imagen (lo revisa `tools/rendimiento/recorte.mjs`).
+- **Sin placa de video:** si el navegador dibuja por software (aceleración por hardware apagada, que da 0-10 FPS en cualquier compu) aparece un aviso con cómo prenderla: en Chrome o Edge, *Configuración → Sistema → Usar aceleración de gráficos cuando esté disponible*, y reiniciar el navegador. El juego también le pide al navegador la placa buena en las notebooks que tienen dos.
+- Con el menú principal abierto no se dibuja la isla de fondo (el menú la tapa entera).
+
+Medido el 2026-12-01 en la nube (`node tools/rendimiento/escena.mjs`, mismos 11 lugares; GPU simulada por la CPU, sirve para comparar):
+
+| | Antes | Ahora en Alta | Ahora en Automática (sin placa → Mínima) |
+|---|---|---|---|
+| Llamadas de dibujo por cuadro (promedio) | 649 | 274 (−58 %) | 93 (−86 %) |
+| Triángulos por cuadro | 883 mil | 619 mil (−30 %) | 333 mil (−62 %) |
+| JS de three.js para dibujar | 9,7 ms | 5,3 ms | 4,1 ms |
+| Tiempo por cuadro con GPU simulada | 779 ms | 534 ms | 97 ms (8 veces más rápido) |
+
+En los pueblos (Puerto Bruma, Altoplaza) las llamadas bajaron de ~1200 a 400-700 en Alta; la mitad eran cofres y loot que no se veían.
+
+### Optimización del 2026-11-28
 
 Optimizado el 2026-11-28 sin cambiar cómo se juega ni cómo se ve:
 
@@ -348,7 +371,9 @@ Para medir y revisar:
 
 ```bash
 node tools/rendimiento/escena.mjs       # llamadas de dibujo, triángulos y tiempo por cuadro en 10 pueblos y desde arriba
+                                        # (DESGLOSE=1 separa por tipo de objeto, CALIDAD=alta|media|baja|muybaja|minima fija el nivel)
 node tools/rendimiento/detalle.mjs      # el detalle según la distancia no cambia lo que se ve (CAPTURAS=carpeta guarda imágenes)
+node tools/rendimiento/recorte.mjs      # el recorte de lo que no se ve no cambia la imagen y la calidad automática baja y sube
 node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y huella (tiene que dar 5ceca610…)
 ```
 
@@ -388,7 +413,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `Vault/`: vault de Obsidian que documenta el proyecto (empezar por `Vault/Inicio.md`) y grafo del código generado con graphify en `Vault/graphify-out`.
 - `public/js/caida.js`: física de la caída libre (planeo / picada), el paracaídas (altura límite, frenos) y el deslizamiento, y los parámetros de animación que viajan por la red. Pruebas: `node tools/caida/pruebas.mjs`.
 - `public/js/main.js`: el juego en sí (cámara en tercera persona, física, disparo, HUD, red).
-- `public/js/detalle.js`: detalle según la distancia de los modelos (LOD) sin que cambie lo que se ve. `public/js/rayos.js`: rayos rápidos con BVH. `tools/rendimiento/`: mediciones y pruebas del rendimiento (ver [Rendimiento](#rendimiento)).
+- `public/js/calidad.js`: calidad gráfica según la compu, automática según los FPS, y recorte de lo que no se ve (lejos, fuera de la pantalla o tapado). `public/js/detalle.js`: detalle según la distancia de los modelos (LOD) sin que cambie lo que se ve. `public/js/rayos.js`: rayos rápidos con BVH. `tools/rendimiento/`: mediciones y pruebas del rendimiento (ver [Rendimiento](#rendimiento)).
 - `public/js/mapaHud.js`: minimapa que sigue al jugador, mapa grande (M), brújula y marcas (en el mapa y en el mundo, compartidas con la sala). Pinta la isla una vez por partida con los datos del mundo (relieve, agua, río, calles, casas). Estilos en `public/mapaHud.css`. Pruebas (Node, servidor y navegador): `node tools/mapaHud/pruebas.mjs`.
 - `public/js/construccion.js`: reglas de la construcción, compartidas por el cliente y el servidor: grilla de encastre (bordes de cada pieza, qué va donde, dónde cae la vista previa), ediciones válidas, superficie que se pisa y cajas que chocan de cada pieza editada, apoyo, derrumbes, vida que crece y qué baldosa se mira al editar.
 - `public/js/construccion3d.js`: mallas de las construcciones (texturas de tablas, bloques de piedra y chapa con remaches, marcos que rodean también los huecos editados), holograma de la vista previa, grilla de edición y el relleno de la pieza mientras se levanta.

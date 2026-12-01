@@ -33,6 +33,7 @@ Memoria secundaria del proyecto: decisiones, reglas y hechos que dijo Rafael. Un
 - [[Autos que rompen cosas]]: el pedido de que los autos rompan o no lo que chocan según la velocidad, y la tabla de materiales.
 - [[Efectos visuales y tormenta]]: el pedido de efectos en todo el juego y de que se note la tormenta, por qué no se notaba y lo que se hizo.
 - [[Optimizar el juego]]: el pedido de optimizar todo lo posible sin cambiar cómo se juega ni cómo se ve, y lo que se decidió (2026-11-28).
+- [[Compus flojas]]: el pedido de que no se dibuje lo que no se ve y que ande en casi cualquier compu, y lo que se decidió (calidad automática por defecto, niveles Muy baja y Mínima, aviso sin placa de video; 2026-12-01).
 - [[Bailes en la tienda]]: el pedido de meter bailes en la tienda y lo que se decidió (10 bailes originales con su música, ruleta de 6 con B, Caja Fiesta, los bots también bailan).
 - [[Encastre de la construcción]]: el pedido de que cada pieza vaya donde termina otra (grilla de encastre) y de construir más fluido, y lo que se decidió.
 - [[Cofres con mantener y recogida automática]]: el pedido de abrir los cofres manteniendo la tecla y de agarrar solas las balas y los materiales (2026-11-29).

@@ -296,7 +296,8 @@ export function crearEfectos({ scene, camera, renderer, hud, sfx }) {
   const suma = new Particulas(MAX_SUMA, true), normal = new Particulas(MAX_NORMAL, false);
   const estelas = new Estelas();
   scene.add(suma.obj, normal.obj, estelas.obj);
-  const pocos = () => opcion('efectos') === 'bajos';
+  let pocosForzado = false; // calidad.js: en las calidades más bajas los efectos van reducidos aunque la opción diga altos
+  const pocos = () => pocosForzado || opcion('efectos') === 'bajos';
   const cant = (n) => (pocos() ? Math.max(1, Math.round(n * 0.45)) : n);
   const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _tam = new THREE.Vector2();
 
@@ -555,6 +556,12 @@ export function crearEfectos({ scene, camera, renderer, hud, sfx }) {
     get particulas() { return suma.n + normal.n; },
     get estelas() { return estelas.lista.length; },
     pared, motas,
+    set efectosPocos(v) { pocosForzado = !!v; },
+    // Niebla de siempre (calidad.js la acerca en las calidades bajas): si la bruma de la tormenta la está tiñendo, se
+    // cambia la que va a volver al salir.
+    nieblaBase(cerca, lejos) {
+      if (base) { base.near = cerca; base.far = lejos; } else if (scene.fog) { scene.fog.near = cerca; scene.fog.far = lejos; }
+    },
   };
 
   function anunciar(titulo, sub = '', clase = '') {

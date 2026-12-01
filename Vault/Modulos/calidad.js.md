@@ -1,0 +1,41 @@
+# calidad.js
+
+Volver a [[Inicio]] · [[Rendimiento]] · lo usa [[main.js]] · pedido en [[Compus flojas]]
+
+Archivo: `public/js/calidad.js` (2026-12-01). Calidad gráfica según la compu, ajuste automático según los FPS y recorte de lo que no se ve (culling).
+
+## Niveles (`NIVELES`, `ORDEN`)
+
+Del más liviano al más lindo: `minima`, `muybaja`, `baja`, `media`, `alta`.
+
+| Nivel | Resolución | Sombras | Distancia de dibujo | Cofres / loot / autos | Otros |
+|---|---|---|---|---|---|
+| Mínima | 60 % (tope 1×) | no | 450 m | 55 / 45 / 90 m | sin nubes, efectos reducidos, minimapa 12 veces por segundo |
+| Muy baja | 80 % (tope 1×) | no | 600 m | 70 / 60 / 120 m | sin nubes, efectos reducidos, minimapa 15 por segundo |
+| Baja | tope 1× | no | 800 m | 90 / 80 / 160 m | sin nubes, minimapa 20 por segundo |
+| Media | tope 1,25× | 1024, redibujada cada 2 cuadros | 1000 m | 120 / 110 / 220 m | |
+| Alta | tope 2× | 2048 | 1200 m (la de siempre) | 160 / 160 / 300 m | |
+
+La niebla empieza al 23 % de la distancia de dibujo y termina en ella (en alta: 280-1200 m, como antes), así nada aparece de golpe. Desde arriba (bus, caída) la distancia crece 3 m por cada metro de altura sobre 50 m, hasta 1200. La opción `resolucion` de [[controles.js]] multiplica encima.
+
+## Qué compu es (`detectarEquipo`, `nivelInicial`)
+
+Con un contexto WebGL descartable lee la placa de video (`WEBGL_debug_renderer_info`) y mira núcleos y memoria:
+
+- dibujo **por software** (SwiftShader, llvmpipe, "Microsoft Basic Render": la aceleración por hardware del navegador está apagada) → mínima, y [[main.js]] muestra un aviso (`#avisoPlaca`) con cómo prenderla;
+- celular → muy baja; placa **integrada** (Intel, AMD "Radeon Graphics"/Vega, Mali, Adreno…) → baja (muy baja con 4 núcleos o 4 GB o menos); **dedicada** (NVIDIA, Radeon RX…) → alta (media con 4 núcleos o menos); desconocida → media.
+
+Lo que aprendió la calidad automática se guarda en `localStorage` (`sf-calidad-auto`, junto con el nombre de la placa) y la próxima vez arranca ahí.
+
+## Calidad automática (`crearCalidad` → `medir`)
+
+La opción `calidad` vale `auto` por defecto. En partida (también en el bus) mide los FPS cada 2 s (`AUTO`): menos de 40 dos veces seguidas o menos de 24 una vez → baja un nivel; más de 57 durante 10 s → sube uno. Si sube y enseguida tiene que bajar, no vuelve a probar subir por 60 s (y el doble cada vez). La medición que sigue a un cambio no cuenta (recompilar sombras da un tirón). Con un nivel elegido a mano no cambia nada solo. `aplicar()` pone la resolución, las sombras, las nubes y los efectos reducidos (`fx.efectosPocos` de [[efectos.js]]).
+
+## Recorte por cuadro (`recortar`, `prepararMundo`, `antesDeDibujar`)
+
+- **Grande y quieto** (`world.estaticos` de [[world.js]]: trozos de terreno, trozos de casas de 160 m, zonas de árboles, cactus, carteles): no se dibuja si está más lejos que la distancia de dibujo (los carteles, a la distancia de los autos). Lo que queda fuera de la pantalla ya lo descarta three.js trozo por trozo.
+- **Chico** (grupos que arma [[main.js]]: cofres, loot del piso, autos y los otros jugadores): se apaga entero si está más lejos que el límite del nivel, fuera de la pantalla (esfera con 4 m de margen si hay sombras, porque algo fuera de la pantalla puede tirar sombra adentro) o **tapado**. Tapado = desde la cámara no se ve ni la punta de arriba ni un punto a un tercio de la altura: se marcha sobre el alto del terreno cada 3 m y se tira un rayo con BVH ([[rayos.js]]) contra las mallas de choque del mapa (`camMeshes`, sin los vidrios: por una ventana se ve). Hasta 10 revisiones por cuadro; cada objeto se revisa cada 3, 8 o 15 cuadros según lo cerca que esté, o enseguida si la cámara se movió más de 1,5 m. Se apaga con dos revisiones seguidas tapado y se prende con una libre. A menos de 8 m nada se apaga por tapado. La altura del loot es la del haz de luz del arma; el cofre con el haz dorado de la [[Tienda pirata]] no se recorta nunca.
+- `userData.recorte` dice por qué se apagó (1 lejos, 2 fuera de la pantalla, 3 tapado). Para los jugadores, el juego usa `o.vis` (está en el juego) y no `mesh.visible` (disparos, atropellos de [[manejar.js]], música de los bailes, marcas de [[mapaHud.js]]). A un jugador recortado a más de 15 m no se le animan los huesos.
+- `antesDeDibujar`: en media la sombra se redibuja cada 2 cuadros (`shadowMap.autoUpdate` en false solo en partida).
+
+Pruebas: `node tools/rendimiento/recorte.mjs` (ver [[Rendimiento]]).

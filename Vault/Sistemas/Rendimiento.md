@@ -1,6 +1,29 @@
 # Rendimiento
 
-Volver a [[Inicio]] · pedido en [[Optimizar el juego]]
+Volver a [[Inicio]] · pedidos en [[Optimizar el juego]] y [[Compus flojas]] · ver [[calidad.js]]
+
+## Compus flojas (2026-12-01)
+
+Pedido de Rafael: el juego le andaba a 0-10 FPS; "que lo que no ves no se renderice" y que ande en casi cualquier compu (ver [[Compus flojas]]). Todo en [[calidad.js]]:
+
+- **Calidad Automática por defecto**: arranca según la placa de video (por software → Mínima con aviso de prender la aceleración por hardware; integrada → Baja; dedicada → Alta) y baja o sube un nivel según los FPS medidos en la partida. Niveles nuevos **Muy baja** y **Mínima** (menos resolución, sin sombras, niebla más cerca, sin nubes, efectos reducidos, minimapa a 12-15 por segundo, cofres/loot/autos solo de cerca). En Media la sombra se redibuja cada 2 cuadros y el loot no tira sombra.
+- **Terreno en 36 trozos de 200 m** ([[world.js]]): antes era una malla de 180 mil triángulos que se dibujaba entera.
+- **Distancia de dibujo** con la niebla justo antes: lo grande y quieto (`world.estaticos`) más lejos no se dibuja.
+- **Lo chico que no se ve no se dibuja**: cofres, loot, autos y jugadores fuera de la pantalla, más lejos que el límite del nivel o **tapados** por paredes o terreno (rayos con BVH, de a 10 por cuadro). A los jugadores recortados no se les animan los huesos.
+- Con el menú principal abierto no se dibuja el juego; el dibujante pide la placa buena (`powerPreference`); el suavizado de bordes solo en Media y Alta.
+
+Medido con `node tools/rendimiento/escena.mjs` (mismos 11 lugares, ventana de 320×180, GPU simulada):
+
+| | Antes | Alta | Automática (sin placa → Mínima) |
+|---|---|---|---|
+| Llamadas de dibujo | 649 | 274 (−58 %) | 93 (−86 %) |
+| Triángulos | 883 mil | 619 mil (−30 %) | 333 mil (−62 %) |
+| JS de three.js al dibujar | 9,7 ms | 5,3 ms | 4,1 ms |
+| Cuadro con GPU simulada | 779 ms | 534 ms | 97 ms |
+
+Con `DESGLOSE=1` se vio que en los pueblos la mitad de las ~1200 llamadas eran cofres (unas 14 mallas cada uno, 362 llamadas en Puerto Bruma) y loot, casi todos dentro de casas o detrás de la cámara: en Alta quedan 14. `node tools/rendimiento/recorte.mjs` revisa en 12 lugares que en Alta lo recortado no cambie la imagen (0 a 11 píxeles de 518 mil) y que la calidad automática baje de a un nivel a 10 FPS y vuelva a subir a 60.
+
+## 2026-11-28
 
 Optimización del 2026-11-28 (pedido de Rafael: "Optimiza lo mas que puedas el juego"), sin cambiar cómo se juega ni cómo se ve.
 
@@ -29,4 +52,6 @@ Perfil con 11 bots (150 s): el servidor usaba 13,5 % de un núcleo y el 70 % de 
 
 - `node tools/rendimiento/escena.mjs`: llamadas de dibujo, triángulos y tiempo por cuadro en 10 pueblos y desde arriba (`JSON=archivo` guarda los números, `ANCHO=` cambia la ventana).
 - `node tools/rendimiento/detalle.mjs`: el detalle según la distancia no cambia lo que se ve (`CAPTURAS=carpeta` guarda las imágenes con y sin).
+- `node tools/rendimiento/recorte.mjs`: el recorte de [[calidad.js]] no cambia lo que se ve y la calidad automática baja y sube (`CAPTURAS=carpeta`).
+- `escena.mjs` acepta `DESGLOSE=1` (llamadas y triángulos por tipo de objeto, pantalla y sombra), `CALIDAD=nivel` y `ESPERA=cuadros`; también mide el resto del JS del cuadro.
 - `node tools/rendimiento/navegacion.mjs [cantidad]`: tiempo de armar grillas de navegación y una huella que tiene que dar siempre `5ceca610c8a90a2531458d208c0cbfb320ef9ef6`.
