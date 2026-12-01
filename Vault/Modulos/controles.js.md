@@ -21,7 +21,7 @@ Acciones de fábrica: `adelante`, `atras`, `izquierda`, `derecha`, `correr`, `sa
 - `opcion(id)`, `fijarOpcion(id, v)` (ignora valores inválidos), `restablecerOpciones()`. Se guardan en `sf-opciones`.
 - `alCambiar(fn)`: avisa `('controles' | 'opcion', id)` en cada cambio.
 
-Opciones de fábrica: `sens`, `sensApunta`, `sensMira`, `invertirY`, `apuntarAlternar`, `correrSiempre`, `numerosDanio`, `botsTotal`, `botsDificultad` (ver [[Bots]]; los valores salen de [[opcionesBots.js]], el único import del módulo), `calidad`, `resolucion`, `fov`, `colorMira`, `fps`, `volumen`.
+Opciones de fábrica: `sens`, `sensApunta`, `sensMira`, `invertirY`, `apuntarAlternar`, `correrSiempre`, `numerosDanio`, `botsTotal`, `botsDificultad` (ver [[Bots]]; los valores salen de [[opcionesBots.js]], el único import del módulo), `calidad` (desde 2026-12-01: `auto` por defecto, `minima`, `muybaja`, `baja`, `media`, `alta`; a quien tenía otra guardada se le vuelve a `auto` una sola vez, marca `calidadV2` en `sf-opciones`; ver [[calidad.js]]), `resolucion`, `fov`, `colorMira`, `fps`, `volumen`.
 
 ## Acciones del auto (2026-11-26)
 

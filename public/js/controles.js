@@ -180,7 +180,7 @@ export function fijarOpcion(id, v) {
   avisar('opcion', id);
 }
 export function restablecerOpciones() {
-  guardadoOpciones = {};
+  guardadoOpciones = { calidadV2: true }; // (ver la opción 'calidad')
   escribir(CLAVE_OPCIONES, guardadoOpciones);
   for (const o of opciones.values()) o.valor = o.def;
   avisar('opcion', null);
@@ -243,7 +243,11 @@ O({ id: 'numerosDanio', nombre: 'Números de daño', grupo: 'Juego', tipo: 'si-n
 O({ id: 'botsTotal', nombre: 'Bots: completar la sala hasta', ayuda: 'Al crear una sala, los bots completan hasta este total de jugadores', grupo: 'Juego', tipo: 'lista', valores: BOT_TOTALES.map((n) => [n, n ? `${n} jugadores` : 'Sin bots']), def: 0 });
 O({ id: 'botsDificultad', nombre: 'Dificultad de los bots', grupo: 'Juego', tipo: 'lista', valores: Object.entries(BOT_DIFICULTADES), def: 'normal' });
 
-O({ id: 'calidad', nombre: 'Calidad gráfica', grupo: 'Video', tipo: 'lista', valores: [['baja', 'Baja'], ['media', 'Media'], ['alta', 'Alta']], def: 'alta' });
+// Calidad (calidad.js). 'auto' elige según la placa de video y baja o sube sola según los FPS. Al llegar la calidad
+// automática (2026-12-01) se vuelve a 'auto' una vez a quien tenía guardada otra (antes el valor por defecto era alta).
+if (!guardadoOpciones.calidadV2) { delete guardadoOpciones.calidad; guardadoOpciones.calidadV2 = true; escribir(CLAVE_OPCIONES, guardadoOpciones); }
+O({ id: 'calidad', nombre: 'Calidad gráfica', ayuda: 'Automática: arranca según tu placa de video y baja o sube sola según los FPS. El suavizado de bordes se aplica al volver a abrir el juego', grupo: 'Video', tipo: 'lista',
+  valores: [['auto', 'Automática'], ['minima', 'Mínima'], ['muybaja', 'Muy baja'], ['baja', 'Baja'], ['media', 'Media'], ['alta', 'Alta']], def: 'auto' });
 O({ id: 'resolucion', nombre: 'Resolución 3D', grupo: 'Video', tipo: 'rango', min: 0.5, max: 1, paso: 0.05, def: 1, fmt: pct });
 O({ id: 'fov', nombre: 'Campo de visión', grupo: 'Video', tipo: 'rango', min: 60, max: 100, paso: 1, def: 70, fmt: (v) => `${v}°` });
 O({ id: 'colorMira', nombre: 'Color de la mira', grupo: 'Video', tipo: 'lista', valores: [['#ffffff', 'Blanco'], ['#ffe14d', 'Amarillo'], ['#5dff6a', 'Verde'], ['#4de8ff', 'Celeste'], ['#ff5cf0', 'Rosa']], def: '#ffffff' });

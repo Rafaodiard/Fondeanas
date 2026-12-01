@@ -1,5 +1,6 @@
 // Mide el costo de dibujar el juego: llamadas de dibujo, triángulos, objetos y tiempo de CPU por cuadro.
-// Uso: node tools/rendimiento/escena.mjs   (JSON=archivo guarda los números)
+// Uso: node tools/rendimiento/escena.mjs   (JSON=archivo guarda los números, DESGLOSE=1 separa por tipo de objeto,
+//      CALIDAD=alta|media|baja|muybaja fija la calidad, LUGARES=n cuántos pueblos)
 // Con swiftshader la GPU es la CPU: se usa una ventana chica para que pese la parte de JS y de llamadas de WebGL.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -18,6 +19,13 @@ const { chromium } = require('playwright');
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const W = +(process.env.ANCHO || 320), H = Math.round(W * 9 / 16);
 const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+// CALIDAD=alta|media|baja|muybaja|minima fija la calidad (sin ajuste automático) para comparar niveles; sin CALIDAD queda
+// la automática (con swiftshader arranca en mínima)
+if (process.env.CALIDAD) await page.addInitScript((c) => {
+  const o = JSON.parse(localStorage.getItem('sf-opciones') || '{}');
+  o.calidad = c; o.calidadV2 = true;
+  localStorage.setItem('sf-opciones', JSON.stringify(o));
+}, process.env.CALIDAD);
 const errores = [];
 page.on('pageerror', (e) => errores.push(String(e)));
 await page.goto(`http://localhost:${PORT}/`);
@@ -42,6 +50,8 @@ await page.evaluate(() => {
 });
 await espera(500);
 
+// cuadros de espera en cada lugar antes de medir (el recorte de lo tapado necesita unos cuadros para decidir)
+await page.evaluate((n) => { window.__espera = n; }, +(process.env.ESPERA || 12));
 const lugares = await page.evaluate(() => window.__game.world.pois.map((p) => ({ n: p.name || p.nombre || '', x: p.x, z: p.z })));
 const res = { ventana: `${W}x${H}`, lugares: [] };
 const escena = await page.evaluate(() => {
@@ -55,6 +65,37 @@ const escena = await page.evaluate(() => {
 res.escena = escena;
 console.log('Escena', JSON.stringify(escena));
 
+// Desglose: llamadas y triángulos por tipo de objeto, en la pasada de la pantalla y en la de la sombra.
+await page.evaluate(() => {
+  const g = window.__game, w = g.world, r = g.renderer;
+  const tipoDe = (o) => {
+    while (o.parent && o.parent !== g.scene) o = o.parent;
+    if (o === w.terrainMesh || w.terrenoTrozos?.includes(o)) return 'terreno';
+    if (o === w.water) return 'agua';
+    if (w.instancias.includes(o)) return 'vegetación';
+    if (w.chestMeshes.includes(o)) return 'cofres';
+    for (const e of g.items.values()) if (e.mesh === o) return 'loot';
+    if (o === g.me.mesh) return 'personajes';
+    for (const e of g.others.values()) if (e.mesh === o) return 'personajes';
+    if (g.autos.autos.some((e) => e.mesh === o)) return 'autos';
+    if (o.userData.keep) return 'efectos/nubes';
+    if (o.isMesh && o.geometry.attributes.aoY) return 'estructuras';
+    return 'otros:' + (o.name || o.type);
+  };
+  const cache = new WeakMap();
+  window.__desglose = {};
+  const orig = r.renderBufferDirect.bind(r);
+  r.renderBufferDirect = (cam, scene, geo, mat, obj, group) => {
+    if (window.__contar) {
+      let t = cache.get(obj); if (!t) { t = tipoDe(obj); cache.set(obj, t); }
+      const k = (cam.isOrthographicCamera ? 'sombra ' : '') + t;
+      const n = (geo.index ? geo.index.count : geo.attributes.position.count) / 3 * (obj.isInstancedMesh ? obj.count : 1);
+      const d = (window.__desglose[k] ||= { calls: 0, tris: 0 }); d.calls++; d.tris += Math.min(n, group ? group.count / 3 : n);
+    }
+    return orig(cam, scene, geo, mat, obj, group);
+  };
+});
+
 async function medir(x, z, yaw, pitch, alto = 0) {
   return page.evaluate(async ({ x, z, yaw, pitch, alto }) => {
     const g = window.__game;
@@ -63,18 +104,23 @@ async function medir(x, z, yaw, pitch, alto = 0) {
     const r = g.renderer; r.info.autoReset = false;
     // esperar cuadros para que se acomode la cámara
     const cuadro = () => new Promise((ok) => requestAnimationFrame(() => ok()));
-    for (let i = 0; i < 4; i++) await cuadro();
+    for (let i = 0; i < +(window.__espera || 4); i++) await cuadro();
     // medir: tiempo de render() y del cuadro completo
+    // tiempo de JS de cada cuadro (lo que tarda la función del cuadro, sin contar render())
+    const rafOrig = window.requestAnimationFrame; let tJs = 0;
+    window.requestAnimationFrame = (cb) => rafOrig.call(window, (ts) => { const a = performance.now(); cb(ts); tJs += performance.now() - a; });
     const orig = r.render.bind(r); let tRender = 0, nRender = 0;
     r.render = (s, c) => { const t0 = performance.now(); orig(s, c); tRender += performance.now() - t0; nRender++; };
-    r.info.reset();
+    r.info.reset(); window.__desglose = {}; window.__contar = true;
     const t0 = performance.now(); const N = 8;
     for (let i = 0; i < N; i++) await cuadro();
     const tot = performance.now() - t0;
-    r.render = orig;
+    window.__contar = false;
+    const desglose = Object.fromEntries(Object.entries(window.__desglose).map(([k, v]) => [k, { calls: Math.round(v.calls / N), tris: Math.round(v.tris / N) }]));
+    r.render = orig; window.requestAnimationFrame = rafOrig;
     const info = { calls: r.info.render.calls / N, tris: r.info.render.triangles / N, vivo: g.me.state === 'ground' };
     r.info.autoReset = true;
-    return { ...info, msRender: tRender / Math.max(1, nRender), msCuadro: tot / N };
+    return { ...info, msRender: tRender / Math.max(1, nRender), msCuadro: tot / N, msJs: Math.max(0, tJs - tRender) / N, desglose };
   }, { x, z, yaw, pitch, alto });
 }
 const vistas = [];
@@ -83,11 +129,12 @@ vistas.push({ n: 'alto (planeando)', x: 0, z: 0, yaw: 0.7, pitch: -0.5, alto: 12
 for (const v of vistas) {
   const m = await medir(v.x, v.z, v.yaw, v.pitch, v.alto);
   res.lugares.push({ ...v, ...m });
+  if (process.env.DESGLOSE) for (const [k, d] of Object.entries(m.desglose).sort((a, b) => b[1].tris - a[1].tris)) console.log(`    ${k.padEnd(22)} ${String(d.calls).padStart(5)} llamadas ${String(Math.round(d.tris / 1000)).padStart(6)}k tris`);
   if (!m.vivo) console.log('  (el jugador no está parado: la medición de este lugar no vale)');
-  console.log(`${(v.n || '?').padEnd(22)} llamadas ${String(Math.round(m.calls)).padStart(5)}  tris ${String(Math.round(m.tris / 1000)).padStart(5)}k  render ${m.msRender.toFixed(1)} ms  cuadro ${m.msCuadro.toFixed(1)} ms`);
+  console.log(`${(v.n || '?').padEnd(22)} llamadas ${String(Math.round(m.calls)).padStart(5)}  tris ${String(Math.round(m.tris / 1000)).padStart(5)}k  render ${m.msRender.toFixed(1)} ms  resto JS ${m.msJs.toFixed(1)} ms  cuadro ${m.msCuadro.toFixed(1)} ms`);
 }
 const prom = (k) => res.lugares.reduce((a, b) => a + b[k], 0) / res.lugares.length;
-res.promedio = { calls: prom('calls'), tris: prom('tris'), msRender: prom('msRender'), msCuadro: prom('msCuadro') };
+res.promedio = { calls: prom('calls'), tris: prom('tris'), msRender: prom('msRender'), msJs: prom('msJs'), msCuadro: prom('msCuadro') };
 console.log('Promedio', JSON.stringify(res.promedio));
 if (errores.length) console.log('Errores de la página:', errores.slice(0, 5));
 if (process.env.JSON) fs.writeFileSync(process.env.JSON, JSON.stringify(res, null, 1));

@@ -631,3 +631,11 @@ button.primary:active:not(:disabled) { transform: translateY(3px); box-shadow: 0
   .m-fondo .rayos, .m-fondo .chispas, #btnCreate::after, #btnStart::after, #lgOk::after, #btnStart { animation: none; }
   .pest:not(.hidden), .jugar-panel, .sala-panel, .sala-cartel, .sala-nombre, #playerList li, #login .panel { animation: none; }
 }
+
+/* aviso: el navegador dibuja sin placa de video (calidad.js / main.js) */
+#avisoPlaca { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 100; width: min(560px, calc(100% - 32px));
+  background: rgba(20, 16, 40, .94); border: 1px solid rgba(255, 210, 63, .6); border-radius: 14px; padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 6px; color: #fff; box-shadow: 0 16px 40px rgba(0,0,0,.45); font-size: 14px; }
+#avisoPlaca b { color: #ffd23f; font-size: 15px; }
+#avisoPlaca span { opacity: .9; line-height: 1.35; }
+#avisoPlaca button { align-self: flex-end; margin-top: 4px; }

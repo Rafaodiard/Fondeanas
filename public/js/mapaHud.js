@@ -6,7 +6,7 @@
 //   (mismo lugar otra vez = se saca). Se ven en el minimapa, en el mapa, en la brújula y en el mundo como un haz de luz
 //   con la distancia. Si la opción "Compartir tus marcas" está activada, el servidor se las pasa a la sala.
 // - Se usa desde main.js: crearMapa({...}) → preparar(world) al armar el mundo, reiniciar(marcas) al empezar la
-//   partida, update(dt, t, tormenta) en cada cuadro y mensaje(m) para los 'marca' del servidor.
+//   partida, update(dt, t, tormenta, hz) en cada cuadro y mensaje(m) para los 'marca' del servidor.
 import * as THREE from 'three';
 import { RIO, TELEFERICO } from './isla.js';
 import { registrarAccion, registrarOpcion, opcion, alCambiar, teclaDe } from './controles.js';
@@ -53,9 +53,8 @@ export function textoDistancia(m) {
 // Color del terreno por celda: el mismo de la malla 3D (si ya está armada) o calculado.
 function coloresTerreno(world) {
   const res = world.res, n = res * res, rgb = new Float32Array(n * 3);
-  const col = world.terrainMesh?.geometry?.attributes?.color;
-  if (col && col.count >= n * 6) {
-    const a = col.array;
+  const a = world.terrainColors;
+  if (a && a.length >= n * 18) {
     for (let k = 0; k < n; k++) for (let c = 0; c < 3; c++) rgb[k * 3 + c] = aSRGB((a[k * 18 + c] + a[k * 18 + 9 + c]) / 2);
   } else {
     const half = world.size / 2, c = new THREE.Color();
@@ -346,7 +345,7 @@ export function crearMapa(opts) {
     if (me.state === 'bus') return getBus()?.position || null;
     if (['falling', 'glider', 'ground', 'auto'].includes(me.state)) return me.pos;
     const o = me.spectate && others.get(me.spectate);
-    return o?.mesh.visible ? o.mesh.position : null;
+    return (o?.vis ?? o?.mesh.visible) ? o.mesh.position : null;
   }
   function giroMio() {
     if (['falling', 'glider', 'ground', 'auto', 'bus'].includes(me.state)) return -me.yaw;
@@ -809,11 +808,14 @@ export function crearMapa(opts) {
   }
 
   // ---------- Cada cuadro ----------
-  function update(dt, t, s) {
+  // hz: cuántas veces por segundo se redibuja el minimapa (0 = en cada cuadro; en las calidades bajas, menos: calidad.js)
+  let acumMini = 0;
+  function update(dt, t, s, hz = 0) {
     if (!world || !base) return;
     tormentaActual = s;
+    acumMini += dt;
     if (abierto) dibujarGrande(t);
-    else dibujarMinimapa(t, dt);
+    else if (!hz || acumMini >= 1 / hz) { dibujarMinimapa(t, acumMini); acumMini = 0; }
     dibujarBrujula();
     actualizarMundo();
   }

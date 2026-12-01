@@ -25,6 +25,12 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const W = 960, H = 540;
 try {
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+  // calidad alta fija (sin la automática, que con swiftshader arranca en mínima y no dibuja los cofres lejanos)
+  await page.addInitScript(() => {
+    const o = JSON.parse(localStorage.getItem('sf-opciones') || '{}');
+    o.calidad = 'alta'; o.calidadV2 = true;
+    localStorage.setItem('sf-opciones', JSON.stringify(o));
+  });
   const errores = [];
   page.on('pageerror', (e) => errores.push(String(e)));
   await page.goto(`http://localhost:${PORT}/`);

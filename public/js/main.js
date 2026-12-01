@@ -31,6 +31,7 @@ import { crearMapa } from './mapaHud.js';
 import { crearEfectos } from './efectos.js';
 import { acelerar as acelerarRayos } from './rayos.js';
 import { precalcularDeAPoco, actualizarDetalle, sinDetalle, estadisticas as detalleStats, DETALLE } from './detalle.js';
+import { detectarEquipo, nivelInicial, crearCalidad, NIVELES } from './calidad.js';
 
 const GRAVITY = 25, WALK = 6, SPRINT = 9.5, AIM_WALK = 3.5, JUMP = 8.5, SWIM_Y = -1.3;
 const PICKUP_RANGE = 3;
@@ -70,7 +71,12 @@ function storageGet(k) { try { return localStorage.getItem(k); } catch { return 
 function storageSet(k, v) { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } }
 
 // ---------- Three.js ----------
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+// Qué compu es (calidad.js): con eso arranca la calidad automática. El suavizado de bordes (antialias) solo se puede
+// elegir al crear el dibujante: se prende si se arranca en calidad media o alta. 'high-performance' le pide al navegador
+// la placa de video buena en las notebooks que tienen dos.
+const equipo = detectarEquipo();
+const nivelArranque = NIVELES[opcion('calidad')] ? opcion('calidad') : nivelInicial(equipo);
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: nivelArranque === 'alta' || nivelArranque === 'media', powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -94,27 +100,10 @@ Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, n
 sun.shadow.bias = -0.0005;
 scene.add(sun, sun.target);
 const SUN_DIR = new THREE.Vector3(0.5, 1, 0.3).normalize();
-addClouds();
-
-// Calidad gráfica (opciones del panel de configuración): resolución y sombras.
-const CALIDAD = { baja: { pr: 1, sombra: 0 }, media: { pr: 1.25, sombra: 1024 }, alta: { pr: 2, sombra: 2048 } };
-function aplicarVideo() {
-  const q = CALIDAD[opcion('calidad')] || CALIDAD.alta;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pr) * opcion('resolucion'));
-  const sombras = q.sombra > 0;
-  if (sombras && sun.shadow.mapSize.x !== q.sombra) {
-    sun.shadow.mapSize.set(q.sombra, q.sombra);
-    sun.shadow.map?.dispose(); sun.shadow.map = null;
-  }
-  if (renderer.shadowMap.enabled !== sombras) {
-    renderer.shadowMap.enabled = sombras;
-    sun.castShadow = sombras;
-    scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
-  }
-  resize();
-}
+const nubes = addClouds();
+let calidad = null; // calidad.js (se crea cuando ya están los efectos)
 function aplicarOpciones() {
-  aplicarVideo();
+  if (calidad) { calidad.aplicar(); resize(); }
   setVolumen(opcion('volumen'));
   document.documentElement.style.setProperty('--mira', opcion('colorMira'));
   $('fps').classList.toggle('hidden', !opcion('fps'));
@@ -139,6 +128,7 @@ function addClouds() {
   clouds.count = k;
   clouds.userData.keep = true;
   scene.add(clouds);
+  return clouds;
 }
 
 function resize() {
@@ -158,6 +148,10 @@ cargarDistribucion();
 // Efectos visuales (efectos.js): partículas, estelas de balas, fogonazos, sacudida, daño direccional y la tormenta
 // (pared animada, bruma violeta, viñeta que late con el daño, motas, relámpagos, sonido y aviso).
 const fx = crearEfectos({ scene, camera, renderer, hud: ui.hud, sfx });
+// Calidad gráfica (calidad.js): niveles, ajuste automático según los FPS y recorte de lo que no se ve.
+calidad = crearCalidad({ renderer, scene, camera, sun, fx, nubes, opcion, equipo });
+resize();
+avisoSinPlaca(equipo);
 
 // ---------- Estado ----------
 let ws = null, myId = null, room = null, world = null, serverOffset = 0;
@@ -510,6 +504,7 @@ function ensureWorld(fresh = false) {
   }
   world = new World(room.seed, room.islandSize);
   world.build(scene);
+  calidad.prepararMundo(world);
   { const t0 = performance.now(); acelerarRayos(world.solidMeshes); window.__bvhMs = performance.now() - t0; } // rayos.js
   mapa.preparar(world);
   if (!bus) { bus = createBus(); bus.visible = false; scene.add(bus); }
@@ -695,7 +690,7 @@ function onDeath(m) {
   {
     // el eliminado se desarma en luz de su color
     const o = others.get(m.id), yo = m.id === myId;
-    const pos = yo ? me.pos : o?.mesh.visible ? o.mesh.position : null;
+    const pos = yo ? me.pos : o?.vis ? o.mesh.position : null;
     if (pos && pos.distanceTo(camera.position) < 150) fx.eliminado(pos, yo ? me.color : o.info?.color);
   }
   for (const p of m.players) {
@@ -909,7 +904,7 @@ function actualizarBailes() {
       const desde = me.state === 'dead' || me.state === 'bus' ? camera.position : me.pos;
       let cerca = OIDO_BAILE;
       for (const [oid, o] of others) {
-        if (!o.dance || !o.mesh.visible) continue;
+        if (!o.dance || !o.vis) continue;
         const d = o.mesh.position.distanceTo(desde);
         if (d < cerca) { cerca = d; id = o.dance; clave = `juego:${oid}:${o.danceDesde}`; }
       }
@@ -1148,7 +1143,7 @@ function castRay(origin, dir, range, near) {
   const ra = autos.rayo(origin, dir, near, best.dist);
   if (ra) best = ra;
   for (const [id, o] of others) {
-    if (!o.mesh.visible || o.state === 'dead' || o.state === 'bus') continue;
+    if (!o.vis || o.state === 'dead' || o.state === 'bus') continue;
     const p = o.mesh.position;
     const th = rayVsSphere(origin, dir, _v.set(p.x, p.y + 1.95, p.z), 0.3);
     if (th > near && th < best.dist) best = { dist: th, pid: id, head: true };
@@ -1469,6 +1464,9 @@ function intentarDeslizar() {
 function updateOthers(dt) {
   for (const [id, o] of others) {
     const vis = o.seen && o.state !== 'bus' && o.state !== 'dead' && o.info?.alive !== false && room.phase !== 'lobby';
+    // o.vis = está en el juego (para disparos, atropellos, música…); mesh.visible además lo apaga calidad.js si no se ve
+    const recortado = o.mesh.userData.recorte && o.vis;
+    o.vis = vis;
     o.mesh.visible = vis;
     if (!vis) continue;
     // sentado en un auto: va donde está el asiento (manejar.js)
@@ -1484,6 +1482,8 @@ function updateOthers(dt) {
     const vy = (o.mesh.position.y - o.prev.y) / Math.max(dt, 1e-3);
     o.vy = (o.vy || 0) + (vy - (o.vy || 0)) * Math.min(1, dt * 10);
     const x = o.x || {};
+    // fuera de la pantalla, lejos o tapado (el cuadro anterior): no se le mueven los 53 huesos, total no se ve
+    if (recortado && o.mesh.position.distanceToSquared(camera.position) > 15 * 15) continue;
     animateCharacter(o.mesh, o.state, o.speed, dt, o.aiming, { air: !x.desliz && Math.abs(o.vy) > 1.6, vy: o.vy, pitch: 0, dance: clipBaile(o.dance), ...x });
   }
 }
@@ -1513,7 +1513,7 @@ function updateCamera(dt, t) {
   if (me.state === 'bus') { focus = bus.position; dist = 28; up = 4; }
   else if (me.state === 'dead' || me.state === 'ended') {
     const o = me.spectate && others.get(me.spectate);
-    if (o && o.mesh.visible) { focus = _foco.copy(o.mesh.position).setY(o.mesh.position.y + 1.6); dist = 4.5; up = 0.3; side = 0.7; collide = true; }
+    if (o && o.vis) { focus = _foco.copy(o.mesh.position).setY(o.mesh.position.y + 1.6); dist = 4.5; up = 0.3; side = 0.7; collide = true; }
     else { focus = _foco.copy(me.pos).setY(me.pos.y + 2); dist = 14; up = 2; }
   } else if (me.state === 'falling') {
     focus = _foco.copy(me.pos).setY(me.pos.y + 1.2); dist = 7.5; up = 0.6; collide = true;
@@ -1632,7 +1632,9 @@ function frame() {
   const dt = Math.min(rawDt, 0.05);
   avanzarAspecto(dt); // efectos animados de las skins
   fpsN++; fpsT += rawDt;
-  if (fpsT >= 0.5) { if (opcion('fps')) $('fps').textContent = `${Math.round(fpsN / fpsT)} FPS`; fpsN = 0; fpsT = 0; }
+  // calidad automática: mide los FPS en partida (también en el bus) y baja o sube de nivel
+  if (calidad.medir(rawDt, !!(world && room && room.phase !== 'lobby' && me.state !== 'lobby'))) resize();
+  if (fpsT >= 0.5) { if (opcion('fps')) $('fps').textContent = `${Math.round(fpsN / fpsT)} FPS · ${NIVELES[calidad.nivel].nombre}`; fpsN = 0; fpsT = 0; }
   const t = now();
   tormentaAhora = null;
   if (world && room && room.phase !== 'lobby') {
@@ -1645,7 +1647,7 @@ function frame() {
     world.updateStructs();
     golpes.update(dt, me.state === 'ground' && (!!me.build || cons.editando || me.sel === -1));
     tormentaAhora = updateStorm(t);
-    mapa.update(dt, t, tormentaAhora);
+    mapa.update(dt, t, tormentaAhora, NIVELES[calidad.nivel].miniHz);
     updateHud(t);
     sendTimer -= dt;
     if (sendTimer <= 0 && ['falling', 'glider', 'ground', 'auto'].includes(me.state)) {
@@ -1668,8 +1670,39 @@ function frame() {
   const focus = ['ground', 'glider', 'falling', 'auto'].includes(me.state) ? me.pos : camera.position;
   sun.target.position.copy(focus);
   sun.position.copy(focus).addScaledVector(SUN_DIR, 300);
+  // el menú principal tapa todo el juego (fondo opaco): no se dibuja nada atrás
+  if (!ui.menu.classList.contains('hidden')) return;
+  const enPartida = !!(world && room && room.phase !== 'lobby');
+  camera.updateMatrixWorld();
+  calidad.recortar(world, enPartida ? gruposRecorte : []);
   if (world) actualizarDetalle(camera, renderer, raicesDetalle());
+  calidad.antesDeDibujar(enPartida);
   renderer.render(scene, camera);
+}
+// Lo chico que calidad.js recorta (lejos, fuera de la pantalla o tapado por paredes y terreno). lejos = clave del nivel
+// (o metros), radio y alto en metros; propio = el juego lo vuelve a prender en cada cuadro.
+const listaLoot = { *[Symbol.iterator]() { for (const e of items.values()) yield e.mesh; } };
+const listaOtros = { *[Symbol.iterator]() { for (const o of others.values()) yield o.mesh; } };
+const listaAutos = { *[Symbol.iterator]() { for (const e of autos.autos) yield e.mesh; } };
+const gruposRecorte = [
+  { lista: { [Symbol.iterator]: () => (world?.chestMeshes || [])[Symbol.iterator]() }, lejos: 'cofres', radio: 1.2, alto: 1.1, tapar: true, propio: false },
+  { lista: listaLoot, lejos: 'loot', radio: 0.9, alto: (o) => o.userData.loot?.haz?.geometry.parameters.height || 0.9, tapar: true, propio: true, sombra: 'sombraLoot' },
+  { lista: listaAutos, lejos: 'autos', radio: 3, alto: 1.6, tapar: true, propio: true },
+  { lista: listaOtros, lejos: 2000, radio: 1.3, alto: 2, tapar: true, propio: true },
+];
+// El navegador dibuja sin placa de video (aceleración por hardware apagada): el juego va a andar muy lento. Se avisa
+// una vez cómo prenderla.
+function avisoSinPlaca(eq) {
+  if (!eq.software) return;
+  try { if (sessionStorage.getItem('sf-aviso-placa')) return; sessionStorage.setItem('sf-aviso-placa', '1'); } catch { /* igual se avisa */ }
+  const el = document.createElement('div');
+  el.id = 'avisoPlaca';
+  el.innerHTML = `<b>Tu navegador está dibujando el juego sin la placa de video</b>
+    <span>Por eso va lento. Prendé la aceleración por hardware: en Chrome o Edge, Configuración → Sistema →
+    "Usar aceleración de gráficos cuando esté disponible", y reiniciá el navegador. Mientras tanto el juego queda en
+    calidad mínima.</span><button type="button">Entendido</button>`;
+  el.querySelector('button').onclick = () => el.remove();
+  document.body.appendChild(el);
 }
 // Objetos con detalle según la distancia: cofres, loot del piso, personajes, autos y el bus.
 function* raicesDetalle() {
@@ -1686,6 +1719,7 @@ frame();
 import * as ITEMS from "./items.js";
 window.__WEAPONS = ITEMS.WEAPONS;
 window.__game = {
+  calidad: () => calidad, fijarOpcion,
   detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, fx, stormAt: (t) => (room?.storm ? stormAt(t ?? now()) : null), selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, autos, golpes, castRay, mapa,
   ruleta, empezarBaile, musica,
   get room() { return room; }, get world() { return world; }, get abriendo() { return abriendo; },

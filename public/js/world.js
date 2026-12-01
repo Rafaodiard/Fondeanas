@@ -708,10 +708,13 @@ export class World {
     this.buildSigns(scene);
     // Lo que no se mueve nunca (terreno, agua, calles, casas, árboles, carteles): se calcula su matriz una vez y
     // three.js deja de recalcularla en cada cuadro (los cofres son grupos y siguen animándose).
+    // También se anotan (estaticos) para que calidad.js no dibuje lo que queda más lejos que la distancia de dibujo.
+    this.estaticos = [];
     for (const o of scene.children) {
       if (antes.has(o) || !(o.isMesh || o.isLine || o.isPoints) || o.children.length || this.chestMeshes?.includes(o)) continue;
       o.updateMatrix(); o.updateMatrixWorld(true);
       o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false;
+      this.estaticos.push(o);
     }
   }
 
@@ -743,16 +746,24 @@ export class World {
     return c;
   }
 
+  // El terreno va en trozos de TROZO_TERRENO celdas por lado (200 m): three.js descarta los que quedan fuera de la
+  // pantalla y calidad.js los que quedan más lejos que la distancia de dibujo (antes era una sola malla de 180 mil
+  // triángulos que se dibujaba entera aunque se mirara al piso). Los bordes de los trozos comparten los mismos
+  // vértices: no quedan rendijas. terrainColors guarda los colores en el orden de siempre (celda por celda, 6 vértices)
+  // para el mapa (mapaHud.js).
   buildTerrain(scene) {
     const N = this.res + 1;
     const half = this.size / 2;
-    const positions = [];
-    const colors = [];
+    const T = TROZO_TERRENO, nt = Math.ceil(this.res / T);
+    const trozos = Array.from({ length: nt * nt }, () => ({ p: [], c: [] }));
+    this.terrainColors = new Float32Array(this.res * this.res * 18);
     const c = new THREE.Color();
     const v = (i, j) => [-half + i * this.cell, this.heights[j * N + i], -half + j * this.cell];
     const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nrm = new THREE.Vector3();
+    let k = 0;
     for (let j = 0; j < this.res; j++) {
       for (let i = 0; i < this.res; i++) {
+        const tz = trozos[Math.floor(j / T) * nt + Math.floor(i / T)];
         const a = v(i, j), b = v(i + 1, j), d = v(i, j + 1), e = v(i + 1, j + 1);
         for (const tri of [[a, d, b], [d, e, b]]) {
           const y = (tri[0][1] + tri[1][1] + tri[2][1]) / 3;
@@ -761,18 +772,27 @@ export class World {
           nrm.crossVectors(e1, e2).normalize();
           const cx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3, cz = (tri[0][2] + tri[1][2] + tri[2][2]) / 3;
           this.terrainColor(cx, cz, y, 1 - Math.abs(nrm.y), c);
-          for (const p of tri) { positions.push(...p); colors.push(c.r, c.g, c.b); }
+          for (const p of tri) {
+            tz.p.push(...p); tz.c.push(c.r, c.g, c.b);
+            this.terrainColors[k++] = c.r; this.terrainColors[k++] = c.g; this.terrainColors[k++] = c.b;
+          }
         }
       }
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    geo.computeVertexNormals();
-    const mesh = new THREE.Mesh(geo, terrainDetail(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 })));
-    mesh.receiveShadow = true;
-    scene.add(mesh);
-    this.terrainMesh = mesh;
+    const mat = terrainDetail(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 }));
+    this.terrenoTrozos = [];
+    for (const tz of trozos) {
+      if (!tz.p.length) continue;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(tz.p, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(tz.c, 3));
+      geo.computeVertexNormals();
+      geo.computeBoundingSphere();
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      this.terrenoTrozos.push(mesh);
+    }
   }
 
   buildWater(scene) {
@@ -1419,6 +1439,7 @@ const COL = {
 
 // Zonas de ZONA_INST metros para las mallas instanciadas (árboles, arbustos, rocas): lista de índices por zona.
 const ZONA_INST = 200;
+const TROZO_TERRENO = 50; // celdas por lado de cada trozo de terreno (50 × 4 m = 200 m)
 function porZona(ids, de) {
   const zonas = new Map();
   for (const i of ids) {

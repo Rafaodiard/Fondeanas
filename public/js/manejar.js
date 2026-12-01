@@ -207,7 +207,7 @@ export function crearManejo({ scene, camera, me, getWorld, getMyId, sendMsg, ui,
     if (conTeclas && rapidez(a) >= AUTO.ATROPELLO) {
       const t = performance.now();
       for (const [id, o] of others) {
-        if (!o.mesh.visible || o.state !== 'ground' || asientoDe(id)) continue;
+        if (!(o.vis ?? o.mesh.visible) || o.state !== 'ground' || asientoDe(id)) continue;
         if (!pisaA(a, o.mesh.position)) continue;
         if (t - (tAtropello.get(id) || 0) < 700) continue;
         tAtropello.set(id, t);
