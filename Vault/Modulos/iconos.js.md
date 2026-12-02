@@ -23,7 +23,7 @@ Tamaño: `ICONO` = 216 × 144 px (la barra lo muestra a ~64 × 50 px, alcanza pa
 
 ## Quién la usa
 
-- [[main.js]] `updateSlots`: cada lugar de la barra con foto lleva la clase `foto` (el nombre se esconde y queda de `title`) y un `<img class="ic">`. El nombre de lo que tenés en la mano va en `#itemMano` (ver [[index.html]]).
+- [[main.js]] `updateSlots`: cada lugar de la barra con foto lleva la clase `foto` (el nombre se esconde y queda de `title`) y un `<img class="ic">`. El nombre de lo que tenés en la mano va en `#itemMano` (ver [[salto-final.html]]).
 
 ## Pruebas
 

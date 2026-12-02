@@ -38,12 +38,14 @@ const foto = async (page, nombre) => {
 const pavos = (page) => page.evaluate(() => window.__menu.sesion.cuenta?.pavos);
 try {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 760 }, deviceScaleFactor: CAPTURAS ? 2 : 1 });
+  // sin placa de video (swiftshader) el juego avisa una vez cómo prenderla (#avisoPlaca) y ese cartel tapa los clics: se da por visto
+  await ctx.addInitScript(() => sessionStorage.setItem('sf-aviso-placa', '1'));
   const page = await ctx.newPage();
   page.setDefaultTimeout(120000);
   const errores = [];
   page.on('pageerror', (e) => errores.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text().slice(0, 300)); });
-  await page.goto(`http://localhost:${PORT}/`);
+  await page.goto(`http://localhost:${PORT}/salto-final`);
   await page.waitForFunction(() => window.__menu && window.__game && !document.getElementById('btnCreate').disabled);
 
   // 1) sin sesión aparece crear cuenta
@@ -124,9 +126,11 @@ try {
 
   // 6) admin desde otra ventana
   const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 760 }, deviceScaleFactor: CAPTURAS ? 2 : 1 });
+  // sin placa de video (swiftshader) el juego avisa una vez cómo prenderla (#avisoPlaca) y ese cartel tapa los clics: se da por visto
+  await ctx2.addInitScript(() => sessionStorage.setItem('sf-aviso-placa', '1'));
   const adm = await ctx2.newPage();
   adm.setDefaultTimeout(120000);
-  await adm.goto(`http://localhost:${PORT}/`);
+  await adm.goto(`http://localhost:${PORT}/salto-final`);
   await adm.waitForFunction(() => window.__menu && !document.getElementById('btnCreate').disabled);
   await adm.click('#lgCambiar');
   await adm.fill('#lgUsuario', 'Admin');
@@ -162,11 +166,13 @@ try {
   // cada uno en su ventana (en la misma, la pestaña de atrás no dibuja y las esperas no avanzan)
   const ctx3 = await browser.newContext({ viewport: { width: 1280, height: 760 } });
   const ctx4 = await browser.newContext({ viewport: { width: 640, height: 400 } });
+  // sin placa de video (swiftshader) el juego avisa una vez cómo prenderla (#avisoPlaca) y ese cartel tapa los clics: se da por visto
+  for (const c of [ctx3, ctx4]) await c.addInitScript(() => sessionStorage.setItem('sf-aviso-placa', '1'));
   const s1 = await ctx3.newPage(), s2 = await ctx4.newPage();
   for (const sp of [s1, s2]) {
     sp.setDefaultTimeout(120000);
     sp.on('pageerror', (e) => errores.push(String(e)));
-    await sp.goto(`http://localhost:${PORT}/`);
+    await sp.goto(`http://localhost:${PORT}/salto-final`);
     await sp.waitForFunction(() => window.__menu && window.__game && !document.getElementById('btnCreate').disabled);
     if (await sp.isVisible('#login')) await sp.click('#lgInvitado');
   }

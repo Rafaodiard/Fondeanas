@@ -35,7 +35,7 @@ Pedido en [[Encastre de la construcción]].
 - Opciones para construir rápido (pestaña Juego): `editarAlSoltar` (de fábrica sí: soltar F confirma si se la mantuvo 250 ms o se marcó algo), `construirSeguido` (sí) y `reiniciarPieza` (no: Q vuelve a la pared en vez de la última pieza).
 - Una rampa, piso o techo que aparece donde está parado el jugador lo sube arriba (`alAgregar`, hasta 2,2 m).
 - Controles (de fábrica, todos remapeables en [[Configuración y controles]]): Q modo construcción, Z/X/C/V pared/piso/rampa/techo, F editar y confirmar, R girar la rampa (solo en construcción), clic derecho en construcción cambia el material y editando restablece la pieza, clic izquierdo coloca o marca baldosas.
-- HUD ([[index.html]]): arriba del inventario, la barra `#buildbar` con las cuatro piezas, su tecla y el material elegido; `#buildhint` con la ayuda de construcción o de edición (solo en esos modos); `#structhp` con la vida de lo que se mira o se golpea (construcciones, piezas del mapa, árboles y rocas; lo maneja [[golpes.js]]).
+- HUD ([[salto-final.html]]): arriba del inventario, la barra `#buildbar` con las cuatro piezas, su tecla y el material elegido; `#buildhint` con la ayuda de construcción o de edición (solo en esos modos); `#structhp` con la vida de lo que se mira o se golpea (construcciones, piezas del mapa, árboles y rocas; lo maneja [[golpes.js]]).
 - Material automático: si el elegido no alcanza para una pieza, pasa al siguiente que alcance (`autoMaterial`, en cada `inv`).
 
 ## Servidor ([[server.js]])

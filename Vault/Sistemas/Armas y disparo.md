@@ -35,7 +35,7 @@ Cada arma tiene además multiplicador de cabeza, cooldown, alcance, dispersión 
 
 ## Apuntar
 
-Clic derecho, solo con armas (`canAim`). Con el francotirador se ve la mira telescópica (`#scope` en [[index.html]]).
+Clic derecho, solo con armas (`canAim`). Con el francotirador se ve la mira telescópica (`#scope` en [[salto-final.html]]).
 
 ## Íconos en la barra (2026-11-26)
 

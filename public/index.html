@@ -3,174 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Salto Final</title>
+<title>Fondeanas · Juegos</title>
+<meta name="description" content="Juegos para jugar en el navegador con tus amigos.">
+<meta name="theme-color" content="#0b1238">
 <link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="mapaHud.css">
-<link rel="stylesheet" href="efectos.css">
-<link rel="stylesheet" href="pirata.css">
-<script type="importmap">
-  { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/", "meshoptimizer/": "/vendor/meshoptimizer/", "three-mesh-bvh": "/vendor/three-mesh-bvh/src/index.js" } }
-</script>
+<link rel="stylesheet" href="portada/portada.css">
 </head>
 <body>
-<canvas id="game"></canvas>
-
-<!-- Menú principal (menu.js): pestañas Jugar / Tienda / Casillero / Cajas / Apuestas / Admin y la vitrina 3D -->
-<div id="menu" class="screen menu2" data-pestana="jugar">
-  <!-- fondo animado (solo CSS): cielo, rayos de luz que giran y chispas que suben -->
-  <div class="m-fondo" aria-hidden="true"><i class="rayos"></i><i class="chispas"></i><i class="chispas c2"></i></div>
-  <header class="m-barra">
-    <div class="m-logo"><span>SALTO</span><b>FINAL</b></div>
-    <nav id="pestanas" class="m-pestanas">
-      <button type="button" data-p="jugar" class="on">▶ Jugar</button>
-      <button type="button" data-p="tienda">🛒 Tienda</button>
-      <button type="button" data-p="casillero">🎒 Casillero</button>
-      <button type="button" data-p="cajas">📦 Cajas</button>
-      <button type="button" data-p="apuestas">🎲 Apuestas</button>
-      <button type="button" data-p="admin" class="hidden">🛡 Admin</button>
-    </nav>
-    <div class="m-cuenta">
-      <button id="btnVolverSala" type="button" class="chico">← Volver a la sala</button>
-      <span id="mPavos" class="m-pavos hidden" title="Pavos"><i class="pavo"></i><b>0</b></span>
-      <button id="btnCuenta" type="button" class="m-usuario">Entrar</button>
+<!-- Portada: la lista de juegos sale de portada/juegos.js y la arma portada/portada.js -->
+<div class="p-fondo" aria-hidden="true"></div>
+<header class="p-barra">
+  <a class="p-logo" href="/"><span id="sitioNombre">Fondeanas</span><b>Juegos</b></a>
+  <span id="sitioCuenta" class="p-cuenta"></span>
+</header>
+<main class="p-main">
+  <!-- juego destacado (grande) -->
+  <section id="destacado" class="p-destacado" aria-label="Juego destacado"></section>
+  <section class="p-seccion" aria-labelledby="tituloLista">
+    <div class="p-seccion-cab">
+      <h2 id="tituloLista">Todos los juegos</h2>
+      <p id="sitioLema" class="p-lema"></p>
     </div>
-  </header>
-  <div class="m-cuerpo">
-    <section class="m-contenido">
-      <div id="p-jugar" class="pest">
-        <div class="panel jugar-panel">
-          <div class="j-titulo"><span>Listo para</span><b>saltar</b></div>
-          <p class="sub">Saltá del bus, sobreviví a la tormenta, quedá último en pie.</p>
-          <label>Tu nombre <input id="name" maxlength="16" placeholder="Jugador"></label>
-          <button id="btnCreate" class="primary">Crear sala</button>
-          <button id="btnBots" class="btn-bots" type="button">🤖 Jugar con bots<small id="botsResumenMenu"></small></button>
-          <div class="j-sep"><span>o unite con un código</span></div>
-          <div class="row">
-            <input id="code" maxlength="5" placeholder="CÓDIGO" autocomplete="off">
-            <button id="btnJoin">Unirse</button>
-          </div>
-          <p id="menuError" class="error"></p>
-          <button id="btnConfigMenu" class="btn-config" type="button">⚙ Configuración</button>
-        </div>
-      </div>
-      <div id="p-tienda" class="pest hidden"></div>
-      <div id="p-casillero" class="pest hidden"></div>
-      <div id="p-cajas" class="pest hidden"></div>
-      <div id="p-apuestas" class="pest hidden"></div>
-      <div id="p-admin" class="pest hidden"></div>
-    </section>
-    <aside class="m-lado">
-      <canvas id="vitrina"></canvas>
-      <div id="detalle" class="m-detalle"></div>
-    </aside>
-  </div>
-  <div id="cuentaMenu" class="m-popover hidden"></div>
-</div>
-
-<!-- Entrar / crear cuenta -->
-<div id="login" class="screen capa hidden" data-modo="entrar">
-  <form id="lgForm" class="panel" autocomplete="on">
-    <h2 id="lgTitulo">Entrar</h2>
-    <label>Usuario <input id="lgUsuario" maxlength="16" autocomplete="username" placeholder="3 a 16 letras, números o _"></label>
-    <label>Contraseña <input id="lgClave" type="password" maxlength="100" autocomplete="current-password" placeholder="Al menos 6 caracteres"></label>
-    <p id="lgError" class="error"></p>
-    <button id="lgOk" class="primary" type="submit">Entrar</button>
-    <button id="lgCambiar" class="link" type="button"></button>
-    <button id="lgInvitado" class="link" type="button">Seguir como invitado (sin pavos ni skins)</button>
-  </form>
-</div>
-<!-- ruleta de las cajas, contrato y "qué trae la caja" -->
-<div id="ruleta" class="screen capa hidden"></div>
-<!-- cartel de pavos ganados (también se ve en la partida) -->
-<div id="avisoPavos" class="aviso-pavos hidden"></div>
-
-<!-- Sala de espera -->
-<div id="lobby" class="screen hidden">
-  <!-- los de la sala en 3D: menu.js muda acá el canvas de la vitrina; los nombres van en #salaNombres -->
-  <div id="salaEscena" class="sala-escena"><div id="salaNombres" class="sala-nombres"></div></div>
-  <div class="sala-cartel"><span>Sala de espera</span><b>¡Preparate para saltar!</b></div>
-  <div class="panel sala-panel">
-    <div class="sala-codigo">
-      <p class="sub">Código de la sala</p>
-      <div id="roomCode" class="code" title="Clic para copiar"></div>
-      <p class="hint">Pasale este código a tus amigos para que se unan. Tocalo para copiarlo.</p>
-    </div>
-    <div class="sala-jug"><span>Jugadores</span><i id="salaMapa" class="sala-mapa"></i><!-- tamaño del mapa según cuántos juegan (zonaJuego.js) --><b id="salaCuenta"></b></div>
-    <ul id="playerList"></ul>
-    <!-- bots: el anfitrión elige hasta cuántos jugadores completan y la dificultad; los demás ven lo elegido -->
-    <div id="botsSala" class="bots-sala">
-      <div class="bots-titulo">🤖 Bots</div>
-      <div id="botsElegir" class="bots-elegir">
-        <label>Completar la sala hasta <select id="botsTotal"></select></label>
-        <label>Dificultad <select id="botsDif"></select></label>
-      </div>
-      <p id="botsResumen" class="hint"></p>
-    </div>
-    <button id="btnStart" class="primary">Empezar partida</button>
-    <button id="btnSkinsSala" type="button" class="btn-config">🎒 Cambiar skins</button>
-    <p id="waitHost" class="hint">Esperando a que el anfitrión empiece…</p>
-    <button id="btnConfigSala" class="btn-config" type="button">⚙ Configuración</button>
-  </div>
-</div>
-
-<!-- HUD -->
-<!-- aviso de servidor desactualizado (después de un git pull hay que reiniciarlo) -->
-<div id="avisoServidor" class="hidden"></div>
-<div id="hud" class="hidden">
-  <div id="scope" class="hidden"></div>
-  <div id="crosshair" class="ch-nada"><i class="dot"></i><i class="ln t"></i><i class="ln b"></i><i class="ln l"></i><i class="ln r"></i><i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i class="c c4"></i><i class="ring"></i></div>
-  <div id="hitmarker"></div>
-  <div id="dmgnums"></div>
-  <div id="center-msg"></div>
-  <div id="ruletaBailes" class="hidden"></div>
-  <div id="topbar">
-    <span id="alive">👤 0</span>
-    <span id="kills">💀 0</span>
-    <span id="stormInfo"></span>
-    <span id="fps" class="hidden"></span>
-  </div>
-  <canvas id="minimap" width="200" height="200"></canvas>
-  <div id="killfeed"></div>
-  <div id="prompt" class="hidden"></div>
-  <div id="usebar" class="hidden"><div id="usefill"></div><span id="usetext"></span></div>
-  <div id="pickupFeed"></div>
-  <div id="mats">
-    <div class="mat" data-m="madera"><i></i><span>0</span></div>
-    <div class="mat" data-m="piedra"><i></i><span>0</span></div>
-    <div class="mat" data-m="metal"><i></i><span>0</span></div>
-  </div>
-  <div id="bottom">
-    <div id="bars">
-      <div id="shieldbar" class="bar"><div id="shieldfill"></div><span id="shieldtext">0</span></div>
-      <div id="hpbar" class="bar"><div id="hpfill"></div><span id="hptext">100</span></div>
-    </div>
-    <!-- inventario: arriba las piezas de construcción con su tecla, abajo los slots -->
-    <div id="inventario">
-      <div id="buildhint" class="hidden"></div>
-      <div id="buildbar"></div>
-      <div id="slots"></div>
-      <div id="itemMano"></div>
-    </div>
-  </div>
-  <!-- en el auto: velocidad, vida del auto, turbo y sus teclas (manejar.js) -->
-  <div id="autohud" class="hidden">
-    <div id="autohint"></div>
-    <div class="autopanel">
-      <div class="vel"><b id="autovel">0</b><span>km/h</span></div>
-      <div class="barras">
-        <div class="ab vida"><i id="autovida"></i><span>Auto</span></div>
-        <div class="ab turbo"><i id="autoturbo"></i><span>Turbo</span></div>
-      </div>
-    </div>
-  </div>
-  <div id="structhp" class="hidden"></div>
-  <div id="chatlog"></div>
-  <input id="chatInput" class="hidden" maxlength="120" placeholder="Escribí y apretá Enter">
-  <div id="damage"></div>
-  <div id="clickToPlay" class="hidden">Hacé clic para jugar<button id="btnPausaConfig" type="button">⚙ Configuración <small>Esc</small></button></div>
-</div>
-
-<script type="module" src="js/main.js"></script>
+    <ul id="listaJuegos" class="p-lista"></ul>
+  </section>
+</main>
+<footer class="p-pie">Se juega en el navegador: en la compu o en el celular, sin instalar nada.</footer>
+<noscript><p class="p-sinjs">Para ver la lista de juegos hay que activar JavaScript. Mientras tanto: <a href="/salto-final">Salto Final</a>.</p></noscript>
+<script type="module" src="portada/portada.js"></script>
 </body>
 </html>

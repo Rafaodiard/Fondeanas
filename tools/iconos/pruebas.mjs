@@ -25,9 +25,11 @@ await espera(800);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: CAPTURAS ? 2 : 1 });
+  // sin placa de video (swiftshader) el juego avisa una vez cómo prenderla (#avisoPlaca) y ese cartel tapa los clics: se da por visto
+  await page.addInitScript(() => sessionStorage.setItem('sf-aviso-placa', '1'));
   const errores = [];
   page.on('pageerror', (e) => errores.push(String(e)));
-  await page.goto(`http://localhost:${PORT}/`);
+  await page.goto(`http://localhost:${PORT}/salto-final`);
   await page.waitForFunction(() => window.__game && !document.getElementById('btnCreate').disabled, null, { timeout: 120000 });
   ok(errores.length === 0, `el juego carga sin errores${errores.length ? ': ' + errores.join(' | ') : ''}`);
 
@@ -86,6 +88,7 @@ try {
   }
 
   // 2) en partida: la barra muestra una foto por cosa que tenés
+  await page.evaluate(() => document.getElementById('lgInvitado')?.click()); // el cartel de entrar/crear cuenta tapa el menú
   await page.click('#btnBots');
   await page.waitForFunction(() => window.__game.room && !document.getElementById('hud')?.classList.contains('hidden'), null, { timeout: 60000 }).catch(() => {});
   await espera(1500);

@@ -2,13 +2,13 @@
 
 Volver a [[Inicio]] · [[Arquitectura]]
 
-Archivo: `public/js/main.js`. Es el juego en el cliente; lo carga [[index.html]].
+Archivo: `public/js/main.js`. Es el juego en el cliente; lo carga [[salto-final.html]].
 
 ## Qué hace
 
 - Escena Three.js: cielo, sol, nubes, renderer y cámara en tercera persona (`updateCamera`).
 - Red: `connect`, `sendMsg`, `enter` (crear/unirse) y `handle(m)`, que procesa todos los mensajes del servidor. Ver [[Protocolo de red]].
-- Interfaz: menú, sala de espera y HUD de [[index.html]] (`showLobby`, `updateSlots` (fotos de [[iconos.js]] en cada lugar y el nombre de lo que tenés en la mano en `#itemMano`), `updateHp`, `feed`, `addChat`, `updateHud`; el minimapa, el mapa grande, la brújula y las marcas los dibuja [[mapaHud.js]], que se crea con `crearMapa` y se llama en cada cuadro con `mapa.update(dt, t, tormenta)`). El nombre se guarda en `localStorage` (`br-name`).
+- Interfaz: menú, sala de espera y HUD de [[salto-final.html]] (`showLobby`, `updateSlots` (fotos de [[iconos.js]] en cada lugar y el nombre de lo que tenés en la mano en `#itemMano`), `updateHp`, `feed`, `addChat`, `updateHud`; el minimapa, el mapa grande, la brújula y las marcas los dibuja [[mapaHud.js]], que se crea con `crearMapa` y se llama en cada cuadro con `mapa.update(dt, t, tormenta)`). El nombre se guarda en `localStorage` (`br-name`).
 - Física propia del jugador (`updateMe`): gravedad, caminar/correr, salto, nado, caída libre y paracaídas (física en [[caida.js]] con `fisicaAire`), deslizarse (`intentarDeslizar`, `pendiente`, `fisicaDeslizar`); el movimiento lo resuelve `world.moveBody` de [[world.js]] en pasos chicos con piso, techo y paredes.
 - Combate: `tryShoot` (raycasts contra jugadores, estructuras y terreno), `trySwing` (pico), `startReload`, retícula y mira (`updateCrosshair`), efectos (`addRocket`, `explosionFx`, `sparks`, `escombros(caja, color)`, `colorSuperficie`, `addDmgNum`); las partículas, estelas, fogonazos e impactos los dibuja [[efectos.js]] (`fx`).
 - Estructuras del mapa: `castRay` sabe qué pieza tocó por `userData.triPz` de la malla de choque (y devuelve la normal de la cara, `n`), el pico y los disparos le mandan el id al servidor (el pico con el punto `at` y la normal, para el punto débil), y `pzRota` la saca del mundo y tira escombros de su color (`escombros`). Ver [[Estructuras rompibles]].
@@ -76,7 +76,7 @@ Los autos van en [[manejar.js]] (`crearManejo`). [[main.js]] le pasa los mensaje
 
 ## Cofres y recogida (2026-11-29)
 
-- `doInteract` con un cofre llama a `empezarCofre` (manda `chestStart`); `updateCofre` (en cada cuadro, con el reloj real) cancela con `chestCancel` si se suelta `interactuar` (`activa`), te alejás más de `PICKUP_RANGE`, dejás el piso o el cofre se abrió, y al llegar a `CHEST_HOLD` manda `chest`. `cofrePedido` no vuelve a ofrecer ese cofre 1,5 s mientras llega `chestOpen`. `updatePrompt` muestra "Mantené para abrir el cofre" y, mientras se mantiene, "Abriendo cofre…" con la barra `.carga` de [[index.html]] / `style.css`.
+- `doInteract` con un cofre llama a `empezarCofre` (manda `chestStart`); `updateCofre` (en cada cuadro, con el reloj real) cancela con `chestCancel` si se suelta `interactuar` (`activa`), te alejás más de `PICKUP_RANGE`, dejás el piso o el cofre se abrió, y al llegar a `CHEST_HOLD` manda `chest`. `cofrePedido` no vuelve a ofrecer ese cofre 1,5 s mientras llega `chestOpen`. `updatePrompt` muestra "Mantené para abrir el cofre" y, mientras se mantiene, "Abriendo cofre…" con la barra `.carga` de [[salto-final.html]] / `style.css`.
 - `findInteract` ya no ofrece munición ni materiales (`seRecogeSolo`): los agarra solos el servidor. El `inv` con `auto` suma un aviso por cada cosa agarrada.
 - `window.__game.abriendo` (para las pruebas de [[Pruebas del loot]]).
 

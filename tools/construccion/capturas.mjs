@@ -20,7 +20,7 @@ await espera(800);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
 page.on('pageerror', (e) => console.log('error en la página:', e.message));
-await page.goto(`http://localhost:${PORT}/`);
+await page.goto(`http://localhost:${PORT}/salto-final`);
 await page.fill('#name', 'Constructor');
 await page.click('#btnCreate');
 await page.waitForFunction(() => document.querySelector('#btnStart')?.getClientRects().length, null, { timeout: 180000, polling: 500 });

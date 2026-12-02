@@ -7,7 +7,7 @@ Jugadores que maneja el servidor. Completan la sala hasta un total de jugadores 
 ## Dónde se eligen
 
 - **Menú**: botón *🤖 Jugar con bots* (`#btnBots`): crea una sala con bots y la empieza enseguida. Usa el total y la dificultad de Configuración (si el total es "Sin bots", usa 12).
-- **Sala** (`#botsSala`): el anfitrión elige *Completar la sala hasta* y *Dificultad*; los demás ven lo elegido. La lista de jugadores muestra "🤖 + N bots" y el botón dice "Empezar con N bots". Ver [[index.html]].
+- **Sala** (`#botsSala`): el anfitrión elige *Completar la sala hasta* y *Dificultad*; los demás ven lo elegido. La lista de jugadores muestra "🤖 + N bots" y el botón dice "Empezar con N bots". Ver [[salto-final.html]].
 - **Configuración → Juego**: *Bots: completar la sala hasta* (`botsTotal`) y *Dificultad de los bots* (`botsDificultad`). Es lo que se pone al crear una sala; cambiarlo en la sala también lo guarda. Ver [[Configuración y controles]].
 
 ## Cómo entran a la partida

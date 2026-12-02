@@ -56,7 +56,7 @@ try {
   const errores = [];
   page.on('pageerror', (e) => errores.push(String(e)));
   await page.addInitScript((t) => { try { localStorage.setItem('sf-token', t); } catch { /* */ } }, token);
-  await page.goto(`${BASE}/`);
+  await page.goto(`${BASE}/salto-final`);
   await page.waitForFunction(() => window.__game && !document.getElementById('btnCreate').disabled, null, { timeout: 120000 });
   abierta = () => page.waitForFunction(() => window.__game.ruleta.abierta, null, { timeout: 15000 }).catch(() => {});
   await page.evaluate(() => document.getElementById('btnCreate').click());

@@ -6,7 +6,7 @@ Archivo: `server.js` (raíz del repo). Se arranca con `npm start` (`node server.
 
 ## Qué hace
 
-1. **HTTP estático**: sirve `public/` en `/` y `node_modules/three/` en `/vendor/three/` (lo usa el import map de [[index.html]]) con `servirArchivo` de [[hosting.js]] (ETag, 304 y gzip). `GET /salud` contesta el health check. Una dirección mal escrita (`/%`) da 400.
+1. **HTTP estático**: sirve `public/` en `/` (antes de buscar el archivo, `rutaPagina` de [[hosting.js]] decide la página: `/` es la [[Portada de juegos]] (`public/index.html`), `/salto-final` es el juego ([[salto-final.html]]) y redirige `/salto-final/` y `/?sala=…`) y `node_modules/three/` en `/vendor/three/` (lo usa el import map de [[salto-final.html]]) con `servirArchivo` de [[hosting.js]] (ETag, 304 y gzip). `GET /salud` contesta el health check. Una dirección mal escrita (`/%`) da 400.
 2. **WebSocket** (`ws`) sobre el mismo servidor: salas, partida y chat. Ver [[Protocolo de red]].
 3. **Tick** cada 100 ms (`TICK_MS`): pasa de `bus` a `playing`, fuerza el salto cuando termina el recorrido del bus y aplica la [[Tormenta]].
 

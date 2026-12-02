@@ -1,0 +1,15 @@
+# Página de juegos (pedido)
+
+Volver a [[Índice de memoria]] · resultado en [[Portada de juegos]], [[salto-final.html]] y [[hosting.js]]
+
+**2026-12-02, Rafael:** "Quiero que transformes la página en una página de juegos, que en la página principal haya una lista con los juegos y cuando entrás a Fortnite te manda a lo que hay hoy. Después vamos a agregar juegos."
+
+## Qué se decidió (Claude, 2026-12-02)
+
+- La portada (`/`) lista los juegos; "Fortnite" es **Salto Final** (el nombre propio del juego, ver [[Visión del juego]]) y ahora vive en **`/salto-final`**, sin cambiar nada de cómo se juega (cuentas, tienda, salas por código, bots, online en Render).
+- La lista está en un solo archivo, `public/portada/juegos.js`, para que sumar un juego sea agregar un objeto. El servidor lee la misma lista para las rutas.
+- Los links de invitación de antes (`/?sala=CODIGO`) siguen andando: redirigen a `/salto-final?sala=CODIGO`.
+- El menú del juego tiene **← Juegos** para volver a la portada.
+- El nombre del sitio en la portada quedó **"Fondeanas"** (el nombre del repo) porque Rafael no dio uno; se cambia en `SITIO` de `juegos.js`.
+- Al final de la lista va siempre una tarjeta *Más juegos en camino*.
+- [[render.yaml]] no cambió: el health check sigue en `/salud` y el servicio es el mismo.
