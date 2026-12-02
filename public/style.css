@@ -639,3 +639,11 @@ button.primary:active:not(:disabled) { transform: translateY(3px); box-shadow: 0
 #avisoPlaca b { color: #ffd23f; font-size: 15px; }
 #avisoPlaca span { opacity: .9; line-height: 1.35; }
 #avisoPlaca button { align-self: flex-end; margin-top: 4px; }
+
+/* ---------- volver a la portada de juegos (public/index.html) ---------- */
+.m-juegos { display: inline-flex; align-items: center; font-weight: 800; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; text-decoration: none;
+  color: rgba(230,238,255,.85); padding: 7px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.14); background: rgba(4,10,40,.45); white-space: nowrap; }
+.m-juegos:hover { color: #fff; background: rgba(255,255,255,.1); }
+.m-juegos:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.menu2.sobre-sala .m-juegos { display: none; } /* con la sala abierta abajo, salir de acá cortaría la sala */
+@media (max-width: 860px) { .m-juegos { order: 0; padding: 6px 10px; font-size: 12px; } }

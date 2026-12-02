@@ -45,7 +45,7 @@ async function capturas() {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
   // calidad alta fija: la automática arranca en mínima con swiftshader (niebla más cerca y efectos siempre reducidos)
   await page.addInitScript(() => { const o = JSON.parse(localStorage.getItem('sf-opciones') || '{}'); o.calidad = 'alta'; o.calidadV2 = true; localStorage.setItem('sf-opciones', JSON.stringify(o)); });
-  await page.goto(`http://localhost:${PORT}/`);
+  await page.goto(`http://localhost:${PORT}/salto-final`);
   await page.waitForFunction(() => window.__game && !document.getElementById('btnCreate').disabled, null, { timeout: 120000 });
   await page.evaluate(() => document.getElementById('lgInvitado')?.click());
   await page.fill('#name', 'Rafa');
@@ -126,7 +126,7 @@ try {
   await page.addInitScript(() => { const o = JSON.parse(localStorage.getItem('sf-opciones') || '{}'); o.calidad = 'alta'; o.calidadV2 = true; localStorage.setItem('sf-opciones', JSON.stringify(o)); });
   const errores = [];
   page.on('pageerror', (e) => errores.push(String(e)));
-  await page.goto(`http://localhost:${PORT}/`);
+  await page.goto(`http://localhost:${PORT}/salto-final`);
   await page.waitForFunction(() => window.__game && !document.getElementById('btnCreate').disabled, null, { timeout: 120000 });
   await page.evaluate(() => document.getElementById('lgInvitado')?.click()); // sin la ventana de crear cuenta
   await page.fill('#name', 'Rafa');

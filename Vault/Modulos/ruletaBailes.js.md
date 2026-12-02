@@ -2,7 +2,7 @@
 
 Volver a [[Inicio]] · sistema: [[Bailes]]
 
-Archivo: `public/js/ruletaBailes.js` (2026-11-28). La ruleta de bailes de la partida (`#ruletaBailes`, dentro del HUD de [[index.html]]).
+Archivo: `public/js/ruletaBailes.js` (2026-11-28). La ruleta de bailes de la partida (`#ruletaBailes`, dentro del HUD de [[salto-final.html]]).
 
 - `crearRuleta(el, { foto })` → `{ abierta, elegido, abrir(bailes), mover(dx, dy), cerrar() }`.
 - `abrir(bailes)`: arma los 6 sectores con la ruleta de la cuenta (`equipo.bailes`), con la foto de cada baile (`foto(id)`, la misma de la tienda; la da [[menu.js]] `fotoSkin` desde [[vitrina.js]]). Los lugares vacíos se ven apagados.

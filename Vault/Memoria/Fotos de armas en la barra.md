@@ -1,6 +1,6 @@
 # Fotos de armas en la barra
 
-Volver a [[Índice de memoria]] · resultado en [[iconos.js]], [[Loot y rarezas]] y [[index.html]]
+Volver a [[Índice de memoria]] · resultado en [[iconos.js]], [[Loot y rarezas]] y [[salto-final.html]]
 
 **2026-11-26 · Rafael**
 

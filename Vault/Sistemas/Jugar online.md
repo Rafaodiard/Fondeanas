@@ -2,7 +2,7 @@
 
 Volver a [[Inicio]] · [[Arquitectura]] · pedido en [[Jugar online desde la escuela]]
 
-El juego se sube gratis a Render ([[render.yaml]]) y queda en una página pública `https://….onrender.com`: cualquiera entra con el link, por HTTPS y WSS en el puerto 443. El cliente ya se conectaba con `wss://` cuando la página es `https://` ([[main.js]] `connect`). Los pasos para subirlo están en el README (sección *Jugar online*); Render pide una cuenta de Rafael y Claude no puede crearla.
+El juego se sube gratis a Render ([[render.yaml]]) y queda en una página pública `https://….onrender.com`: desde el 2026-12-02 esa dirección abre la [[Portada de juegos]] y Salto Final está en `https://….onrender.com/salto-final` (los links viejos `/?sala=CODIGO` siguen entrando a la sala). [[render.yaml]] no cambió: el health check sigue en `/salud`. Cualquiera entra con el link, por HTTPS y WSS en el puerto 443. El cliente ya se conectaba con `wss://` cuando la página es `https://` ([[main.js]] `connect`). Los pasos para subirlo están en el README (sección *Jugar online*); Render pide una cuenta de Rafael y Claude no puede crearla.
 
 ## Lo que se cambió para que entre en el plan gratis
 

@@ -1,6 +1,6 @@
 # Lobby con estilo
 
-Volver a [[Índice de memoria]] · resultado en [[index.html]], [[menu.js]] y [[vitrina.js]]
+Volver a [[Índice de memoria]] · resultado en [[salto-final.html]], [[menu.js]] y [[vitrina.js]]
 
 **2026-11-28 · Rafael**
 

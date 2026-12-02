@@ -105,7 +105,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: CAPTURAS ? 2 : 1 });
   const errores = [];
   page.on('pageerror', (e) => errores.push(String(e)));
-  await page.goto(`http://localhost:${PORT}/`);
+  await page.goto(`http://localhost:${PORT}/salto-final`);
   await page.waitForFunction(() => window.__game && !document.getElementById('btnCreate').disabled, null, { timeout: 120000 });
   await page.fill('#name', 'Rafa');
   await page.evaluate(() => document.getElementById('btnCreate').click());

@@ -21,7 +21,7 @@ import { Cuentas } from './servidor/cuentas.js';
 import { almacenPostgres } from './servidor/almacenPg.js';
 import { crearApi } from './servidor/api.js';
 import { SKINS, EQUIPO_INICIAL, RANURAS_BAILE, baileValido } from './public/js/skins.js';
-import { servirArchivo, salud, latido, topeBots } from './servidor/hosting.js';
+import { servirArchivo, salud, latido, topeBots, rutaPagina } from './servidor/hosting.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3000;
@@ -117,6 +117,8 @@ const ROOTS = {
   '/vendor/three-mesh-bvh/': path.join(__dirname, 'node_modules/three-mesh-bvh/'),
   '/': path.join(__dirname, 'public/'),
 };
+// Portada de juegos y la ruta de cada juego (servidor/hosting.js rutaPagina): "/" es la lista de juegos
+// (public/index.html) y Salto Final vive en /salto-final (public/salto-final.html).
 const server = http.createServer((req, res) => {
   if (req.url.startsWith('/api/')) {
     let u;
@@ -126,7 +128,9 @@ const server = http.createServer((req, res) => {
   let url;
   try { url = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400); return res.end('Dirección inválida'); } // "/%" tiraba el servidor
   if (url === '/salud') return salud(res, { version: VERSION, salas: rooms.size, conectados: wss.clients.size });
-  if (url === '/') url = '/index.html';
+  const destino = rutaPagina(url, req.url);
+  if (destino.redirigir) { res.writeHead(302, { Location: destino.redirigir, 'Cache-Control': 'no-store' }); return res.end(); }
+  url = destino.url;
   for (const [prefix, dir] of Object.entries(ROOTS)) {
     if (!url.startsWith(prefix)) continue;
     const file = path.normalize(path.join(dir, url.slice(prefix.length)));

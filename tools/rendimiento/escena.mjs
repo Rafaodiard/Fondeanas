@@ -28,7 +28,7 @@ if (process.env.CALIDAD) await page.addInitScript((c) => {
 }, process.env.CALIDAD);
 const errores = [];
 page.on('pageerror', (e) => errores.push(String(e)));
-await page.goto(`http://localhost:${PORT}/`);
+await page.goto(`http://localhost:${PORT}/salto-final`);
 await page.waitForFunction(() => window.__game && !document.getElementById('btnCreate').disabled, null, { timeout: 180000 });
 await page.fill('#name', 'Medidor');
 await page.evaluate(() => document.getElementById('btnCreate').click());

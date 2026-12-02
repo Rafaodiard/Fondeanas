@@ -209,7 +209,7 @@ if (CAPTURAS) {
     const errores = [];
     page.on('pageerror', (e) => errores.push(String(e)));
     await page.addInitScript((tk) => localStorage.setItem('sf-token', tk), reg.token);
-    await page.goto(`${BASE}/`);
+    await page.goto(`${BASE}/salto-final`);
     await page.waitForFunction(() => window.__game && window.__menu?.sesion.cuenta && !document.getElementById('btnCreate').disabled, null, { timeout: 120000 });
     await page.evaluate(() => document.getElementById('btnCreate').click());
     await page.waitForFunction(() => !document.getElementById('lobby').classList.contains('hidden'), null, { timeout: 120000 });

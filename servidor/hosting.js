@@ -8,6 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
 import crypto from 'crypto';
+import { JUEGOS } from '../public/portada/juegos.js';
 
 // Los .glb van comprimidos con meshopt, pero gzip igual les saca entre 15 % y 85 %.
 const COMPRIMIBLE = new Set(['.html', '.js', '.css', '.json', '.glb', '.svg', '.txt']);
@@ -85,4 +86,31 @@ export function topeBots(totales, valor) {
   const max = Number(valor);
   if (!valor || !Number.isFinite(max)) return null;
   return Math.max(0, ...totales.filter((n) => n <= max));
+}
+
+// ---------- Rutas de las páginas ----------
+// "/" es la portada con la lista de juegos (public/index.html) y cada juego vive en la ruta que dice
+// public/portada/juegos.js. Salto Final está en /salto-final (public/salto-final.html): sus archivos (js/, models/,
+// style.css…) siguen en la raíz de public/, por eso la dirección va SIN barra final ("/salto-final/" redirige) para
+// que las rutas relativas del HTML sigan apuntando a la raíz. Un juego nuevo con su propia carpeta
+// (public/juegos/<id>/index.html) anda solo con ruta "/juegos/<id>/".
+// Antes Salto Final estaba en "/": los links de invitación viejos (/?sala=ABCDE) siguen entrando a la sala.
+const JUEGO_CON_SALAS = '/salto-final';
+
+// url: la ruta ya decodificada y sin "?…"; crudo: req.url tal cual (para conservar el "?…" al redirigir).
+// Devuelve { url } con el archivo a servir dentro de public/, o { redirigir } con la dirección a donde mandar.
+export function rutaPagina(url, crudo = url, juegos = JUEGOS) {
+  const i = crudo.indexOf('?');
+  const q = i >= 0 ? crudo.slice(i) : '';
+  if (url === '/') {
+    if (new URLSearchParams(q).has('sala')) return { redirigir: JUEGO_CON_SALAS + q };
+    return { url: '/index.html' };
+  }
+  for (const j of juegos) {
+    if (!j.pagina || !j.ruta) continue;
+    if (url === j.ruta) return { url: '/' + j.pagina };
+    if (url === j.ruta + '/') return { redirigir: j.ruta + q };
+  }
+  if (url.endsWith('/')) return { url: url + 'index.html' }; // carpeta → su index.html
+  return { url };
 }

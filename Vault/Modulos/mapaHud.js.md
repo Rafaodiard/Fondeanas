@@ -2,7 +2,7 @@
 
 Volver a [[Inicio]] · sistema: [[Mapa y marcas]]
 
-Archivo: `public/js/mapaHud.js`. Minimapa, mapa grande, brújula y marcas del jugador. Lo crea [[main.js]] con `crearMapa({...})`; estilos en `public/mapaHud.css` (lo carga [[index.html]]).
+Archivo: `public/js/mapaHud.js`. Minimapa, mapa grande, brújula y marcas del jugador. Lo crea [[main.js]] con `crearMapa({...})`; estilos en `public/mapaHud.css` (lo carga [[salto-final.html]]).
 
 ## Dibujo de la isla
 

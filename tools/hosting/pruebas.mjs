@@ -74,6 +74,17 @@ try {
   const h = await pedir('/', {}, 'HEAD');
   ok(h.status === 200 && h.body.length === 0 && Number(h.headers['content-length']) === original.length, 'HEAD contesta sin cuerpo');
 
+  // portada de juegos en "/" y Salto Final en /salto-final (servidor/hosting.js rutaPagina)
+  const juego = fs.readFileSync(path.join(raiz, 'public/salto-final.html'));
+  const sf = await pedir('/salto-final');
+  ok(sf.status === 200 && sf.body.equals(juego) && /text\/html/.test(sf.headers['content-type']), '/salto-final sirve el juego (public/salto-final.html)');
+  ok(a.body.toString().includes('portada/portada.js') && !a.body.toString().includes('js/main.js'), '"/" es la portada con la lista de juegos, no el juego');
+  const r1 = await pedir('/salto-final/?sala=ABCDE');
+  ok(r1.status === 302 && r1.headers.location === '/salto-final?sala=ABCDE', '/salto-final/ (con barra) redirige a /salto-final y conserva el código');
+  const r2 = await pedir('/?sala=ABCDE');
+  ok(r2.status === 302 && r2.headers.location === '/salto-final?sala=ABCDE', 'los links viejos /?sala=… siguen entrando a la sala de Salto Final');
+  ok((await pedir('/salto-final.html')).status === 200 && (await pedir('/portada/juegos.js')).status === 200, 'salto-final.html y la lista de juegos se sirven directo');
+
   ok((await pedir('/%2e%2e/server.js')).status === 404 && (await pedir('/vendor/three/../../../server.js')).status === 404, 'no deja leer archivos fuera de public/ y three');
   ok((await pedir('/no-existe.js')).status === 404, 'un archivo que no existe da 404');
   ok((await pedir('/%')).status === 400 && (await pedir('/salud')).status === 200, 'una dirección mal escrita (/%) da 400 y el servidor sigue andando');

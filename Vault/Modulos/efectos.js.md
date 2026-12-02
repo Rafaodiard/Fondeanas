@@ -2,7 +2,7 @@
 
 Volver a [[Inicio]] · la parte de la tormenta en [[Tormenta]] · pedido en [[Memoria/Efectos visuales y tormenta|Efectos visuales y tormenta]]
 
-Archivo: `public/js/efectos.js` (solo cliente). Todo lo que se ve y no cambia las reglas: partículas, estelas de balas, fogonazos, sacudida de cámara, indicadores en pantalla y los efectos de la [[Tormenta]]. [[main.js]] lo crea una vez con `crearEfectos({ scene, camera, renderer, hud, sfx })` y lo usa como `fx`; estilos en `public/efectos.css` (enlazado en [[index.html]]).
+Archivo: `public/js/efectos.js` (solo cliente). Todo lo que se ve y no cambia las reglas: partículas, estelas de balas, fogonazos, sacudida de cámara, indicadores en pantalla y los efectos de la [[Tormenta]]. [[main.js]] lo crea una vez con `crearEfectos({ scene, camera, renderer, hud, sfx })` y lo usa como `fx`; estilos en `public/efectos.css` (enlazado en [[salto-final.html]]).
 
 ## Cómo está hecho (rendimiento)
 

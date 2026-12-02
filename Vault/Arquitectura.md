@@ -20,7 +20,7 @@ El servidor crea `new World(seed, ISLAND_SIZE)` y cada cliente `new World(room.s
 
 ## Código compartido
 
-[[items.js]] y [[autos.js]] no tienen dependencias y los importan tanto [[server.js]] como el cliente ([[main.js]], [[manejar.js]], [[world.js]]) (y `world.js` usa `GRID` y `MATERIALS`). El servidor sirve `public/` como raíz web y `node_modules/three/` en `/vendor/three/`; [[index.html]] tiene un import map que apunta `three` y `three/addons/` ahí.
+[[items.js]] y [[autos.js]] no tienen dependencias y los importan tanto [[server.js]] como el cliente ([[main.js]], [[manejar.js]], [[world.js]]) (y `world.js` usa `GRID` y `MATERIALS`). El servidor sirve `public/` como raíz web y `node_modules/three/` en `/vendor/three/`; [[salto-final.html]] tiene un import map que apunta `three` y `three/addons/` ahí.
 
 ## Cadena de modelos en el cliente
 
