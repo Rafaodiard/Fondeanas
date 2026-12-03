@@ -15,8 +15,9 @@
 //   destacado   (opcional) true = va grande arriba de todo; si ninguno lo tiene, va el primero
 //   proximamente (opcional) true = se muestra pero todavía no se puede entrar (sin ruta)
 
+// nombre del sitio: la última palabra va en dorado en el logo ("Zapallo Games" → ZAPALLO + GAMES)
 export const SITIO = {
-  nombre: 'Fondeanas',
+  nombre: 'Zapallo Games',
   lema: 'Juegos para jugar en el navegador con tus amigos, sin instalar nada.',
 };
 
