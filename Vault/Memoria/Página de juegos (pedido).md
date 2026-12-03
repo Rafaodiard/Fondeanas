@@ -10,6 +10,7 @@ Volver a [[Índice de memoria]] · resultado en [[Portada de juegos]], [[salto-f
 - La lista está en un solo archivo, `public/portada/juegos.js`, para que sumar un juego sea agregar un objeto. El servidor lee la misma lista para las rutas.
 - Los links de invitación de antes (`/?sala=CODIGO`) siguen andando: redirigen a `/salto-final?sala=CODIGO`.
 - El menú del juego tiene **← Juegos** para volver a la portada.
-- El nombre del sitio en la portada quedó **"Fondeanas"** (el nombre del repo) porque Rafael no dio uno; se cambia en `SITIO` de `juegos.js`.
+- El nombre del sitio en la portada quedó primero **"Fondeanas"** (el nombre del repo) porque Rafael no dio uno; se cambia en `SITIO` de `juegos.js`.
+- **2026-12-03, Rafael:** "cambiale el titulo, ponele algo random pero distinto". Claude eligió **"Zapallo Games"**: logo ZAPALLO + GAMES (la última palabra en dorado) y título de la pestaña "Zapallo Games". El repo y el juego Salto Final no cambiaron de nombre.
 - Al final de la lista va siempre una tarjeta *Más juegos en camino*.
 - [[render.yaml]] no cambió: el health check sigue en `/salud` y el servicio es el mismo.

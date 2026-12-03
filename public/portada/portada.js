@@ -59,9 +59,15 @@ function enCamino() {
   return li;
 }
 
-$('sitioNombre').textContent = SITIO.nombre;
+// logo: la última palabra del nombre va en dorado; con una sola palabra se agrega "Juegos" en dorado
+const palabras = SITIO.nombre.trim().split(/\s+/);
+const variasPalabras = palabras.length > 1;
+const dorada = variasPalabras ? palabras.pop() : 'Juegos';
+const logo = $('sitioNombre');
+logo.innerHTML = `<span>${esc(palabras.join(' '))}</span><b>${esc(dorada)}</b>`;
+logo.setAttribute('aria-label', SITIO.nombre);
 $('sitioLema').textContent = SITIO.lema;
-document.title = `${SITIO.nombre} · Juegos`;
+document.title = variasPalabras ? SITIO.nombre : `${SITIO.nombre} · Juegos`;
 const cuantos = JUEGOS.filter(jugable).length;
 $('sitioCuenta').textContent = `${cuantos} ${cuantos === 1 ? 'juego' : 'juegos'}`;
 

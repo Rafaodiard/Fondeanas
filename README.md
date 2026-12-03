@@ -29,7 +29,7 @@ La página principal (`/`) es una lista de juegos: arriba el juego destacado gra
 2. Agregá un objeto a la lista `JUEGOS` de `public/portada/juegos.js`: `id`, `nombre`, `tipo`, `descripcion`, `imagen` (16:9, en `public/portada/img/`), `ruta` (`"/juegos/<id>/"`, o una ruta propia con `pagina: "archivo.html"`), `etiquetas` y `color`. `destacado: true` lo pone grande arriba y `proximamente: true` lo muestra sin dejar entrar. El servidor lee la misma lista para saber qué página sirve cada ruta.
 3. Corré `node tools/portada/pruebas.mjs` (tiene que decir "todo OK").
 
-El nombre del sitio ("Fondeanas") y el lema se cambian en `SITIO`, en el mismo archivo. La portada de Salto Final se saca del juego con `node tools/portada/captura.mjs`.
+El nombre del sitio ("Zapallo Games") y el lema se cambian en `SITIO`, en el mismo archivo; en el logo la última palabra del nombre va en dorado. La portada de Salto Final se saca del juego con `node tools/portada/captura.mjs`.
 
 ## Jugar online (Render gratis)
 
