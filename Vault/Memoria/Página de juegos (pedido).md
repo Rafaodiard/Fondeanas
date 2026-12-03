@@ -12,5 +12,6 @@ Volver a [[Índice de memoria]] · resultado en [[Portada de juegos]], [[salto-f
 - El menú del juego tiene **← Juegos** para volver a la portada.
 - El nombre del sitio en la portada quedó primero **"Fondeanas"** (el nombre del repo) porque Rafael no dio uno; se cambia en `SITIO` de `juegos.js`.
 - **2026-12-03, Rafael:** "cambiale el titulo, ponele algo random pero distinto". Claude eligió **"Zapallo Games"**: logo ZAPALLO + GAMES (la última palabra en dorado) y título de la pestaña "Zapallo Games". El repo y el juego Salto Final no cambiaron de nombre.
+- **2026-12-03, Rafael:** "otro nombte" (otro nombre random). Claude eligió **"Pochoclo Arcade"**: logo POCHOCLO + ARCADE y pestaña "Pochoclo Arcade". Es el nombre vigente.
 - Al final de la lista va siempre una tarjeta *Más juegos en camino*.
 - [[render.yaml]] no cambió: el health check sigue en `/salud` y el servicio es el mismo.
