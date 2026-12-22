@@ -24,7 +24,7 @@ let abierta = null; // espera a que se abra la ruleta (con swiftshader cada cuad
 
 const datos = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-bailes-nav-'));
 const server = spawn(process.execPath, ['server.js'], {
-  cwd: RAIZ, env: { ...process.env, PORT: String(PORT), SF_DATOS: datos, SF_ADMIN_USUARIO: 'Admin', SF_ADMIN_CLAVE: 'clave-admin-123', SF_LIMITE_LOGIN: '1000' }, stdio: 'ignore',
+  cwd: RAIZ, env: { ...process.env, SF_PRUEBAS: '1', PORT: String(PORT), SF_DATOS: datos, SF_ADMIN_USUARIO: 'Admin', SF_ADMIN_CLAVE: 'clave-admin-123', SF_LIMITE_LOGIN: '1000' }, stdio: 'ignore',
 });
 process.on('exit', () => { server.kill(); try { fs.rmSync(datos, { recursive: true, force: true }); } catch { /* el servidor todavía escribe */ } });
 await espera(900);

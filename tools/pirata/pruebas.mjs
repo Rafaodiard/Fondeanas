@@ -135,7 +135,7 @@ const PORT = 4100 + Math.floor(Math.random() * 400);
 const BASE = `http://127.0.0.1:${PORT}`;
 const datos = tmp();
 const srv = spawn(process.execPath, ['server.js'], {
-  cwd: RAIZ, env: { ...process.env, PORT: String(PORT), SF_DATOS: datos, SF_PIRATA_CHANCE: '1', SF_JUGADORES_MAPA: '30', SF_LIMITE_LOGIN: '1000', SF_ADMIN_USUARIO: '', SF_ADMIN_CLAVE: '' },
+  cwd: RAIZ, env: { ...process.env, SF_PRUEBAS: '1', PORT: String(PORT), SF_DATOS: datos, SF_PIRATA_CHANCE: '1', SF_JUGADORES_MAPA: '30', SF_LIMITE_LOGIN: '1000', SF_ADMIN_USUARIO: '', SF_ADMIN_CLAVE: '' },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 await new Promise((res, rej) => {

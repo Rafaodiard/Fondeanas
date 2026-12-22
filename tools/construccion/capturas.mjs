@@ -12,7 +12,7 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const OUT = path.resolve(process.env.CAPTURAS || 'capturas');
 fs.mkdirSync(OUT, { recursive: true });
 const PORT = 3000 + Math.floor(Math.random() * 900) + 50;
-const server = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, PORT: String(PORT), SF_MATS: '500' }, stdio: 'ignore' });
+const server = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, SF_PRUEBAS: '1', PORT: String(PORT), SF_MATS: '500' }, stdio: 'ignore' });
 process.on('exit', () => server.kill());
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 await espera(800);

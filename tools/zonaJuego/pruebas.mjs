@@ -107,7 +107,7 @@ console.log('  totales del menú de bots: ' + BOT_TOTALES.filter(Boolean).map((t
 console.log('2) servidor de verdad');
 async function partida(env, total, dif = 'facil') {
   const PORT = 3000 + Math.floor(Math.random() * 900) + 50;
-  const srv = spawn(process.execPath, ['server.js'], { cwd: raiz, env: { ...process.env, PORT, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const srv = spawn(process.execPath, ['server.js'], { cwd: raiz, env: { ...process.env, SF_PRUEBAS: '1', PORT, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
   let errores = '';
   srv.stderr.on('data', (d) => { errores += d; });
   await new Promise((r) => srv.stdout.on('data', (d) => { if (String(d).includes('Salto Final')) r(); }));

@@ -436,11 +436,18 @@ function handle(m) {
         me.vel.set(...m.v); me.onGround = false; me.minVy = 0;
       }
       break;
+    case 'corregir':
+      // el servidor no aceptó el movimiento (demasiado lejos de golpe): se vuelve a donde estaba
+      if (['falling', 'glider', 'ground'].includes(me.state) && Array.isArray(m.p)) { me.pos.fromArray(m.p); me.vel.set(0, 0, 0); me.minVy = 0; }
+      break;
+    case 'lleno': feed('Inventario lleno: elegí qué cambiar (no el pico)', '#ff9f1c'); break;
     case 'chat': addChat(`<b>${escapeHtml(m.name)}:</b> ${escapeHtml(m.text)}`); break;
   }
 }
 const v3 = (o) => new THREE.Vector3(o.x, o.y, o.z);
 
+let nTiro = 0;
+const tirosEnViaje = []; // { n, slot, w }
 function onInventory(m) {
   const prevHp = me.hp + me.shield;
   if (m.hp + m.shield < prevHp - 0.5) {
@@ -452,8 +459,11 @@ function onInventory(m) {
   if (m.hp > me.hp + 0.5) { sfx.heal(); if (me.mesh) fx.curar(me.pos, false); }
   if (m.shield > me.shield + 0.5) { sfx.shield(); if (me.mesh) fx.curar(me.pos, true); }
   me.hp = m.hp; me.shield = m.shield;
-  // Conservar la munición local del arma que se está disparando para no "saltar" por la latencia.
   me.slots = m.slots; me.ammo = m.ammo; me.mats = m.mats;
+  // Tiros propios que el servidor todavía no contó (m.nt = el último que sí): se descuentan del cargador que manda, así la
+  // munición no sube y baja mientras se tira y se recibe daño a la vez.
+  while (tirosEnViaje.length && tirosEnViaje[0].n <= (m.nt || 0)) tirosEnViaje.shift();
+  for (const v of tirosEnViaje) { const it = me.slots[v.slot]; if (it?.kind === 'weapon' && it.w === v.w && it.mag > 0) it.mag--; }
   if (m.picked) { sfx.pickup(); feed(itemLabel(m.picked), itemColor(m.picked)); }
   // munición y materiales que se agarraron solos al pasar cerca
   if (Array.isArray(m.auto) && m.auto.length) { sfx.pickup(); for (const it of m.auto) feed(itemLabel(it), itemColor(it)); }
@@ -588,6 +598,7 @@ function setupMatch(snap) {
     hp: 100, shield: 0, kills: 0, state: 'bus', spectate: null, sel: -1, build: null, ...estadoCaida(),
     reloading: 0, reloadSlot: -1, use: null, slots: Array(SLOTS).fill(null), mats: { madera: 0, piedra: 0, metal: 0 }, ammo: {},
   });
+  nTiro = 0; tirosEnViaje.length = 0;
   me.vel.set(0, 0, 0);
   me.yaw = Math.atan2(-(room.bus.to[0] - room.bus.from[0]), -(room.bus.to[2] - room.bus.from[2]));
   if (me.mesh) scene.remove(me.mesh);
@@ -707,7 +718,7 @@ function onDeath(m) {
   }
   const env = m.cause === 'storm' || m.cause === 'fall' || !m.by;
   const how = WEAPONS[m.cause]?.name || (m.cause === 'auto' ? 'Auto' : CAUSES[m.cause]) || '';
-  const line = env ? `${escapeHtml(nameOf(m.id))} fue eliminado por ${CAUSES[m.cause] || 'el entorno'}` : `${escapeHtml(nameOf(m.by))} <small>[${how}]</small> ${escapeHtml(nameOf(m.id))}`;
+  const line = m.cause === 'salio' ? `${escapeHtml(nameOf(m.id))} salió de la partida` : env ? `${escapeHtml(nameOf(m.id))} fue eliminado por ${CAUSES[m.cause] || 'el entorno'}` : `${escapeHtml(nameOf(m.by))} <small>[${how}]</small> ${escapeHtml(nameOf(m.id))}`;
   const div = document.createElement('div');
   div.innerHTML = line;
   ui.killfeed.prepend(div);
@@ -929,6 +940,7 @@ function canAim() {
 
 function selectSlot(i) {
   if (i === me.sel && !me.build && !cons.editando) return;
+  if (me.sel !== i) sendMsg({ t: 'sel', slot: i }); // el servidor corta la recarga y el consumible
   me.sel = i;
   cons.salir(); // confirma la edición si había una y sale del modo construcción
   if (opcion('apuntarAlternar')) rmbDown = false;
@@ -1011,7 +1023,7 @@ function findInteract() {
 }
 function doInteract() {
   if (!interact) return;
-  if (interact.kind === 'item') sendMsg({ t: 'pickup', id: interact.id, slot: Math.max(0, me.sel) });
+  if (interact.kind === 'item') sendMsg({ t: 'pickup', id: interact.id, slot: me.sel });
   else if (interact.kind === 'auto') autos.subir(interact.i);
   else empezarCofre(interact.idx);
 }
@@ -1217,6 +1229,7 @@ function tryShoot(it, def) {
   if (it.mag <= 0) { startReload(); return; }
   me.lastShot = t;
   it.mag--;
+  tirosEnViaje.push({ n: ++nTiro, slot: me.sel, w: it.w });
   const muzzle = (me.mesh.userData.muzzle || me.mesh.userData.gun).getWorldPosition(new THREE.Vector3());
   const camDir0 = camera.getWorldDirection(new THREE.Vector3());
   if (!def.rocket) fx.fogonazo(muzzle, camDir0, it.w);
@@ -1239,15 +1252,16 @@ function tryShoot(it, def) {
     if (i === 0) mainEnd = end;
     if (res.pid || res.key || res.pz !== undefined || res.auto !== undefined) {
       const k = res.pid ? `p${res.pid}` : res.key ? `s${res.key}` : res.auto !== undefined ? `a${res.auto}` : `z${res.pz}`;
-      const e = tally.get(k) || { pid: res.pid, key: res.key, pz: res.pz, auto: res.auto, n: 0, head: false };
-      e.n++; e.head = e.head || !!res.head;
+      const e = tally.get(k) || { pid: res.pid, key: res.key, pz: res.pz, auto: res.auto, n: 0, nh: 0 };
+      e.n++; if (res.head) e.nh++; // nh: cuántos perdigones fueron a la cabeza
       tally.set(k, e);
     }
     if (!def.rocket) { fx.estela(muzzle, end, it.w); if (!res.pid && res.dist < def.range - 0.5) fx.impacto(end, res.n, colorSuperficie(res)); }
   }
   if (def.rocket) addRocket(muzzle, mainEnd);
   for (const e of tally.values()) { const o = objetivoDe(e); if (o) { golpes.mostrar(o); break; } }
-  sendMsg({ t: 'shoot', slot: me.sel, from: muzzle.toArray(), to: mainEnd.toArray(), hits: [...tally.values()] });
+  const cm = (v) => v.toArray().map((c) => +c.toFixed(2));
+  sendMsg({ t: 'shoot', n: nTiro, slot: me.sel, from: cm(muzzle), to: cm(mainEnd), hits: [...tally.values()] });
   sfx.shot(it.w);
   me.pitch = Math.min(1.2, me.pitch + ({ rifle: 0.008, subfusil: 0.006, pistola: 0.012, escopeta: 0.04, francotirador: 0.06, lanzacohetes: 0.05 }[it.w] || 0.01));
   updateSlots();
@@ -1679,7 +1693,7 @@ function frame() {
     updateHud(t);
     sendTimer -= dt;
     if (sendTimer <= 0 && ['falling', 'glider', 'ground', 'auto'].includes(me.state)) {
-      sendTimer = 1 / 15;
+      sendTimer = Math.max(0, sendTimer + 1 / 15); // sin perder el resto: 15 por segundo parejos a cualquier FPS
       const it = heldItem();
       const h = me.build ? [null] : !it ? ['pico'] : it.kind === 'weapon' ? [it.w, RARITIES[it.rarity].color] : ['item', CONSUMABLES[it.c].color];
       sendMsg({ t: 'state', p: [+me.pos.x.toFixed(2), +me.pos.y.toFixed(2), +me.pos.z.toFixed(2)], r: +me.mesh.rotation.y.toFixed(3), s: me.state, x: paramsRed(me), a: (me.aiming || mouseDown) && it?.kind === 'weapon', h, b: me.dance || false, rl: me.reloading > 0 ? +me.reloading.toFixed(2) : 0,

@@ -40,3 +40,6 @@ Los procesa `handle(m)` en [[main.js]]:
 - `room` lleva `mapa` (2026-11-29, [[Mapa según los jugadores]]): `{ n, id, nombre, entera, x, z, r }`, el tamaño del mapa de la partida (`null` antes de la primera). Con menos jugadores, el snapshot de `matchStart` ya trae abiertos los cofres de afuera de la zona.
 - `room` lleva `botsMax` (el tope de bots del servidor, `SF_BOTS_MAX`, o `null`; ver [[hosting.js]]) y `bots` (`{ total, dif }`) y cada jugador de la lista puede traer `bot: true`. Los bots mandan su estado con el mismo `state` que los jugadores (lo arma el servidor, ver [[Bots]]).
 - `matchEnd` puede traer `botsVivos`: la partida terminó porque no quedaba ninguna persona viva.
+
+- Tiros e inventario (2026-12-22): `shoot` lleva `n` (número de tiro) y cada impacto `{ pid, n, nh }` (perdigones y cuántos a la cabeza). `inv` lleva `nt` (el último tiro que contó el servidor): el cliente descuenta los que siguen en viaje. `sel` (`slot`): cambió lo que tiene en la mano, corta la recarga y el consumible.
+- `corregir` (`p`): el servidor no aceptó el movimiento, volver a esa posición. `lleno`: no se agarró porque el inventario está lleno y tiene el pico en la mano. `death` puede traer `cause: 'salio'` (se desconectó).

@@ -13,7 +13,7 @@ const PORT = 3000 + Math.floor(Math.random() * 900) + 50;
 const SALIDA = path.resolve(process.argv[2] || path.join(RAIZ, 'public/portada/img/salto-final.png'));
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const server = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, PORT: String(PORT), SF_DATOS: path.join(RAIZ, 'datos-captura') }, stdio: 'ignore' });
+const server = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, SF_PRUEBAS: '1', PORT: String(PORT), SF_DATOS: path.join(RAIZ, 'datos-captura') }, stdio: 'ignore' });
 process.on('exit', () => server.kill());
 await espera(900);
 const { chromium } = require('playwright');
