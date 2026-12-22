@@ -40,3 +40,5 @@ Clic derecho, solo con armas (`canAim`). Con el francotirador se ve la mira tele
 ## Íconos en la barra (2026-11-26)
 
 Cada arma de la barra de items se ve con su foto, sacada del mismo modelo de `armas.glb` con la franja de su rareza ([[iconos.js]]). Al costado de la barra se lee el nombre y la rareza del arma que tenés en la mano.
+
+**2026-12-22.** Los perdigones a la cabeza se cuentan uno por uno (`nh`). La cadencia la controla el servidor por arma. Con la tormenta el inventario llega 2 veces por segundo en vez de 10.

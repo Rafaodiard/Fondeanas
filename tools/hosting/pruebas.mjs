@@ -42,7 +42,7 @@ ok(topeBots(BOT_TOTALES, '4') === 4 && topeBots(BOT_TOTALES, '10') === 8 && tope
 }
 
 // 3) servidor real en un PORT elegido por variable de entorno
-const srv = spawn(process.execPath, ['server.js'], { cwd: raiz, env: { ...process.env, PORT: String(PORT), SF_BOTS_MAX: '4' }, stdio: ['ignore', 'pipe', 'inherit'] });
+const srv = spawn(process.execPath, ['server.js'], { cwd: raiz, env: { ...process.env, SF_PRUEBAS: '1', PORT: String(PORT), SF_BOTS_MAX: '4' }, stdio: ['ignore', 'pipe', 'inherit'] });
 let salida = '';
 srv.stdout.on('data', (d) => { salida += d; });
 for (let i = 0; i < 100 && !salida.includes(String(PORT)); i++) await esperar(100);

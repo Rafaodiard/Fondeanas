@@ -803,12 +803,15 @@ function disparar(room, p, e, E, d, it, def, ctx) {
     const pp = clamp(D.punteria * 1.7 * clamp(1.1 - d / uso.efectiva, 0, 1), 0, 0.95);
     let n = 0;
     for (let k = 0; k < def.pellets; k++) if (Math.random() < pp) n++;
-    if (n) hits.push({ pid: e.id, n, head: Math.random() < D.cabeza * 0.6 });
+    // de los que pegan, algunos van a la cabeza (nh)
+    let nh = 0;
+    for (let k = 0; k < n; k++) if (Math.random() < D.cabeza * 0.6) nh++;
+    if (n) hits.push({ pid: e.id, n, nh });
     to = [E.x + (n ? 0 : azar(-1.5, 1.5)), E.y + 1.1, E.z + (n ? 0 : azar(-1.5, 1.5))];
   } else {
     const pega = Math.random() < pr;
     const head = pega && Math.random() < D.cabeza * (it.w === 'francotirador' ? 1.6 : 1);
-    if (pega) hits.push({ pid: e.id, n: 1, head });
+    if (pega) hits.push({ pid: e.id, n: 1, nh: head ? 1 : 0 });
     const m = pega ? 0 : azar(0.7, 2.2) * (Math.random() < 0.5 ? -1 : 1);
     to = [E.x - fz * m, E.y + (head ? 1.95 : pega ? 1.1 : azar(0.3, 2.4)), E.z + fx * m];
   }

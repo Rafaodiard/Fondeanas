@@ -1,0 +1,14 @@
+# Mejora grande de la jugabilidad
+
+Volver a [[Índice de memoria]] · los otros frentes del mismo pedido: [[Mejora grande de personajes]]
+
+**2026-12-22 · Rafael**
+
+"Necesito que mejores muchisimo el juego. Pone agentes de claude a analizar y hace todos los cambios que necesites. Mejora las animaciones, modelos, jugabilidad etc. Quiero que quede lo mas parecido al juego original. Tomate todo el tiempo que necesites para hacerlo, no tengo problema con gastar tokens o tiempo, prioriza la calidad."
+
+**2026-12-22 · Claude (análisis con cinco agentes: armas, movimiento, construcción, red, loot y ritmo)**
+
+- Lo más grave: un solo mensaje mal armado cerraba el servidor con todas las salas adentro.
+- Errores que se notaban jugando: se perdían tiros de las armas rápidas con la red a los saltos (22 de 28 llegaban), un perdigón a la cabeza hacía que toda la escopeta contara como cabeza, la munición subía y bajaba sola, la partida no terminaba si los rivales se desconectaban y con el pico en la mano se cambiaba el arma del primer lugar sin avisar.
+- Construcción: cada pieza espera la ida y vuelta al servidor, y pared + rampa desde el piso te deja trabado.
+- Orden elegido: 1) servidor y errores del combate, 2) armas, 3) construcción, 4) movimiento, 5) red, 6) objetos nuevos y ritmo, 7) equipos.

@@ -23,7 +23,7 @@ const ok = (c, m) => { if (c) console.log('  ok ', m); else { fallas++; console.
 let playwright;
 try { playwright = require('playwright'); } catch { playwright = require(path.join(process.env.NODE_PATH || '/opt/node22/lib/node_modules', 'playwright')); }
 
-const srv = spawn('node', ['server.js'], { cwd: RAIZ, env: { ...process.env, PORT, SF_DATOS: fs.mkdtempSync('/tmp/sf-audio-') }, stdio: 'ignore' });
+const srv = spawn('node', ['server.js'], { cwd: RAIZ, env: { ...process.env, SF_PRUEBAS: '1', PORT, SF_DATOS: fs.mkdtempSync('/tmp/sf-audio-') }, stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 1500));
 const browser = await playwright.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 try {
