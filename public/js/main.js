@@ -14,7 +14,7 @@ import {
   itemLabel, itemColor, weaponReload, structKey,
 } from './items.js';
 import { sfx, setVolumen } from './audio.js';
-import { setRigEnv } from './rig.js';
+import { setRigEnv, rigSaltear, rigGolpeado } from './rig.js';
 import { prepararIconos, iconoDe, iconoPico } from './iconos.js';
 import {
   estadoCaida, fisicaAire, abrirParacaidas, puedeCerrar, cerrarParacaidas, PARACAIDAS, DESLIZ,
@@ -321,6 +321,7 @@ function handle(m) {
       if (!o) break;
       o.target.fromArray(m.p);
       o.rotTarget = m.r; o.state = m.s; o.aiming = m.a; o.x = leerParams(m.x);
+      o.pitchTarget = (m.i || 0) / 100; o.k = m.k;
       // baile: el id (skins.js); true es el de los clientes viejos. Al cambiar arranca de cero, con su música
       const b = typeof m.b === 'string' ? m.b : m.b ? 'paso_basico' : false;
       if (b !== o.dance) o.danceDesde = performance.now();
@@ -347,6 +348,12 @@ function handle(m) {
         if (largo < (WEAPONS[m.w]?.range || 0) - 1 && to.distanceTo(camera.position) < 150) fx.impacto(to, null);
       }
       sfx.shot(m.w, from.distanceTo(me.pos));
+      break;
+    }
+    case 'golpe': {
+      // a alguien le pegaron: el cuerpo se sacude hacia donde iba el golpe
+      const o = m.id === myId ? me : others.get(m.id);
+      if (o?.mesh) rigGolpeado(o.mesh, Math.sin(m.d), Math.cos(m.d), m.f);
       break;
     }
     case 'swing': { const o = others.get(m.id); if (o) o.mesh.userData.swing = 1; break; }
@@ -1435,8 +1442,10 @@ function updateMe(dt) {
   // deslizándose el cuerpo mira hacia donde va, salvo que se esté apuntando o tirando
   me.mesh.rotation.y = me.desliz && !armado ? me.desliz.yaw : me.yaw;
   if (me.dance && (hs > 0.5 || me.state !== 'ground' || mouseDown)) me.dance = false;
+  // velocidad en los ejes del cuerpo: las piernas van para el lado que se camina
+  const cy = Math.cos(me.mesh.rotation.y), sy = Math.sin(me.mesh.rotation.y);
   animateCharacter(me.mesh, me.state, hs, dt, armado,
-    { air: !me.onGround, vy: me.vel.y, pitch: me.pitch, dance: clipBaile(me.dance), caida: me.caida, giro: me.giro, freno: me.freno, desliz: !!me.desliz });
+    { air: !me.onGround, vy: me.vel.y, vx: me.vel.x * cy - me.vel.z * sy, vz: -me.vel.x * sy - me.vel.z * cy, pitch: me.pitch, dance: clipBaile(me.dance), caida: me.caida, giro: me.giro, freno: me.freno, desliz: !!me.desliz });
   sfx.viento(me.state === 'falling' ? Math.min(1, -me.vel.y / 70) : me.state === 'glider' ? 0.25 : 0);
   if (me.desliz) sfx.deslizar(hs / DESLIZ.MAX); else sfx.deslizar(0);
   if (me.state === 'ground' && me.mesh.userData.headG) me.mesh.userData.headG.rotation.x = me.pitch * 0.5;
@@ -1461,6 +1470,12 @@ function intentarDeslizar() {
   sfx.deslizarInicio();
 }
 
+// Lo que se está haciendo, en bits (campo k del mensaje 'state').
+const K_AIRE = 8;
+function estadoBits() {
+  return me.state === 'ground' && !me.onGround ? K_AIRE : 0;
+}
+
 function updateOthers(dt) {
   for (const [id, o] of others) {
     const vis = o.seen && o.state !== 'bus' && o.state !== 'dead' && o.info?.alive !== false && room.phase !== 'lobby';
@@ -1477,14 +1492,27 @@ function updateOthers(dt) {
     let dr = o.rotTarget - o.mesh.rotation.y;
     dr = Math.atan2(Math.sin(dr), Math.cos(dr));
     o.mesh.rotation.y += dr * Math.min(1, dt * 12);
-    const sp = Math.hypot(o.mesh.position.x - o.prev.x, o.mesh.position.z - o.prev.z) / Math.max(dt, 1e-3);
+    const dx = (o.mesh.position.x - o.prev.x) / Math.max(dt, 1e-3), dz = (o.mesh.position.z - o.prev.z) / Math.max(dt, 1e-3);
+    const sp = Math.hypot(dx, dz);
     o.speed += (sp - o.speed) * Math.min(1, dt * 8);
+    // velocidad en los ejes del cuerpo (derecha, adelante), para que las piernas vayan hacia donde camina
+    const cy = Math.cos(o.mesh.rotation.y), sy = Math.sin(o.mesh.rotation.y);
+    o.vx = (o.vx || 0) + (dx * cy - dz * sy - (o.vx || 0)) * Math.min(1, dt * 8);
+    o.vz = (o.vz || 0) + (-dx * sy - dz * cy - (o.vz || 0)) * Math.min(1, dt * 8);
+    o.pitch = (o.pitch || 0) + ((o.pitchTarget || 0) - (o.pitch || 0)) * Math.min(1, dt * 12);
     const vy = (o.mesh.position.y - o.prev.y) / Math.max(dt, 1e-3);
     o.vy = (o.vy || 0) + (vy - (o.vy || 0)) * Math.min(1, dt * 10);
     const x = o.x || {};
     // fuera de la pantalla, lejos o tapado (el cuadro anterior): no se le mueven los 53 huesos, total no se ve
-    if (recortado && o.mesh.position.distanceToSquared(camera.position) > 15 * 15) continue;
-    animateCharacter(o.mesh, o.state, o.speed, dt, o.aiming, { air: !x.desliz && Math.abs(o.vy) > 1.6, vy: o.vy, pitch: 0, dance: clipBaile(o.dance), ...x });
+    const d2 = o.mesh.position.distanceToSquared(camera.position);
+    o.animDt = (o.animDt || 0) + dt;
+    if (recortado && d2 > 15 * 15) { rigSaltear(o.mesh, o.animDt); o.animDt = 0; continue; }
+    // de lejos se mueve a menos cuadros por segundo (no se nota y con 50 jugadores es lo que más pesa)
+    if (o.animDt < (d2 < 30 * 30 ? 0 : d2 < 70 * 70 ? 1 / 32 : d2 < 140 * 140 ? 1 / 16 : 1 / 9)) continue;
+    // en el aire: lo dice el jugador (k); los clientes viejos no lo mandan y se adivina por lo rápido que sube o baja
+    const aire = o.k !== undefined ? !!(o.k & K_AIRE) : Math.abs(o.vy) > 1.6;
+    animateCharacter(o.mesh, o.state, o.speed, o.animDt, o.aiming, { air: !x.desliz && aire, vy: o.vy, vx: o.vx, vz: o.vz, pitch: o.pitch, dance: clipBaile(o.dance), ...x });
+    o.animDt = 0;
   }
 }
 
@@ -1654,7 +1682,8 @@ function frame() {
       sendTimer = 1 / 15;
       const it = heldItem();
       const h = me.build ? [null] : !it ? ['pico'] : it.kind === 'weapon' ? [it.w, RARITIES[it.rarity].color] : ['item', CONSUMABLES[it.c].color];
-      sendMsg({ t: 'state', p: [+me.pos.x.toFixed(2), +me.pos.y.toFixed(2), +me.pos.z.toFixed(2)], r: +me.mesh.rotation.y.toFixed(3), s: me.state, x: paramsRed(me), a: (me.aiming || mouseDown) && it?.kind === 'weapon', h, b: me.dance || false, rl: me.reloading > 0 ? +me.reloading.toFixed(2) : 0 });
+      sendMsg({ t: 'state', p: [+me.pos.x.toFixed(2), +me.pos.y.toFixed(2), +me.pos.z.toFixed(2)], r: +me.mesh.rotation.y.toFixed(3), s: me.state, x: paramsRed(me), a: (me.aiming || mouseDown) && it?.kind === 'weapon', h, b: me.dance || false, rl: me.reloading > 0 ? +me.reloading.toFixed(2) : 0,
+        i: Math.round(me.pitch * 100), k: estadoBits() });
     }
   }
   actualizarBailes();
