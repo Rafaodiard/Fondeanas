@@ -177,6 +177,7 @@ function compactarEstado(m) {
   if (!m.sw) delete m.sw;
   if (!m.b) delete m.b;
   if (!m.rl) delete m.rl;
+  if (!m.i) delete m.i;
   if (!m.x || m.x.every((v) => v === 0)) delete m.x;
   return m;
 }
@@ -358,6 +359,13 @@ function damagePlayer(room, target, dmg, attacker, cause) {
   target.hp -= dmg - toShield;
   if (target.hp <= 0) { killPlayer(room, target, attacker, cause); return true; }
   send(target.ws, { ...invMsg(target), from: attacker ? attacker.id : null });
+  // para que todos vean que se sacude: d = hacia dónde empuja (atan2(x, z)); como mucho cuatro por segundo por jugador
+  const ahora = Date.now();
+  if (cause !== 'storm' && ahora - (target.tGolpe || 0) > 250) {
+    target.tGolpe = ahora;
+    const d = attacker && attacker !== target ? Math.atan2(target.pos[0] - attacker.pos[0], target.pos[2] - attacker.pos[2]) : Math.random() * 6.28;
+    broadcast(room, { t: 'golpe', id: target.id, d: +d.toFixed(2), f: +Math.min(1, 0.35 + dmg / 90).toFixed(2) });
+  }
   if (target.bot) alRecibirDanio(room, target, attacker, Date.now());
   return false;
 }
@@ -569,7 +577,9 @@ function handleGame(room, player, msg) {
       const rl = Math.min(5, Math.max(0, Number(msg.rl) || 0));
       // parámetros de animación de la caída, el paracaídas y el deslizamiento (caida.js): 4 enteros chicos
       const x = Array.isArray(msg.x) ? msg.x.slice(0, 4).map((v) => Math.max(-100, Math.min(100, Math.round(Number(v) || 0)))) : undefined;
-      broadcast(room, { t: 'state', id: player.id, p, r: Number(msg.r) || 0, s: player.state, a: !!msg.a, h: msg.h, sw: !!msg.sw, b: baileValido(player.sk, msg.b), rl, x }, player.id);
+      broadcast(room, { t: 'state', id: player.id, p, r: Number(msg.r) || 0, s: player.state, a: !!msg.a, h: msg.h, sw: !!msg.sw, b: baileValido(player.sk, msg.b), rl, x,
+        i: Math.max(-160, Math.min(160, Math.round(Number(msg.i) || 0))),       // adónde mira de arriba a abajo (rad × 100)
+        k: Number.isInteger(msg.k) ? msg.k & 255 : undefined }, player.id);     // qué está haciendo, en bits (main.js estadoBits)
       break;
     }
     case 'pickup': {

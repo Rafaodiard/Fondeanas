@@ -5,7 +5,10 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 export const ASSETS = {};
 export const ANIMS = {};
-const FILES = ['personaje', 'animaciones_armas', 'animaciones_caida', 'animaciones_bailes', 'bus', 'auto', 'paracaidas', 'cofre', 'armas', 'objetos', 'pino', 'arbol', 'roca', 'skins'];
+// Clips del héroe en archivos aparte: recargas y bombeo (heroe_recargas.py), caída, paracaídas y deslizarse
+// (heroe_caida.py) y bailes de la tienda (heroe_bailes.py).
+export const CLIPS_HEROE = ['animaciones_armas', 'animaciones_caida', 'animaciones_bailes'];
+const FILES = ['personaje', ...CLIPS_HEROE, 'bus', 'auto', 'paracaidas', 'cofre', 'armas', 'objetos', 'pino', 'arbol', 'roca', 'skins'];
 
 export async function loadAssets(onProgress) {
   const loader = new GLTFLoader();
@@ -23,12 +26,8 @@ export async function loadAssets(onProgress) {
     }
     onProgress?.(++done / FILES.length);
   }));
-  // recargas y bombeo del héroe: se suman a sus clips (las pistas se enganchan por nombre de hueso)
-  if (ANIMS.personaje && ANIMS.animaciones_armas?.length) ANIMS.personaje.push(...ANIMS.animaciones_armas);
-  // caída libre, paracaídas, aterrizaje y deslizarse (tools/blender/heroe_caida.py): igual que las recargas
-  if (ANIMS.personaje && ANIMS.animaciones_caida?.length) ANIMS.personaje.push(...ANIMS.animaciones_caida);
-  // bailes de la tienda (tools/blender/heroe_bailes.py)
-  if (ANIMS.personaje && ANIMS.animaciones_bailes?.length) ANIMS.personaje.push(...ANIMS.animaciones_bailes);
+  // los clips del héroe que vienen aparte se suman a los suyos (las pistas se enganchan por nombre de hueso)
+  if (ANIMS.personaje) for (const n of CLIPS_HEROE) if (ANIMS[n]?.length) ANIMS.personaje.push(...ANIMS[n]);
   return ASSETS;
 }
 

@@ -1,0 +1,141 @@
+// Pruebas de las animaciones del personaje sin navegador: node tools/animaciones/pruebas.mjs
+// Usa los GLB de verdad y rig.js / cuerpoVivo.js tal como los usa el juego.
+import { THREE, rig, personaje, lugar } from './cargar.mjs';
+
+let fallas = 0;
+const ok = (c, m) => { console.log(c ? '  ok ' : 'FALLA', m); if (!c) fallas++; };
+const DT = 1 / 60, G = 180 / Math.PI;
+const andar = (c, seg, estado, vel, apunta, x, cada) => {
+  for (let i = 0; i < Math.round(seg / DT); i++) { rig.animateRig(c, estado, vel, DT, apunta, typeof x === 'function' ? x(i * DT) : x || {}); cada?.(i * DT); }
+};
+const suma = (c, capa) => {
+  let s = 0;
+  for (const a of Object.values(c.userData.acts)) if (a.on[capa]) s += a[capa].getEffectiveWeight();
+  return s;
+};
+
+console.log('Pesos: las tres capas suman 1 siempre (si no, aparece la pose de reposo)');
+{
+  const c = personaje('rifle'), u = c.userData;
+  let peor = 0, donde = '';
+  const mira = (que) => () => { for (const k of 'ptb') { const e = Math.abs(suma(c, k) - 1); if (e > peor) { peor = e; donde = `${que} capa ${k}`; } } };
+  const paso = (que, ...a) => andar(c, ...a, mira(que));
+  paso('quieto', 0.5, 'ground', 0, false, {});
+  paso('corre', 0.5, 'ground', 6, false, {});
+  paso('apunta', 0.5, 'ground', 3, true, {});
+  rig.rigAction(c, 'reload', 1);
+  paso('recarga', 1.5, 'ground', 6, false, {});
+  paso('salta', 0.6, 'ground', 6, false, { air: true, vy: 3 });
+  paso('cae', 0.6, 'ground', 6, false, {});
+  u.heldKind = 'pico'; u.swing = 1;
+  paso('pico', 1, 'ground', 6, false, {});
+  paso('desliza', 0.6, 'ground', 12, false, { desliz: true });
+  paso('caída', 1, 'falling', 20, false, { caida: 0.4 });
+  paso('paracaídas', 1.5, 'glider', 9, false, { giro: 0.5 });
+  paso('aterriza', 1, 'ground', 0, false, {});
+  paso('baila', 1, 'ground', 0, false, { dance: 'Cumbia' });
+  ok(peor < 1e-6, `error máximo ${peor.toExponential(1)} ${donde}`);
+}
+
+console.log('Pies: cuánto patinan al caminar en cada dirección (velocidad del pie apoyado contra el piso)');
+// el piso se mueve al revés del personaje: un pie apoyado tiene que moverse a -velocidad en los ejes del cuerpo
+function patina(vel, grados, mano, apunta) {
+  const c = personaje(mano);
+  const vx = vel * Math.sin(grados / G), vz = vel * Math.cos(grados / G);
+  andar(c, 1.2, 'ground', vel, apunta, { vx, vz });
+  let antes = null, n = 0, tot = 0;
+  andar(c, 1.6, 'ground', vel, apunta, { vx, vz }, () => {
+    const p = { L: lugar(c, 'ToeL'), R: lugar(c, 'ToeR') };
+    if (antes) for (const l of 'LR') if (p[l].y < 0.075 && antes[l].y < 0.075) {
+      // ejes del juego: derecha +X, adelante -Z
+      const px = (p[l].x - antes[l].x) / DT + vx, pz = -(p[l].z - antes[l].z) / DT + vz;
+      tot += Math.hypot(px, pz); n++;
+    }
+    antes = p;
+  });
+  return n ? tot / n : NaN;
+}
+for (const [vel, ap, lim] of [[3.5, true, 0.36], [6, false, 0.36], [9.5, false, 0.5]]) {
+  const r = (vel > 9 ? [0, 45] : [0, 45, 90, 135, 180, -90]).map((g) => [g, patina(vel, g, 'rifle', ap) / vel]);
+  ok(r.every(([, p]) => p < lim), `${vel} m/s${ap ? ' apuntando' : ''}: ${r.map(([g, p]) => `${g}° ${(p * 100).toFixed(0)} %`).join(', ')}`);
+}
+
+console.log('Parado: los pies quedan clavados al girar la cámara y después acompañan');
+{
+  const c = personaje('rifle');
+  andar(c, 0.6, 'ground', 0, false, {});
+  const a = lugar(c, 'FootL');
+  let t = 0;
+  andar(c, 0.25, 'ground', 0, false, () => { t += DT; c.rotation.y = (t / 0.25) * 30 / G; return {}; });
+  const b = lugar(c, 'FootL');
+  ok(a.distanceTo(b) < 0.05, `30° de giro: el pie se movió ${(a.distanceTo(b) * 100).toFixed(1)} cm`);
+  andar(c, 1.6, 'ground', 0, false, {});
+  ok(Math.abs(c.userData.vida.cad) * G < 5, `al rato la cadera queda derecha (${(c.userData.vida.cad * G).toFixed(1)}°)`);
+}
+
+console.log('Apuntando, el cañón va a la mira en cualquier dirección de caminata');
+{
+  const malos = [];
+  for (const mano of ['rifle', 'pistola', 'lanzacohetes']) for (const g of [0, 60, 90, 130, 180, -90]) for (const pitch of [-0.6, 0, 0.7]) {
+    const c = personaje(mano);
+    andar(c, 1, 'ground', 3.5, true, { vx: 3.5 * Math.sin(g / G), vz: 3.5 * Math.cos(g / G), pitch });
+    const q = new THREE.Quaternion();
+    c.updateMatrixWorld(true);
+    c.userData.B.arma.getWorldQuaternion(q);
+    const v = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+    const yaw = Math.atan2(-v.x, -v.z) * G, alto = (Math.asin(v.y) - pitch) * G;
+    if (Math.abs(yaw) > 4 || Math.abs(alto) > 5) malos.push(`${mano} ${g}° mira ${pitch}: yaw ${yaw.toFixed(1)} alto ${alto.toFixed(1)}`);
+  }
+  ok(!malos.length, malos.length ? malos.join(' | ') : 'menos de 5° de error');
+}
+
+console.log('Los giros por código no se acumulan');
+{
+  const c = personaje('rifle');
+  const x = { vx: 2, vz: 2, pitch: 0.4 };
+  andar(c, 1, 'ground', 0, true, { pitch: 0.4 });
+  const a = lugar(c, 'Head');
+  andar(c, 20, 'ground', 3, true, x);
+  andar(c, 3, 'ground', 0, true, { pitch: 0.4 });
+  const b = lugar(c, 'Head');
+  ok(a.distanceTo(b) < 0.06, `la cabeza vuelve al mismo lugar (${(a.distanceTo(b) * 100).toFixed(1)} cm)`);
+}
+
+console.log('Golpe y caída');
+{
+  const c = personaje('rifle');
+  andar(c, 0.5, 'ground', 0, false, {});
+  const a = lugar(c, 'Head');
+  rig.rigGolpeado(c, 0, 1, 1);
+  let max = 0;
+  andar(c, 0.2, 'ground', 0, false, {}, () => { max = Math.max(max, lugar(c, 'Head').z - a.z); });
+  ok(max > 0.03 && max < 0.25, `la cabeza se va ${(max * 100).toFixed(1)} cm hacia donde empuja el golpe`);
+  andar(c, 1.5, 'ground', 0, false, {});
+  ok(lugar(c, 'Head').distanceTo(a) < 0.05, 'y vuelve');
+  const h = lugar(c, 'Hips').y, pie = lugar(c, 'FootL');
+  andar(c, 0.6, 'ground', 0, false, (t) => ({ air: true, vy: 8.5 - 25 * t * 1.13 }));
+  andar(c, 0.6, 'ground', 0, false, {}, () => {});
+  let baja = 9, hundido = 9;
+  andar(c, 0.6, 'ground', 0, false, (t) => ({ air: true, vy: 8.5 - 25 * t * 1.13 }));
+  andar(c, 0.35, 'ground', 0, false, {}, () => { baja = Math.min(baja, lugar(c, 'Hips').y); hundido = Math.min(hundido, lugar(c, 'ToeL').y, lugar(c, 'ToeR').y); });
+  ok(h - baja > 0.07, `al caer la cadera baja ${((h - baja) * 100).toFixed(0)} cm`);
+  ok(hundido > -0.02, `los pies no se hunden (${(hundido * 100).toFixed(1)} cm)`);
+  ok(pie.y > 0, 'pie apoyado');
+}
+
+console.log('Costo');
+{
+  const mide = (que, mano, f) => {
+    const cs = Array.from({ length: 50 }, () => personaje(mano));
+    for (let i = 0; i < 90; i++) cs.forEach(f);
+    const t = performance.now();
+    for (let i = 0; i < 120; i++) cs.forEach(f);
+    console.log(`      50 personajes ${que}: ${((performance.now() - t) / 120).toFixed(2)} ms por cuadro`);
+  };
+  mide('corriendo con rifle', 'rifle', (c) => rig.animateRig(c, 'ground', 6, DT, false, { vx: 3, vz: 5 }));
+  mide('apuntando', 'rifle', (c) => rig.animateRig(c, 'ground', 3, DT, true, { vx: 3, vz: 0, pitch: 0.3 }));
+  mide('quietos', 'pico', (c) => rig.animateRig(c, 'ground', 0, DT, false, {}));
+}
+
+console.log(fallas ? `${fallas} fallas` : 'todo OK');
+process.exit(fallas ? 1 : 0);
