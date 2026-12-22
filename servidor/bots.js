@@ -909,8 +909,12 @@ function avisarEstado(room, p, ctx) {
   const h = !it ? ['pico'] : it.kind === 'weapon' ? [it.w, RARITIES[it.rarity].color] : ['item', CONSUMABLES[it.c].color];
   const rl = B.recarga > now ? +((B.recarga - now) / 1000).toFixed(2) : 0;
   const peleando = B.enemigo && now - B.enemigo.visto < 1500 && it?.kind === 'weapon';
+  // mira de arriba a abajo hacia el enemigo (los demás ven a dónde apunta) y si está en el aire
+  const E = peleando && B.enemigo.donde;
+  const i = E ? Math.round(clamp(Math.atan2(E.y - p.pos[1], Math.hypot(E.x - p.pos[0], E.z - p.pos[2])), -1.2, 1.2) * 100) : 0;
   ctx.broadcast(room, {
     t: 'state', id: p.id, p: p.pos.map((v) => +v.toFixed(2)), r: +B.yaw.toFixed(3), s: p.state, a: !!peleando,
     h, sw: false, b: B.baile > now ? B.baileId || 'paso_basico' : false, rl, x: [Math.round(B.caida * 100), Math.round(B.giro * 100), Math.round(B.freno * 100), 0],
+    i, k: p.state === 'ground' && !B.onGround ? 8 : 0,
   });
 }

@@ -7,7 +7,9 @@ Archivo: `public/js/rig.js`. Personaje con esqueleto y animaciones hechas en Ble
 ## Cómo anima
 
 - Tres capas: **piernas** (cadera, columna baja y piernas; regex `PIERNAS`), **torso** (columna alta, brazo derecho y cabeza) y **brazo izquierdo** (regex `BRAZO_L`, del hombro a los dedos). El brazo izquierdo va con el torso, salvo en las poses que llevan el objeto solo en la mano derecha (`MANO_L_LIBRE`: `SostenerPico` y `Objeto`): ahí sale de la locomoción y se balancea al correr.
-- Locomoción (`LOCO`): mezcla `Quieto`, `Caminar`, `Trote`, `Correr` y `Sprint` según la velocidad, con la fase sincronizada.
+- Locomoción (`LOCO`): mezcla `Quieto`, `Caminar`, `Trote`, `Correr` y `Sprint` según la velocidad, con la fase sincronizada. La tabla dice cuántos metros avanza cada ciclo y la cadencia sale de la velocidad dividida por eso (tope `CADENCIA_MAX`), así los pies no patinan (2026-12-22; antes las velocidades naturales estaban calculadas a 30 fps y los clips son de 24).
+- Los pesos de cada capa se acomodan para sumar 1 al aplicarlos; las acciones del mezclador se crean la primera vez que se usan y se paran al llegar a 0 (`poner`). De cada clip solo se cargan los giros y la posición de `Hips` y `ArmaR` (el resto es igual a la pose de reposo). Las tres mallas del héroe comparten un esqueleto (`unirEsqueletos`).
+- Encima de los clips van las capas de [[cuerpoVivo.js]]: dirección de las piernas, vaivén del pecho, ladeo, caída de los saltos y golpes.
 - Arriba se pone la pose del arma (`POSE_ARMA`: `SostenerPico`, `Rifle`, `Pistola`, `Lanzacohetes`, `Objeto`) o su versión al apuntar (`APUNTA`), o el golpe.
   - El pico se sostiene igual a cualquier velocidad (`SostenerPico` pesa 1 en el piso y 0,4 en el aire): el brazo derecho lo lleva al costado y el izquierdo se balancea con la carrera. Antes la pose se apagaba con la velocidad (a 2,5 m/s ya no estaba) y el brazo derecho se balanceaba con el pico en la mano, que atravesaba la pierna y el torso (2026-11-26).
 - Después del mezclador se dobla la columna para apuntar adonde mira la cámara (`pitch`, de -1,35 a 1,2 rad):
@@ -25,13 +27,13 @@ Archivo: `public/js/rig.js`. Personaje con esqueleto y animaciones hechas en Ble
 
 ## Funciones exportadas
 
-`setRigEnv` (iluminación de entorno con `RoomEnvironment`), `hasRig`, `createRigCharacter`, `placeGlider`, `placeParachute`, `ARNES`, `animateRig`, `weaponRig`, `rigAction`, `rigStopAction`, `rigShot`.
+`setRigEnv` (iluminación de entorno con `RoomEnvironment`), `hasRig`, `createRigCharacter`, `placeGlider`, `placeParachute`, `ARNES`, `animateRig`, `weaponRig`, `rigAction`, `rigStopAction`, `rigShot`, `rigGolpeado`, `rigSaltear` (cuadro que no se dibuja: el tiempo de las acciones corre igual).
 
-Usa [[assets.js]]. Lo usan [[models.js]], [[main.js]] y [[visor.html]].
+Usa [[assets.js]] y [[cuerpoVivo.js]]. Lo usan [[models.js]], [[main.js]] y [[visor.html]].
 
 ## Sentado en un auto (2026-11-26)
 
-Con `state === 'auto'`, `animateRig` llama a `animarSentado`: pose `Quieto`, piernas dobladas por asiento (tabla `PIERNA`: el conductor con los pies en los pedales, atrás más encogidos), espalda contra el respaldo y brazos con IK de dos huesos (`ik`, `alinear`): el conductor lleva las manos a `x.manos` (dos puntos del aro del volante que le pasa [[manejar.js]]) y gira las muñecas con `x.giro`; los pasajeros apoyan las manos en los muslos. El arma no se ve. `CADERA_SENTADO` es la altura de la cadera sobre la suela en esa pose (para apoyar la cola en el almohadón). Ver [[Autos]].
+Con `state === 'auto'`, `animateRig` llama a `animarSentado`: pose `Quieto`, piernas dobladas por asiento (tabla `PIERNA`: el conductor con los pies en los pedales, atrás más encogidos), espalda contra el respaldo y brazos con IK de dos huesos (`ik2` de [[cuerpoVivo.js]]): el conductor lleva las manos a `x.manos` (dos puntos del aro del volante que le pasa [[manejar.js]]) y gira las muñecas con `x.giro`; los pasajeros apoyan las manos en los muslos. El arma no se ve. `CADERA_SENTADO` es la altura de la cadera sobre la suela en esa pose (para apoyar la cola en el almohadón). Ver [[Autos]].
 
 ## Bailes (2026-11-28)
 
