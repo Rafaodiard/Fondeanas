@@ -14,7 +14,7 @@ let fallas = 0;
 const ok = (c, m) => { if (c) console.log('  ok ', m); else { fallas++; console.log('  MAL', m); } };
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const server = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, PORT: String(PORT), SF_MATS: '500' }, stdio: 'ignore' });
+const server = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, SF_PRUEBAS: '1', PORT: String(PORT), SF_MATS: '500' }, stdio: 'ignore' });
 process.on('exit', () => server.kill());
 
 function cliente() {

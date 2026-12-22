@@ -45,7 +45,7 @@ await import(path.join(RAIZ, 'public/js/construir.js')).catch(() => {});
 
 // ---------- 2) Servidor ----------
 console.log('Servidor');
-const server = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
+const server = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, SF_PRUEBAS: '1', PORT: String(PORT) }, stdio: 'ignore' });
 process.on('exit', () => server.kill());
 await espera(900);
 const WebSocket = require(path.join(RAIZ, 'node_modules/ws'));

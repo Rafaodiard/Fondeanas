@@ -181,7 +181,7 @@ const datos = tmp();
 const BASE = `http://127.0.0.1:${PORT}`;
 function arrancar() {
   const srv = spawn(process.execPath, ['server.js'], {
-    cwd: RAIZ, env: { ...process.env, PORT: String(PORT), SF_DATOS: datos, SF_ADMIN_USUARIO: 'Admin', SF_ADMIN_CLAVE: 'clave-admin-123', SF_LIMITE_LOGIN: '1000' },
+    cwd: RAIZ, env: { ...process.env, SF_PRUEBAS: '1', PORT: String(PORT), SF_DATOS: datos, SF_ADMIN_USUARIO: 'Admin', SF_ADMIN_CLAVE: 'clave-admin-123', SF_LIMITE_LOGIN: '1000' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   return new Promise((res, rej) => {
@@ -247,8 +247,9 @@ try {
   ok(!!rm, 'si cambia el traje en la sala de espera, los demás lo ven');
   // pavos por partida: la jugadora empieza sola con bots, se tira a la tormenta... más rápido: se desconecta el invitado
   // y se fuerza el final muriendo por caída
-  b.close();
   a.msgs.length = 0;
+  b.close();
+  await esperar(a, (m) => m.t === 'left', 3000); // si no, el que se va cuenta como eliminado y la partida se gana
   a.send(JSON.stringify({ t: 'bots', total: 3, dif: 'facil' }));
   a.send(JSON.stringify({ t: 'start' }));
   const ms = await esperar(a, (m) => m.t === 'matchStart', 5000);

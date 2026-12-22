@@ -23,7 +23,7 @@ const ok = (cond, txt) => { console.log(`  ${cond ? 'ok ' : 'MAL'} ${txt}`); if 
 async function partida(env) {
   const PORT = 3000 + Math.floor(Math.random() * 900) + 50;
   const datos = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-recoger-'));
-  const srv = spawn(process.execPath, ['server.js'], { cwd: raiz, env: { ...process.env, PORT, SF_DATOS: datos, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const srv = spawn(process.execPath, ['server.js'], { cwd: raiz, env: { ...process.env, SF_PRUEBAS: '1', PORT, SF_DATOS: datos, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
   srv.stderr.on('data', (d) => process.stderr.write(d));
   await new Promise((listo) => srv.stdout.on('data', (d) => { if (String(d).includes('Salto Final')) listo(); }));
   const ws = new WebSocket(`ws://localhost:${PORT}`);
@@ -221,7 +221,7 @@ if (!process.env.SIN_NAVEGADOR) {
   const CAPTURAS = process.env.CAPTURAS ? path.resolve(process.env.CAPTURAS) : null;
   const PORT = 3000 + Math.floor(Math.random() * 900) + 50;
   const datos = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-recoger-'));
-  const srv = spawn(process.execPath, ['server.js'], { cwd: raiz, env: { ...process.env, PORT, SF_DATOS: datos }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const srv = spawn(process.execPath, ['server.js'], { cwd: raiz, env: { ...process.env, SF_PRUEBAS: '1', PORT, SF_DATOS: datos }, stdio: ['ignore', 'pipe', 'pipe'] });
   await new Promise((listo) => srv.stdout.on('data', (d) => { if (String(d).includes('Salto Final')) listo(); }));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
