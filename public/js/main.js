@@ -11,7 +11,7 @@ import { musica } from './musica.js';
 import { hallazgo } from './pirata.js';
 import {
   WEAPONS, CONSUMABLES, AMMO, MATERIALS, MAT_ORDER, RARITIES, BUILD_COST, PICKAXE, SLOTS, GRID, DIRS, CHEST_HOLD, seRecogeSolo,
-  itemLabel, itemColor, weaponReload, structKey,
+  itemLabel, itemColor, weaponReload, porCartucho, CARTUCHO_ANTES, structKey,
 } from './items.js';
 import { sfx, setVolumen } from './audio.js';
 import { setRigEnv, rigSaltear, rigGolpeado } from './rig.js';
@@ -29,6 +29,8 @@ import { crearManejo } from './manejar.js';
 import { crearGolpes, objetivoDe, aMensaje } from './golpes.js';
 import { crearMapa } from './mapaHud.js';
 import { crearEfectos } from './efectos.js';
+import { crearPunteria } from './punteria.js';
+import { crearProyectiles } from './proyectiles.js';
 import { acelerar as acelerarRayos } from './rayos.js';
 import { precalcularDeAPoco, actualizarDetalle, sinDetalle, estadisticas as detalleStats, DETALLE } from './detalle.js';
 import { detectarEquipo, nivelInicial, crearCalidad, NIVELES } from './calidad.js';
@@ -162,7 +164,7 @@ const me = {
   hp: 100, shield: 0, kills: 0, onGround: false, aiming: false,
   slots: Array(SLOTS).fill(null), ammo: {}, mats: { madera: 0, piedra: 0, metal: 0 },
   sel: -1, // -1 = pico, 0..4 = slots
-  reloading: 0, reloadSlot: -1, lastShot: 0, lastSwing: 0, use: null,
+  reloading: 0, reloadSlot: -1, lastSwing: 0, use: null,
   build: null, mat: 'madera', mesh: null, spectate: null, minVy: 0,
   ...estadoCaida(), // caída libre, paracaídas y deslizarse (caida.js)
 };
@@ -171,6 +173,20 @@ let mouseDown = false, mouseClicked = false, locked = false, rmbDown = false;
 const effects = [];
 const dmgNums = [];
 let interact = null;
+const punteria = crearPunteria({ me }); // dispersión, retroceso, cadencia y cambio de arma (punteria.js)
+// Balas y cohetes que viajan (proyectiles.js): los propios avisan al servidor dónde pegaron.
+const proyectiles = crearProyectiles({
+  scene, camera, fx, sfx, castRay: (...a) => castRay(...a), getMe: () => me.state === 'ground',
+  alPegar: (b, res, dir) => {
+    const at = b.p.toArray().map((c) => +c.toFixed(2));
+    if (!b.def.rocket && !res.pid && res.dist !== undefined) fx.impacto(b.p, res.n, colorSuperficie(res));
+    if (!b.mio) return;
+    const h = res.pid ? { pid: res.pid, nh: res.head ? 1 : 0 } : res.key ? { key: res.key } : res.auto !== undefined ? { auto: res.auto } : res.pz !== undefined ? { pz: res.pz } : null;
+    sendMsg({ t: 'impacto', n: b.n, at, h });
+    const o = objetivoDe(res);
+    if (o && !b.def.rocket) golpes.mostrar(o);
+  },
+});
 // Construcción (construir.js): modo construcción, vista previa, edición y su HUD.
 const cons = crearConstruccion({ scene, camera, me, getWorld: () => world, getMyId: () => myId, sendMsg, ui, sfx, feed });
 // Daño visible (grietas y barra de vida) y punto débil del pico (golpes.js).
@@ -339,7 +355,11 @@ function handle(m) {
       const so = others.get(m.id);
       if (so) { so.mesh.userData.recoil = 1; weaponShot(so.mesh, m.w, so.aiming); }
       const from = new THREE.Vector3().fromArray(m.from), to = new THREE.Vector3().fromArray(m.to);
-      if (WEAPONS[m.w]?.rocket) addRocket(from, to);
+      if (m.v) {
+        const v = new THREE.Vector3().fromArray(m.v);
+        proyectiles.lanzar(m.w, from, v);
+        if (from.distanceTo(camera.position) < 200) fx.fogonazo(from, v.clone().normalize(), m.w);
+      } else if (WEAPONS[m.w]?.rocket) proyectiles.lanzar(m.w, from, to.clone().sub(from).normalize().multiplyScalar(WEAPONS[m.w].vel));
       else {
         fx.estela(from, to, m.w);
         const largo = from.distanceTo(to);
@@ -468,7 +488,12 @@ function onInventory(m) {
   // munición y materiales que se agarraron solos al pasar cerca
   if (Array.isArray(m.auto) && m.auto.length) { sfx.pickup(); for (const it of m.auto) feed(itemLabel(it), itemColor(it)); }
   if (m.gained) feed(`+${m.gained[1]} ${MATERIALS[m.gained[0]].name}`, MATERIALS[m.gained[0]].color);
-  if (me.reloadSlot >= 0 && me.slots[me.reloadSlot]?.kind === 'weapon' && me.slots[me.reloadSlot].mag >= WEAPONS[me.slots[me.reloadSlot].w].mag) { me.reloading = 0; me.reloadSlot = -1; }
+  if (me.reloadSlot >= 0) {
+    const it = me.slots[me.reloadSlot], def = it?.kind === 'weapon' ? WEAPONS[it.w] : null;
+    if (!def) { me.reloading = 0; me.reloadSlot = -1; stopWeaponAction(me.mesh); }
+    else if (it.mag >= def.mag && !def.cartucho) { me.reloading = 0; me.reloadSlot = -1; }
+    else if (def.cartucho && it.mag !== me.recMag) { me.recMag = it.mag; sfx.cartucho?.(); }
+  }
   cons.autoMaterial(); // si se terminó el material elegido, pasa solo al siguiente que alcance
   updateHp(); updateSlots();
 }
@@ -599,6 +624,7 @@ function setupMatch(snap) {
     reloading: 0, reloadSlot: -1, use: null, slots: Array(SLOTS).fill(null), mats: { madera: 0, piedra: 0, metal: 0 }, ammo: {},
   });
   nTiro = 0; tirosEnViaje.length = 0;
+  punteria.reiniciar(); proyectiles.reiniciar();
   me.vel.set(0, 0, 0);
   me.yaw = Math.atan2(-(room.bus.to[0] - room.bus.from[0]), -(room.bus.to[2] - room.bus.from[2]));
   if (me.mesh) scene.remove(me.mesh);
@@ -797,7 +823,9 @@ document.addEventListener('mousemove', (e) => {
   const scoped = me.aiming && heldItem()?.kind === 'weapon' && WEAPONS[heldItem().w].scope;
   const sens = 0.0022 * opcion('sens') * (scoped ? opcion('sensMira') : me.aiming ? opcion('sensApunta') : 1);
   me.yaw -= e.movementX * sens;
-  me.pitch = Math.max(-1.35, Math.min(1.2, me.pitch - e.movementY * sens * (opcion('invertirY') ? -1 : 1)));
+  const dPitch = -e.movementY * sens * (opcion('invertirY') ? -1 : 1);
+  punteria.mouse(dPitch);
+  me.pitch = Math.max(-1.35, Math.min(1.2, me.pitch + dPitch));
 });
 document.addEventListener('mousedown', (e) => {
   if (!locked) return;
@@ -859,7 +887,7 @@ function hacer(a, e) {
   const ranura = /^ranura([1-5])$/.exec(a);
   if (ranura) { selectSlot(Number(ranura[1]) - 1); return; }
   switch (a) {
-    case 'disparar': mouseDown = true; mouseClicked = true; break;
+    case 'disparar': mouseDown = true; mouseClicked = true; punteria.clic(performance.now() / 1000); break;
     case 'apuntar': rmbDown = opcion('apuntarAlternar') ? !rmbDown : true; me.aiming = rmbDown && canAim(); break;
     case 'saltar': onSpace(); break;
     case 'recargar': startReload(); break;
@@ -946,11 +974,12 @@ function selectSlot(i) {
   if (opcion('apuntarAlternar')) rmbDown = false;
   if (me.use) cancelUse();
   if (me.reloadSlot >= 0 && me.reloadSlot !== i) { me.reloading = 0; me.reloadSlot = -1; stopWeaponAction(me.mesh); }
-  sfx.click();
+  const it = heldItem(), arma = it?.kind === 'weapon' ? it.w : null;
+  punteria.sacar(arma, performance.now() / 1000);
+  if (arma && sfx.sacar) sfx.sacar(arma); else sfx.click();
   updateSlots();
   // Recarga automática al sacar un arma vacía.
-  const it = heldItem();
-  if (it?.kind === 'weapon' && it.mag === 0) startReload();
+  if (arma && it.mag === 0) startReload();
 }
 // Para pruebas: entrar a construir una pieza (o salir con null).
 function setBuild(type) {
@@ -985,7 +1014,9 @@ function startReload() {
   if (!it || it.kind !== 'weapon' || me.reloading > 0 || me.state !== 'ground') return;
   const def = WEAPONS[it.w];
   if (it.mag >= def.mag || !(me.ammo[def.ammo] > 0)) return;
-  me.reloading = weaponReload(it);
+  // de a un cartucho: dura según cuántos entran, y tirar la corta
+  me.reloading = weaponReload(it, Math.min(def.mag - it.mag, me.ammo[def.ammo]));
+  me.recMag = it.mag;
   me.reloadSlot = me.sel;
   weaponAction(me.mesh, 'reload', me.reloading);
   sendMsg({ t: 'reload', slot: me.sel });
@@ -1129,7 +1160,8 @@ function normalDe(h, dir) {
 }
 
 // Primer impacto a lo largo del rayo: { dist, n (normal de la cara), pid, head, key, res, idx, pz, auto }
-function castRay(origin, dir, range, near) {
+// conmigo: también puede pegarme a mí (las balas que viajan de los demás).
+function castRay(origin, dir, range, near, conmigo = false) {
   let best = { dist: range };
   raycaster.set(origin, dir);
   raycaster.near = near; raycaster.far = range;
@@ -1161,6 +1193,10 @@ function castRay(origin, dir, range, near) {
   if (tt < best.dist) best = { dist: tt };
   const ra = autos.rayo(origin, dir, near, best.dist);
   if (ra) best = ra;
+  if (conmigo && me.state === 'ground') {
+    const t = rayVsSphere(origin, dir, _v.set(me.pos.x, me.pos.y + 1, me.pos.z), 0.8);
+    if (t < best.dist) best = { dist: t, pid: myId };
+  }
   for (const [id, o] of others) {
     if (!o.vis || o.state === 'dead' || o.state === 'bus') continue;
     const p = o.mesh.position;
@@ -1180,8 +1216,8 @@ function tryUseHeld() {
   const it = heldItem();
   if (!it) { if (mouseDown) trySwing(); return; }
   if (it.kind === 'consumable') { if (mouseClicked) startUse(); return; }
-  const def = WEAPONS[it.w];
-  if (def.auto ? !mouseDown : !mouseClicked) return;
+  const def = WEAPONS[it.w], t = performance.now() / 1000;
+  if (def.auto ? !mouseDown : !punteria.hayClic(t)) return;
   tryShoot(it, def);
 }
 
@@ -1225,45 +1261,56 @@ function mirarPico() {
 
 function tryShoot(it, def) {
   const t = performance.now() / 1000;
-  if (me.reloading > 0 || t - me.lastShot < def.cooldown) return;
-  if (it.mag <= 0) { startReload(); return; }
-  me.lastShot = t;
+  if (me.reloading > 0) {
+    // de a un cartucho: con algo cargado se puede cortar la recarga y tirar
+    if (!def.cartucho || it.mag <= 0) return;
+    me.reloading = 0; me.reloadSlot = -1;
+    stopWeaponAction(me.mesh);
+  }
+  if (!punteria.puede(it.w, t)) return;
+  if (it.mag <= 0) { punteria.olvidarClic(); startReload(); return; }
   it.mag--;
   tirosEnViaje.push({ n: ++nTiro, slot: me.sel, w: it.w });
   const muzzle = (me.mesh.userData.muzzle || me.mesh.userData.gun).getWorldPosition(new THREE.Vector3());
-  const camDir0 = camera.getWorldDirection(new THREE.Vector3());
-  if (!def.rocket) fx.fogonazo(muzzle, camDir0, it.w);
+  const camDir = camera.getWorldDirection(new THREE.Vector3());
+  fx.fogonazo(muzzle, camDir, it.w);
   me.mesh.userData.recoil = 1;
   weaponShot(me.mesh, it.w, me.aiming);
   me.dance = false;
-  crossKick = Math.min(30, crossKick + (def.pellets > 1 ? 16 : def.auto ? 4 : 7));
-  const camDir = camera.getWorldDirection(new THREE.Vector3());
+  crossKick = Math.min(14, crossKick + (def.pellets > 1 ? 10 : def.auto ? 1.5 : 4));
   const near = Math.max(0.1, headDepth(camDir) + 0.3);
-  const moving = Math.hypot(me.vel.x, me.vel.z) > 1;
-  const spread = (me.aiming ? def.aimSpread : def.spread) * (me.onGround ? 1 : 2) * (moving && !me.aiming ? 1.4 : 1);
-  const tally = new Map();
-  let mainEnd = null;
-  for (let i = 0; i < def.pellets; i++) {
-    _d.copy(camDir);
-    _d.x += (Math.random() - 0.5) * spread * 2; _d.y += (Math.random() - 0.5) * spread * 2; _d.z += (Math.random() - 0.5) * spread * 2;
-    _d.normalize();
-    const res = castRay(camera.position, _d, def.range, near);
-    const end = camera.position.clone().addScaledVector(_d, res.dist);
-    if (i === 0) mainEnd = end;
-    if (res.pid || res.key || res.pz !== undefined || res.auto !== undefined) {
-      const k = res.pid ? `p${res.pid}` : res.key ? `s${res.key}` : res.auto !== undefined ? `a${res.auto}` : `z${res.pz}`;
-      const e = tally.get(k) || { pid: res.pid, key: res.key, pz: res.pz, auto: res.auto, n: 0, nh: 0 };
-      e.n++; if (res.head) e.nh++; // nh: cuántos perdigones fueron a la cabeza
-      tally.set(k, e);
-    }
-    if (!def.rocket) { fx.estela(muzzle, end, it.w); if (!res.pid && res.dist < def.range - 0.5) fx.impacto(end, res.n, colorSuperficie(res)); }
-  }
-  if (def.rocket) addRocket(muzzle, mainEnd);
-  for (const e of tally.values()) { const o = objetivoDe(e); if (o) { golpes.mostrar(o); break; } }
   const cm = (v) => v.toArray().map((c) => +c.toFixed(2));
-  sendMsg({ t: 'shoot', n: nTiro, slot: me.sel, from: cm(muzzle), to: cm(mainEnd), hits: [...tally.values()] });
+  if (def.vel) {
+    // viaja: sale de la boca hacia lo que se está apuntando
+    punteria.direccion(def, camDir, 0, _d);
+    const fin = camera.position.clone().addScaledVector(_d, castRay(camera.position, _d, def.range, near).dist);
+    const v = fin.clone().sub(muzzle);
+    if (v.dot(camDir) < 0.5) v.copy(camDir); // apuntando a algo pegado a la cara
+    v.normalize().multiplyScalar(def.vel);
+    proyectiles.lanzar(it.w, muzzle, v, { n: nTiro, mio: true });
+    sendMsg({ t: 'shoot', n: nTiro, slot: me.sel, from: cm(muzzle), to: cm(fin), v: cm(v) });
+  } else {
+    const tally = new Map();
+    let mainEnd = null;
+    for (let i = 0; i < def.pellets; i++) {
+      punteria.direccion(def, camDir, i, _d);
+      const res = castRay(camera.position, _d, def.range, near);
+      const end = camera.position.clone().addScaledVector(_d, res.dist);
+      if (i === 0) mainEnd = end;
+      if (res.pid || res.key || res.pz !== undefined || res.auto !== undefined) {
+        const k = res.pid ? `p${res.pid}` : res.key ? `s${res.key}` : res.auto !== undefined ? `a${res.auto}` : `z${res.pz}`;
+        const e = tally.get(k) || { pid: res.pid, key: res.key, pz: res.pz, auto: res.auto, n: 0, nh: 0 };
+        e.n++; if (res.head) e.nh++; // nh: cuántos perdigones fueron a la cabeza
+        tally.set(k, e);
+      }
+      fx.estela(muzzle, end, it.w);
+      if (!res.pid && res.dist < def.range - 0.5) fx.impacto(end, res.n, colorSuperficie(res));
+    }
+    for (const e of tally.values()) { const o = objetivoDe(e); if (o) { golpes.mostrar(o); break; } }
+    sendMsg({ t: 'shoot', n: nTiro, slot: me.sel, from: cm(muzzle), to: cm(mainEnd), hits: [...tally.values()] });
+  }
   sfx.shot(it.w);
-  me.pitch = Math.min(1.2, me.pitch + ({ rifle: 0.008, subfusil: 0.006, pistola: 0.012, escopeta: 0.04, francotirador: 0.06, lanzacohetes: 0.05 }[it.w] || 0.01));
+  punteria.tiro(it.w, t);
   updateSlots();
   if (it.mag === 0) setTimeout(startReload, 150);
 }
@@ -1276,15 +1323,6 @@ function colorSuperficie(res) {
   if (res.res === 'rock') return '#9a978f';
   if (res.auto !== undefined) return '#9aa3ad';
   return '#b9a98a'; // terreno
-}
-
-function addRocket(from, to) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.6, 8), new THREE.MeshStandardMaterial({ color: '#9cff6b', emissive: '#55aa22' }));
-  m.position.copy(from);
-  m.lookAt(to); m.rotateX(Math.PI / 2);
-  scene.add(m);
-  const dist = from.distanceTo(to);
-  effects.push({ obj: m, life: dist / 60, total: dist / 60, from: from.clone(), to: to.clone(), rocket: true });
 }
 
 function explosionFx(at, color = '#ff9a3c', scale = 1) {
@@ -1326,9 +1364,7 @@ function updateEffects(dt) {
   for (let i = effects.length - 1; i >= 0; i--) {
     const e = effects[i];
     e.life -= dt;
-    const k = 1 - e.life / e.total;
-    if (e.rocket) { e.obj.position.lerpVectors(e.from, e.to, Math.min(1, k)); fx.humoCohete(e.obj.position, dt); }
-    else if (e.vel) { e.vel.y -= 15 * dt; e.obj.position.addScaledVector(e.vel, dt); }
+    if (e.vel) { e.vel.y -= 15 * dt; e.obj.position.addScaledVector(e.vel, dt); }
     if (e.life <= 0) { scene.remove(e.obj); effects.splice(i, 1); }
   }
   const w = window.innerWidth, h = window.innerHeight;
@@ -1445,6 +1481,7 @@ function updateMe(dt) {
     me.reloading -= dt;
     if (me.reloading <= 0) { me.reloading = 0; updateSlots(); }
   }
+  punteria.update(dt, performance.now() / 1000);
   tryUseHeld();
   mouseClicked = false;
 
@@ -1626,9 +1663,7 @@ function updateCrosshair(dt, scoped) {
   let gap = 5;
   if (it?.kind === 'weapon' && !me.build) {
     const def = WEAPONS[it.w];
-    const moving = Math.hypot(me.vel.x, me.vel.z) > 1;
-    const spread = (me.aiming ? def.aimSpread : def.spread) * (me.onGround ? 1 : 2) * (moving && !me.aiming ? 1.4 : 1);
-    gap = spread / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (innerHeight / 2);
+    gap = punteria.dispersion(def) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (innerHeight / 2);
     gap = Math.max(def.pellets > 1 ? 12 : def.rocket ? 13 : def.scope ? 10 : 3, gap);
   } else if (type === 'pico') gap = 6;
   crossKick *= Math.exp(-dt * 9);
@@ -1701,6 +1736,7 @@ function frame() {
     }
   }
   actualizarBailes();
+  if (world) proyectiles.update(dt);
   updateEffects(dt);
   const jugando = ['falling', 'glider', 'ground', 'auto'].includes(me.state);
   const hs = Math.hypot(me.vel.x, me.vel.z);
@@ -1764,6 +1800,6 @@ window.__WEAPONS = ITEMS.WEAPONS;
 window.__game = {
   calidad: () => calidad, fijarOpcion,
   detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, fx, stormAt: (t) => (room?.storm ? stormAt(t ?? now()) : null), selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, autos, golpes, castRay, mapa,
-  ruleta, empezarBaile, musica,
+  ruleta, empezarBaile, musica, punteria, proyectiles,
   get room() { return room; }, get world() { return world; }, get abriendo() { return abriendo; },
 };
