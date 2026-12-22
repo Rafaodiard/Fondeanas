@@ -91,7 +91,7 @@ export function crearManejo({ scene, camera, me, getWorld, getMyId, sendMsg, ui,
         feed(NO_SUBE[m.por] || 'No se pudo subir al auto', '#ff6b6b');
         return true;
       case 'bocina':
-        if (e) sfx.bocina(Math.hypot(e.a.x - me.pos.x, e.a.z - me.pos.z));
+        if (e) sfx.bocina(0, e.a);
         return true;
     }
     return false;
@@ -198,7 +198,7 @@ export function crearManejo({ scene, camera, me, getWorld, getMyId, sendMsg, ui,
     embestidas(world, e);
     if (golpe > 3) {
       const d = Math.hypot(a.x - me.pos.x, a.z - me.pos.z);
-      sfx.choque(golpe, d);
+      sfx.choque(golpe, 0, d < 4 ? null : a);
       e.mesh.userData.golpe = Math.min(1, golpe / 12);
       const t = performance.now();
       if (golpe >= 12 && t - tChoque > 400) { tChoque = t; sendMsg({ t: 'choque', a: a.id, v: +golpe.toFixed(1) }); }
@@ -230,7 +230,7 @@ export function crearManejo({ scene, camera, me, getWorld, getMyId, sendMsg, ui,
     const d = Math.hypot(a.x - me.pos.x, a.z - me.pos.z);
     for (const g of a.embestidas.splice(0)) {
       sendMsg({ t: 'embestida', a: a.id, o: g.o, v: g.v });
-      sfx.choque(g.rompe ? Math.min(14, 4 + g.v * 0.3) : g.v * 0.6, d);
+      sfx.choque(g.rompe ? Math.min(14, 4 + g.v * 0.3) : g.v * 0.6, 0, d < 4 ? null : a);
       e.mesh.userData.golpe = Math.max(e.mesh.userData.golpe || 0, Math.min(1, g.v / (g.rompe ? 30 : 16)));
     }
   }

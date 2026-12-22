@@ -33,7 +33,10 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[rig.js]] | `public/js/rig.js` | Esqueleto y animaciones del personaje por capas, paracaídas colgado de los hombros |
 | [[cuerpoVivo.js]] | `public/js/cuerpoVivo.js` | Capas por código sobre los clips: dirección de las piernas, ladeo, caída, golpes |
 | [[caida.js]] | `public/js/caida.js` | Física de la caída libre (planeo / picada), el paracaídas y deslizarse |
-| [[audio.js]] | `public/js/audio.js` | Sonidos sintetizados con WebAudio y volumen general |
+| [[audio.js]] | `public/js/audio.js` | Motor de sonido: canales de volumen, posición, distancia, tope de voces y `sfx` |
+| [[sonidos.js]] | `public/js/sonidos.js` | Banco de sonidos hechos por código, calculados una vez |
+| [[sonidoJuego.js]] | `public/js/sonidoJuego.js` | Pasos, recarga por etapas, bus, cofres y ambiente de la partida |
+| [[sonidoMenu.js]] | `public/js/sonidoMenu.js` | Sonido de los botones del menú, la sala y la configuración |
 | [[controles.js]] | `public/js/controles.js` | Registro central de teclas (acciones con contexto) y opciones del juego, guardados en `localStorage` |
 | [[construccion.js]] | `public/js/construccion.js` | Reglas de la construcción: ediciones, superficies, choques, apoyo, derrumbes y vida (compartido) |
 | [[construccion3d.js]] | `public/js/construccion3d.js` | Mallas de las construcciones, vista previa, grilla de edición y relleno al levantarse |

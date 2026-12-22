@@ -31,3 +31,7 @@ Contexto `vehiculo`, grupo *Vehículos*: `acelerar` (W, ↑), `frenar` (S, ↓),
 
 - `bailar` (B) pasó a llamarse *Bailar (mantener para elegir en la ruleta)*: mantener abre la ruleta y un toque repite el último baile ([[Bailes]]).
 - Opción `musicaBailes` (*Música de los bailes*, grupo Sonido, de 0 a 100 %, 70 % de fábrica): volumen de la música de los bailes, la tuya y la de quien baile cerca ([[musica.js]]).
+
+## Volúmenes por canal (2026-12-22)
+
+- Opciones `volEfectos` (100 %), `volAmbiente` (70 %) y `volInterfaz` (80 %), grupo Sonido. [[main.js]] `aplicarOpciones` las pasa a `setCanal` de [[audio.js]]. El volumen general sigue siendo `volumen`.

@@ -32,7 +32,7 @@ const ICONOS = {
 export function crearConstruccion({ scene, camera, me, getWorld, getMyId, sendMsg, ui, sfx, feed }) {
   let ultima = 'pared'; // pieza que vuelve a elegir Q
   let giro = 0; // vueltas extra de la rampa (R)
-  let fantasma = null, fantasmaKey = '', objetivoActual = null, ultimaColocada = '', tColocada = 0, motivo = null, clicSuelto = true;
+  let fantasma = null, fantasmaKey = '', objetivoActual = null, ultimaColocada = '', tColocada = 0, motivo = null, clicSuelto = true, avisoNo = false;
   let edit = null; // { s, grilla, marcas, camino, pinta, hover, valida }
   const _o = new THREE.Vector3(), _d = new THREE.Vector3();
 
@@ -120,6 +120,7 @@ export function crearConstruccion({ scene, camera, me, getWorld, getMyId, sendMs
     pintarFantasma(fantasma, ok);
     fantasma.visible = libre;
     ponerMotivo(libre && por && por !== 'ocupado' ? por : null);
+    if (!mouseDown) avisoNo = false; else if (!ok && libre && clicSuelto && !avisoNo) { avisoNo = true; sfx.noEncaja(); }
     // mantener apretado construye seguido (cada pieza una vez); con "construir seguido" apagado, un clic = una pieza
     const ahora = performance.now();
     if (!mouseDown) clicSuelto = true;
@@ -182,7 +183,7 @@ export function crearConstruccion({ scene, camera, me, getWorld, getMyId, sendMs
     if (e !== (s.e || 0) || dir !== s.dir) {
       sendMsg({ t: 'edit', key: s.key, e, dir });
       getWorld().editStruct(s.key, e, dir); // se ve al instante; el servidor confirma con structEdit
-      sfx.build();
+      sfx.build(s.mat);
     }
   }
   function confirmarEdicion() {
@@ -216,8 +217,10 @@ export function crearConstruccion({ scene, camera, me, getWorld, getMyId, sendMs
       if (edit.pinta === null) {
         if (rampa) { edit.marcas = 0; edit.camino = []; edit.pinta = 1; } else edit.pinta = marcada ? 0 : 1;
       }
+      const antes = edit.marcas;
       if (edit.pinta && !((edit.marcas >> k) & 1)) { edit.marcas |= 1 << k; edit.camino.push(k); }
       else if (!edit.pinta) edit.marcas &= ~(1 << k);
+      if (edit.marcas !== antes) sfx.marcarPieza();
     } else if (!mouseDown) edit.pinta = null;
     edit.valida = !!resultadoEdicion(s, edit.marcas, edit.camino) || (rampa && !edit.marcas);
     pintarGrilla(edit.grilla, edit.marcas, edit.hover, edit.valida);

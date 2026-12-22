@@ -45,8 +45,8 @@
           <div class="j-titulo"><span>Listo para</span><b>saltar</b></div>
           <p class="sub">Saltá del bus, sobreviví a la tormenta, quedá último en pie.</p>
           <label>Tu nombre <input id="name" maxlength="16" placeholder="Jugador"></label>
-          <button id="btnCreate" class="primary">Crear sala</button>
-          <button id="btnBots" class="btn-bots" type="button">🤖 Jugar con bots<small id="botsResumenMenu"></small></button>
+          <button id="btnCreate" data-son="jugar" class="primary">Crear sala</button>
+          <button id="btnBots" data-son="jugar" class="btn-bots" type="button">🤖 Jugar con bots<small id="botsResumenMenu"></small></button>
           <div class="j-sep"><span>o unite con un código</span></div>
           <div class="row">
             <input id="code" maxlength="5" placeholder="CÓDIGO" autocomplete="off">
@@ -109,7 +109,7 @@
       </div>
       <p id="botsResumen" class="hint"></p>
     </div>
-    <button id="btnStart" class="primary">Empezar partida</button>
+    <button id="btnStart" data-son="jugar" class="primary">Empezar partida</button>
     <button id="btnSkinsSala" type="button" class="btn-config">🎒 Cambiar skins</button>
     <p id="waitHost" class="hint">Esperando a que el anfitrión empiece…</p>
     <button id="btnConfigSala" class="btn-config" type="button">⚙ Configuración</button>

@@ -3,9 +3,12 @@ import {
   GRUPOS, RESERVADAS, listaAcciones, asignar, restablecerControles, nombreTecla,
   listaOpciones, opcion, fijarOpcion, restablecerOpciones, alCambiar,
 } from './controles.js';
+import { sfx } from './audio.js';
 
 const PESTANAS = [['Juego', 'Juego'], ['Video', 'Video'], ['Sonido', 'Sonido'], ['Controles', 'Controles']];
 let raiz = null, cuerpo = null, aviso = null, pestana = 'Juego', alCerrar = null;
+let enFila = false; // un deslizador cambia su propia fila: no hace falta rehacer el panel (se perdería el arrastre)
+let volverFoco = null;
 let capturando = null; // { id, lugar, boton }
 
 function el(tag, attrs = {}, ...hijos) {
@@ -34,7 +37,7 @@ function armar() {
   // clic afuera de la caja cierra
   raiz.addEventListener('mousedown', (e) => { if (e.target === raiz && !capturando) cerrarConfig(); });
   document.body.append(raiz);
-  alCambiar(() => { if (abierto() && !capturando) dibujar(); });
+  alCambiar(() => { if (abierto() && !capturando && !enFila) dibujar(); });
 }
 
 function restablecerPestana() {
@@ -50,12 +53,15 @@ function mostrarAviso(txt) {
 }
 
 function dibujar() {
+  // al rehacer la lista, el foco del teclado vuelve al mismo control
+  const foco = cuerpo.contains(document.activeElement) ? [...cuerpo.querySelectorAll('button, input')].indexOf(document.activeElement) : -1;
   raiz.querySelectorAll('.cfg-tabs button').forEach((b) => {
     const on = b.dataset.p === pestana;
     b.classList.toggle('activa', on);
     b.setAttribute('aria-selected', on);
   });
   cuerpo.replaceChildren(...(pestana === 'Controles' ? filasControles() : filasOpciones(pestana)));
+  if (foco >= 0) cuerpo.querySelectorAll('button, input')[foco]?.focus();
 }
 
 function filasOpciones(grupo) {
@@ -64,8 +70,9 @@ function filasOpciones(grupo) {
     if (o.tipo === 'rango') {
       const valor = el('output', {}, (o.fmt || String)(o.valor));
       const r = el('input', { type: 'range', min: o.min, max: o.max, step: o.paso, value: o.valor, 'aria-label': o.nombre });
-      r.addEventListener('input', () => { valor.textContent = (o.fmt || String)(Number(r.value)); });
-      r.addEventListener('change', () => fijarOpcion(o.id, Number(r.value)));
+      const poner = () => { enFila = true; fijarOpcion(o.id, Number(r.value)); enFila = false; };
+      r.addEventListener('input', () => { valor.textContent = (o.fmt || String)(Number(r.value)); if (o.grupo === 'Sonido') poner(); }); // el volumen se escucha mientras se mueve
+      r.addEventListener('change', () => { poner(); if (o.grupo === 'Sonido') sfx.click(); });
       ctrl = el('div', { class: 'cfg-rango' }, r, valor);
     } else if (o.tipo === 'si-no') {
       ctrl = el('button', { type: 'button', class: 'cfg-switch' + (o.valor ? ' on' : ''), role: 'switch', 'aria-checked': o.valor, 'aria-label': o.nombre,
@@ -154,6 +161,7 @@ export function abierto() { return !!raiz && !raiz.classList.contains('hidden');
 export function abrirConfig(cuandoCierra = null, enPestana = null) {
   if (!raiz) armar();
   alCerrar = cuandoCierra;
+  volverFoco = document.activeElement;
   if (enPestana) pestana = enPestana;
   raiz.classList.remove('hidden');
   dibujar();
@@ -164,6 +172,7 @@ export function cerrarConfig() {
   terminarCaptura();
   raiz.classList.add('hidden');
   const f = alCerrar; alCerrar = null;
+  if (!f) volverFoco?.focus?.();
   f?.();
 }
 // Esc cierra el panel (cuando no se está eligiendo una tecla)
