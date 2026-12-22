@@ -15,6 +15,7 @@ import {
 } from './items.js';
 import { sfx, setVolumen, setCanal } from './audio.js';
 import { crearSonidoJuego, superficieEn } from './sonidoJuego.js';
+import './sonidoMenu.js';
 import { setRigEnv, rigSaltear, rigGolpeado } from './rig.js';
 import { prepararIconos, iconoDe, iconoPico } from './iconos.js';
 import {
@@ -106,7 +107,7 @@ let calidad = null; // calidad.js (se crea cuando ya están los efectos)
 function aplicarOpciones() {
   if (calidad) { calidad.aplicar(); resize(); }
   setVolumen(opcion('volumen'));
-  setCanal('efectos', opcion('volEfectos')); setCanal('ambiente', opcion('volAmbiente')); setCanal('musica', opcion('volMusica')); setCanal('interfaz', opcion('volInterfaz'));
+  setCanal('efectos', opcion('volEfectos')); setCanal('ambiente', opcion('volAmbiente')); setCanal('interfaz', opcion('volInterfaz'));
   document.documentElement.style.setProperty('--mira', opcion('colorMira'));
   $('fps').classList.toggle('hidden', !opcion('fps'));
 }

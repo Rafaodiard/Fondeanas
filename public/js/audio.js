@@ -300,8 +300,8 @@ export const sfx = {
     if (pos) continuoEn('bus', v, pos, 'bus', { muestra: 'motorBus', vol: 0.7, vel });
     else continuo('bus', v, { muestra: 'motorBus', vol: 0.4, vel });
   },
-  motor(v, rpm = 0) {
-    if (v <= 0.003) {
+  motor(v = 0, rpm = 0) {
+    if (!(v > 0.003)) {
       if (motorN && motorN.v !== 0) {
         const M = motorN;
         M.v = 0; M.cero = performance.now(); M.g.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
