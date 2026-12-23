@@ -201,6 +201,10 @@ Entre los pueblos hay rutas con postes de luz, caminos de tierra, un río con pu
 
 ![Bosque con pasto y flores](docs/mapa_bosque.jpg)
 
+**Edificios e interiores (2026-12-23).** Las casas tienen postigos, puertas pintadas, techos con cenefa, buhardillas, porche con baranda o techito sobre la puerta. Los edificios de Altoplaza vienen en tres estilos (pilares y cornisa, balcones a los que se sale, o moderno con aires y un cartel grande en la terraza) y cada negocio tiene toldo rayado y su nombre. Adentro las paredes están pintadas con friso de madera, hay lámparas, alfombras, cuadros, bibliotecas, cocina con heladera, televisor y dormitorios separados por un tabique. También son nuevos el granero, el laboratorio, el refugio con hogar, la calesita con caballitos, la vuelta al mundo con cabinas de vidrio y la heladería. Todo choca y se rompe por piezas como siempre, y si se rompe la pared de un negocio se va también su cartel.
+
+![Interiores: casa, departamento y negocio](docs/mapa_interiores.jpg)
+
 **Caminos prolijos.** Todas las calles y rutas forman una sola red: ninguna se corta de golpe. Cada punta llega a otra calle (en los cruces la que sigue de largo queda arriba, y las puntas y las esquinas se redondean, sin huecos en forma de cuña) o termina en un remate: una rotonda, un playón, un estacionamiento o la puerta de una estructura. El terreno debajo de las calles se alisa para que el pasto no asome en los cruces.
 
 ![Villa Cardo: rotonda al final de la calle, esquinas redondeadas y el camino de tierra que sale hacia la montaña](docs/mapa_caminos.jpg)

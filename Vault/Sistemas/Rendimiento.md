@@ -54,4 +54,4 @@ Perfil con 11 bots (150 s): el servidor usaba 13,5 % de un núcleo y el 70 % de 
 - `node tools/rendimiento/detalle.mjs`: el detalle según la distancia no cambia lo que se ve (`CAPTURAS=carpeta` guarda las imágenes con y sin).
 - `node tools/rendimiento/recorte.mjs`: el recorte de [[calidad.js]] no cambia lo que se ve y la calidad automática baja y sube (`CAPTURAS=carpeta`).
 - `escena.mjs` acepta `DESGLOSE=1` (llamadas y triángulos por tipo de objeto, pantalla y sombra), `CALIDAD=nivel` y `ESPERA=cuadros`; también mide el resto del JS del cuadro.
-- `node tools/rendimiento/navegacion.mjs [cantidad]`: tiempo de armar grillas de navegación y una huella que tiene que dar siempre `5ceca610c8a90a2531458d208c0cbfb320ef9ef6`.
+- `node tools/rendimiento/navegacion.mjs [cantidad]`: tiempo de armar grillas de navegación y una huella que tiene que dar siempre `acfe4830660861406a81ee518f2a33922a8e8b8d` (cambió el 2026-12-23 con los muebles, tabiques y balcones nuevos; antes era `5ceca610…`). Si cambia sin haber tocado los sólidos del mapa, algo se rompió.

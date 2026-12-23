@@ -183,7 +183,7 @@ function mapaPasto(world) {
     V[k * 4 + 3] = Math.max(0, 1 - 1.9 * Math.max(arena, tierra, nieve, roca, Math.min(1, pend * 0.75))) * seco;
     // junco: 0,04 en la orilla de la ciénaga y del río
     const d = world.gridVal(world.riverDist, x, z);
-    if ((pant > 0.25 && y > -0.9 && y < 0.3) || (d > 5 && d < 7.5 && y > 0.4 && roca < 0.3)) V[k * 4 + 3] = -1;
+    if ((pant > 0.25 && y > -0.9 && y < 0.3) || (d > 5 && d < 7.5 && y > 0.4 && y < 16 && pend < 0.3 && roca < 0.3)) V[k * 4 + 3] = -1;
   }
   for (let j = 0; j < L; j++) for (let i = 0; i < L; i++) {
     const u = Math.min(N - 1.001, ((i + 0.5) * esc) / cell), v = Math.min(N - 1.001, ((j + 0.5) * esc) / cell), a = Math.floor(u), b = Math.floor(v), f = u - a, g = v - b, k = (b * N + a) * 4, o = (j * L + i) * 4;
