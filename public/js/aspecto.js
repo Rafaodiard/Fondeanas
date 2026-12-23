@@ -273,7 +273,7 @@ function colorZona(look, z, vueltas = 0) {
 const tieneZona = (look, z) => !!look[z] || (!!HEREDA[z] && (HEREDA[z][0] === 'cuero' ? !!look.cuero : tieneZona(look, HEREDA[z][0])));
 
 const _piel = new THREE.Color(PIEL), _gris = new THREE.Color().setRGB(GRIS, GRIS, GRIS, THREE.SRGBColorSpace);
-const DE_PIEL = new Set(['cara', 'brazos', 'manos', 'hombros']);
+const DE_PIEL = new Set(['cara', 'brazos', 'brazo_alto', 'manos', 'hombros']);
 
 // Tabla de 64 vec4 para el shader: por cuánto se multiplica la textura en cada pieza y qué efectos lleva
 function tablaPiezas(look) {
@@ -282,7 +282,6 @@ function tablaPiezas(look) {
   const mascara = (ef, bit) => {
     if (!ef) return;
     const zs = new Set(ef.en ? ef.en.flatMap((z) => GRUPOS[z] || (ZONAS[z] ? [z] : [])) : Object.keys(ZONAS).filter((z) => z !== 'ojos'));
-    if (look.brazos && ef.en && !ef.en.includes('brazos')) { if (ef.en.includes('camisa')) zs.add('brazos').add('hombros'); else { zs.delete('brazos'); zs.delete('hombros'); } }
     for (const z of zs) for (const p of ZONAS[z]) T[PIEZAS[p] * 4 + 3] += bit;
   };
   mascara(look.patron, 1); mascara(look.brillo, 2); mascara(look.acabado, 4);
@@ -405,9 +404,11 @@ export function armadoDe(look = {}) {
   if (pelo !== 'trenza') saca('coletero_trenza');
   if (sombrero || cabeza || cuerpo === 'f') { if (!(look.mostrar || []).includes('antiparras')) saca('antiparras'); }
   if (cabeza) CABEZA.forEach(saca);
-  // mangas: cortas (como viene), 'largas' (el brazo se pinta de look.brazos) o 'sin' (musculosa)
-  if (look.mangas === 'sin') { saca('mangas'); saca('bocamangas'); } else { saca('hombros'); saca('sisas'); }
-  if (look.mangas === 'largas') saca('bocamangas');
+  // mangas: 'cortas' (como viene), 'largas' (color de look.manga, o el de la camisa) o 'sin' (musculosa)
+  const mangas = look.mangas || 'cortas';
+  if (mangas !== 'cortas') { saca('mangas'); saca('bocamangas'); }
+  if (mangas !== 'largas') { saca('mangas_largas'); saca('punos'); } else saca('brazo_alto');
+  if (mangas !== 'sin') { saca('hombros'); saca('sisas'); }
   return { cuerpo, cual, fuera, corte: cabeza ? CORTE_CABEZA : 0, cortePelo: pelo && alto ? alto : null, medidas: MEDIDAS[cual] };
 }
 

@@ -196,7 +196,37 @@ def remera(m):
         # ruedo
         sel = np.linspace(0, nn, 40, endpoint=False).astype(int); B_, T = cinta(X[-1][sel], DD[-1][sel], -eje, [(0.0004, 0.013), (0.0034, 0.011), (0.0042, 0.002), (0.0020, -0.0035), (-0.0030, -0.002), (-0.0045, 0.008)])
         q = unir(q, dict(V=B_, T=T, P=np.full(len(T), PZ['bocamangas']), W=pesos_cerca(vm, todo, B_, 10), U=np.zeros((len(T), 3, 2))))
+        k = np.linspace(0, nn, 44, endpoint=False).astype(int); Y = V[i[k]] - n0 * 0.006; Y -= (Y - c0) * 0.012         # arranca apenas metida en la sisa
+        q = unir(q, manga_larga(m, l, s, g[k], C[1:], [x[k] for x in DD[1:]], S[1:, k], Y, vm))
     return unir(m, q)
+
+
+def manga_larga(m, l, s, g, C, DD, S, borde, vm):
+    # Manga hasta la muñeca (con el puño por encima del guante): empieza igual que la corta y sigue el brazo con algo de
+    # vuelo. Es una pieza aparte del cuerpo ('mangas_largas' + 'punos'), así no suma draw calls.
+    a, e, w = HL['UpperArm.' + l], HL['LowerArm.' + l], HL['Hand.' + l]; d1, d2 = (e - a) / np.linalg.norm(e - a), (w - e) / np.linalg.norm(w - e); l1, l2 = np.linalg.norm(e - a), np.linalg.norm(w - e)
+    # solo el lado que corresponde, para que el rayo no pegue en el torso ni en el otro brazo
+    c = m['V'][m['T']].mean(1); br = bvh(m['V'], m['T'][np.isin(m['P'], [PZ['brazos'], PZ['guantes']]) & (c[:, 0] * s > 0)])
+    y = np.array([0, 1.0, 0]); D_, R_, O_ = [], [], []
+    for k in (0, 1, 2, 3, 4):
+        O_.append(C[k]); D_.append(DD[k]); R_.append(S[k])
+    L = l1 + l2; u0 = 0.150 + 0.030
+    us = np.r_[np.linspace(u0, l1 - 0.035, 3), l1 - 0.012, l1 + 0.012, np.linspace(l1 + 0.040, L - 0.060, 6), L - 0.034, L - 0.022]
+    for u in us:
+        h = ss(l1 - 0.05, l1 + 0.05, u); n = d1 * (1 - h) + d2 * h; n /= np.linalg.norm(n); o = a + d1 * u if u < l1 else e + d2 * (u - l1)
+        v = np.cross(n, y); v /= np.linalg.norm(v); w0 = np.cross(v, n); d = np.cos(g)[:, None] * w0 + np.sin(g)[:, None] * v
+        r = np.array([br.ray_cast(Vector(o + x * 0.13), Vector(-x), 0.13)[3] or np.nan for x in d]); r = completar(0.13 - r[None], 0.12)[0]
+        x = u / L
+        vuelo = 0.0060 + 0.0045 * campana(np.array([[x]]), (0.52,), (0.10,))[0] + 0.0075 * campana(np.array([[x]]), (0.83,), (0.07,))[0]
+        O_.append(o); D_.append(d); R_.append(r + (vuelo if u < L - 0.040 else 0.0045))
+    R_ = np.array(R_); G = gaussian_filter1d(gaussian_filter1d(R_, 0.8, axis=0, mode='nearest'), 1.4, axis=1, mode='wrap'); G[0] = R_[0]; G = np.maximum(G, np.where(np.arange(len(G))[:, None] > 4, R_ - 0.0015, 0))
+    X = np.array([o + d * r[:, None] for o, d, r in zip(O_, D_, G)])
+    V = np.concatenate([borde, X.reshape(-1, 3)]); T = tubo(np.arange(len(V)).reshape(-1, len(g))); T = mirar_a(V, T, np.concatenate([borde - C[0], np.concatenate(D_)]))
+    piel_ = np.isin(m['P'], [PZ['brazos']]) & (c[:, 0] * s > 0)
+    k = ss(0.10, 0.17, (V - a) @ d1)[:, None]; W = pesos_cerca(vm, np.ones(len(vm['T']), bool), V, 10) * (1 - k) + pesos_cerca(m, piel_, V, 8) * k
+    r1 = dict(V=V, T=T, P=np.full(len(T), PZ['mangas_largas']), W=W, U=np.zeros((len(T), 3, 2)))
+    sel = np.linspace(0, len(g), 32, endpoint=False).astype(int); B_, T = cinta(X[-1][sel], D_[-1][sel], -d2, [(0.0008, 0.014), (0.0036, 0.012), (0.0040, -0.010), (0.0016, -0.0150), (-0.0040, -0.0130), (-0.0050, 0.0)])
+    return unir(r1, dict(V=B_, T=T, P=np.full(len(T), PZ['punos']), W=pesos_cerca(m, piel_, B_, 8), U=np.zeros((len(T), 3, 2))))
 
 
 def cuello_remera(m):
@@ -276,7 +306,7 @@ def hombros(m):
         n0, n1 = len(V), len(lz); fil = np.concatenate([lz[None], n0 + np.arange((NF - 1) * n1).reshape(NF - 1, n1)])
         V = np.concatenate([V, X.reshape(-1, 3)]); T = mirar_a(V, tubo(fil), V - (a + eje * 0.05))
         W = pesos_cerca(m, br | (m['P'] == PZ['mangas']), X.reshape(-1, 3), 10)
-        m = dict(V=V, W=np.concatenate([m['W'], W]), T=np.concatenate([m['T'], T]), P=np.concatenate([m['P'], np.where(np.arange(len(T)) // (2 * n1) < 3, PZ['brazos'], PZ['hombros'])   # los tres anillos de abajo son del brazo: quedan debajo del ruedo
+        m = dict(V=V, W=np.concatenate([m['W'], W]), T=np.concatenate([m['T'], T]), P=np.concatenate([m['P'], np.where(np.arange(len(T)) // (2 * n1) < 3, PZ['brazo_alto'], PZ['hombros'])   # los tres anillos de abajo quedan bajo el ruedo de la manga corta
 ]), U=np.concatenate([m['U'], np.zeros((len(T), 3, 2))]))
     return m
 
@@ -424,6 +454,7 @@ def proporciones(m, cual):
     # mangas y hombro más ceñidos al brazo (desde la costura, de a poco)
     if q.get('manga', 1) != 1:
         k = np.zeros(len(X)); k[np.unique(m['T'][np.isin(m['P'], [PZ[p] for p in ('mangas', 'bocamangas', 'hombros')])])] = 1
+        i = np.unique(m['T'][np.isin(m['P'], [PZ['mangas_largas']])]); k[i] = ss(1.24, 1.34, X[i, 2])
         for s, l in ((1, 'L'), (-1, 'R')):
             a, e = HL['UpperArm.' + l], HL['LowerArm.' + l]; d = e - a; h = np.clip((X - a) @ d / (d @ d), 0.02, 1.2)
             D += (k * (X[:, 0] * s > 0) * ss(0.0, 0.055, SISA(X)))[:, None] * (X - (a + h[:, None] * d)) * (q['manga'] - 1)
@@ -433,15 +464,21 @@ def proporciones(m, cual):
         D += w * (X - HL['Hand.' + l]) * (q['manos'] - 1)
         w = (W[:, IH['Foot.' + l]] + W[:, IH['Toe.' + l]])[:, None]; piv = HL['Foot.' + l] * [1, 1, 0] + [0, 0, -0.032]
         D += w * (X - piv) * (np.array([q['botas'][0], q['botas'][0], q['botas'][1]]) - 1)
+    # el cinturón, un poco por fuera de la cintura del pantalón
+    k = np.unique(m['T'][np.isin(m['P'], [PZ['cinturon'], PZ['trabillas'], PZ['hebilla_cinturon']])]); e = m['V'][k][:, :2]; D[k, :2] += e / np.linalg.norm(e, axis=1)[:, None] * 0.0045
     X = X + D
-    # la manga siempre por fuera del brazo
-    br = bvh(X, m['T'][m['P'] == PZ['brazos']]); i = np.unique(m['T'][np.isin(m['P'], [PZ['mangas'], PZ['bocamangas']])]); i = i[SISA(m['V'][i]) > 0.012]
+    # la manga siempre por fuera del brazo y del guante
+    pb = np.isin(m['P'], [PZ['brazos'], PZ['brazo_alto'], PZ['guantes']]); cx = m['V'][m['T']].mean(1)[:, 0]
+    larga = np.zeros(len(X), bool); larga[np.unique(m['T'][np.isin(m['P'], [PZ['mangas_largas'], PZ['punos']])])] = True
+    i = np.unique(m['T'][np.isin(m['P'], [PZ[p] for p in ('mangas', 'bocamangas', 'mangas_largas', 'punos')])]); i = i[SISA(m['V'][i]) > 0.012]
     for s, l in ((1, 'L'), (-1, 'R')):
-        a, e = HL['UpperArm.' + l], HL['LowerArm.' + l]; d = (e - a) / np.linalg.norm(e - a)
+        br = bvh(X, m['T'][pb & (cx * s > 0)]); a, e, w = HL['UpperArm.' + l], HL['LowerArm.' + l], HL['Hand.' + l]; d1, d2 = (e - a) / np.linalg.norm(e - a), (w - e) / np.linalg.norm(w - e)
         for k in i[X[i, 0] * s > 0]:
-            o = a + d * ((X[k] - a) @ d); v = X[k] - o; r = np.linalg.norm(v); h = br.ray_cast(Vector(o), Vector(v / r), 0.15)[3]
-            if h and r < h + 0.0045:
-                X[k] = o + v / r * (h + 0.0045)
+            u = (X[k] - e) @ (d1 + d2); o, d = (a, d1) if u < 0 else (e, d2)
+            o = o + d * ((X[k] - o) @ d); v = X[k] - o; r = np.linalg.norm(v); v = v / r; h = br.ray_cast(Vector(o + v * 0.13), Vector(-v), 0.13)[3]
+            falta = (0.0060 if larga[k] else 0.0045) if h else 0
+            if h and r < 0.13 - h + falta:
+                X[k] = o + v * (0.13 - h + falta)
     return X
 
 
