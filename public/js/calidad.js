@@ -4,7 +4,7 @@
 //    así nada aparece de golpe) y hasta dónde se dibujan las cosas chicas (cofres, loot, autos).
 // 2) Automática (la opción por defecto): al abrir el juego se mira qué placa de video tiene la compu (y si el navegador
 //    está dibujando sin placa, "por software") para elegir el nivel de arranque, y durante la partida se miden los FPS:
-//    si va lento baja un nivel sola (y hasta baja la resolución), si le sobra sube de a uno. Lo que aprendió se guarda
+//    si va lento baja la resolución un escalón y después un nivel, si le sobra sube de a uno. Lo que aprendió se guarda
 //    para la próxima vez.
 // 3) Recorte por cuadro:
 //    - lo grande y quieto (trozos de terreno, de casas, zonas de árboles) más lejos que la distancia de dibujo no se
@@ -23,13 +23,14 @@ import { calidadVegetacion } from './vegetacion.js';
 // arboles = hasta dónde van los árboles con el modelo completo (m, 0 = siempre el liviano), arbustos = hasta dónde se dibujan, pasto = radio del pasto (m, 0 = sin
 // pasto), viento = las hojas se hamacan, umbral = error en píxeles que se
 // acepta al simplificar modelos (detalle.js), sombraLoot = el loot del piso tira sombra (es chico y flota: en
-// media se ahorra una pasada por objeto).
+// media se ahorra una pasada por objeto), fino = lo que en los edificios mide menos que estos píxeles no se dibuja
+// (world.detalleFino). Sin sombras, el suelo va además con un material sin brillos.
 export const NIVELES = {
-  minima: { nombre: 'Mínima', pr: 1, escala: 0.6, sombra: 0, sombraCada: 1, lejos: 450, cofres: 55, loot: 45, autos: 90, nubes: false, efectosPocos: true, miniHz: 12, sombraLoot: false, suelo: 0, agua: 0, arboles: 0, arbustos: 110, pasto: 0, viento: 0, umbral: 1.2 },
-  muybaja: { nombre: 'Muy baja', pr: 1, escala: 0.8, sombra: 0, sombraCada: 1, lejos: 600, cofres: 70, loot: 60, autos: 120, nubes: false, efectosPocos: true, miniHz: 15, sombraLoot: false, suelo: 0, agua: 0, arboles: 0, arbustos: 150, pasto: 0, viento: 0, umbral: 1 },
-  baja: { nombre: 'Baja', pr: 1, escala: 1, sombra: 0, sombraCada: 1, lejos: 800, cofres: 90, loot: 80, autos: 160, nubes: false, efectosPocos: false, miniHz: 20, sombraLoot: false, suelo: 1, agua: 1, arboles: 25, arbustos: 200, pasto: 22, viento: 1, umbral: 0.7 },
-  media: { nombre: 'Media', pr: 1.25, escala: 1, sombra: 1024, sombraCada: 2, lejos: 1000, cofres: 120, loot: 110, autos: 220, nubes: true, efectosPocos: false, miniHz: 0, sombraLoot: false, suelo: 1, agua: 1, arboles: 45, arbustos: 260, pasto: 40, viento: 1, umbral: 0.5 },
-  alta: { nombre: 'Alta', pr: 2, escala: 1, sombra: 2048, sombraCada: 1, lejos: 1200, cofres: 160, loot: 160, autos: 300, nubes: true, efectosPocos: false, miniHz: 0, sombraLoot: true, suelo: 2, agua: 2, arboles: 60, arbustos: 300, pasto: 60, viento: 1, umbral: 0.5 },
+  minima: { nombre: 'Mínima', pr: 1, escala: 0.6, sombra: 0, sombraCada: 1, lejos: 450, cofres: 55, loot: 45, autos: 90, nubes: false, efectosPocos: true, miniHz: 12, sombraLoot: false, suelo: 0, agua: 0, arboles: 0, arbustos: 110, pasto: 0, viento: 0, umbral: 1.2, fino: 2.6 },
+  muybaja: { nombre: 'Muy baja', pr: 1, escala: 0.8, sombra: 0, sombraCada: 1, lejos: 600, cofres: 70, loot: 60, autos: 120, nubes: false, efectosPocos: true, miniHz: 15, sombraLoot: false, suelo: 0, agua: 0, arboles: 0, arbustos: 150, pasto: 0, viento: 0, umbral: 1, fino: 2.2 },
+  baja: { nombre: 'Baja', pr: 1, escala: 1, sombra: 0, sombraCada: 1, lejos: 800, cofres: 90, loot: 80, autos: 160, nubes: false, efectosPocos: false, miniHz: 20, sombraLoot: false, suelo: 1, agua: 1, arboles: 25, arbustos: 200, pasto: 22, viento: 1, umbral: 0.7, fino: 1.8 },
+  media: { nombre: 'Media', pr: 1.25, escala: 1, sombra: 1024, sombraCada: 2, lejos: 1000, cofres: 120, loot: 110, autos: 220, nubes: true, efectosPocos: false, miniHz: 0, sombraLoot: false, suelo: 1, agua: 1, arboles: 45, arbustos: 260, pasto: 40, viento: 1, umbral: 0.5, fino: 1.6 },
+  alta: { nombre: 'Alta', pr: 2, escala: 1, sombra: 2048, sombraCada: 1, lejos: 1200, cofres: 160, loot: 160, autos: 300, nubes: true, efectosPocos: false, miniHz: 0, sombraLoot: true, suelo: 2, agua: 2, arboles: 60, arbustos: 300, pasto: 60, viento: 1, umbral: 0.5, fino: 1.6 },
 };
 export const ORDEN = ['minima', 'muybaja', 'baja', 'media', 'alta'];
 const LEJOS_MAX = 1200; // la niebla de siempre (alta) termina acá
@@ -40,6 +41,7 @@ export const AUTO = {
   VENTANA: 2,        // segundos por medición
   BAJAR: 40,         // menos de esto en dos mediciones seguidas: baja un nivel
   BAJAR_YA: 24,      // menos de esto en una medición: baja un nivel ya
+  NITIDEZ: 0.8,      // cuánto baja la resolución antes de bajar un nivel (y en Mínima, como último recurso)
   SUBIR: 57,         // más de esto durante SUBIR_N mediciones seguidas: sube un nivel
   SUBIR_N: 5,
   ESPERA_SUBIR: 60,  // si subió y tuvo que volver a bajar enseguida, no prueba subir por este tiempo (s), y el doble cada vez
@@ -145,6 +147,8 @@ export function nivelInicial(equipo) {
 export function crearCalidad({ renderer, scene, camera, sun, fx, nubes, opcion, equipo }) {
   let auto = nivelInicial(equipo);
   let nivel = null;           // nivel aplicado ahora
+  let nitidez = 1;            // resolución extra de la automática: baja un escalón antes de bajar de nivel
+  let mundo = null;
   let cuadro = 0;
   // medición
   let n = 0, t = 0, bajas = 0, altas = 0, saltear = 1, subioEn = -1e9, espera = AUTO.ESPERA_SUBIR, reloj = 0, tope = null;
@@ -158,7 +162,7 @@ export function crearCalidad({ renderer, scene, camera, sun, fx, nubes, opcion, 
     const q = NIVELES[id];
     const cambio = id !== nivel;
     nivel = id;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pr) * q.escala * opcion('resolucion'));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pr) * q.escala * (elegido() ? 1 : nitidez) * opcion('resolucion'));
     const sombras = q.sombra > 0;
     if (sombras && sun.shadow.mapSize.x !== q.sombra) {
       sun.shadow.mapSize.set(q.sombra, q.sombra);
@@ -172,6 +176,7 @@ export function crearCalidad({ renderer, scene, camera, sun, fx, nubes, opcion, 
     if (nubes) nubes.visible = q.nubes;
     if (fx) fx.efectosPocos = q.efectosPocos;
     calidadSuelo(q.suelo, q.agua); calidadVegetacion(q.viento);
+    mundo?.materialesSuelo(!sombras, q.agua === 0);
     if (cambio) { saltear = 1; n = 0; t = 0; } // la medición siguiente tiene el tirón de recompilar: no cuenta
     return cambio;
   }
@@ -190,11 +195,17 @@ export function crearCalidad({ renderer, scene, camera, sun, fx, nubes, opcion, 
     const i = ORDEN.indexOf(auto);
     bajas = fps < AUTO.BAJAR ? bajas + 1 : 0;
     altas = fps > AUTO.SUBIR ? altas + 1 : 0;
-    if (i > 0 && (fps < AUTO.BAJAR_YA || bajas >= 2)) {
-      // si había subido hace poco y no aguantó, ese nivel queda como techo un rato (y cada vez más)
-      if (reloj - subioEn < AUTO.VENTANA * 4) { tope = { nivel: auto, hasta: reloj + espera }; espera *= 2; }
-      auto = ORDEN[i - 1]; bajas = 0; altas = 0;
-    } else if (i < ORDEN.length - 1 && altas >= AUTO.SUBIR_N && !(tope && reloj < tope.hasta && ORDEN.indexOf(tope.nivel) <= i + 1)) {
+    const yaSubio = reloj - subioEn < AUTO.VENTANA * 4; // subió hace poco y no aguantó: no se prueba de nuevo por un rato
+    if (nitidez === 1 && ((bajas >= 2 && fps >= AUTO.BAJAR_YA) || (i === 0 && (bajas >= 2 || fps < AUTO.BAJAR_YA)))) {
+      // por poco: primero un escalón de nitidez, que se nota menos que perder un nivel. En Mínima es lo último que queda.
+      if (yaSubio) { tope = { nivel: auto, hasta: reloj + espera, nitidez: true }; espera *= 2; }
+      nitidez = AUTO.NITIDEZ; bajas = 0; altas = 0;
+    } else if (i > 0 && (fps < AUTO.BAJAR_YA || bajas >= 2)) {
+      if (yaSubio) { tope = { nivel: auto, hasta: reloj + espera }; espera *= 2; }
+      auto = ORDEN[i - 1]; nitidez = 1; bajas = 0; altas = 0;
+    } else if (altas >= AUTO.SUBIR_N && nitidez < 1 && !(tope?.nitidez && reloj < tope.hasta)) {
+      nitidez = 1; altas = 0; subioEn = reloj;
+    } else if (altas >= AUTO.SUBIR_N && nitidez === 1 && i < ORDEN.length - 1 && !(tope && reloj < tope.hasta && ORDEN.indexOf(tope.nivel) <= i + 1)) {
       auto = ORDEN[i + 1]; altas = 0; subioEn = reloj;
     } else return false;
     guardar({ gpu: equipo.gpu, sinPlaca: equipo.software, nivel: auto });
@@ -211,6 +222,8 @@ export function crearCalidad({ renderer, scene, camera, sun, fx, nubes, opcion, 
 
   /** Después de armar el mundo: anota lo grande y quieto (con su esfera en coordenadas del mundo). */
   function prepararMundo(world) {
+    mundo = world;
+    world.materialesSuelo(!NIVELES[nivel].sombra, NIVELES[nivel].agua === 0);
     estaticos.length = 0;
     for (const o of world.estaticos || []) {
       const g = o.geometry;
@@ -322,6 +335,7 @@ export function crearCalidad({ renderer, scene, camera, sun, fx, nubes, opcion, 
     aplicar, medir, recortar, prepararMundo, antesDeDibujar,
     get nivel() { return nivel; }, get auto() { return auto; }, get lejos() { return lejosAhora; }, historial, equipo,
     /** Para las pruebas: fija el nivel automático. */
-    fijarAuto(id) { if (NIVELES[id]) { auto = id; aplicar(); } },
+    fijarAuto(id) { if (NIVELES[id]) { auto = id; nitidez = 1; aplicar(); } },
+    get nitidez() { return nitidez; },
   };
 }

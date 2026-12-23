@@ -419,6 +419,22 @@ node tools/controles/pruebas.mjs
 
 ## Rendimiento
 
+### Menos trabajo para la placa (2026-12-23)
+
+- **El cielo y el suelo se dibujan al final**, así la placa no pinta lo que después tapa un edificio.
+- **Los dibujos de las paredes** (ladrillos, tablas…) no se calculan a más de 170 m, donde ya estaban borrados. Se ve igual.
+- **Suelo, calles y río sin brillos** en Baja, Muy baja y Mínima (el agua, solo en las dos últimas): cuesta menos por píxel y casi no se nota.
+- **El detalle fino de los edificios se corta antes** en Baja, Muy baja y Mínima.
+- **La calidad Automática baja primero la nitidez** (80 %) y recién después el nivel, y vuelve a subirla cuando sobran FPS. Si va por debajo de 24 FPS baja de nivel directamente.
+
+Medido el 2026-12-23 en la nube, en 3 pueblos a 1536 × 735, contra la versión anterior a las dos tandas de ese día (promedio de dos corridas; varían hasta un 30 %, así que es una referencia, no FPS de una compu real):
+
+| Tiempo por cuadro con GPU simulada | Antes | Ahora |
+|---|---|---|
+| Alta | 630 ms | 480 ms (−24 %) |
+| Baja | 375 ms | 255 ms (−33 %) |
+| Mínima | 140 ms | 120 ms (−13 %) |
+
 ### Menos memoria y aviso cuando falta la placa (2026-12-23)
 
 Pensado para una compu con un i3 y 6 GB de RAM, donde la memoria de la placa sale de la misma RAM:
@@ -454,7 +470,7 @@ Medido el 2026-12-23 en la nube (`tools/rendimiento/escena.mjs`; Alta en 4 puebl
 
 Desde el 2026-12-01 el juego se adapta a la compu (`public/js/calidad.js`) y no dibuja lo que no se ve:
 
-- **Calidad Automática (por defecto):** al abrir el juego mira qué placa de video tenés y arranca en un nivel acorde (placa integrada → Baja, dedicada → Alta). En la partida mide los FPS: si van por debajo de 40 baja un nivel solo, y si sobran (más de 57 durante 10 s) sube uno. Lo que aprendió queda guardado para la próxima vez. Si elegís un nivel a mano, se respeta.
+- **Calidad Automática (por defecto):** al abrir el juego mira qué placa de video tenés y arranca en un nivel acorde (placa integrada → Baja, dedicada → Alta). En la partida mide los FPS: si van por debajo de 40 baja solo la nitidez y después el nivel, y si sobran (más de 57 durante 10 s) sube uno. Lo que aprendió queda guardado para la próxima vez. Si elegís un nivel a mano, se respeta.
 - **Niveles:** Alta (como siempre), Media (sombras más chicas), Baja (sin sombras), **Muy baja** y **Mínima** (además menos resolución, niebla más cerca, sin las nubes de cerca, menos partículas, cofres y loot solo de cerca y el minimapa se redibuja menos seguido). Con *Mostrar FPS* el contador dice en qué nivel estás.
 - **Lo que no se ve no se dibuja:** el terreno va en 36 trozos (antes era una sola malla de 180 mil triángulos que se dibujaba entera aunque miraras al piso), lo que queda más lejos que la distancia de dibujo no se dibuja, y los cofres, el loot, los autos y los otros jugadores se apagan si están fuera de la pantalla o **tapados** por paredes o el terreno (rayos desde la cámara, de a poco en cada cuadro). En Alta, eso no cambia ni un píxel de la imagen (lo revisa `tools/rendimiento/recorte.mjs`).
 - **Sin placa de video:** si el navegador dibuja por software (aceleración por hardware apagada, que da 0-10 FPS en cualquier compu) aparece un aviso con cómo prenderla: la dirección de los ajustes de ese navegador, prender la aceleración gráfica y reiniciarlo. El juego también le pide al navegador la placa buena en las notebooks que tienen dos.

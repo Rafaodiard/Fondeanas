@@ -2,6 +2,23 @@
 
 Volver a [[Inicio]] · pedidos en [[Optimizar el juego]] y [[Compus flojas]] · ver [[calidad.js]]
 
+## Menos trabajo para la placa (2026-12-23)
+
+Segunda tanda del pedido de [[Compus flojas]]:
+
+- Orden de dibujo: edificios, calles (`renderOrder` 1), terreno (2) y cielo (10, [[ambiente.js]]), así no se pinta lo que queda tapado.
+- El patrón de [[mallas.js]] devuelve el promedio sin hacer la cuenta cuando ya está borrado por la distancia.
+- Sin sombras, suelo y calles usan un material sin brillos (`matMate` de [[terreno.js]], `materialesSuelo` de [[world.js]]).
+- `fino` por nivel y un escalón de nitidez en la automática ([[calidad.js]]).
+
+| Tiempo por cuadro con GPU simulada | Antes | Ahora |
+|---|---|---|
+| Alta | 630 ms | 480 ms (−24 %) |
+| Baja | 375 ms | 255 ms (−33 %) |
+| Mínima | 140 ms | 120 ms (−13 %) |
+
+Promedio de dos corridas en 3 pueblos a 1536 × 735 con swiftshader, contra la versión de antes de las dos tandas del 2026-12-23. Las corridas varían hasta un 30 %: sirve de referencia, no como FPS reales.
+
 ## Memoria y placas escondidas (2026-12-23)
 
 Pedido en [[Compus flojas]]. Memoria de JavaScript en partida (Mínima, medida con el inspector de Chrome): objetos 263 → 61 MB, buffers 175 → 128 MB. Eran listas de [[mallas.js]] que quedaban vivas después de armar el mapa, y vértices de 44 bytes sin índice. Las texturas van a la mitad en compus flojas ([[assets.js]]). Lo de detectar la placa está en [[calidad.js]].
