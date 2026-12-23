@@ -8,6 +8,7 @@ import { avanzarAspecto } from './aspecto.js';
 import { iniciarMenu, sesion, ponerCuenta, avisoPavos, avanzoDesafio, abrirSobreSala, colorDelJugador, salaEnVitrina, fotoSkin } from './menu.js';
 import { clipBaile, EQUIPO_INICIAL } from './skins.js';
 import { crearRuleta } from './ruletaBailes.js';
+import { crearPausa } from './pausa.js';
 import { musica } from './musica.js';
 import { crearMusicaFondo } from './musicaFondo.js';
 import { hallazgo } from './pirata.js';
@@ -225,12 +226,21 @@ const mapa = crearMapa({
   scene, camera, me, hud: ui.hud, minimapa: ui.minimap, others, autos, sendMsg, sfx,
   getWorld: () => world, getRoom: () => room, getBus: () => bus, getMyId: () => myId,
   rayo: (o, d, r) => castRay(o, d, r, 0.5).dist, suministros: () => suministros.lista.map((e) => e.s), equipo: () => equipo.enMapa(),
-  textoTormenta: () => $('stormInfo').parentNode.innerText.replace(/\s+/g, ' ').trim(),
-  alAbrir: () => { document.exitPointerLock?.(); ui.click.classList.add('hidden'); },
+  textoTormenta: () => {
+    const que = $('stormInfo').parentNode.querySelector('small').textContent, t = $('stormInfo').textContent;
+    return que && t ? `Tormenta: ${que} ${t}` : '';
+  },
+  alAbrir: () => { document.exitPointerLock?.(); pausa.mostrar(false); },
   alCerrar: () => {
     if (PLAYING.includes(me.state)) tomarMouse();
-    ui.click.classList.toggle('hidden', locked || !PLAYING.includes(me.state));
+    pausa.mostrar(!locked && PLAYING.includes(me.state));
   },
+});
+// "Hacé clic para jugar" y la pausa: lo que se ve con el mouse suelto (pausa.js).
+const pausa = crearPausa({
+  caja: ui.click, sesion, seguir: () => { sfx.unlock(); if (PLAYING.includes(me.state)) tomarMouse(); },
+  config: () => abrirConfigDesdeJuego(), abrirMapa: () => mapa.abrir(),
+  salir: () => { saliendo = true; location.assign(location.pathname); },
 });
 // Compañeros de equipo: su vida, sus nombres en el mundo, el cartel de derribado y levantar (equipoJuego.js).
 const equipo = crearEquipo({ me, others, camera, hud: ui.hud, getRoom: () => room, getMyId: () => myId, nameOf: (id) => nameOf(id), sendMsg: (m) => sendMsg(m), sfx });
@@ -296,7 +306,7 @@ function volvi(m) {
     if (me.state !== 'bus') { me.pos.fromArray(m.yo.p); me.vel.set(0, 0, 0); me.minVy = 0; }
     showCenter('');
     feed('Volviste a la partida', '#5ad65a');
-    if (!locked) ui.click.classList.remove('hidden');
+    if (!locked) pausa.mostrar(true);
   } else if (me.state !== 'dead') {
     me.state = 'dead'; me.hp = 0;
     startSpectating();
@@ -330,7 +340,6 @@ function salirDeSala() {
   history.replaceState(null, '', location.pathname); // sin ?sala=…, para no volver a la misma al recargar
 }
 $('btnSalirSala').onclick = salirDeSala;
-$('btnSalirPartida').onclick = (e) => { e.stopPropagation(); saliendo = true; location.assign(location.pathname); };
 function sendMsg(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
 
 // conBots: "Jugar con bots" crea la sala con bots y la empieza enseguida.
@@ -859,7 +868,8 @@ function setupMatch(snap) {
   sonido.reiniciar();
   updateHp(); updateSlots();
   showCenter('');
-  if (!locked) ui.click.classList.remove('hidden');
+  pausa.reiniciar();
+  if (locked) pausa.jugando(); else pausa.mostrar(true);
 }
 // Lo que ya pasó en la partida: cofres abiertos, árboles, rocas y piezas rotas, construcciones.
 function aplicarSnap(snap) {
@@ -1024,26 +1034,29 @@ canvas.addEventListener('click', () => {
   if (me.state === 'dead') { hud.cerrarEliminado(); startSpectating(); return; }
   if (!locked && PLAYING.includes(me.state)) tomarMouse();
 });
-// Captura el mouse. Sin aceleración si el navegador lo permite (si no, como siempre).
-function tomarMouse() {
+// Captura el mouse. Sin aceleración si el navegador lo permite (si no, como siempre). Justo después de Esc el navegador
+// no deja capturarlo por un segundo: se prueba una vez más, así el clic en "Seguir jugando" no queda en la nada.
+function tomarMouse(otraVez = true) {
   const p = canvas.requestPointerLock(opcion('mouseCrudo') ? { unadjustedMovement: true } : undefined);
-  p?.catch?.((e) => { if (e?.name === 'NotSupportedError') canvas.requestPointerLock()?.catch?.(() => {}); });
+  p?.catch?.((e) => {
+    if (e?.name === 'NotSupportedError') canvas.requestPointerLock()?.catch?.(() => {});
+    else if (otraVez) setTimeout(() => { if (!locked && !mapa.abierto && !configAbierta() && PLAYING.includes(me.state)) tomarMouse(false); }, 1300);
+  });
 }
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === canvas;
-  if (!locked) soltarEntradas();
-  ui.click.classList.toggle('hidden', locked || !PLAYING.includes(me.state) || mapa.abierto);
+  if (locked) pausa.jugando(); else soltarEntradas();
+  pausa.mostrar(!locked && PLAYING.includes(me.state) && !mapa.abierto && !configAbierta());
 });
-$('btnPausaConfig').addEventListener('click', (e) => { e.stopPropagation(); abrirConfigDesdeJuego(); });
 $('btnConfigMenu').addEventListener('click', () => abrirConfig());
 $('btnConfigSala').addEventListener('click', () => abrirConfig());
 function abrirConfigDesdeJuego() {
   document.exitPointerLock?.();
-  ui.click.classList.add('hidden');
+  pausa.mostrar(false);
   abrirConfig(() => {
     // al cerrar con un clic o una tecla se vuelve a capturar el mouse
     if (PLAYING.includes(me.state)) tomarMouse();
-    ui.click.classList.toggle('hidden', locked || !PLAYING.includes(me.state));
+    pausa.mostrar(!locked && PLAYING.includes(me.state));
   });
 }
 document.addEventListener('mousemove', (e) => {
@@ -2197,7 +2210,7 @@ import * as ITEMS from "./items.js";
 window.__WEAPONS = ITEMS.WEAPONS;
 window.__game = {
   calidad: () => calidad, fijarOpcion,
-  detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, fx, stormAt: (t) => (room?.storm ? stormAt(t ?? now()) : null), selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, autos, golpes, castRay, mapa, hud,
+  detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, fx, stormAt: (t) => (room?.storm ? stormAt(t ?? now()) : null), selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, pausa, autos, golpes, castRay, mapa, hud,
   ruleta, empezarBaile, musica, musicaFondo, punteria, proyectiles, granadas, suministros, updateMe, eliminaciones, equipo,
   get ws() { return ws; }, get corte() { return corte; },
   get room() { return room; }, get world() { return world; }, get abriendo() { return abriendo; },
