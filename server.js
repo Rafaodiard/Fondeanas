@@ -27,6 +27,7 @@ import * as granadas from './servidor/granadas.js';
 import * as suministros from './servidor/suministros.js';
 import * as equipos from './servidor/equipos.js';
 import { MODOS } from './public/js/equipos.js';
+import { crearJuegos, juegoDe } from './servidor/juegos/indice.js';
 import { indice, elegir, texto, numero, punto, enMano, gastar, seguro } from './servidor/validar.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -98,17 +99,18 @@ function alCambiarCuenta(nombre) {
   }
 }
 const api = crearApi(cuentas, { alCambiarCuenta });
+const juegos = crearJuegos({ cuentas }); // los demás juegos de la portada, con sus propias salas (servidor/juegos/)
 
 // ---------- HTTP estático ----------
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.glb': 'model/gltf-binary', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2',
+  '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff2': 'font/woff2',
 };
 // Versión del código: huella de los archivos del juego al arrancar. Si después cambian en el disco (un git pull con el
 // servidor prendido), el servidor sigue corriendo lo viejo: lo avisa en la consola y en el juego, para reiniciarlo.
 function huellaCodigo() {
   const h = crypto.createHash('sha1');
-  const carpetas = [__dirname, path.join(__dirname, 'servidor'), path.join(__dirname, 'public/js')];
+  const carpetas = [__dirname, path.join(__dirname, 'servidor'), path.join(__dirname, 'servidor/juegos'), path.join(__dirname, 'public/js')];
   for (const dir of carpetas) {
     let lista = [];
     try { lista = fs.readdirSync(dir).filter((f) => f.endsWith('.js')).sort(); } catch { continue; }
@@ -140,7 +142,11 @@ const server = http.createServer((req, res) => {
   let url;
   try { url = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400); return res.end('Dirección inválida'); } // "/%" tiraba el servidor
   if (url.includes('\0')) { res.writeHead(400); return res.end('Dirección inválida'); } // "/%00" también
-  if (url === '/salud') return salud(res, { version: VERSION, salas: rooms.size, conectados: wss.clients.size });
+  if (url === '/salud') {
+    const otros = [...juegos].map(([id, j]) => [id, j.estado()]);
+    const suma = (k) => otros.reduce((n, [, e]) => n + e[k], 0);
+    return salud(res, { version: VERSION, salas: rooms.size + suma('salas'), conectados: wss.clients.size + suma('conectados'), juegos: Object.fromEntries(otros) });
+  }
   const destino = rutaPagina(url, req.url);
   if (destino.redirigir) { res.writeHead(302, { Location: destino.redirigir, 'Cache-Control': 'no-store' }); return res.end(); }
   url = destino.url;
@@ -1599,8 +1605,18 @@ function derrumbar(room, cajas = null) {
 // ---------- WebSocket ----------
 // permessage-deflate (SF_WS_COMPRIMIR=1): los mensajes viajan comprimidos y gastan unas 5 veces menos ancho de banda (medido con 8 jugadores), pero
 // comprimir para cada jugador cuesta CPU: con 0,1 CPU (Render gratis) la partida se traba, por eso viene apagado.
-const wss = new WebSocketServer({ server, maxPayload: 16 * 1024, perMessageDeflate: process.env.SF_WS_COMPRIMIR === '1' ? { threshold: 64, zlibDeflateOptions: { level: 1 } } : false });
+const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024, perMessageDeflate: process.env.SF_WS_COMPRIMIR === '1' ? { threshold: 64, zlibDeflateOptions: { level: 1 } } : false });
 latido(wss);
+// Cada juego tiene su dirección: /ws/<id> va al juego <id> (servidor/juegos/indice.js) y cualquier otra a Salto Final.
+const wssJuegos = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024, perMessageDeflate: false });
+latido(wssJuegos);
+server.on('upgrade', (req, socket, head) => {
+  const id = juegoDe(req.url);
+  if (id === null) return wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
+  const juego = juegos.get(id);
+  if (!juego) { socket.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n'); return; }
+  wssJuegos.handleUpgrade(req, socket, head, (ws) => { wssJuegos.emit('connection', ws, req); juego.conectar(ws, req); });
+});
 
 wss.on('connection', (ws) => {
   let player = null;

@@ -68,6 +68,7 @@ Archivo: `server.js` (raíz del repo). Se arranca con `npm start` (`node server.
 
 - `BOTS_MAX = topeBots(BOT_TOTALES, SF_BOTS_MAX)` ([[hosting.js]]): el mensaje `bots` guarda `min(total, BOTS_MAX)` y `roomInfo` manda `botsMax` (o `null` sin tope).
 - `latido(wss)`: ping cada 25 s a cada WebSocket.
+- Reparto por dirección (2026-12-23): el `upgrade` de `/ws/<id>` va al juego `<id>` de [[Salas de los juegos]] (404 si no existe) y cualquier otra dirección es del battle royale. `/salud` suma las salas y los conectados de todos y trae `juegos` con los de cada uno.
 - `perMessageDeflate` solo con `SF_WS_COMPRIMIR=1` (apagado por defecto: en 0,1 CPU traba la partida).
 - Ver [[Jugar online]] y [[render.yaml]].
 
