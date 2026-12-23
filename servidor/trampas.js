@@ -20,18 +20,28 @@ const HUNDIDO = 1.2;                                   // m abajo del terreno qu
 const AUTO_RESTO = 90;                                 // m que puede juntar un auto: un corte de 2 s con turbo
 const BAJA_PLANEO = 2.5;                               // m/s que baja por lo menos con el paracaídas (frenando son 4,8)
 
-/** Del bus se cae, con el paracaídas se puede ir y volver, y una vez en el piso ya no. */
-export function siguienteEstado(actual, pide) {
+/**
+ * Del bus se cae, con el paracaídas se puede ir y volver, y una vez en el piso ya no (salvo una vez después de cada salto en
+ * un trampolín: dejarPlanear).
+ */
+export function siguienteEstado(actual, pide, p = null, now = 0) {
+  if (actual === 'ground' && pide === 'glider' && p?.margen && now < p.margen.planea) { p.margen.planea = 0; return 'glider'; }
   if (actual === 'falling' || actual === 'glider') return ['falling', 'glider', 'ground'].includes(pide) ? pide : actual;
   return actual;
 }
 
-const nuevo = (p, now) => ({ m: RESTO, lado: RESTO, largo: RESTO_LARGO, extra: 0, t: now, base: p.pos[1], aire: 0, libre: 0, tope: Infinity, junta: 0 });
+const nuevo = (p, now) => ({ m: RESTO, lado: RESTO, largo: RESTO_LARGO, extra: 0, t: now, base: p.pos[1], aire: 0, libre: 0, tope: Infinity, junta: 0, planea: 0 });
 
 /** Un empujón (auto, explosión, una pieza que lo levanta) lo mueve más que corriendo: le suma metros y lo deja volar. */
 export function darMargen(p, metros, now = Date.now()) {
   const m = p.margen || (p.margen = nuevo(p, now));
   m.extra = Math.max(m.extra, metros); m.libre = now + 8000;
+}
+
+/** Pisó un trampolín: sale volando y, por esta vez, puede abrir el paracaídas. */
+export function dejarPlanear(p, now = Date.now()) {
+  darMargen(p, 70, now);
+  p.margen.tope = Infinity; p.margen.planea = now + 6000;
 }
 
 /** Al saltar del bus: en una PC trabada el bus se ve hasta un par de segundos atrasado, y se salta desde donde se lo ve. */

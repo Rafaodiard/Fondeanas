@@ -435,6 +435,7 @@ export function crearHud({ camera, me, nameOf, infoDe, foto, teclaDe, anunciar }
     carteles.append(e);
     while (carteles.children.length > 3) carteles.firstChild.remove();
     enUnRato(3200, () => e.remove());
+    return baja ? racha : 1;
   }
 
   // ---------- Eliminado ----------

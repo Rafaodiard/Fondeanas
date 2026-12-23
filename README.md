@@ -21,7 +21,7 @@ Para jugar solo contra bots, tocá el botón grande **Jugar**: crea una sala con
 
 ## Portada de juegos
 
-La página principal (`/`) es una lista de juegos: arriba el juego destacado grande con su botón **Jugar**, abajo *Todos los juegos* con una tarjeta por juego y al final *Más juegos en camino*. Hoy está Fortnine, que se abre en `/salto-final`; desde su menú, **← Juegos** vuelve a la portada.
+La página principal (`/`) es una lista de juegos: arriba el juego destacado grande con su botón **Jugar**, abajo *Todos los juegos* con una tarjeta por juego y al final *Más juegos en camino*. Hoy están Fortnine (`/salto-final`) y [Gran Tropezón](#gran-tropezón-carrera-de-obstáculos) (`/juegos/obstaculos/`); desde el menú de cada uno, **← Juegos** vuelve a la portada.
 
 ![Portada con la lista de juegos](docs/portada.jpg)
 
@@ -34,6 +34,28 @@ La página principal (`/`) es una lista de juegos: arriba el juego destacado gra
 5. Para que use la cuenta: `montarCuenta(elemento)` de `public/cuenta/panel.js` pone el botón con usuario, pavos y amigos; y en el servidor, `premiar(sala, j, { partida, puesto, detras })` de `crearSalas` da los pavos al terminar.
 
 El nombre del sitio ("Pochoclo Arcade") y el lema se cambian en `SITIO`, en el mismo archivo; en el logo la última palabra del nombre va en dorado. La portada de Fortnine se saca del juego con `node tools/portada/captura.mjs`.
+
+## Gran Tropezón (carrera de obstáculos)
+
+El segundo juego de la portada, en `/juegos/obstaculos/`. Hasta 24 corredores largan a la vez y en cada ronda quedan afuera los últimos, hasta que gana uno solo. Se puede jugar con amigos por código, con cualquiera (**Jugar**) o contra bots, con el traje que tenés puesto en tu cuenta.
+
+![Gran Tropezón: cuatro momentos de una partida](docs/obstaculos.jpg)
+
+- **Rondas:** 2, 3 o 4 según cuántos arrancan (con 24 pasan 15, 10, 6 y gana 1). Antes de cada una la cámara muestra el recorrido; después, los que quedan afuera caen por una trampa, y al final hay podio.
+- **Ocho recorridos.** Carreras: *Valle de los Molinos*, *La Puerta Equivocada*, *La Pochoclera*, *Cuesta de las Bochas*, *Noche de Neón* y la final *La Cumbre*, donde gana el primero que toca el pochoclo de oro. De aguantar: *La Calesita* y *La Merienda* (galletitas que se rompen al pisarlas), que también puede ser final. Cambian un poco en cada partida.
+- **Controles:** WASD o flechas para correr, Espacio salta, Shift, F o clic se zambulle, E o clic derecho agarra a otro, 1 a 8 gestos, Enter chat. También anda con joystick y en el celular.
+- **Calidad:** se elige sola según la compu (Mínima, Muy baja, Baja, Media o Alta) y baja o sube según los cuadros por segundo. Se puede fijar en Opciones.
+- **Cómo funciona:** los obstáculos no viajan por la red: se calculan con la hora de la ronda, así que todos los ven en el mismo lugar. Cada persona mueve a su corredor y el servidor decide quién llegó, quién cayó y quién pasa. Cada persona baja 1,3 KB/s con 8 corredores (medido) y unos 4 con 24 (calculado).
+- **Código:** `public/juegos/obstaculos/js/` (`fisica.js`, `recorridos.js` y `reglas.js` también los usa el servidor), `servidor/juegos/obstaculos.js` y `obstaculosBots.js`. Los modelos (`tropezon.glb`) salen de `tools/blender/tropezon.py`.
+
+```bash
+node tools/obstaculos/bots.mjs        # corren bots solos por cada recorrido: se puede terminar y cuánto tardan
+node tools/obstaculos/servidor.mjs    # una partida entera contra el servidor de verdad (~1 min)
+node tools/obstaculos/navegador.mjs   # dos personas en el navegador, de la sala al podio (~1 min; CAPTURAS=carpeta)
+node tools/obstaculos/captura.mjs     # rehace la imagen de la portada
+```
+
+Para probar: `SF_TROPEZON=molinos,merienda` fija los recorridos, `SF_TROPEZON_RAPIDO=0.1` acorta las esperas y `SF_TROPEZON_AGUANTE=20` pone un tope de segundos a las rondas de aguantar.
 
 ## Jugar online (Render gratis)
 
@@ -72,7 +94,7 @@ Cada vez que se mergea algo a `main`, Render lo sube solo (`autoDeployTrigger: c
 | `SF_JUGADORES_MAPA` | Fija para cuántos jugadores es el mapa (ver [el mapa según los jugadores](#mecánicas)), para probar. Sin la variable se cuentan las personas y los bots de la partida. | sin poner |
 | `SF_PRUEBAS` | `1` deja mover a un jugador de golpe a cualquier lado (lo usan las pruebas y las capturas). Sin la variable el servidor revisa cada movimiento (`servidor/trampas.js`). | sin poner |
 | `SF_CONEXIONES` | Conexiones de juego abiertas a la vez desde una misma dirección de internet (120 si no está; toda una escuela suele salir por la misma). | sin poner |
-| `SF_ARMAS` | `1` arranca cada partida con 5 armas y munición, para probar (otro número: empieza por esa arma de `items.js`; `7` trae las nuevas y las granadas). | sin poner |
+| `SF_ARMAS` | `1` arranca cada partida con 5 armas y munición, para probar (otro número: empieza por esa arma de `items.js`; `7` trae las nuevas y las granadas; `9`, también las trampas y trampolines). | sin poner |
 | `SF_TORMENTA` | Multiplica los tiempos de la tormenta, para probar el final sin esperar (`0.1` = diez veces más rápido). | sin poner |
 | `CDN` | `0` hace que los modelos y sonidos salgan siempre de este servidor y no de jsDelivr. | sin poner |
 | `SF_CDN` | Dirección de otra copia de `public/` para bajar los modelos y sonidos (afuera de Render, que ya la arma sola). | sin poner |
@@ -327,6 +349,10 @@ Para recorrer la isla sin jugar, con el servidor levantado abrí http://localhos
 
   ![Una puerta recién abierta](docs/puertas.jpg)
 
+- **Trampas y trampolines.** Salen en los cofres y en el piso, y se ponen con el clic en una construcción; mirando al suelo ponen también su piso, sin gastar material. La trampa de pinchos va en pisos, paredes y techos planos: cuando un rival se acerca suena, y un tercio de segundo después salen los pinchos y hacen 150 de daño. El trampolín manda a cualquiera unos 27 metros para arriba y en lo más alto se abre el paracaídas. Se rompen con la pieza donde están. Pruebas: `node tools/pinchos/pruebas.mjs` y `node tools/pinchos/navegador.mjs`.
+
+  ![Trampas de pinchos en un piso y una pared, y un trampolín](docs/trampas.jpg)
+
 - **Granadas.** La granada explota a los 2,6 segundos, rebota y hace hasta 100 de daño; lo que está detrás de una pared no lo recibe. La de impulso explota al tocar algo y manda a volar a todos los que están cerca (también al que la tiró), sin daño por la caída que viene después. Con el botón apretado se ve el arco de por dónde va a ir; al soltar se tira y con el otro botón te arrepentís.
 
 - **Suministros.** Cuando la tormenta empieza a cerrarse caen cajas en globo adentro de la próxima zona, marcadas en el mapa y con un haz de luz. Traen un arma épica o legendaria, curaciones, munición y materiales, y se abren manteniendo **E** 2,5 segundos. Si le tirás al globo, la caja cae de golpe.
@@ -568,13 +594,14 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/golpes.js`: daño visible en el cliente: grietas encima de las piezas dañadas (shader procedural), barra de vida de lo que golpeás o mirás y el punto débil del pico (círculo, crítico, número, aro y sonido). El servidor elige el punto débil y decide si un golpe fue crítico.
 - `tools/golpes/pruebas.mjs`: pruebas del punto débil y la vida de lo dañado contra el servidor de verdad (por WebSocket): `node tools/golpes/pruebas.mjs`.
 - `public/js/sonidos.js`: el banco de sonidos: más de 100 efectos hechos por código (sin archivos de audio), que se calculan una sola vez al entrar.
-- `public/js/audio.js`: el motor de sonido: reproduce los sonidos del banco según de dónde vienen y a qué distancia, con un volumen por canal (efectos, ambiente, interfaz, música y bailes) y un tope de sonidos a la vez para compus flojas.
-- `public/js/sonidoJuego.js`: los sonidos que salen de lo que pasa en la partida: pasos según el piso (también los de los demás), recarga por etapas, bus, cofres cercanos y ambiente de cada zona. `public/js/sonidoMenu.js`: los sonidos de los botones del menú y la configuración.
+- `public/js/audio.js`: el motor de sonido: reproduce los sonidos del banco según de dónde vienen y a qué distancia, con un volumen por canal (efectos, ambiente, interfaz, música y bailes) y un tope de sonidos a la vez para compus flojas. Los tiros, golpes y explosiones dejan un eco distinto adentro de una casa, entre edificios o a campo abierto (se apaga en calidad Mínima y Muy baja), y lo que pasa en el piso de abajo se oye apagado.
+- `public/js/sonidoJuego.js`: los sonidos que salen de lo que pasa en la partida: pasos según el piso (también los de los demás), recarga por etapas, bus, cofres cercanos, el eco del lugar y el ambiente de cada zona (pájaros, grillos, olas, ráfagas, campanitas en los pueblos). `public/js/sonidoMenu.js`: los sonidos de los botones del menú y la configuración.
 - `tools/audio/pruebas.mjs`: pruebas del sonido (`PARTE=banco` o `PARTE=partida` para correr una mitad; `WAV=carpeta` guarda los sonidos para escucharlos).
-- `public/js/musicaFondo.js`: la música de fondo (temas, arreglos y cuándo suena cada uno). `tools/audio/musica.mjs`: sus pruebas (`WAV=carpeta` guarda cada tema para escucharlo).
+- `public/js/musicaFondo.js`: la música de fondo (temas, arreglos y cuándo suena cada uno). `public/js/sintetizador.js`: los instrumentos, que también usa Gran Tropezón. `tools/audio/musica.mjs`: sus pruebas (`WAV=carpeta` guarda cada tema para escucharlo).
 - `public/js/punteria.js`: dispersión, retroceso, cadencia y cambio de arma del jugador propio. `public/js/proyectiles.js`: balas y cohetes que viajan. `public/js/lanzables.js`: cómo vuela y rebota una granada (la misma cuenta en el servidor y en el juego), `public/js/granadas.js`: el arco y las granadas en pantalla, `servidor/granadas.js`: tirarlas, explotar y empujar. `public/js/suministros.js` (dónde y cuándo caen, compartido), `public/js/suministros3d.js` (cómo se ven) y `servidor/suministros.js` (globo, abrir y qué traen): las cajas en globo. `tools/granadas/`: sus pruebas, contra el servidor (`pruebas.mjs`) y en el juego (`navegador.mjs`). `tools/combate/`: pruebas del servidor (`servidor.mjs`) y de las armas en el juego (`juego.mjs`).
 - `public/js/equipos.js`: modos de equipo y reglas del derribado (compartido). `servidor/equipos.js`: compañeros, derribar, levantar y puestos. `public/js/equipoJuego.js`: los compañeros en pantalla y el cartel de derribado. `tools/equipos/`: sus pruebas, contra el servidor (`pruebas.mjs`) y en el juego (`navegador.mjs`).
 - `public/js/puertas.js`: las puertas que se abren y se cierran, de la isla y de las construcciones (compartido con el servidor). `public/js/puertas3d.js`: su dibujo y el giro de la hoja. `tools/puertas/`: sus pruebas.
+- `public/js/pinchos.js`: reglas de las trampas de pinchos y los trampolines (compartido). `servidor/pinchos.js`: ponerlas, quién las pisa y el daño. `public/js/pinchos3d.js`: sus modelos, la vista previa y el movimiento. `tools/pinchos/`: sus pruebas.
 - `public/js/efectos.js` (y `public/efectos.css`): efectos visuales del cliente: partículas (dos sistemas de puntos con tope), estelas de las balas, fogonazos, impactos, explosiones, polvo, escombros, brillos, sacudida de cámara, daño direccional, poca vida y todo lo de la tormenta (pared con shader, bruma violeta, viñeta, motas, relámpagos, sonido, aviso y anuncio). `tools/efectos/pruebas.mjs`: sus pruebas (necesitan Playwright).
 - `public/js/musica.js`: la música de cada baile, sintetizada al tempo de su animación. `public/js/ruletaBailes.js`: la ruleta de bailes de la partida. `tools/bailes/`: sus pruebas.
 - `public/models/*.glb`: modelos 3D hechos en Blender (personaje, `cuerpos.glb` con el cuerpo femenino y las complexiones, `ropa.glb` con las prendas, bus volador, auto, paracaídas, armas y pico, cofre y objetos del piso). El color de la ropa y de las rarezas se tiñe en el juego.

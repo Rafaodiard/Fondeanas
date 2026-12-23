@@ -1,7 +1,7 @@
 // Ruleta de bailes en la partida. Mantener la tecla de bailar (B) la abre con los 6 lugares que el jugador armó en
 // el casillero (equipo.bailes, ver skins.js y menu.js); el mouse apunta al sector y al soltar la tecla (o con un
 // clic) se baila el elegido. main.js decide cuándo abrirla y qué hacer con lo elegido.
-//   crearRuleta(el, { foto })  → { abierta, abrir(bailes), mover(dx, dy), elegido, cerrar() → id | null }
+//   crearRuleta(el, { foto, alElegir })  → { abierta, abrir(bailes), mover(dx, dy), elegido, cerrar() → id | null }
 //     foto(id) → Promise<url>  la miniatura del baile (la misma de la tienda, sale de la vitrina)
 import { SKIN, RAREZAS, RANURAS_BAILE } from './skins.js';
 import { teclaDe } from './controles.js';
@@ -17,7 +17,7 @@ function gajo(i) {
   return `M${p(r, a, 1)}L${p(R, a, 1)}A${R} ${R} 0 0 1 ${p(R, b, -1)}L${p(r, b, -1)}A${r} ${r} 0 0 0 ${p(r, a, 1)}z`;
 }
 
-export function crearRuleta(el, { foto } = {}) {
+export function crearRuleta(el, { foto, alElegir } = {}) {
   let abierta = false, lugares = [], sel = -1, vx = 0, vy = 0;
   el.innerHTML = `<div class="rb-rueda"><svg viewBox="0 0 100 100">${Array.from({ length: RANURAS_BAILE }, (_, i) => `<path class="rb-gajo" d="${gajo(i)}"/>`).join('')}</svg><div class="rb-centro"><b></b><small></small></div></div>`;
   const rueda = el.querySelector('.rb-rueda');
@@ -74,7 +74,7 @@ export function crearRuleta(el, { foto } = {}) {
       if (largo < MUERTO) return;
       const ang = Math.atan2(vx, -vy); // 0 arriba, en sentido horario
       const i = ((Math.round(ang / (Math.PI * 2 / RANURAS_BAILE)) % RANURAS_BAILE) + RANURAS_BAILE) % RANURAS_BAILE;
-      if (i !== sel) { sel = i; pintar(); }
+      if (i !== sel) { sel = i; pintar(); alElegir?.(); }
     },
     cerrar() {
       const id = this.elegido;

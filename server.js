@@ -28,8 +28,9 @@ import { JUEGOS } from './public/portada/juegos.js';
 import { SKINS, EQUIPO_INICIAL, RANURAS_BAILE, baileValido } from './public/js/skins.js';
 import { servirArchivo, salud, latido, topeBots, ipDe, rutaPagina, encabezadosSeguros, JUEGO_CON_SALAS } from './servidor/hosting.js';
 import { nombreLimpio, nombreDeCuenta } from './servidor/nombres.js';
-import { siguienteEstado, darMargen, margenBus, revisarMovimiento, enElAire, anotarLugar, seVen, estabaAhi, bocaValida, vueloValido, autoValido } from './servidor/trampas.js';
+import { siguienteEstado, darMargen, dejarPlanear, margenBus, revisarMovimiento, enElAire, anotarLugar, seVen, estabaAhi, bocaValida, vueloValido, autoValido } from './servidor/trampas.js';
 import * as granadas from './servidor/granadas.js';
+import * as pinchos from './servidor/pinchos.js';
 import * as suministros from './servidor/suministros.js';
 import * as equipos from './servidor/equipos.js';
 import { crearCdn } from './servidor/cdn.js';
@@ -329,6 +330,7 @@ function structPublic(s) {
   return {
     key: s.key, type: s.type, i: s.i, j: s.j, y: s.y, dir: s.dir, mat: s.mat, e: s.e || 0, owner: s.owner,
     hp: Math.ceil(vidaDe(s, t)), max: MATERIALS[s.mat].hp, dano: Math.round(s.dano || 0), obra: OBRA[s.mat], crece: +Math.max(0, OBRA[s.mat] - (t - s.born) / 1000).toFixed(2),
+    ...(s.tr ? { tr: s.tr } : {}),
   };
 }
 
@@ -438,6 +440,7 @@ function startMatch(room) {
   if (TIEMPO_TORMENTA !== 1) for (const f of plan.fases) f.t *= TIEMPO_TORMENTA;
   room.storm = { phases: plan.fases, start: room.bus.start };
   room.granadas = [];
+  room.trampas = new Set(); // construcciones con trampa o trampolín (servidor/pinchos.js)
   suministros.iniciar(room);
   room.partida++;
   room.personasInicio = personas(room).length;
@@ -478,7 +481,7 @@ function resetPlayer(p, room) {
   p.mats = { madera: MATS_INICIALES, piedra: MATS_INICIALES, metal: MATS_INICIALES };
   if (ARMAS_INICIALES && !p.bot) {
     p.slots = Object.keys(WEAPONS).slice(ARMAS_INICIALES - 1, ARMAS_INICIALES - 1 + SLOTS).map((w) => ({ kind: 'weapon', w, rarity: WEAPONS[w].rarities.at(-1), mag: WEAPONS[w].mag }));
-    for (const c of ['granada', 'impulso']) if (p.slots.length < SLOTS) p.slots.push({ kind: 'consumable', c, count: CONSUMABLES[c].stack });
+    for (const c of ['granada', 'impulso', 'trampa', 'trampolin']) if (p.slots.length < SLOTS) p.slots.push({ kind: 'consumable', c, count: CONSUMABLES[c].stack });
     while (p.slots.length < SLOTS) p.slots.push(null);
     for (const a of Object.keys(AMMO)) p.ammo[a] = Math.min(200, AMMO[a].max);
   }
@@ -685,7 +688,8 @@ const tickSala = seguro('tick', (room, now) => {
   recogerSolo(room, now);
   suministros.avanzar(room, now, CTX);
   granadas.avanzar(room, now, CTX);
-  if (room.phase !== 'playing') return; // una granada terminó la partida
+  if (room.phase === 'playing') pinchos.avanzar(room, now, CTX);
+  if (room.phase !== 'playing') return; // una granada o una trampa terminó la partida
   equipos.avanzar(room, now, TICK_MS / 1000, CTX);
   if (room.phase !== 'playing') return;
   const s = stormAt(room.storm, now), caen = [];
@@ -843,7 +847,7 @@ function handleGame(room, player, msg) {
       const a = player.auto && room.autos[player.auto.a];
       const p = a ? [a.x, a.y + 0.6, a.z] : punto(msg.p, LIMITE_MAPA); // en un auto está donde está el auto
       if (!p) break;
-      const estado = player.auto ? 'auto' : player.bot || PRUEBAS ? elegirEstado(msg.s, player.state) : siguienteEstado(player.state, msg.s);
+      const estado = player.auto ? 'auto' : player.bot || PRUEBAS ? elegirEstado(msg.s, player.state) : siguienteEstado(player.state, msg.s, player, now);
       const mal = player.auto || player.bot || PRUEBAS ? null : revisarMovimiento(room, player, p, estado, now);
       if (mal) {
         // no puede ser: se lo devuelve a donde estaba (a lo sumo 4 veces por segundo)
@@ -944,6 +948,8 @@ function handleGame(room, player, msg) {
       break;
     }
     // Levantar a un compañero derribado: se mantiene la tecla y el servidor cuenta el tiempo (servidor/equipos.js).
+    case 'trampa': pinchos.colocar(room, player, msg, now, CTX); break;
+    case 'rebote': pinchos.rebotar(room, player, msg.key, now, CTX); break;
     case 'levantar': equipos.ayudar(room, player, msg.id, now, CTX); break;
     case 'levantarNo': equipos.soltar(room, player, CTX); break;
     case 'lanzar':
@@ -1146,14 +1152,10 @@ function handleGame(room, player, msg) {
       // grilla de encastre (construccion.js): lugar libre, misma grilla que lo que toca y apoyada en el piso,
       // en el mapa o en el borde de otra construcción. Lo mismo que pinta de verde la vista previa.
       if (motivoNoEncaja(room.world, s)) { no(); break; }
-      s.born = Date.now(); s.dano = 0;
-      s.owner = player.id;
-      room.world.addStruct(s);
       player.mats[mat] -= BUILD_COST;
       desafio(player, 'construir');
-      broadcast(room, { t: 'structAdd', s: structPublic(s) });
+      construir(room, player, s);
       send(player.ws, invMsg(player));
-      acomodarItems(room, [cajaPieza(s)]); // el loot que quedó adentro de la pieza nueva sale para su lado
       break;
     }
     case 'edit': {
@@ -1164,7 +1166,7 @@ function handleGame(room, player, msg) {
       const como = () => send(player.ws, { t: 'structEdit', key: s.key, e: s.e, dir: s.dir }); // no va: que vuelva a verla como está
       const b = cajaPieza(s);
       if (dist3([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2], [player.pos[0], player.pos[1] + 1, player.pos[2]]) > ALCANCE_EDICION + 2) { como(); break; }
-      if (!editValida(s.type, msg.e)) { como(); break; }
+      if (!editValida(s.type, msg.e) || s.tr) { como(); break; } // con una trampa puesta no se edita
       const dir = s.type === 'rampa' && Number.isInteger(msg.dir) && msg.dir >= 0 && msg.dir <= 3 ? msg.dir : s.dir;
       room.world.editStruct(s.key, msg.e, dir);
       broadcast(room, { t: 'structEdit', key: s.key, e: s.e, dir: s.dir });
@@ -1173,7 +1175,7 @@ function handleGame(room, player, msg) {
     }
     case 'useStart': {
       const slot = indice(msg.slot, SLOTS), it = player.slots[slot];
-      if (!player.alive || !it || it.kind !== 'consumable') break;
+      if (!player.alive || !it || it.kind !== 'consumable' || CONSUMABLES[it.c].tira || CONSUMABLES[it.c].pone) break;
       player.recarga = null;
       player.use = { slot, c: it.c, start: now };
       break;
@@ -1381,13 +1383,29 @@ function aplicarImpacto(room, player, it, h, n, at = null) {
   }
 }
 
-// Lo que necesitan de acá granadas.js y suministros.js.
+// Pone una construcción ya validada y la avisa.
+function construir(room, player, s) {
+  const sube = superficie(s, player.pos[0], player.pos[2]);
+  if (sube !== null && sube > player.pos[1]) darMargen(player, GRID + 1); // la pieza lo levanta
+  s.born = Date.now(); s.dano = 0;
+  s.owner = player.id;
+  room.world.addStruct(s);
+  broadcast(room, { t: 'structAdd', s: structPublic(s) });
+  acomodarItems(room, [cajaPieza(s)]); // el loot que quedó adentro de la pieza nueva sale para su lado
+  return s;
+}
+
+// Lo que necesitan de acá granadas.js, suministros.js y pinchos.js.
 const CTX = {
   broadcast: (room, m) => broadcast(room, m),
   explode: (...a) => explode(...a),
   enviar: (p, m) => send(p.ws, m),
   inventario: (p) => send(p.ws, invMsg(p)),
   morir: (room, p) => killPlayer(room, p, null, p.caido.causa),
+  construir: (...a) => construir(...a),
+  aliado: (...a) => equipos.esAliado(...a),
+  danar(room, p, dmg, de, causa) { if (de) avisarGolpe(room, de, p, dmg); damagePlayer(room, p, dmg, de, causa); },
+  planear(p) { p.volo = Date.now(); dejarPlanear(p); }, // trampolín: va más rápido que corriendo, abre el paracaídas y al caer no se lastima
   empujar(room, p, v) {
     p.volo = Date.now();
     darMargen(p, 70); // va mucho más rápido que corriendo

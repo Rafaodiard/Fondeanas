@@ -473,7 +473,7 @@ function mejorLoot(room, p, zona) {
     } else if (it.kind === 'consumable') {
       const def = CONSUMABLES[it.c];
       const lugar = libres > 0 || p.slots.some((s) => s?.kind === 'consumable' && s.c === it.c && s.count < def.stack);
-      if (lugar && !def.tira) v = def.shield ? (p.shield < def.max ? 5 : 2) : p.hp < def.max ? 5 : 1.5;
+      if (lugar && !def.tira && !def.pone) v = def.shield ? (p.shield < def.max ? 5 : 2) : p.hp < def.max ? 5 : 1.5;
     } else if (it.kind === 'mat') {
       if (p.mats[it.m] < 300) v = 2;
     }

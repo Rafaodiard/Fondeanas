@@ -60,3 +60,10 @@ Esta nota es la parte de interfaz y sonido.
 - Cada caja tiene su dibujo y muestra tres skins que puede dar. Las probabilidades no cambiaron.
 - El casillero muestra también lo que falta y dónde sale, para que haya algo que buscar.
 - Arreglado: el estilo de las cajas del menú (`.caja`) se metía en las barras de vida y escudo del HUD y las dejaba iguales y más gordas de lo pensado.
+
+**2026-12-23 · Claude (segunda pasada: sonido)**
+
+- Los sonidos fuertes dejan un eco según el lugar: cuarto, calle o campo. En calidad Mínima y Muy baja no hay eco.
+- Se oye por dónde viene el auto de otro, y el paso de un rival cercano baja un momento la música y el ambiente.
+- Las eliminaciones seguidas suben de tono. Se oye cuando se está por acabar el cargador.
+- Nadie escuchó todavía estos sonidos: están afinados midiendo.
