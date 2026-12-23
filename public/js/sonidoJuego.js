@@ -6,7 +6,7 @@
 //   s.update(dt, t, tormenta)   por cuadro, en partida
 //   s.reiniciar()               partida nueva, fin o vuelta a la sala
 //   s.disparoCerca(from, to)    un tiro ajeno: suena si la bala pasa al lado
-import { oyente, distanciaOido } from './audio.js';
+import { oyente, distanciaOido, ecoLugar, setEco } from './audio.js';
 import { Solidos } from './colision.js';
 import { superficie as alturaPieza } from './construccion.js';
 import { CONSUMABLES, SLOTS, WEAPONS } from './items.js';
@@ -40,16 +40,18 @@ export function superficieEn(world, x, y, z) {
   return 'Pasto';
 }
 
+const BICHO = { pajaros: 'pajaro', gaviotas: 'gaviota', grillos: 'grillo', olas: 'ola', soplos: 'soplo', campanitas: 'campanitas' };
+
 export function crearSonidoJuego({ me, others, camera, sfx, getWorld, getRoom, getBus, nivel = () => 'alta' }) {
   const vivo = () => ['falling', 'glider', 'ground', 'auto'].includes(me.state);
   let antes = {}, cortarRecarga = null, tLento = 0, tLatido = 0, tUso = 0, tBicho = 6, cofre = null;
   let cuenta = null, bocina = false, vyAntes = 0, metros = 0;
   const amb = { mar: 0, viento: 0, hojas: 0 };
-  let zona = { pajaros: 0, gaviotas: 0, grillos: 0 };
+  let zona = { pajaros: 0, gaviotas: 0, grillos: 0, olas: 0, soplos: 0, campanitas: 0 };
 
   function reiniciar() {
     cortarRecarga?.(); cortarRecarga = null;
-    sfx.callar();
+    sfx.callar(); ecoLugar({});
     antes = {}; cofre = null; cuenta = null; bocina = false; vyAntes = 0; metros = 0; tBicho = 6;
     for (const o of others.values()) o.son = null;
   }
@@ -155,6 +157,17 @@ export function crearSonidoJuego({ me, others, camera, sfx, getWorld, getRoom, g
     }
   }
 
+  // ---------- Eco: ¿bajo techo, entre edificios o a campo abierto? ----------
+  const LADOS = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => ({ x, y: 0, z })), ARRIBA = { x: 0, y: 1, z: 0 };
+  function dondeSuena(world, p) {
+    if (me.state === 'bus' || me.state === 'falling' || me.state === 'glider') { ecoLugar({}); return; }
+    const o = { x: p.x, y: p.y + 1.6, z: p.z };
+    const paredes = LADOS.reduce((n, d) => n + (world.sol.ray(o, d, 11) < 11 ? 1 : 0), 0);
+    if (world.sol.ray(o, ARRIBA, 9) < 9 && paredes >= 2) ecoLugar({ cuarto: paredes / 4 });
+    else if (world.inTown(p.x, p.z)) ecoLugar({ calle: 0.6 + paredes * 0.1 });
+    else ecoLugar({ calle: paredes * 0.12, campo: 0.8 });
+  }
+
   // ---------- Cofres y ambiente (4 veces por segundo) ----------
   function lento(world) {
     cofre = null;
@@ -167,6 +180,8 @@ export function crearSonidoJuego({ me, others, camera, sfx, getWorld, getRoom, g
         if (d < md) { md = d; cofre = c; }
       });
     }
+    setEco(!['minima', 'muybaja'].includes(nivel()));
+    dondeSuena(world, p);
     // qué se oye según la altura, la costa y el tipo de terreno
     const h = world.terrainHeight(p.x, p.z), alto = Math.max(0, p.y - Math.max(h, 0));
     const b = world.biome(p.x, p.z, h);
@@ -176,18 +191,19 @@ export function crearSonidoJuego({ me, others, camera, sfx, getWorld, getRoom, g
     amb.viento = Math.min(1, 0.16 + b.snow * 0.5 + b.des * 0.3 + Math.max(0, h - 25) / 60 + alto / 120) * quieto;
     const verde = Math.max(0, 1 - b.des - b.snow - b.quarry) * (h > 2 ? 1 : 0) * Math.max(0, 1 - alto / 30);
     amb.hojas = verde * 0.5 * quieto;
-    zona = { pajaros: verde * (1 - Math.min(1, b.sw)), gaviotas: costa, grillos: Math.min(1, b.sw) + b.des * 0.4 };
+    zona = { pajaros: verde * (1 - Math.min(1, b.sw)), gaviotas: costa * 0.6, grillos: Math.min(1, b.sw) + b.des * 0.4,
+      olas: costa * 1.4, soplos: Math.max(0, amb.viento - 0.3) * 1.5, campanitas: world.inTown(p.x, p.z) && alto < 12 ? 0.35 : 0 };
   }
   function bichos(dt, k) {
     tBicho -= dt;
     if (tBicho > 0) return;
     tBicho = 2.5 + Math.random() * 6;
-    const total = zona.pajaros + zona.gaviotas + zona.grillos;
+    const total = Object.values(zona).reduce((s, v) => s + v, 0);
     if (k > 0.2 || total < 0.25 || me.state === 'bus') return;
     let r = Math.random() * total;
-    const cual = (r -= zona.pajaros) < 0 ? 'pajaro' : (r -= zona.gaviotas) < 0 ? 'gaviota' : 'grillo';
+    const cual = BICHO[Object.keys(zona).find((q) => (r -= zona[q]) < 0)] || 'pajaro';
     const a = Math.random() * Math.PI * 2, d = 14 + Math.random() * 30;
-    sfx.bicho(cual, { x: camera.position.x + Math.cos(a) * d, y: camera.position.y + (cual === 'grillo' ? -2 : 9), z: camera.position.z + Math.sin(a) * d });
+    sfx.bicho(cual, { x: camera.position.x + Math.cos(a) * d, y: camera.position.y + ({ grillo: -2, ola: -3, campanitas: 2 }[cual] ?? 9), z: camera.position.z + Math.sin(a) * d });
   }
 
   const s = {
