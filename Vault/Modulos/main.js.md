@@ -6,7 +6,7 @@ Archivo: `public/js/main.js`. Es el juego en el cliente; lo carga [[salto-final.
 
 ## Qué hace
 
-- Escena Three.js: cielo, sol, nubes, renderer y cámara en tercera persona (`updateCamera`).
+- Escena Three.js: renderer (con la luz, el cielo y las nubes de [[ambiente.js]]) y cámara en tercera persona (`updateCamera`).
 - Red: `connect`, `sendMsg`, `enter` (crear/unirse) y `handle(m)`, que procesa todos los mensajes del servidor. Ver [[Protocolo de red]].
 - Interfaz: menú, sala de espera y HUD de [[salto-final.html]] (`showLobby`, `updateSlots` (fotos de [[iconos.js]] en cada lugar y el nombre de lo que tenés en la mano en `#itemMano`), `updateHp`, `feed`, `addChat`, `updateHud`; el minimapa, el mapa grande, la brújula y las marcas los dibuja [[mapaHud.js]], que se crea con `crearMapa` y se llama en cada cuadro con `mapa.update(dt, t, tormenta)`). El nombre se guarda en `localStorage` (`br-name`).
 - Física propia del jugador (`updateMe`): gravedad, caminar/correr, salto, nado, caída libre y paracaídas (física en [[caida.js]] con `fisicaAire`), deslizarse (`intentarDeslizar`, `pendiente`, `fisicaDeslizar`); el movimiento lo resuelve `world.moveBody` de [[world.js]] en pasos chicos con piso, techo y paredes.

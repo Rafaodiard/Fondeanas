@@ -32,6 +32,7 @@ import { crearEfectos } from './efectos.js';
 import { acelerar as acelerarRayos } from './rayos.js';
 import { precalcularDeAPoco, actualizarDetalle, sinDetalle, estadisticas as detalleStats, DETALLE } from './detalle.js';
 import { detectarEquipo, nivelInicial, crearCalidad, NIVELES } from './calidad.js';
+import { crearAmbiente, prepararTono } from './ambiente.js';
 
 const GRAVITY = 25, WALK = 6, SPRINT = 9.5, AIM_WALK = 3.5, JUMP = 8.5, SWIM_Y = -1.3;
 const PICKUP_RANGE = 3;
@@ -79,56 +80,22 @@ const nivelArranque = NIVELES[opcion('calidad')] ? opcion('calidad') : nivelInic
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: nivelArranque === 'alta' || nivelArranque === 'media', powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+prepararTono(renderer);
 setRigEnv(renderer);
 luzLoot(renderer);
 prepararIconos(renderer); // fotos de las armas y objetos para la barra de items (iconos.js)
 renderer.localClippingEnabled = true; // las construcciones se llenan de abajo hacia arriba mientras se levantan
 
 const scene = new THREE.Scene();
-const SKY = new THREE.Color('#7cc8ff');
-scene.background = SKY;
-scene.fog = new THREE.Fog(SKY, 280, 1200);
 const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 3000);
-scene.add(new THREE.HemisphereLight('#e6f6ff', '#4f8a3a', 1.25));
-const sun = new THREE.DirectionalLight('#fff1d6', 2.4);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 600 });
-sun.shadow.bias = -0.0005;
-scene.add(sun, sun.target);
-const SUN_DIR = new THREE.Vector3(0.5, 1, 0.3).normalize();
-const nubes = addClouds();
+const ambiente = crearAmbiente(scene); // luces, niebla, cielo y nubes (ambiente.js)
+const { sol: sun, nubes } = ambiente;
 let calidad = null; // calidad.js (se crea cuando ya están los efectos)
 function aplicarOpciones() {
   if (calidad) { calidad.aplicar(); resize(); }
   setVolumen(opcion('volumen'));
   document.documentElement.style.setProperty('--mira', opcion('colorMira'));
   $('fps').classList.toggle('hidden', !opcion('fps'));
-}
-
-function addClouds() {
-  const geo = new THREE.IcosahedronGeometry(1, 1);
-  const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', flatShading: true, roughness: 1, emissive: '#c9e6ff', emissiveIntensity: 0.25 });
-  const n = 260;
-  const clouds = new THREE.InstancedMesh(geo, mat, n);
-  const m = new THREE.Matrix4();
-  let k = 0;
-  for (let c = 0; c < 40; c++) {
-    const cx = (Math.random() - 0.5) * 1800, cz = (Math.random() - 0.5) * 1800, cy = 300 + Math.random() * 70;
-    for (let p = 0; p < 6 && k < n; p++, k++) {
-      const s = 10 + Math.random() * 14;
-      m.compose(new THREE.Vector3(cx + (Math.random() - 0.5) * 50, cy + Math.random() * 8, cz + (Math.random() - 0.5) * 25),
-        new THREE.Quaternion(), new THREE.Vector3(s * 1.6, s * 0.8, s));
-      clouds.setMatrixAt(k, m);
-    }
-  }
-  clouds.count = k;
-  clouds.userData.keep = true;
-  scene.add(clouds);
-  return clouds;
 }
 
 function resize() {
@@ -499,6 +466,7 @@ function ensureWorld(fresh = false) {
     // Partida nueva en la misma sala: rehacer el mundo para resetear árboles, cofres y construcciones.
     const keep = new Set([sun, sun.target, bus, me.mesh, ...[...others.values()].map((o) => o.mesh)]);
     for (const obj of [...scene.children]) if (!keep.has(obj) && !obj.isLight && !obj.userData.keep) scene.remove(obj);
+    world.liberar();
     for (const it of items.values()) scene.remove(it.mesh);
     items.clear();
   }
@@ -1668,8 +1636,7 @@ function frame() {
   updateCamera(dt, t);
   fx.aplicarCamara(camera);
   const focus = ['ground', 'glider', 'falling', 'auto'].includes(me.state) ? me.pos : camera.position;
-  sun.target.position.copy(focus);
-  sun.position.copy(focus).addScaledVector(SUN_DIR, 300);
+  ambiente.actualizar(performance.now() / 1000, focus, fx.k);
   // el menú principal tapa todo el juego (fondo opaco): no se dibuja nada atrás
   if (!ui.menu.classList.contains('hidden')) return;
   const enPartida = !!(world && room && room.phase !== 'lobby');
