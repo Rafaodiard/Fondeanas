@@ -20,7 +20,7 @@ export const PIEZAS = {
   coletero: 41,
   // agregadas en v2: hombro desnudo (musculosas), ruedo de las mangas y manos (los dedos; van aparte del brazo para poder
   // pintar mangas largas)
-  hombros: 42, bocamangas: 43, manos: 44,
+  hombros: 42, bocamangas: 43, manos: 44, coletero_trenza: 45, brillo_ojos: 46,
   // prendas de ropa.glb: tela principal, tela secundaria, detalles, herrajes
   prenda_a: 48, prenda_b: 49, prenda_c: 50, prenda_metal: 51,
 };

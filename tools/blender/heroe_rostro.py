@@ -365,6 +365,13 @@ def abrir_ojos(q, m):
             x = s * ix + np.cos(a) * ir * r; z = iz + np.sin(a) * ir * r
             an.append(np.c_[x, globo(q, s, x, z) - 0.00045 + 0.0002 * r, z])
         partes.append(orientar(rigida(*tira(an, True), 'iris')))
+        # brillos: uno grande arriba y uno chico abajo, del mismo lado en los dos ojos
+        for dx, dz, rr in ((0.36, 0.40, 0.27), (-0.38, -0.36, 0.13)):
+            a = np.linspace(0, 2 * np.pi, 11)[:-1]
+            x = s * ix + ir * dx + np.cos(a) * ir * rr; z = iz + ir * dz + np.sin(a) * ir * rr
+            c = np.array([[s * ix + ir * dx, 0, iz + ir * dz]]); V_ = np.r_[np.c_[x, np.zeros(10), z], c]
+            V_[:, 1] = globo(q, s, V_[:, 0], V_[:, 2]) - 0.0011
+            partes.append(orientar(rigida(V_, np.array([(10, j, (j + 1) % 10) for j in range(10)]), 'brillo_ojos')))
         # línea del párpado de arriba (pestañas): se afina en las puntas; ala = colita hacia afuera
         a = np.linspace(-0.10 if q['ala'] else 0.04, np.pi - 0.10, 19); L = lazo_ojo(q, s, a)
         t = np.linspace(0, 1, 19); g = q['linea'] * (0.30 + 0.70 * np.sin(np.pi * np.clip(t * 0.86 + 0.14, 0, 1)) ** 0.7)
@@ -450,5 +457,7 @@ def cabeza(m0, cual='m'):
     m['W'] = m['W'] * (1 - k) + ca * k
     partes = abrir_ojos(q, m)
     # la malla bajo el pelo no hace falta que sea tupida: se deja (el LOD la simplifica de lejos)
-    r = unir(*partes, oreja(q, 1), oreja(q, -1))
+    cu, oi, od = unir(*partes), oreja(q, 1), oreja(q, -1)
+    r = unir(cu, oi, od)
+    r['ORE'] = (np.arange(len(r['V'])) >= len(cu['V'])).astype(float)      # las orejas no están en la escultura
     return r

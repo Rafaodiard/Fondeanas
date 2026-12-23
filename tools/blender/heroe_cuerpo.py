@@ -62,11 +62,12 @@ def separar(m):
     P = m['P']; fm = m['V'][m['T']].mean(1); L = (W_hueso(m, 'UpperArm') + W_hueso(m, 'LowerArm'))[m['T']].mean(1)
     f = np.abs(fm[:, 0]) - (0.190 + 0.10 * (1.46 - fm[:, 2]))
     P[(P == PZ['camiseta']) & (f > 0) & (L > 0.02)] = PZ['mangas']
-    P[(P == PZ['dobladillos']) & (L > 0.5)] = PZ['bocamangas']
+    P[(P == PZ['dobladillos']) & (np.abs(fm[:, 0]) > 0.20) & (fm[:, 2] < 1.45)] = PZ['bocamangas']
     # manos: de la muñeca para abajo
     H = sum(m['W'][:, i] for h, i in IH.items() if h.startswith(('Hand', 'Index', 'Middle', 'Ring', 'Pinky', 'Thumb')))[m['T']].mean(1)
     P[(P == PZ['brazos']) & (H > 0.6)] = PZ['manos']
-    return m
+    # pedazos de axila de la malla vieja que asomaban con la musculosa
+    return recortar(m, ~((P == PZ['brazos']) & (np.abs(fm[:, 0]) < 0.232) & (fm[:, 2] > 1.27)))
 
 
 def cortar(m, f, cuales):
@@ -199,7 +200,7 @@ def proporciones(m, cual):
     # cuello de la remera: era un escote bote; se cierra alrededor del cuello
     ropa = np.zeros(len(X)); ropa[np.unique(m['T'][np.isin(m['P'], [PZ['camiseta'], PZ['dobladillos'], PZ['mangas'], PZ['bocamangas'], PZ['hombros']])])] = 1
     k = ropa * ss(1.475, 1.545, X[:, 2]) * ss(0.175, 0.105, np.abs(X[:, 0]))
-    X = X.copy(); X[:, 0] *= 1 - 0.30 * k; X[:, 2] += 0.014 * k * ss(0.02, 0.09, np.abs(X[:, 0]))
+    X = X.copy(); X[:, 0] *= 1 - (0.42 if cual == 'f' else 0.30) * k; X[:, 2] += 0.014 * k * ss(0.02, 0.09, np.abs(X[:, 0]))
     t = np.array(q['torso']); fx, fy = PchipInterpolator(t[:, 0], t[:, 1]), PchipInterpolator(t[:, 0], t[:, 2])
     z = np.clip(X[:, 2], t[0, 0], t[-1, 0]); wt = sum(W[:, IH[h]] for h in ('Hips', 'Spine', 'Spine1', 'Spine2')) + 0.75 * W_hueso(m, 'Shoulder') + 0.5 * W[:, IH['Neck']]
     D[:, 0] += wt * X[:, 0] * (fx(z) - 1); D[:, 1] += wt * (X[:, 1] - 0.01) * (fy(z) - 1)
@@ -226,7 +227,7 @@ def hombros(m):
     # hombro desnudo para las musculosas: la manga achicada hacia adentro y soldada al brazo
     r = recortar(m, m['P'] == PZ['mangas']); N = normales_vertice(r['V'], r['T'])
     f = np.abs(r['V'][:, 0]) - (0.190 + 0.10 * (1.46 - r['V'][:, 2]))
-    r['V'] = r['V'] - N * (0.0015 + 0.0085 * ss(0.0, 0.05, f))[:, None]
+    r['V'] = r['V'] - N * (0.0015 + 0.0060 * ss(0.0, 0.05, f))[:, None]
     r['P'][:] = PZ['hombros']
     return r
 
@@ -238,5 +239,17 @@ def armar(m0, cual):
     ps = [comun, hombros(comun), cabeza(m0, cual), pelo_rapado(q, cual == 'f'), *[f(q) for f in PEINADOS[cual]]]
     S = [p['S'] if 'S' in p else np.zeros((len(p['V']), 2)) for p in ps]
     r = unir(*ps); r['S'] = np.concatenate(S); r['V0'] = r['V'].copy()
+    r['ORE'] = np.concatenate([p['ORE'] if 'ORE' in p else np.zeros(len(p['V'])) for p in ps])
     r['comun'] = np.arange(len(r['T'])) < len(comun['T']) + len(ps[1]['T'])
     return r
+
+
+def atlas(ma, mu):
+    # UV y texturas de los dos cuerpos en una sola hoja. La ropa y los brazos son la misma malla: comparten isla.
+    nc = int(ma['comun'].sum()); assert nc == int(mu['comun'].sum()) and (ma['T'][:nc] == mu['T'][:nc]).all()
+    solo = recortar({k: mu[k] for k in ('V', 'T', 'P', 'W', 'U')}, ~mu['comun'])
+    # la malla se corta por las mismas aristas en los dos: la UV va por esquina
+    Um, Us = abrir_uv([ma, solo])
+    ma['U'] = Um; mu['U'] = np.concatenate([Um[:nc], Us])
+    preparar(ma); preparar(mu)
+    return hornear([(ma, np.ones(len(ma['T']), bool), 'm'), (mu, ~mu['comun'], 'f')])
