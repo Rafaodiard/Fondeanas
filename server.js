@@ -12,11 +12,12 @@ import {
   randomWeapon, randomConsumable, randomAmmo, randomMat, weaponDamage, danioTiro, weaponReload, porCartucho, tirosPorSegundo, CARTUCHO_ANTES, structKey,
 } from './public/js/items.js';
 import { TIPOS, normalizar, motivoNoEncaja, sinApoyo, vidaDe, editValida, OBRA, ALCANCE_EDICION, cajaPieza, superficie, DEBAJO, TURBO_MS } from './public/js/construccion.js';
+import { alcanza, aperturaPara, distanciaVano } from './public/js/puertas.js';
 import { MOV, danioCaida } from './public/js/movimiento.js';
 import { AUTO, nuevoAuto, aplicarRed, estadoRed, autoPublico, asientoLibre, rapidez, materialChoque, impacto, claveChoque } from './public/js/autos.js';
 import { repartirLoot, acomodarLoot, trayectoLoot, LOOT_RADIO, LOOT_ALTO } from './public/js/lugarLoot.js';
 import { totalValido, dificultadValida, cuantosBots, BOT_TOTALES } from './public/js/opcionesBots.js';
-import { planearPartida, enZona } from './public/js/zonaJuego.js';
+import { planearPartida } from './public/js/zonaJuego.js';
 import { nuevoBot, nombresBots, prepararBots, actualizarBots, alRecibirDanio, alMatar } from './servidor/bots.js';
 import { Cuentas } from './servidor/cuentas.js';
 import { almacenPostgres } from './servidor/almacenPg.js';
@@ -187,6 +188,20 @@ const server = http.createServer((req, res) => {
 const rooms = new Map();
 let isla = null; // la isla entera, sin tocar: cada partida juega en una copia. Se arma apenas abre el servidor
 const islaLista = () => (isla ||= new World(0, ISLAND_SIZE));
+// Islas chicas (pocos jugadores, ver zonaJuego.js): se arman al empezar la partida (tardan unos 150 ms). Se guardan
+// solo las 2 últimas (cada una ocupa de 10 a 20 MB) por si vuelve a tocar la misma.
+const islasChicas = new Map();
+function mundoPara(mapa) {
+  if (!mapa.isla) return islaLista().copia();
+  const clave = `${mapa.isla.x},${mapa.isla.z},${mapa.isla.r}`;
+  let w = islasChicas.get(clave);
+  if (!w) {
+    w = new World(0, ISLAND_SIZE, mapa.isla);
+    islasChicas.set(clave, w);
+    if (islasChicas.size > 2) islasChicas.delete(islasChicas.keys().next().value);
+  }
+  return w.copia();
+}
 let nextId = 1;
 const COLORS = ['#ff5a5f', '#3fa7ff', '#ffd23f', '#5ad65a', '#c77dff', '#ff9f1c', '#2ec4b6', '#f15bb5',
   '#9b5de5', '#00bbf9', '#fee440', '#00f5d4', '#e76f51', '#8ac926', '#ff006e', '#8338ec'];
@@ -274,6 +289,7 @@ function matchSnapshot(room, para = null) {
     rocks: room.rocks.map((hp, i) => (hp <= 0 ? i : -1)).filter((i) => i >= 0),
     structs: [...room.world.structs.values()].map(structPublic),
     piezas: room.pzRotas, // piezas del mapa ya rotas (en orden)
+    puertas: room.world.puertas.abiertas(),
     pzHp: room.pzHp.flatMap((hp, id) => { const pz = room.world.piezas[id]; return !pz.fija && !pz.rota && hp < pz.hp ? [[id, Math.ceil(hp)]] : []; }), // dañadas
     cofresMovidos: room.chests.flatMap((c, i) => (c.movido ? [[i, c.y]] : [])),
     autos: room.autos.map(autoPublico),
@@ -364,7 +380,14 @@ function sacarAusentes(room, now, todos = false) {
 function startMatch(room) {
   room.phase = 'bus';
   room.winner = null;
-  room.world = islaLista().copia(); // la isla es siempre la misma: armarla de nuevo frenaba a todas las salas medio segundo
+  // Tamaño del mapa según cuántos juegan (personas + los bots que van a entrar): con pocos, una isla más chica (con su
+  // costa y el mar alrededor), el bus y la tormenta sobre ella. Ver zonaJuego.js. SF_JUGADORES_MAPA=n lo fija (para probar).
+  const humanos = personas(room).length;
+  const jugadores = JUGADORES_MAPA || humanos + cuantosBots(room.bots.total, humanos);
+  const plan = planearPartida(islaLista(), jugadores, { altura: BUS_HEIGHT });
+  room.mapa = plan.mapa;
+  // la isla entera es siempre la misma: armarla de nuevo frenaba a todas las salas medio segundo (se usa una copia)
+  room.world = mundoPara(room.mapa);
   room.estados?.clear();
   room.items = new Map();
   room.nextItem = 1;
@@ -375,17 +398,9 @@ function startMatch(room) {
   room.pzRotas = [];
   // autos manejables, estacionados en las calles (autos.js); el que maneja cada uno lo simula y lo manda
   room.autos = room.world.autoSpawns.map((sp, i) => nuevoAuto(i, sp));
-  // Tamaño del mapa según cuántos juegan (personas + los bots que van a entrar): zona de juego, bus y tormenta.
-  // Ver zonaJuego.js. SF_JUGADORES_MAPA=n lo fija (para probar).
-  const humanos = personas(room).length;
-  const jugadores = JUGADORES_MAPA || humanos + cuantosBots(room.bots.total, humanos);
-  const plan = planearPartida(room.world, jugadores, { altura: BUS_HEIGHT });
-  room.mapa = plan.mapa;
-  // afuera de la zona los cofres ya están abiertos (vacíos) y no hay loot en el piso
-  room.chests = room.world.chestSpots.map((c) => ({ ...c, open: !enZona(room.mapa, c) }));
+  room.chests = room.world.chestSpots.map((c) => ({ ...c, open: false }));
   // Loot del piso: arma con su munición, o consumible, o munición.
   for (const s of room.world.lootSpots) {
-    if (!enZona(room.mapa, s)) continue;
     const r = Math.random();
     if (r < 0.2) continue;
     if (r < 0.62) {
@@ -802,7 +817,7 @@ function stripItem(it) {
 }
 
 // Derribado solo se puede mover, marcar en el mapa y esperar. Y levantar a alguien se corta con cualquier otra acción.
-const DERRIBADO_PUEDE = new Set(['state', 'marca', 'sel', 'fall', 'chestCancel', 'useCancel', 'levantarNo']);
+const DERRIBADO_PUEDE = new Set(['state', 'puerta', 'marca', 'sel', 'fall', 'chestCancel', 'useCancel', 'levantarNo']);
 const NO_CORTA = new Set(['state', 'marca', 'fall', 'chestCancel', 'useCancel', 'levantar', 'levantarNo']);
 function handleGame(room, player, msg) {
   const now = Date.now();
@@ -880,6 +895,17 @@ function handleGame(room, player, msg) {
     }
     // Cofres: se mantiene la tecla CHEST_HOLD segundos. chestStart al apretar, chestCancel al soltar o alejarse y
     // chest al terminar; el servidor sólo lo abre si pasó el tiempo desde chestStart (con margen por la latencia).
+    case 'puerta': {
+      // abrir (a distinto de 0) o cerrar una puerta de la isla o de una construcción (puertas.js)
+      const d = room.world.puertas.porId.get(typeof msg.id === 'string' ? msg.id : Number.isInteger(msg.id) ? msg.id : -1);
+      if (!d) break;
+      const [x, y, z] = player.pos;
+      if (!player.alive || player.state !== 'ground' || !alcanza(d, { x, y, z }, 1.5) || !gastar(player.puertas ||= {}, now, 5, 6)) { if (!player.bot) send(player.ws, { t: 'puerta', id: d.id, a: d.a }); break; }
+      // se abre para el lado contrario a donde está el que la abre: vale el que vio él, si estaba parado en el vano
+      const a = !msg.a ? 0 : player.bot || distanciaVano(d, x, z) > 1 ? aperturaPara(d, x, z) : msg.a > 0 ? 1 : -1;
+      if (room.world.puertas.poner(d.id, a)) broadcast(room, { t: 'puerta', id: d.id, a, por: player.id, ...(msg.c ? { c: 1 } : {}) });
+      break;
+    }
     case 'chestStart': {
       const c = elegir(room.chests, msg.idx);
       if (!c || c.open || !player.alive || player.state !== 'ground' || dist3(player.pos, [c.x, c.y, c.z]) > PICKUP_RANGE + 1) break;

@@ -6,7 +6,7 @@ Archivo: `public/js/world.js`. Lo usan [[server.js]] (solo datos) y [[main.js]] 
 
 ## Qué hace
 
-Arma la isla de Fortnine. El mapa es **fijo**: usa `MAP_SEED = 20261124` para el ruido y el reparto de árboles y rocas, así todas las partidas se juegan en la misma isla. El parámetro `seed` del constructor se guarda pero ya no cambia el mapa. Los datos del diseño (pueblos, rutas, río, teleférico, lugares sueltos) vienen de [[isla.js]]; las estructuras, de [[planos.js]].
+Arma la isla de Fortnine. El mapa es **fijo**: usa `MAP_SEED = 20261124` para el ruido y el reparto de árboles y rocas, así todas las partidas se juegan en la misma isla. El parámetro `seed` del constructor se guarda pero ya no cambia el mapa. El tercer parámetro, `isla` (`{ x, z, r }`, 2026-12-23), arma en cambio una **isla chica** para partidas con pocos jugadores: el terreno de siempre por un corte redondo con costa (`tierraBase`, `corte`, `adentro`), solo los pueblos que entran enteros (`pueblos`), las rutas recortadas con plazoleta en la punta (`rutas`, `recortarRuta`), el río cortado en el mar, el teleférico solo si entra (`teleferico`) y árboles, rocas y loot suelto en proporción a la tierra que quedó (`fraccion`, `fraccionTierra`). `marco` (`{ x, z, half }`) es el cuadrado que muestra el mapa. Ver [[Mapa según los jugadores]]. Los datos del diseño (pueblos, rutas, río, teleférico, lugares sueltos) vienen de [[isla.js]]; las estructuras, de [[planos.js]].
 
 ## Clase `World(seed, size)` (`size` = 1200 m)
 

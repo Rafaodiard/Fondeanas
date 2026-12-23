@@ -4,6 +4,8 @@
 // así lo que se ve y lo que choca son exactamente lo mismo.
 // No usa Three.js: lo importan también el servidor y las herramientas.
 
+import { PUERTA } from './puertas.js';
+
 export const STOREY = 4; // altura de un piso (igual que la grilla de construcción)
 const T = 0.3; // espesor de paredes y losas
 
@@ -54,6 +56,7 @@ export class Plano {
     this._g = 0; // grupo actual
     this._gd = 0; // profundidad: > 0 dentro de grupo(), las piezas comparten grupo
     this.tag = null; // marca opcional para las piezas que se agregan (esc = escalón, veg = planta)
+    this.puertas = []; // hojas que se abren (puertas.js), con el grupo de la pared que las sostiene
     this.vanos = []; // vanos de puertas al nivel del piso (los zócalos no los tapan)
     this.niveles = [0.05]; // alturas de los pisos: desde ahí se mide la sombra de contacto y el friso de las paredes
     this.dentro = null; // material de la cara de adentro de las paredes (null = el mismo de afuera)
@@ -220,13 +223,11 @@ export class Plano {
           if (libre > an * ((prev || sig) && libre < 1.6 ? 2 : 1) + 0.3) for (const u of [a - 0.12 - an, b + 0.12]) caja(u, u + an, o.y - 0.02, o.y + o.h + 0.02, -inn * (t / 2 - 0.02), -inn * (t / 2 + 0.065), postigo, false);
         }
         if (o.kind === 'ventana' && cortina) for (const u of [a - 0.1, b - 0.16]) caja(u, u + 0.26, o.y - 0.12, o.y + o.h + 0.08, inn * (t / 2 + 0.02), inn * (t / 2 + 0.1), cortina, false);
-        if (o.kind === 'puerta' && o.w <= 1.9 && door) {
-          // hoja de la puerta abierta hacia adentro, pegada al costado del vano (sólida: no se atraviesa)
-          const L2 = o.w - 0.1;
-          caja(a, a + 0.06, 0, o.h - 0.05, inn * (t / 2), inn * (t / 2 + L2), door, true);
-          // tableros y picaporte
-          for (const [ya, yb] of [[0.22, 0.95], [1.2, o.h - 0.3]]) caja(a - 0.02, a + 0.08, ya, yb, inn * (t / 2 + 0.16), inn * (t / 2 + L2 - 0.16), 'marco_osc', false, { [alongX ? '+x' : '+z']: door, [alongX ? '-x' : '-z']: door });
-          caja(a - 0.05, a + 0.11, 1.03, 1.1, inn * (t / 2 + L2 - 0.13), inn * (t / 2 + L2 - 0.06), 'dorado', false);
+        if (o.kind === 'puerta' && o.w <= PUERTA.ANCHO && door) {
+          // la hoja se abre y se cierra (puertas.js): acá solo se anota dónde va. Se rompe con el panel que la sostiene
+          const luz = PUERTA.LUZ, u = sgn * (a + luz);
+          this.puertas.push({ hx: x0 + (alongX ? u : 0), hz: z0 + (alongX ? 0 : u), y0: y0 + 0.02, y1: y0 + o.h - luz, L: o.w - 2 * luz,
+            u: alongX ? [sgn, 0] : [0, sgn], n: alongX ? [0, inn] : [inn, 0], mat: door, g: panel(o.c) });
         }
       });
     });
@@ -1774,7 +1775,7 @@ export function laboratorio({ w = 14, d = 10, cofre = true } = {}) {
     P.box(x0 + T / 2, y, -1.8, x0 + 0.95, y + 0.85, 1.8, 'metal_osc'); P.box(x0 + T / 2, y + 0.85, -1.8, x0 + 0.5, y + 2.2, 1.8, 'metal');
     for (let k = 0; k < 3; k++) { const z = -1.2 + k * 1.2; P.box(x0 + 0.49, y + 1.15, z - 0.5, x0 + 0.53, y + 2.0, z + 0.5, k === 1 ? 'neon_rosa' : 'luz_azul', false); P.box(x0 + 0.6, y + 0.85, z - 0.35, x0 + 0.85, y + 0.88, z + 0.35, 'negro', false); }
   });
-  for (const x of [x1 - 3.4, x1 - 2.2]) P.grupo(() => { P.cyl(x, y, z0 + 0.9, 0.42, 0.3, 'metal_osc', { seg: 10, solid: true }); P.cyl(x, y + 0.3, z0 + 0.9, 0.34, 1.5, x > x1 - 3 ? 'luz_azul' : 'neon_rosa', { seg: 10, solid: true }); P.cyl(x, y + 1.8, z0 + 0.9, 0.42, 0.25, 'metal_osc', { seg: 10, solid: true }); });
+  for (const x of [x1 - 5, x1 - 3.8]) P.grupo(() => { P.cyl(x, y, z0 + 0.9, 0.42, 0.3, 'metal_osc', { seg: 10, solid: true }); P.cyl(x, y + 0.3, z0 + 0.9, 0.34, 1.5, x > x1 - 4 ? 'luz_azul' : 'neon_rosa', { seg: 10, solid: true }); P.cyl(x, y + 1.8, z0 + 0.9, 0.42, 0.25, 'metal_osc', { seg: 10, solid: true }); });
   estante(P, x1 - 0.42, y, -2.7, false, 'metal'); planta(P, x0 + 4.9, y, z1 - 0.6, 1.2);
   for (const x of [-4, 0, 4]) P.grupo(() => { P.cbox(x, y + H - T - 0.1, 0, 1.8, 0.1, 0.35, 'blanco_puro', false); P.cbox(x, y + H - T - 0.13, 0, 1.6, 0.04, 0.22, 'luz', false); });
   P.cbox(x0 + 1.2, y + 0.95, z0 + 1.0, 0.6, 0.45, 0.4, 'negro');

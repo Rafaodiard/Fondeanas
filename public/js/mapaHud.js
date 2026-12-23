@@ -8,7 +8,7 @@
 // - Se usa desde main.js: crearMapa({...}) → preparar(world) al armar el mundo, reiniciar(marcas) al empezar la
 //   partida, update(dt, t, tormenta, hz) en cada cuadro y mensaje(m) para los 'marca' del servidor.
 import * as THREE from 'three';
-import { RIO, TELEFERICO } from './isla.js';
+import { RIO } from './isla.js';
 import { registrarAccion, registrarOpcion, opcion, alCambiar, teclaDe } from './controles.js';
 
 registrarAccion('mapa', 'Abrir / cerrar el mapa', 'Otros', ['KeyM'], 'siempre');
@@ -163,6 +163,7 @@ export function pintarVectores(ctx, world, k, vista = null) {
     }
   }
   // teleférico: cable con las torres
+  const TELEFERICO = world.teleferico; // (en una isla chica puede no estar)
   if (TELEFERICO?.length > 1) {
     linea(TELEFERICO);
     ctx.strokeStyle = 'rgba(30,30,36,.85)'; ctx.lineWidth = Math.max(1, k * 0.5); ctx.setLineDash([3 * Math.max(1, k), 2 * Math.max(1, k)]); ctx.stroke(); ctx.setLineDash([]);
@@ -333,7 +334,7 @@ export function crearMapa(opts) {
     ctx.save(); ctx.translate(PIXELES_BASE / 2, PIXELES_BASE / 2);
     pintarVectores(ctx, w, k);
     ctx.restore();
-    vista.cx = 0; vista.cz = 0; vista.zoom = 1;
+    vista.cx = marco().x; vista.cz = marco().z; vista.zoom = 1;
     sucio = true;
   }
   // Pedazo de la isla (base) dibujado con el mundo en (x, z) → (x * k + ox, z * k + oy). Afuera de la isla es mar.
@@ -441,7 +442,7 @@ export function crearMapa(opts) {
     for (const id of [...marcas.keys()]) quitarMarca(id, false);
     for (const [id, p] of lista || []) mensaje({ t: 'marca', id, p });
     radioMini = null;
-    vista.zoom = 1; vista.cx = 0; vista.cz = 0;
+    vista.zoom = 1; vista.cx = marco().x; vista.cz = marco().z;
     sucio = true;
   }
 
@@ -457,8 +458,8 @@ export function crearMapa(opts) {
     const css = anchoMini || minimapa.clientWidth || 180, W = Math.round(css * dpr());
     if (minimapa.width !== W) { minimapa.width = W; minimapa.height = W; }
     const ctx = minimapa.getContext('2d');
-    const p = posicionMia() || { x: 0, z: 0 };
-    const objetivo = posicionMia() ? radioMinimapa() : world.size / 2;
+    const p = posicionMia() || marco();
+    const objetivo = posicionMia() ? radioMinimapa() : marco().half;
     radioMini = radioMini === null ? objetivo : radioMini + (objetivo - radioMini) * Math.min(1, dt * 3);
     const R = radioMini, k = W / (2 * R);
     const ox = W / 2 - p.x * k, oy = W / 2 - p.z * k;
@@ -555,14 +556,16 @@ export function crearMapa(opts) {
     const css = lienzo.clientWidth || 600, W = Math.round(css * dpr());
     if (lienzo.width !== W) { lienzo.width = W; lienzo.height = W; sucio = true; }
     vista.W = W;
-    vista.k = (W / (world.size * 1.04)) * vista.zoom;
+    vista.k = (W / (marco().half * 2.08)) * vista.zoom;
     vista.ox = W / 2 - vista.cx * vista.k; vista.oy = W / 2 - vista.cz * vista.k;
   }
+  // Lo que muestra el mapa grande sin zoom: la isla de la partida (la chica, con pocos jugadores) o el mundo entero.
+  const marco = () => world?.marco || { x: 0, z: 0, half: (world?.size || 1200) / 2 };
   function limitarVista() {
     vista.zoom = Math.max(1, Math.min(ZOOM_MAX, vista.zoom));
-    const lim = Math.max(0, world.size / 2 - world.size / 2 / vista.zoom) + 20;
-    vista.cx = Math.max(-lim, Math.min(lim, vista.cx)); vista.cz = Math.max(-lim, Math.min(lim, vista.cz));
-    if (vista.zoom === 1) { vista.cx = 0; vista.cz = 0; }
+    const m = marco(), lim = Math.max(0, m.half - m.half / vista.zoom) + 20;
+    vista.cx = Math.max(m.x - lim, Math.min(m.x + lim, vista.cx)); vista.cz = Math.max(m.z - lim, Math.min(m.z + lim, vista.cz));
+    if (vista.zoom === 1) { vista.cx = m.x; vista.cz = m.z; }
   }
   function zoomEn(f, px = null, py = null) {
     medir();
@@ -570,7 +573,7 @@ export function crearMapa(opts) {
     const ax = px ?? W / 2, ay = py ?? W / 2;
     const wx = (ax - vista.ox) / vista.k, wz = (ay - vista.oy) / vista.k;
     vista.zoom = Math.max(1, Math.min(ZOOM_MAX, vista.zoom * f));
-    const k = (W / (world.size * 1.04)) * vista.zoom;
+    const k = (W / (marco().half * 2.08)) * vista.zoom;
     // el punto bajo el mouse queda en el mismo lugar
     vista.cx = wx - (ax - W / 2) / k; vista.cz = wz - (ay - W / 2) / k;
     limitarVista();
@@ -722,13 +725,7 @@ export function crearMapa(opts) {
     // se abre centrado en el jugador con un poco de zoom (en el bus, la isla entera para elegir dónde caer)
     const yo = posicionMia();
     vista.zoom = me.state === 'bus' || !yo ? 1 : 1.8;
-    vista.cx = yo?.x || 0; vista.cz = yo?.z || 0;
-    // con un mapa más chico que la isla (pocos jugadores, ver zonaJuego.js), en el bus se abre sobre la zona entera
-    const mp = getRoom()?.mapa;
-    if (me.state === 'bus' && mp && !mp.entera) {
-      vista.zoom = (world.size * 1.04) / (mp.r * 2.7);
-      vista.cx = mp.x; vista.cz = mp.z;
-    }
+    vista.cx = yo?.x ?? marco().x; vista.cz = yo?.z ?? marco().z;
     limitarVista();
     raiz.classList.remove('hidden');
     minimapa.classList.add('hidden');
