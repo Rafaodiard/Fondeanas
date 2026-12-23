@@ -37,6 +37,7 @@ try {
     lejos = Math.max(lejos, await page.evaluate((id) => new Promise((res) => requestAnimationFrame(() => {
       const m = window.__game.others.get(id).mesh;
       let d = 0;
+      if (!m.visible) { res(0); return; }                   // tapado por algo: no se dibuja
       m.traverse((o) => {
         if (!o.isSkinnedMesh) return;
         const s = o.skeleton, k = s.bones.findIndex((h) => h.name === 'Head'), w = s.bones[k].matrixWorld;
@@ -64,6 +65,8 @@ try {
   ok(yo.atras && Math.abs(yo.cad) > 0.4, `yo, atrás y a la izquierda: camina para atrás con la cadera a ${(yo.cad * 57.3).toFixed(0)}° (${JSON.stringify(yo)})`);
   await foto('atras');
   await page.keyboard.up('KeyS'); await page.keyboard.up('KeyA');
+  // de vuelta al lado del rival: lejos y tapado, calidad.js no lo mueve
+  await page.evaluate((l) => { const m = window.__game.me; m.pos.set(l.x, l.y, l.z); m.vel.set(0, 0, 0); }, lugar);
   // lo que hace el rival, en bits: cada uno tiene su clip y lo que lleva en la mano
   const clip = (n) => page.evaluate(([id, n]) => { const u = window.__game.others.get(id).mesh.userData; return { peso: Math.max(...n.map((c) => Math.max(u.acts[c]?.wp || 0, u.acts[c]?.wt || 0))), mano: u.heldKind }; }, [b.id, n]);
   const ver = async (que, e, clips, mano) => {

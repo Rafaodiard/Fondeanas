@@ -251,25 +251,38 @@ def _brazos(L, R):
     return out
 
 
+def _piernas(lado=None, que=None):
+    # lo que hacen las piernas del robot en cada pose: paso al costado, rodilla arriba o abrirse
+    otro = 'R' if lado == 'L' else 'L'
+    x = 0.07 if lado == 'R' else -0.07           # el peso va al otro pie
+    if que == 'rodilla':
+        return {'c': (x, 0.0, -0.03), 'p' + lado: (0.13, 0.22, 0.34), 'f' + lado: (-12, 0, 0), 'p' + otro: (0.11, 0.0, 0.0), 'f' + otro: (0, 6, 0)}
+    if que == 'paso':
+        return {'c': (x * 0.8, 0.0, -0.09), 'p' + lado: (0.27, 0.05, 0.0), 'f' + lado: (-22, 16, 0), 'p' + otro: (0.13, 0.0, 0.0), 'f' + otro: (0, 6, 0)}
+    a = 0.23 if que == 'abre' else 0.13
+    y = 18 if que == 'abre' else 4
+    return dict(c=(0.0, 0.0, -0.15 if que == 'abre' else -0.04), pL=(a, 0.0, 0.0), pR=(a, 0.0, 0.0), fL=(0, y, 0), fR=(0, y, 0))
+
+
 _POSES_ROBOT = [
-    # (brazo izq, brazo der, giro del pecho, cabeza (incl, giro, ladeo), cadera z, pie que sube el talón)
-    (_ANTEBRAZO, _ANTEBRAZO, 0, (0, 0, 0), -0.04, None),
-    (_ARCO, _ANTEBRAZO, 22, (0, 50, 0), -0.04, 'R'),
-    (_ANTEBRAZO, _ARCO, -22, (0, -50, 0), -0.04, 'L'),
-    (_ARCO, _ARCO, 0, (-6, 0, 0), -0.11, None),
-    (_ESTIRADO, _ABAJO, 30, (0, 30, 14), -0.04, 'R'),
-    (_ABAJO, _ESTIRADO, -30, (0, -30, -14), -0.04, 'L'),
-    (_ESTIRADO, _ESTIRADO, 0, (8, 0, 0), -0.11, None),
-    (_ABAJO, _ABAJO, 0, (0, 0, 0), -0.04, None),
+    # (brazo izq, brazo der, giro del pecho, cabeza (incl, giro, ladeo), piernas)
+    (_ANTEBRAZO, _ANTEBRAZO, 0, (0, 0, 0), _piernas()),
+    (_ARCO, _ANTEBRAZO, 22, (0, 50, 0), _piernas('R', 'paso')),
+    (_ANTEBRAZO, _ARCO, -22, (0, -50, 0), _piernas('L', 'paso')),
+    (_ARCO, _ARCO, 0, (-6, 0, 0), _piernas(None, 'abre')),
+    (_ESTIRADO, _ABAJO, 30, (0, 30, 14), _piernas('R', 'rodilla')),
+    (_ABAJO, _ESTIRADO, -30, (0, -30, -14), _piernas('L', 'rodilla')),
+    (_ESTIRADO, _ESTIRADO, 0, (8, 0, 0), _piernas(None, 'abre')),
+    (_ABAJO, _ABAJO, 0, (0, 0, 0), _piernas()),
 ]
 ROBOT_T = {}
-for _i, (bl, br, giro, cab, cz, talon) in enumerate(_POSES_ROBOT):
+for _i, (bl, br, giro, cab, piernas) in enumerate(_POSES_ROBOT):
     f0 = _i * 12
-    clave = dict(_brazos(bl, br), col=(giro, 0, 0), h=(giro * 0.25, 0, 0), cab=cab, c=(0.0, 0.0, cz),
-                 pL=(0.13, 0.0, 0.0), pR=(0.13, 0.0, 0.0),
-                 fL=(14 if talon == 'L' else 0, 4, 0), fR=(14 if talon == 'R' else 0, 4, 0),
-                 kL=(0.35, -1.0, 0.0), kR=(0.35, -1.0, 0.0))
-    ROBOT_T[f0 + 3] = clave
+    clave = dict(_brazos(bl, br), col=(giro, 0, 0), h=(giro * 0.25, 0, 0), cab=cab, kL=(0.35, -1.0, 0.0), kR=(0.35, -1.0, 0.0), **piernas)
+    # llega de golpe, se pasa un poco, vuelve y queda clavado (el freno seco de un motor)
+    cx, cy, cz = clave['c']
+    ROBOT_T[f0 + 3] = dict(clave, col=(giro * 1.2, 2, 0), cab=tuple(a * 1.12 for a in cab), c=(cx, cy, cz - 0.012))
+    ROBOT_T[f0 + 5] = clave
     ROBOT_T[f0 + 11] = dict(clave)
 ROBOT = Baile(96, ROBOT_T)
 
@@ -372,7 +385,11 @@ class Ola:
         k = dict(pL=(0.14, 0, 0), pR=(0.14, 0, 0), fL=(0, 6, 0), fR=(0, 6, 0))
         pecho = b(0.5)
         lado = 1 if ida else -1
-        k['c'] = (lado * 0.03 * (b(0.62) - b(0.38)), 0.0, -0.05 + 0.025 * pecho)
+        # el peso va con la onda, el talón del otro lado se despega y las rodillas marcan cada tiempo
+        va = 1.0 - 2.0 * min(1.0, max(0.0, w))
+        k['c'] = (0.075 * va, 0.0, -0.075 + 0.03 * pecho - 0.02 * math.cos(2 * math.pi * f / 12.0))
+        k['h'] = (10 * va, -4 * va, 0.0)
+        k['fL'] = (24 * max(0.0, -va), 8, 0); k['fR'] = (24 * max(0.0, va), 8, 0)
         k['col'] = (0.0, -7 * pecho, lado * 10 * (b(0.62) - b(0.38)))
         k['cab'] = (-4 * pecho, 35 * (0.5 - min(1.0, max(0.0, w))) * 1.2, 0.0)
         sh = []
@@ -405,28 +422,39 @@ OLA = Ola()
 # izquierda en el mástil y la derecha rasguea; al final levanta los cuernos. 144 bpm: tiempo = 10, 8 tiempos.
 def _rockero():
     t = {}
-    for i in range(6):
+    ras, sube = (-0.10, -0.26, -0.46), (-0.10, -0.27, -0.33)      # la mano que rasguea: abajo y arriba
+    firme = dict(pL=(0.24, -0.02, 0.0), pR=(0.24, 0.04, 0.0), fL=(0, 14, 0), fR=(0, 10, 0))
+    # tiempos 1 y 2: cabeceo bien marcado, la punta del pie golpea
+    for i in range(2):
         f = i * 10
-        x = 0.02 * (i % 3)                       # la mano del mástil cambia de traste
-        t[f] = dict(col=(-8, 26, 0), cab=(32, -4, 0), c=(0.0, 0.03, -0.15), h=(-10, 0, 10),
-                    mL=(0.30 + x, -0.34, -0.14), mR=(-0.10, -0.26, -0.46), sh=(4, 10),
-                    fR=(0, 10, 0))
-        t[f + 3] = dict(mR=(-0.10, -0.27, -0.34))
-        t[f + 5] = dict(col=(-8, 6, 0), cab=(-8, -4, 0), c=(0.0, 0.03, -0.12), h=(-10, 0, 4),
-                        mR=(-0.10, -0.26, -0.44), sh=(2, 4), fR=(-18, 10, 0))
-        t[f + 8] = dict(mR=(-0.10, -0.27, -0.33))
-    # cuernos: la derecha sube, la cabeza mira arriba
-    t[60] = dict(col=(-12, 0, 0), cab=(-14, -8, 0), c=(0.0, 0.0, -0.10), h=(-6, 0, 0), mR=(0.18, -0.12, 0.48),
-                 oR=(0.9, 0.3, -0.4), dR=(85, 70, 0, 0), sh=(2, 14), fR=(0, 10, 0),
-                 mL=(0.22, -0.30, -0.20))
-    t[66] = dict(t[60], c=(0.0, 0.0, -0.13), cab=(-4, -8, 0))
-    t[72] = dict(t[60])
-    t[76] = dict(t[66], mR=(0.18, -0.15, 0.40))
-    t[0].update(pL=(0.24, -0.02, 0.0), pR=(0.24, 0.04, 0.0), fL=(0, 14, 0), kL=(0.6, -1.0, 0.0), kR=(0.6, -1.0, 0.0),
-                oL=(0.8, 0.6, -0.5), oR=(0.8, 0.8, -0.3), dL=(45, 30), dR=(70, 45, 55))
-    for f in range(0, 60, 10):
-        t[f].setdefault('dR', (70, 45, 55))
-    t[56] = dict(dR=(70, 45, 55))
+        x = 0.03 * i                             # la mano del mástil cambia de traste
+        t[f] = dict(firme, col=(-8, 30, 0), cab=(36, -4, 0), c=(0.02, 0.03, -0.18), h=(-10, 0, 12), mL=(0.30 + x, -0.34, -0.14), mR=ras, sh=(4, 10))
+        t[f + 3] = dict(mR=sube)
+        t[f + 5] = dict(col=(-8, 2, 0), cab=(-14, -4, 0), c=(0.02, 0.03, -0.11), h=(-10, 0, 2), mR=ras, sh=(2, 4), fR=(-24, 10, 0))
+        t[f + 8] = dict(mR=sube)
+    # 3 y 4: se tira para atrás con el mástil arriba y el pie de adelante en el talón
+    for i in range(2):
+        f = 20 + i * 10
+        t[f] = dict(col=(-16, -20, 6), cab=(-26, 12, 0), c=(-0.05, 0.07, -0.17), h=(-14, 0, -8), pL=(0.27, 0.20, 0.0), fL=(-26, 16, 0), pR=(0.22, -0.03, 0.0),
+                    fR=(0, 16, 0), mL=(0.33, -0.36, 0.0 + 0.05 * i), mR=ras, sh=(10, 6))
+        t[f + 3] = dict(mR=sube)
+        t[f + 5] = dict(col=(-16, -14, 6), cab=(-16, 12, 0), c=(-0.05, 0.06, -0.12), mR=ras)
+        t[f + 8] = dict(mR=sube)
+    # 5 y 6: marcha con las rodillas altas
+    for f, l, o, x in ((40, 'L', 'R', -0.07), (50, 'R', 'L', 0.07)):
+        t[f] = {'col': (-8, 12, 0), 'cab': (18, -4, 0), 'c': (x, 0.02, -0.07), 'h': (-8, 0, 4), 'p' + l: (0.16, 0.24, 0.36), 'f' + l: (16, 6, 0), 'p' + o: (0.15, 0.0, 0.0),
+                'f' + o: (0, 8, 0), 'mL': (0.30, -0.34, -0.14), 'mR': ras, 'sh': (4, 10)}
+        t[f + 5] = {'col': (-8, 4, 0), 'cab': (-8, -4, 0), 'c': (0.0, 0.02, -0.12), 'p' + l: (0.19, 0.04, 0.02), 'f' + l: (4, 8, 0), 'mR': sube}
+    # 7 y 8: salto con las piernas abiertas y los cuernos al cielo
+    cuernos = dict(mR=(0.18, -0.12, 0.48), oR=(0.9, 0.3, -0.4), dR=(85, 70, 0, 0), sh=(2, 14))
+    t[59] = dict(firme, col=(-8, 22, 0), cab=(16, -4, 0), c=(0.0, 0.03, -0.19), h=(-8, 0, 10), mR=(0.06, -0.28, -0.30))
+    t[61] = dict(c=(0.0, 0.01, -0.02), fL=(35, 14, 0), fR=(35, 10, 0), col=(-10, 0, 0))
+    t[65] = dict(cuernos, col=(-12, -10, 0), cab=(-20, -8, 0), c=(0.0, 0.0, 0.15), h=(-6, 0, 0), pL=(0.31, 0.04, 0.20), pR=(0.31, 0.04, 0.20), fL=(28, 14, 0), fR=(28, 10, 0), mL=(0.24, -0.30, -0.18))
+    t[69] = dict(cuernos, **firme, col=(-12, 10, 0), cab=(-4, -8, 0), c=(0.0, 0.02, -0.17), h=(-6, 0, 6))
+    t[73] = dict(cuernos, col=(-12, -6, 0), cab=(-18, -8, 0), c=(0.0, 0.0, -0.10), h=(-6, 0, 0))
+    t[76] = dict(cuernos, col=(-12, -2, 0), cab=(-8, -8, 0), c=(0.0, 0.01, -0.12), mR=(0.18, -0.15, 0.40))
+    t[0].update(kL=(0.6, -1.0, 0.0), kR=(0.6, -1.0, 0.0), oL=(0.8, 0.6, -0.5), oR=(0.8, 0.8, -0.3), dL=(45, 30), dR=(70, 45, 55))
+    t[56] = dict(dR=(70, 45, 55), oR=(0.8, 0.8, -0.3))
     return t
 
 
@@ -543,11 +571,11 @@ _BICEPS = dict(mL=(0.30, 0.0, 0.18), mR=(0.30, 0.0, 0.18), oL=(1.0, 0.1, -1.0), 
 CAMPEON_T = juntar(_salto(0, 'R'), _salto(12, 'R'), {
     0: dict(dL=(88, 5), dR=(88, 5)),
     23: dict(c=(0.0, 0.0, -0.06), pL=(0.13, 0, 0), pR=(0.13, 0, 0)),
-    28: dict(_BICEPS, c=(0.0, 0.0, -0.13), pL=(0.22, 0, 0), pR=(0.22, 0, 0), fL=(0, 14, 0), fR=(0, 14, 0),
-             col=(0, -10, 0), h=(0, 0, -2), cab=(-6, 28, 0), kL=(0.6, -1.0, 0.0), kR=(0.6, -1.0, 0.0)),
-    34: dict(_BICEPS, c=(0.0, 0.0, -0.11), cab=(-6, 22, 0), mL=(0.29, 0.0, 0.16), mR=(0.29, 0.0, 0.16)),
-    40: dict(_BICEPS, c=(0.0, 0.0, -0.13), cab=(-6, -28, 0)),
-    46: dict(_BICEPS, c=(0.0, 0.0, -0.11), cab=(-6, -22, 0), mL=(0.29, 0.0, 0.16), mR=(0.29, 0.0, 0.16)),
+    28: dict(_BICEPS, c=(0.07, 0.0, -0.17), pL=(0.27, 0, 0), pR=(0.27, 0, 0), fL=(0, 18, 0), fR=(18, 14, 0),
+             col=(14, -10, 6), h=(0, 0, -2), cab=(-6, 28, 0), kL=(0.6, -1.0, 0.0), kR=(0.6, -1.0, 0.0)),
+    34: dict(_BICEPS, c=(0.05, 0.0, -0.12), cab=(-6, 22, 0), mL=(0.29, 0.0, 0.16), mR=(0.29, 0.0, 0.16)),
+    40: dict(_BICEPS, c=(-0.07, 0.0, -0.17), cab=(-6, -28, 0), col=(-14, -10, -6), fL=(18, 14, 0), fR=(0, 18, 0)),
+    46: dict(_BICEPS, c=(-0.05, 0.0, -0.12), cab=(-6, -22, 0), mL=(0.29, 0.0, 0.16), mR=(0.29, 0.0, 0.16)),
     52: dict(c=(0.0, 0.0, -0.04), pL=(0.14, 0, 0), pR=(0.14, 0, 0), fL=(0, 8, 0), fR=(0, 8, 0), col=(0, -8, 0),
              cab=(-22, -6, 0), mR=(0.12, -0.18, 0.49), oR=(0.9, 0.3, -0.3), dR=(88, 0, 0),
              rR=((0.0, -0.15, 1.0), (0.2, 1.0, 0.0)), rL=((-0.9, -0.2, 0.3), (0.0, -1.0, 0.0)),

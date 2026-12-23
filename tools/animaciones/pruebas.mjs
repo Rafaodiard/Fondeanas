@@ -1,6 +1,6 @@
 // Pruebas de las animaciones del personaje sin navegador: node tools/animaciones/pruebas.mjs
 // Usa los GLB de verdad y rig.js / cuerpoVivo.js tal como los usa el juego.
-import { THREE, rig, personaje, lugar } from './cargar.mjs';
+import { THREE, rig, personaje, lugar, vestir } from './cargar.mjs';
 
 let fallas = 0;
 const ok = (c, m) => { console.log(c ? '  ok ' : 'FALLA', m); if (!c) fallas++; };
@@ -163,10 +163,36 @@ console.log('Golpe de pico: pega a los 0,12 s y los golpes seguidos alternan');
   ok(u.acts.SostenerPico.wt > 0.95, 'y vuelve a sostenerlo');
 }
 
+console.log('Capa y cola: se mueven solas');
+{
+  // avanza de verdad (hacia -Z) y mira dónde queda la punta, en los ejes del cuerpo: atrás y alto
+  const con = (sk, dt, tramos) => {
+    const c = personaje('pico'); vestir(c, sk);
+    const S = c.userData.blandos[0].userData.blando, puntas = [];
+    for (const [estado, vel, cae, seg] of tramos) {
+      for (let t = 0; t < seg; t += dt) { c.position.z -= vel * dt; c.position.y -= cae * dt; rig.animateRig(c, estado, vel, dt, false, { vz: vel }); }
+      const p = S.cadenas[0].eslabones.at(-1).p.clone().sub(c.position); puntas.push({ atras: p.z, alto: p.y });
+    }
+    return { S, puntas, c };
+  };
+  const { S, puntas: [quieta, corre, frena, cae], c } = con({ mochila: 'capa_real' }, 1 / 60, [['ground', 0, 0, 1.5], ['ground', 9.5, 0, 1.5], ['ground', 0, 0, 2], ['falling', 0, 35, 2]]);
+  ok(corre.atras > quieta.atras + 0.15 && corre.alto > quieta.alto + 0.05, `corriendo la capa se va para atrás (${(quieta.atras * 100).toFixed(0)} → ${(corre.atras * 100).toFixed(0)} cm)`);
+  ok(Math.abs(frena.atras - quieta.atras) < 0.06, 'y al frenar vuelve a colgar');
+  ok(cae.alto > 1.3, `en caída libre el viento la levanta (${cae.alto.toFixed(2)} m)`);
+  const lento = con({ mochila: 'capa_real' }, 1 / 15, [['ground', 0, 0, 1.5], ['ground', 9.5, 0, 1.5]]).puntas[1];
+  ok(Math.abs(lento.atras - corre.atras) < 0.15, `a 15 cuadros por segundo hace lo mismo (${(lento.atras * 100).toFixed(0)} cm)`);
+  c.position.x += 300; rig.animateRig(c, 'ground', 0, DT, false, {});
+  ok(S.cadenas[0].eslabones.every((e) => e.p.distanceTo(c.position) < 2.5 && Number.isFinite(e.h.quaternion.w)), 'un salto de lugar no la estira');
+  const cola = con({ personaje: 'dragon' }, 1 / 60, [['ground', 0, 0, 2]]);
+  ok(cola.S.cadenas[0].eslabones.every((e) => e.p.y > cola.c.position.y + 0.02), 'la cola no se mete en el piso');
+  vestir(cola.c, { personaje: 'recluta' });
+  ok(!cola.c.userData.blandos.length, 'y al cambiar de traje se va');
+}
+
 console.log('Costo');
 {
-  const mide = (que, mano, f) => {
-    const cs = Array.from({ length: 50 }, () => personaje(mano));
+  const mide = (que, mano, f, sk) => {
+    const cs = Array.from({ length: 50 }, () => { const c = personaje(mano); if (sk) vestir(c, sk); return c; });
     for (let i = 0; i < 90; i++) cs.forEach(f);
     const t = performance.now();
     for (let i = 0; i < 120; i++) cs.forEach(f);
@@ -175,6 +201,7 @@ console.log('Costo');
   mide('corriendo con rifle', 'rifle', (c) => rig.animateRig(c, 'ground', 6, DT, false, { vx: 3, vz: 5 }));
   mide('apuntando', 'rifle', (c) => rig.animateRig(c, 'ground', 3, DT, true, { vx: 3, vz: 0, pitch: 0.3 }));
   mide('quietos', 'pico', (c) => rig.animateRig(c, 'ground', 0, DT, false, {}));
+  mide('corriendo, todos con capa y cola', 'pico', (c) => { c.position.z -= 7 * DT; rig.animateRig(c, 'ground', 7, DT, false, { vz: 7 }); }, { personaje: 'dragon', mochila: 'capa_real' });
 }
 
 {

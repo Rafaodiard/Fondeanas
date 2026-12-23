@@ -24,6 +24,7 @@ import { ASSETS } from './assets.js';
 import { SKIN, EQUIPO_INICIAL } from './skins.js';
 import { PIEZAS, MAX_PIEZAS, GRIS, PIEL, ZONAS, COLORES, HEREDA, GRUPOS, CONJUNTOS, PRENDAS, PEINADOS, CABEZA } from './piezas.js';
 import { derivarDe } from './derivadas.js';
+import { esColgante, ablandar, soltarColgante } from './colgantes.js';
 
 export const TIEMPO = { value: 0 };
 export function avanzarAspecto(dt) { TIEMPO.value = (TIEMPO.value + dt) % 3600; }
@@ -560,10 +561,11 @@ function clonarNodo(nombre, clave, colores, efectos) {
 
 const _med = new THREE.Matrix4();
 function colgar(u, nombreNodo, clave, colores, efectos, medidas) {
-  const obj = clonarNodo(nombreNodo, clave, colores, efectos);
+  let obj = clonarNodo(nombreNodo, clave, colores, efectos);
   if (!obj) return;
   const nh = huesoDe(nombreNodo), hueso = u.model.getObjectByName(nh);
   if (!hueso) return;
+  if (esColgante(nombreNodo)) { obj = ablandar(obj, nombreNodo); u.blandos.push(obj); }  // capas, colas…: se mueven solas
   obj.matrixAutoUpdate = false;
   obj.matrix.copy(obj.matrix.clone().compose(obj.position, obj.quaternion, obj.scale));
   const r = RETOQUES[nombreNodo.replace(/^acc_/, '')];
@@ -593,8 +595,8 @@ export function vestir(root, sk, color = '#ffffff') {
   u.vestido = clave;
   u.sk = sk;
   u.colorJugador = color;
-  for (const a of u.accs || []) a.parent?.remove(a);
-  u.accs = [];
+  for (const a of u.accs || []) { a.parent?.remove(a); soltarColgante(a); }
+  u.accs = []; u.blandos = [];
 
   const traje = SKIN[sk.personaje]?.tipo === 'personaje' ? SKIN[sk.personaje] : SKIN.recluta;
   const look = traje.look || {};
@@ -618,7 +620,7 @@ export function vestir(root, sk, color = '#ffffff') {
   // mochila
   const moch = sk.mochila && SKIN[sk.mochila]?.tipo === 'mochila' ? SKIN[sk.mochila] : null;
   if (moch) colgar(u, `acc_${moch.modelo}`, `moch:${moch.id}`, moch.colores, { patron: moch.patron, brillo: moch.brillo, acabado: moch.acabado }, armado.medidas);
-  for (const a of u.accs) a.traverse((o) => { if (o.isMesh) o.userData.esAcc = true; });
+  for (const a of u.accs) a.traverse((o) => { if (o.isMesh) o.userData.esAcc = true; }); // (lo blando también es SkinnedMesh)
   // paracaídas
   pintarParacaidas(u, sk.planeador, color);
   // el pico y el envoltorio se aplican al poner algo en la mano (models.js setHeld lee u.sk)

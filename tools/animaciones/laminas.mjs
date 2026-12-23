@@ -1,6 +1,7 @@
 // Láminas de las animaciones para revisarlas con los ojos: una fila por acción, el tiempo de izquierda a derecha.
-//   node tools/animaciones/laminas.mjs salida.jpg [filas...]      (sin filas: todas)
-// LADO=220 tamaño de cada cuadrito · ANG=35 desde dónde se mira (0 = de frente, 180 = la espalda) · TRAJE=id
+//   node tools/animaciones/laminas.mjs salida.jpg [filas...]      (sin filas: todas; también el clip de un baile: Robot, Rockero…)
+// LADO=220 tamaño de cada cuadrito · ANG=35 desde dónde se mira (0 = de frente, 180 = la espalda) · TRAJE=id · MOCHILA=id (las capas y colas se mueven: el
+// personaje avanza de verdad y la cámara lo sigue)
 // No es una prueba: no dice OK ni falla (para eso están pruebas.mjs y juego.mjs).
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -24,7 +25,8 @@ const FILAS = {
   plano: ['plano', 0, false, {}, 0.3], planoCorre: ['plano', 7, false, {}, 0.08], edita: ['plano', 0, false, { edita: true }, 0.2], coloca: ['plano', 0, false, {}, 0.035, 'colocar'],
   granada: ['granada', 0, false, { tirando: true }, 0.2], lanzar: ['granada', 0, false, {}, 0.07, 'lanzar'], cofre: ['pico', 0, false, { abreCofre: true }, 0.13], agarrar: ['rifle', 0, false, {}, 0.045, 'agarrar'],
   eliminado: ['rifle', 0, false, {}, 0.19, 'eliminado'], eliminadoAtras: ['rifle', 0, false, {}, 0.19, 'eliminadoAtras'], victoria: ['rifle', 0, false, { victoria: true }, 0.5], victoriaPico: ['pico', 0, false, { victoria: true }, 0.37],
-  posa1: ['pico', 0, false, { pose: 'Posa1' }, 0.5], posa2: ['pico', 0, false, { pose: 'Posa2' }, 0.5], posa3: ['pico', 0, false, { pose: 'Posa3' }, 0.5], saludo: ['pico', 0, false, { pose: 'Saludo' }, 0.22, null, 0.05], espera1: ['pico', 0, false, {}, 0.31, 'espera1'], espera2: ['pico', 0, false, {}, 0.34, 'espera2'],
+  posa1: ['pico', 0, false, { pose: 'Posa1' }, 0.5], posa2: ['pico', 0, false, { pose: 'Posa2' }, 0.5], posa3: ['pico', 0, false, { pose: 'Posa3' }, 0.5], saludo: ['pico', 0, false, { pose: 'Saludo' }, 0.22, null, 0.05], espera1: ['pico', 0, false, {}, 0.31, 'espera1'], caida: ['pico', 0, false, 'caida', 0.2], paracaidas: ['pico', 0, false, 'paracaidas', 0.25], gira: ['pico', 0, false, 'gira', 0.12], frena: ['pico', 9.5, false, 'frena', 0.09],
+  espera2: ['pico', 0, false, {}, 0.34, 'espera2'],
 };
 const [salida, ...pedidas] = process.argv.slice(2);
 if (!salida) { console.log('uso: node tools/animaciones/laminas.mjs salida.jpg [filas...]\nfilas:', Object.keys(FILAS).join(' ')); process.exit(1); }
@@ -38,20 +40,24 @@ p.on('pageerror', (e) => console.log('ERROR', e.message)); p.on('console', (m) =
 await p.addInitScript(() => { window.requestAnimationFrame = () => 0; });   // el visor no dibuja solo: se dibuja cuando se pide
 await p.goto(`http://localhost:${PORT}/visor.html`);
 await p.waitForFunction(() => window.VISOR, null, { timeout: 60000, polling: 200 });
-const r = await p.evaluate(async ({ S, filas, ang, traje }) => {
+const r = await p.evaluate(async ({ S, filas, ang, traje, mochila }) => {
   const M = await import('/js/models.js'), R = await import('/js/rig.js'), v = window.VISOR, N = 8, err = [];
   document.getElementById('panel').style.display = 'none'; v.scene.remove(v.pj); v.scene.fog = null; v.renderer.setPixelRatio(1); v.renderer.setSize(S, S);
   const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = N * S; cv.height = filas.length * S;
   const c = v.camera, a = ang * Math.PI / 180; c.fov = 36; c.aspect = 1; c.updateProjectionMatrix();
   filas.forEach(([nombre, [mano, vel, apunta, x0, cada, dispara, prep = 0.8]], f) => {
     try {
-      const pj = M.createCharacter('#e0453a', traje ? { personaje: traje } : null); v.scene.add(pj);
+      const pj = M.createCharacter('#e0453a', traje || mochila ? { ...(traje && { personaje: traje }), ...(mochila && { mochila }) } : null); v.scene.add(pj);
+      cada ||= pj.userData.acts[x0.dance].dur / N;                           // un baile: la vuelta entera
       const saca = dispara === 'saca';
       M.setHeld(pj, saca ? null : mano, '#4fa3ff');
-      let t = -prep, estado = 'ground';
+      let t = -prep, estado = x0 === 'caida' ? 'falling' : x0 === 'paracaidas' ? 'glider' : 'ground';
       const paso = (dt) => {
-        const x = x0 === 'salto' ? { air: t > 0 && t < 0.68, vy: 8.5 - 25 * t } : x0 === 'trepar' ? { trepando: Math.min(1, Math.max(0.001, t / 0.4)), trepaAlto: 1.2 } : { ...x0 };
-        M.animateCharacter(pj, estado, vel, dt, apunta, { vx: 0, vz: vel, ...x }); t += dt;
+        const x = x0 === 'salto' ? { air: t > 0 && t < 0.68, vy: 8.5 - 25 * t } : x0 === 'trepar' ? { trepando: Math.min(1, Math.max(0.001, t / 0.4)), trepaAlto: 1.2 } : typeof x0 === 'string' ? {} : { ...x0 };
+        const va = x0 === 'frena' && t > 0 ? 0 : vel;
+        pj.position.z -= va * dt;
+        if (x0 === 'caida') pj.position.y -= 35 * dt; else if (x0 === 'paracaidas') { pj.position.y -= 6 * dt; pj.position.z -= 12 * dt; } else if (x0 === 'gira') pj.rotation.y += 5 * dt;
+        M.animateCharacter(pj, estado, va, dt, apunta, { vx: 0, vz: va, ...x }); t += dt;
       };
       for (let k = 0; k < Math.round(prep / 0.04); k++) paso(0.04);
       if (saca) M.setHeld(pj, mano, '#4fa3ff');
@@ -61,9 +67,10 @@ const r = await p.evaluate(async ({ S, filas, ang, traje }) => {
       else if (dispara) M.weaponAction(pj, dispara);
       let otro = 0;
       for (let i = 0; i < N; i++) {
-        c.position.set(Math.sin(a) * 4.3, 1.5, -Math.cos(a) * 4.3); c.lookAt(0, 1, 0);
-        if (dispara === 'golpe' && t - otro >= 0.5) { otro = t; pj.userData.swing = 1; }
+                if (dispara === 'golpe' && t - otro >= 0.5) { otro = t; pj.userData.swing = 1; }
         if (i) for (let k = 0; k < 6; k++) paso(cada / 6); else paso(0.002);
+        const P = pj.position; c.position.set(P.x + Math.sin(a) * 4.3, P.y + 1.5, P.z - Math.cos(a) * 4.3); c.lookAt(P.x, P.y + 1, P.z);
+        v.renderer.info.render.frame++;                                   // los huesos al día aunque la sombra no lo haya tocado (calidad.js)
         v.renderer.render(v.scene, c); g.drawImage(v.renderer.domElement, i * S, f * S, S, S);
       }
       g.font = 'bold 15px sans-serif'; g.lineWidth = 3; g.strokeText(nombre, 6, f * S + 18); g.fillStyle = '#fff'; g.fillText(nombre, 6, f * S + 18);
@@ -71,7 +78,7 @@ const r = await p.evaluate(async ({ S, filas, ang, traje }) => {
     } catch (e) { err.push(`${nombre}: ${e.stack.slice(0, 300)}`); }
   });
   return { foto: cv.toDataURL('image/jpeg', 0.88), err };
-}, { S, filas: (pedidas.length ? pedidas : Object.keys(FILAS)).map((n) => [n, FILAS[n]]), ang: +(process.env.ANG || 35), traje: process.env.TRAJE || null });
+}, { S, filas: (pedidas.length ? pedidas : Object.keys(FILAS)).map((n) => [n, FILAS[n] || ['', 0, false, { dance: n }, 0, null, 0]]), ang: +(process.env.ANG || 35), traje: process.env.TRAJE || null, mochila: process.env.MOCHILA || null });
 await b.close();
 r.err.forEach((e) => console.log('ERROR', e));
 fs.mkdirSync(path.dirname(path.resolve(salida)), { recursive: true }); fs.writeFileSync(salida, Buffer.from(r.foto.split(',')[1], 'base64')); console.log(salida);
