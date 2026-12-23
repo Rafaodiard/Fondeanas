@@ -154,7 +154,7 @@ float dibujo(int p, vec2 u, vec2 h, float extra) {
   if (p == 6) { float f = u.y / 1.05; float t = fract(sin(floor(f) * 91.7) * 43758.5), q = min(fract(f), 1.0 - fract(f)); return max(0.6 * t, bor(0.035 - q)); }
   if (p == 7) { vec2 q = h - abs(u); float m = bor(0.16 - min(q.x, q.y)); return max(m, max(raya(u.x / 0.62, 0.14), raya(u.y / 0.62, 0.14)) * 0.55); }
   if (p == 8) { float x = abs(u.x); float f = (u.y + x * 0.75) / 3.4; return raya(f, 0.36) * bor(min(h.x * 0.55, 2.4) - x); }
-  if (p == 9) { float y = abs(u.y); float s = sign(u.x); float f = (abs(u.x) - y * 0.8) / 1.0; return raya(f - 0.2, 0.42) * bor(1.25 - y) * bor(h.x - 0.55 - abs(u.x)); }
+  if (p == 9) { float y = abs(u.y); float f = (abs(u.x) + y * 0.8) / 1.0; return raya(f - 0.2, 0.42) * bor(1.25 - y) * bor(h.x - 0.55 - abs(u.x)); }
   if (p == 10) { vec2 q = u / 1.7; q.x += 0.5 * mod(floor(q.y), 2.0); vec2 f = fract(q) - 0.5; return bor(0.27 - length(f)); }
   if (p == 11) { float r = length(u), a = atan(u.y, u.x); float s = raya(a / 6.2831853 * 8.0, 0.5) * bor(h.x - 0.75 - r); return max(s, bor(0.18 - abs(r - h.x + 0.5))); }
   if (p == 12) { float x = abs(u.x); float f = (u.y - extra * uT + (extra > 0.0 ? -x : x) * 0.6) / 2.2; return raya(f, 0.34) * bor(h.x * 0.72 - x); }

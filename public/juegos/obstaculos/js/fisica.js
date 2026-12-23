@@ -472,3 +472,15 @@ export function pisoDebajo(M, x, y, z, t, hasta = 14) {
   }
   return mejor;
 }
+
+/** ¿Hay algo sólido en una bola de radio r? (para que la cámara no quede adentro de una pared) */
+export function choca(M, x, y, z, r, t) {
+  const lista = cercanas(M, x, z);
+  for (let q = 0; q < lista.length; q++) {
+    const s = M.partes[lista[q]], c = M.cuerpos[s.c];
+    if (s.v.golpe || c.puerta || c.cae !== undefined) continue;
+    ponerCuerpo(M, s.c, t);
+    if (c.hay && tocar(c, s, x, y, z, r)) return true;
+  }
+  return false;
+}

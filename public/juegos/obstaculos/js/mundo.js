@@ -45,13 +45,13 @@ export function leerModelos(escena) {
 function crearCielo(T) {
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
-    uniforms: { a: { value: new THREE.Color(T.cielo[0]) }, b: { value: new THREE.Color(T.cielo[1]) }, c: { value: new THREE.Color(T.cielo[2]) }, sol: { value: new THREE.Vector3(...T.sol[2]).normalize() }, cs: { value: new THREE.Color(T.sol[0]) }, est: { value: T.estrellas ? 1 : 0 } },
+    uniforms: { a: { value: new THREE.Color(T.cielo[0]) }, b: { value: new THREE.Color(T.cielo[1]) }, c: { value: new THREE.Color(T.cielo[2]) }, sol: { value: new THREE.Vector3(...T.sol[2]).normalize() }, cs: { value: new THREE.Color(T.sol[0]) }, est: { value: T.estrellas ? 1 : 0 }, nie: { value: new THREE.Color(T.niebla[0]) } },
     vertexShader: 'varying vec3 d; void main() { d = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }',
-    fragmentShader: `uniform vec3 a, b, c, sol, cs; uniform float est; varying vec3 d;
+    fragmentShader: `uniform vec3 a, b, c, sol, cs, nie; uniform float est; varying vec3 d;
       float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       void main() {
         vec3 n = normalize(d); float y = n.y;
-        vec3 k = mix(c, b, smoothstep(-0.02, 0.28, y)); k = mix(k, a, smoothstep(0.22, 0.85, y));
+        vec3 k = mix(c, b, smoothstep(-0.02, 0.28, y)); k = mix(k, a, smoothstep(0.22, 0.85, y)); k = mix(nie, k, smoothstep(-0.01, 0.09, y));
         float s = max(dot(n, sol), 0.0);
         k += cs * (pow(s, 900.0) * 1.6 + pow(s, 24.0) * 0.16 + pow(s, 5.0) * 0.08);
         if (est > 0.5 && y > 0.02) { vec2 q = n.xz / (y + 0.25) * 26.0; vec2 i = floor(q); float r = h2(i); vec2 o = fract(q) - 0.5 - (vec2(h2(i + 3.1), h2(i + 7.7)) - 0.5) * 0.7; k += step(0.86, r) * smoothstep(0.09, 0.0, length(o)) * (r - 0.8) * 5.0; }
@@ -196,6 +196,7 @@ export function crearMundoVisual({ renderer, modelos, calidad }) {
       if (d.m === 'pochoclo_oro') { corona = new THREE.Mesh(modelos.pochoclo_oro, mats.adorno); corona.position.set(d.p[0], d.p[1] + 3, d.p[2]); corona.scale.setScalar(1.7); grupo.add(corona); continue; }
       if (d.m === 'veleta') { const o = new THREE.Mesh(modelos.veleta, mats.adorno); o.position.set(...d.p); grupo.add(o); flotan.push({ o, y: d.p[1], gira: 0.8 }); continue; }
       sumar(d.m, lugar(d.p, d.r, d.s || 1));
+      if (d.m.startsWith('arco')) cartel(d);
       if (d.m === 'tribuna') for (let f = 0; f < 3; f++) for (let k = 0; k < 9; k++) gente.push(lugar([d.p[0] + (k - 4) * 2 + (f % 2) * 0.7, d.p[1] + 1.05 + f * 1.05, d.p[2] - 1.2 - f * 1.7], (k % 3 - 1) * 0.15, 0.72));
     }
     if (postes.cuantos) grupo.add(new THREE.Mesh(postes.listo(), mats.pista));
@@ -212,6 +213,20 @@ export function crearMundoVisual({ renderer, modelos, calidad }) {
     if (R.id === 'merienda') instancias('taza', [lugar([0, -24.5, 0], 0.7, 1.05)]);
   }
 
+  // las letras de los arcos
+  const letras = new Map();
+  function cartel(d) {
+    const meta = d.m === 'arco_meta', tx = meta ? 'META' : 'SALIDA', s = d.s || 1;
+    if (!letras.has(tx)) {
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 184; const x = c.getContext('2d');
+      x.fillStyle = '#fffaf0'; x.fillRect(0, 0, 1024, 184); x.font = '150px Anton, Impact, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.letterSpacing = '26px';
+      x.lineWidth = 16; x.lineJoin = 'round'; x.strokeStyle = '#1b1f4b'; x.fillStyle = meta ? '#ff4d7d' : '#2f7df6'; x.strokeText(tx, 525, 98); x.fillText(tx, 525, 98);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+      letras.set(tx, { m: new THREE.MeshBasicMaterial({ map: t }), g: new THREE.PlaneGeometry(12.2, 2.05) });
+    }
+    const { m, g } = letras.get(tx);
+    for (const l of [0, 1]) { const o = new THREE.Mesh(g, m); o.userData.comun = o.userData.sinSombra = true; o.scale.setScalar(s); o.position.set(d.p[0], d.p[1] + ((meta ? 8.2 : 7.5) + 1.7) * s, d.p[2] + (l ? -0.62 : 0.62) * s); o.rotation.y = l * Math.PI; grupo.add(o); }
+  }
   function alrededores(y0) {
     const az = azar(77 + R.id.length * 13), largo = Math.max(60, -Math.min(0, ...R.ruta.map((n) => n[2]))), redondo = R.tipo === 'aguante', islas = [];
     for (const [n, cuantos0, [d0, d1], [s0, s1], alto, o = {}] of T.alrededor) {

@@ -288,15 +288,15 @@ export function crear(contexto) {
     });
   }
 
-  // todas las posiciones en un mensaje: tipo 1 · cuántos · [id (2) · demora en 4 ms (1) · estado (11)]…
+  // todas las posiciones en un mensaje: tipo 1 · cuántos · hora de la carrera en ms (4) · [id (2) · demora en 4 ms (1) · estado (11)]…
   // detrás van las galletitas pisadas desde el último mensaje: cuántas · [cuerpo (2) · hora en cs (2)]…
   const N = LARGO + 3;
   function mandarEstados(sala, t) {
     const D = sala.datos, l = [];
     for (const j of sala.jugadores.values()) if (j.datos.vivo && j.datos.hay && !j.datos.cayo) l.push(j);
-    const pis = D.pisadas || [], buf = Buffer.alloc(3 + l.length * N + pis.length * 2), v = new DataView(buf.buffer, buf.byteOffset, buf.length);
-    v.setUint8(0, 1); v.setUint8(1, l.length);
-    let o = 2;
+    const pis = D.pisadas || [], buf = Buffer.alloc(7 + l.length * N + pis.length * 2), v = new DataView(buf.buffer, buf.byteOffset, buf.length);
+    v.setUint8(0, 1); v.setUint8(1, l.length); v.setInt32(2, Math.round(t * 1000), true);
+    let o = 6;
     for (const j of l) {
       const d = j.datos;
       let edad = 0;
