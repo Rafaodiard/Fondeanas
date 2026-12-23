@@ -37,12 +37,14 @@ function huesoDe(nombre) {
   return 'Head';
 }
 // sombreros que esconden las antiparras de la frente
-const SOMBREROS = new Set(['gorra', 'piluso', 'gorro_lana', 'casco_bombero', 'sombrero_vaquero', 'casco_vikingo', 'gorro_chef', 'galera', 'corona', 'mohicano', 'capucha', 'cuello_vampiro']);
+const SOMBREROS = new Set(['gorra', 'piluso', 'gorro_lana', 'casco_bombero', 'sombrero_vaquero', 'casco_vikingo', 'gorro_chef', 'galera', 'corona', 'mohicano', 'capucha', 'casco_buzo', 'casco_espacial', 'yelmo']);
+// Retoques de los accesorios viejos para la cabeza nueva: [adelante, arriba] en metros y materiales que no van.
+const RETOQUES = { lentes: [-0.030, 0.002], corona: [0, -0.016], cuernos_diablo: [0, -0.040], halo: [0, -0.02], mascara_ninja: [0, 0, 'A'], cuello_vampiro: [0, 0, 'D'] };
 // Un sombrero aplasta el peinado: por encima de esta altura (metros desde la suela, en reposo) el pelo no se dibuja.
 const ALTO_PELO = { gorra: 1.835, piluso: 1.85, gorro_lana: 1.83, casco_bombero: 1.85, sombrero_vaquero: 1.85, casco_vikingo: 1.84, gorro_chef: 1.86, galera: 1.87, corona: 1.93, capucha: 0, casco_buzo: 0, casco_espacial: 0, yelmo: 0 };
 // alturas en el espacio de la malla del héroe (Y arriba, el héroe mira a +Z): debajo de esto queda el cuello que asoma por
 // una cabeza entera (cab_*)
-const CORTE_CABEZA = 1.632;
+const CORTE_CABEZA = 1.675;
 // cuánto se agranda la cabeza de cada cuerpo (tools/blender/heroe_cuerpo.py, CUERPOS): los accesorios de la cabeza se
 // modelaron para la de antes y crecen igual, desde el hueso. espalda: metros que se corre lo que cuelga de la espalda.
 const MEDIDAS = {
@@ -144,8 +146,8 @@ vec3 sfBrillo(vec3 p, float linea, inout vec3 col) {
   if (uSfBri == 3) {
     float n = sfF(p * e + vec3(uSfT * 0.03));
     vec3 neb = mix(vec3(0.03, 0.02, 0.09), uSfBC * 0.55, smoothstep(0.42, 0.78, n));
-    vec3 celda = floor(p * e * 16.0);
-    float s = step(0.975, sfH(celda));
+    vec3 celda = floor(p * e * 26.0), en = fract(p * e * 26.0) - 0.5;
+    float s = step(0.955, sfH(celda)) * smoothstep(0.42, 0.10, length(en));
     float tw = 0.5 + 0.5 * sin(uSfT * 3.0 + sfH(celda + 3.0) * 30.0);
     col = neb; return neb * 0.5 * uSfBF + vec3(s * tw * uSfBF * 1.6);
   }
@@ -365,14 +367,17 @@ function geoArmada(cual, fuera, corte, cortePelo) {
     if (fuera.has(p)) sale[i] = 1;
     else if ((corte && p === cara) || (cortePelo != null && pelos.has(p))) {
       const y = pos.getY(i) * e[5] + e[13];
-      if (y > (p === cara ? corte : cortePelo)) alto[i] = 1;
+      if (p === cara) {                       // del cuello queda solo la columna: la mandíbula y la nuca asomarían por debajo
+        const x = pos.getX(i) * e[0] + e[12], z = pos.getZ(i) * e[10] + e[14];
+        if (y > corte || (y > corte - 0.110 && Math.hypot(x, z + 0.004) > 0.076)) alto[i] = 1;
+      } else if (y > cortePelo) alto[i] = 1;
     }
   }
   const filtrar = (I) => {
     const J = new I.constructor(I.length); let k = 0;
     for (let i = 0; i < I.length; i += 3) {
       const a = I[i], b = I[i + 1], c = I[i + 2];
-      if (sale[a] || (alto[a] && alto[b] && alto[c])) continue;
+      if (sale[a] || (pz.getX(a) === cara ? alto[a] || alto[b] || alto[c] : alto[a] && alto[b] && alto[c])) continue;
       J[k++] = a; J[k++] = b; J[k++] = c;
     }
     return J.slice(0, k);
@@ -404,6 +409,8 @@ export function armadoDe(look = {}) {
   if (pelo !== 'trenza') saca('coletero_trenza');
   if (sombrero || cabeza || cuerpo === 'f') { if (!(look.mostrar || []).includes('antiparras')) saca('antiparras'); }
   if (cabeza) CABEZA.forEach(saca);
+  if (!look.barba || cabeza) saca('barba');
+  if (!look.panuelo || cabeza) saca('panuelo');
   // mangas: 'cortas' (como viene), 'largas' (color de look.manga, o el de la camisa) o 'sin' (musculosa)
   const mangas = look.mangas || 'cortas';
   if (mangas !== 'cortas') { saca('mangas'); saca('bocamangas'); }
@@ -525,6 +532,11 @@ function colgar(u, nombreNodo, clave, colores, efectos, medidas) {
   if (!hueso) return;
   obj.matrixAutoUpdate = false;
   obj.matrix.copy(obj.matrix.clone().compose(obj.position, obj.quaternion, obj.scale));
+  const r = RETOQUES[nombreNodo.replace(/^acc_/, '')];
+  if (r) {
+    if (r[0] || r[1]) obj.matrix.premultiply(_med.makeTranslation(0, r[1], r[0]));
+    if (r[2]) obj.traverse((o) => { if (o.isMesh && o.material.name === r[2]) o.visible = false; });
+  }
   if (nh === 'Spine2') obj.matrix.premultiply(_med.makeTranslation(0, 0, medidas.espalda));      // en reposo la espalda da a -Z
   obj.matrix.premultiply(inversaDe(nh));
   const k = nh === 'Head' ? medidas.cabeza : nh.startsWith('UpperArm') ? medidas.brazo : 1;

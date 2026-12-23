@@ -275,4 +275,58 @@ def unir_s(ms):
     return r
 
 
-PEINADOS = {'m': [pelo_jopo, pelo_corto, pelo_largo], 'f': [pelo_cola, pelo_bob, pelo_trenza]}
+def _parche(q, pieza, az, arriba, abajo, alto, NF, centro, mechas=0, hondo=0.0, semilla=1, cae_=None):
+    # tela o pelo apoyado en la cara: filas entre dos alturas (en metros, según el azimut), a 'alto' de la piel
+    k = np.linspace(0, 1, NF); A, K = np.meshgrid(az, k); Z = arriba(az)[None] * (1 - K) + abajo(az)[None] * K
+    O = np.stack([np.full_like(A, centro[0]), np.full_like(A, centro[1]), Z], -1); D = np.stack([np.sin(A), -np.cos(A), 0 * A], -1)
+    P = posar(q, O, D); r = np.linalg.norm(P - O, axis=-1)
+    if cae_ is not None:                       # lo que cuelga no vuelve hacia el cuello
+        for i in range(1, NF):
+            r[i] = np.maximum(r[i], r[i - 1] * cae_)
+    g = surcos(A / (2 * np.pi) + 0.012 * (ruido(P, 25, semilla) - 0.5), mechas, 0.2) if mechas else 1.0
+    V = O + D * (r + alto(A, K) * (1 - hondo + hondo * g))[..., None]
+    n = len(az); vuelta = az[-1] - az[0] > 6.0; T = []
+    for i in range(NF - 1):
+        for j in range(n if vuelta else n - 1):
+            x, y = i * n + j, i * n + (j + 1) % n
+            T += [(x, x + n, y + n), (x, y + n, y)]
+    V = V.reshape(-1, 3); T = np.array(T); c = V[T].mean(1)
+    if (normales_cara(V, T, False)[:, :2] * (c[:, :2] - np.array(centro)[:2])).sum() < 0:
+        T = T[:, ::-1]
+    m = rigida(V, T, pieza); m['S'] = np.stack([(A / (2 * np.pi) + 0.5).ravel(), K.ravel()], 1)
+    return m
+
+
+def _tab(az, puntos):
+    from scipy.interpolate import PchipInterpolator
+    p = np.array(puntos, float)
+    return PchipInterpolator(p[:, 0], p[:, 1])(np.abs(np.degrees(az)))
+
+
+def barba(q):
+    # barba llena con bigote: patillas, volumen en la quijada y mechones que caen del mentón
+    az = np.radians(np.linspace(-98, 98, 45)); c = (0, -0.045)
+    out = [_parche(q, 'barba', az, lambda a: _tab(a, [(0, 1.6420), (9, 1.6425), (15, 1.655), (24, 1.668), (42, 1.676), (62, 1.690), (80, 1.716), (98, 1.744)]),
+                   lambda a: _tab(a, [(0, 1.588), (25, 1.592), (50, 1.606), (72, 1.630), (90, 1.662), (98, 1.690)]),
+                   lambda A, K: (0.0030 + 0.0190 * np.sin(np.pi * np.clip(K, 0, 1) ** 0.75) ** 0.8) * ss(np.radians(99), np.radians(72), np.abs(A)) + 0.0010 - 0.004 * ((K < 0.01) | (K > 0.99)), 9, c, 15, 0.45, 3, 0.965)]
+    rng = np.random.default_rng(2)
+    for i, x in enumerate(np.linspace(-0.052, 0.052, 7)):
+        y = -0.150 + 9.0 * x * x; l = 0.105 - 14.0 * x * x
+        out.append(mecha(q, [(x * 0.95, y + 0.012, 1.632), (x * 1.08, y - 0.016, 1.606), (x * 0.92, y - 0.012, 1.606 - l * 0.45), (x * 0.55 + rng.uniform(-.004, .004), y - 0.004 + 0.006 * (i % 2), 1.604 - l)],
+                         0.0160, 0.0130, 'barba', afuera=np.array([x * 4, -1.0, 0]), seg=7, lados=7, punta=0.10, raiz=0.55, filo=0.3, s0=0.13 * i))
+    for s in (1, -1):
+        out.append(mecha(q, [(s * 0.001, -0.170, 1.6705), (s * 0.016, -0.1735, 1.6700), (s * 0.032, -0.163, 1.6560), (s * 0.040, -0.150, 1.6330), (s * 0.038, -0.148, 1.6120)], 0.0092, 0.0085, 'barba', afuera=np.array([s * 0.35, -1.0, 0.1]), seg=8, lados=7, punta=0.12, raiz=0.62, filo=0.2, s0=0.4 + 0.2 * s))
+    return unir_s(out)
+
+
+def panuelo(q):
+    # pañuelo que tapa nariz y boca, con el pico adelante y el nudo en la nuca
+    az = np.linspace(-np.pi, np.pi, 53)[:-1]; c = (0, -0.045)
+    arr = lambda a: _tab(a, [(0, 1.7120), (12, 1.7060), (35, 1.7000), (70, 1.6860), (100, 1.6700), (140, 1.6560), (180, 1.6540)])
+    aba = lambda a: _tab(a, [(0, 1.5150), (14, 1.5480), (30, 1.5830), (45, 1.5960), (80, 1.6060), (120, 1.6120), (180, 1.6140)])
+    m = _parche(q, 'panuelo', az, arr, aba, lambda A, K: 0.0045 + 0.0030 * K + 0.0022 * np.sin(A * 9 + 7 * K) * ss(0.35, 0.8, K) - 0.0055 * (K < 0.01), 13, c, cae_=0.985)
+    y = 0.046; n = [mecha(q, [(s * 0.004, y, 1.640), (s * 0.016, y + 0.010, 1.628), (s * 0.026, y + 0.008, 1.600), (s * 0.030, y + 0.012, 1.560)], 0.0130, 0.0045, 'panuelo', afuera=np.array([0, 1.0, 0]), seg=5, lados=6, punta=0.5, raiz=0.5, s0=0.1) for s in (1, -1)]
+    return unir_s([m, toro_simple((0, y, 1.637), (0.99, 0, 0.12), 0.0075, 0.0085, 'panuelo', 10, 6), *n])
+
+
+PEINADOS = {'m': [pelo_jopo, pelo_corto, pelo_largo, barba, panuelo], 'f': [pelo_cola, pelo_bob, pelo_trenza, panuelo]}

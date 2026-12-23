@@ -61,9 +61,9 @@ const TRAJES = [
     acc: { lentes: { Vidrio: '#2a1a40', Metal: '#ffd23f' } } } },
   { id: 'lenador', nombre: 'Leñador del Norte', rareza: 1, tag: 'humano', desc: 'Corta un pino de tres golpes.', look: {
     complexion: 'robusto', peinado: 'corto', ocultar: ['tactico'], mangas: 'largas', manga: '#b22222',
-    pantalon: '#2f4b7c', camisa: '#b22222', ruedos: '#1a1a1a', cuero: '#6b3a1e', pelo: '#7a3b12', guantes: '#8a6236',
+    pantalon: '#2f4b7c', camisa: '#b22222', ruedos: '#1a1a1a', cuero: '#6b3a1e', pelo: '#7a3b12', barba: '#7a3b12', guantes: '#8a6236',
     patron: { tipo: 'cuadros', a: '#b22222', b: '#1a1a1a', esc: 11, en: ['camisa'] },
-    acc: { gorro_lana: { A: '#2f6b3a', B: '#f1f1f1' }, barba: { A: '#7a3b12', Metal: '#c0c0c0' } } } },
+    acc: { gorro_lana: { A: '#2f6b3a', B: '#f1f1f1' } } } },
   { id: 'punk', nombre: 'Punk Fucsia', rareza: 1, tag: 'humano', desc: 'Tres acordes y una cresta.', look: {
     cuerpo: 'f', peinado: null, pelo: '#2a1626', ocultar: ['arnes', 'bufanda', 'rodilleras', 'funda', 'cargo'], mangas: 'sin',
     chaleco: '#17171b', ribete: '#ff2fa0', pantalon: '#3a1f5c', camisa: '#ff2fa0', guantes: '#17171b', botas: '#17171b', cordones: '#ff2fa0', cinturon: '#17171b', piel: '#f0c3a0', ojos: '#8a4fd0',
@@ -81,12 +81,12 @@ const TRAJES = [
     acc: { gorro_chef: { A: '#fafafa', B: '#fafafa' } } } },
   { id: 'vaquero', nombre: 'Vaquero del Médano', rareza: 2, tag: 'humano', desc: 'Más rápido que su sombra (y que la tormenta).', look: {
     ocultar: ['arnes', 'bufanda', 'rodilleras', 'guantes', 'cargo'], mangas: 'largas', manga: '#c9b38a',
-    chaleco: '#6b3f1d', ribete: '#3d2412', pantalon: '#33507a', camisa: '#c9b38a', cuero: '#3d2412', bolsillos: '#3d2412', metal: '#d4af37', pelo: '#3a2415', ojos: '#5a7a96',
-    acc: { sombrero_vaquero: { A: '#8b5a2b', B: '#2a1a0e' }, panuelo: { A: '#a4161a' } } } },
+    chaleco: '#6b3f1d', ribete: '#3d2412', pantalon: '#33507a', camisa: '#c9b38a', cuero: '#3d2412', bolsillos: '#3d2412', metal: '#d4af37', panuelo: '#a4161a', pelo: '#3a2415', ojos: '#5a7a96',
+    acc: { sombrero_vaquero: { A: '#8b5a2b', B: '#2a1a0e' } } } },
   { id: 'vikingo', nombre: 'Vikingo de Escarcha', rareza: 2, tag: 'humano', desc: 'Vino del Refugio Nevado con hambre.', look: {
-    complexion: 'robusto', peinado: 'largo', pelo: '#c75d1a', ocultar: ['tactico', 'cargo'], mangas: 'sin',
+    complexion: 'robusto', peinado: 'largo', pelo: '#c75d1a', barba: '#c75d1a', ocultar: ['tactico', 'cargo'], mangas: 'sin',
     camisa: '#6f5c45', ruedos: '#4a3b2a', pantalon: '#4a3b2a', guantes: '#3d2f22', botas: '#5a4028', cinturon: '#2f2117', metal: '#c8b27a', piel: '#eab38e', ojos: '#4a86b0',
-    acc: { casco_vikingo: { Metal: '#9aa0a8', A: '#efe6d2', B: '#6b4a2a' }, barba: { A: '#c75d1a', Metal: '#9aa0a8' },
+    acc: { casco_vikingo: { Metal: '#9aa0a8', A: '#efe6d2', B: '#6b4a2a' },
       hombreras_piel: { A: '#8b7355', B: '#4a3b2a' } } } },
   { id: 'buzo', nombre: 'Buzo Abisal', rareza: 2, tag: 'humano', incluye: 'tanque', desc: 'Encontró el loot del barco hundido.', look: {
     ocultar: ['chaleco', 'bufanda', 'rodilleras', 'cargo'], mangas: 'largas', manga: '#2f3b44',
@@ -108,15 +108,15 @@ const TRAJES = [
     acc: { yelmo: { Metal: '#a8adb5', C: '#111111', B: '#c9a227', A: '#b22222' }, hombreras: { Metal: '#a8adb5', A: '#c9a227', B: '#c9a227' } } } },
   { id: 'ninja', nombre: 'Ninja Tormenta', rareza: 3, tag: 'humano', incluye: 'katana', desc: 'Se mueve con los relámpagos.', look: {
     cuerpo: 'f', peinado: null, ocultar: ['chaleco', 'rodilleras', 'funda', 'cargo'], mangas: 'sin',
-    camisa: '#1b1f3a', ruedos: '#4cc9f0', pantalon: '#1b1f3a', bufanda: '#11131f', guantes: '#0d0f1a', botas: '#0d0f1a', suelas: '#0d0f1a', cordones: '#4cc9f0', cinturon: '#4cc9f0', metal: '#cfd8e3', ojos: '#4cc9f0', pelo: '#15151c',
+    camisa: '#1b1f3a', ruedos: '#4cc9f0', pantalon: '#1b1f3a', bufanda: '#11131f', guantes: '#0d0f1a', botas: '#0d0f1a', suelas: '#0d0f1a', cordones: '#4cc9f0', cinturon: '#4cc9f0', metal: '#cfd8e3', ojos: '#4cc9f0', pelo: '#15151c', panuelo: '#11131f',
     brillo: { tipo: 'neon', color: '#4cc9f0', fuerza: 1.6, esc: 7, en: ['camisa', 'pantalon'] },
     acc: { capucha: { A: '#1b1f3a', B: '#4cc9f0' }, mascara_ninja: { A: '#11131f', B: '#4cc9f0', Metal: '#cfd8e3' } } } },
   { id: 'rey', nombre: 'Rey del Salto', rareza: 4, tag: 'humano', incluye: 'capa_real', desc: 'Ganó tantas partidas que se coronó solo.', look: {
-    complexion: 'robusto', peinado: 'largo', pelo: '#8a5a2a', ocultar: ['arnes', 'bufanda', 'rodilleras', 'funda', 'cargo', 'guantes'], mangas: 'largas', manga: '#4a0d6b',
+    complexion: 'robusto', peinado: 'largo', pelo: '#8a5a2a', barba: '#8a5a2a', ocultar: ['arnes', 'bufanda', 'rodilleras', 'funda', 'cargo', 'guantes'], mangas: 'largas', manga: '#4a0d6b',
     chaleco: '#d4af37', ribete: '#4a0d6b', pantalon: '#4a0d6b', camisa: '#4a0d6b', ruedos: '#d4af37', cinturon: '#b22222', botas: '#6b1420', suelas: '#d4af37', cordones: '#d4af37', metal: '#d4af37',
     acabado: { tipo: 'oro', en: ['chaleco'] },
     brillo: { tipo: 'pulso', color: '#ffcf4a', fuerza: 0.35, en: ['chaleco'] },
-    acc: { corona: { Metal: '#d4af37', Luz: '#ff2244', D: '#3a7bd5', C: '#4a0d6b' }, barba: { A: '#8a5a2a', Metal: '#d4af37' } } } },
+    acc: { corona: { Metal: '#d4af37', Luz: '#ff2244', D: '#3a7bd5', C: '#4a0d6b' } } } },
   { id: 'dj', nombre: 'DJ Holograma', rareza: 4, tag: 'humano', desc: 'La pista de baile es toda la isla.', look: {
     cuerpo: 'f', peinado: 'cola', pelo: '#ff5fc8', ocultar: ['tactico', 'cargo'], mangas: 'cortas',
     camisa: '#e8e8f0', ruedos: '#ff2fd0', pantalon: '#d8d8e8', guantes: '#15151b', botas: '#f4f4fa', suelas: '#ff2fd0', cordones: '#ff2fd0', cinturon: '#15151b', piel: '#a5673f', ojos: '#d06fd8', coletero: '#7df9ff',
@@ -125,7 +125,7 @@ const TRAJES = [
 
   // ---- monstruos ----
   { id: 'zombi', nombre: 'Zombi del Pantano', rareza: 1, tag: 'monstruo', desc: 'Cayó en Palafitos y nunca se fue.', look: {
-    complexion: 'fino', peinado: 'corto', pelo: '#2a2f22', ocultar: ['tactico', 'guantes'], piel: '#7d9a6a', ojos: '#d8d24a',
+    complexion: 'fino', peinado: 'corto', pelo: '#2a2f22', ocultar: ['tactico', 'guantes', 'antiparras'], piel: '#7d9a6a', ojos: '#d8d24a',
     pantalon: '#3b4a5a', camisa: '#7a6a5a', cuero: '#3a3a2a', cinturon: '#3a2a20', botas: '#3a3026',
     patron: { tipo: 'manchas', a: '#7a6a5a', b: '#3f3a2a', esc: 9, en: ['camisa', 'pantalon'] } } },
   { id: 'calabaza', nombre: 'Calabaza Errante', rareza: 2, tag: 'monstruo', desc: 'Le brillan los ojos cuando te ve.', look: {

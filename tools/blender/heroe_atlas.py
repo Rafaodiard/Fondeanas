@@ -8,7 +8,7 @@
 
 LADO = 2048
 # cuánto detalle le toca a cada pieza (escala de la isla)
-TAMANO = dict(cara=1.9, ojos=2.2, iris=4.5, cejas=1.6, pestanas=0.7, brillo_ojos=0.6, rapado=0.75, hombros=0.8, manos=1.15, brazos=0.95, camiseta=0.72, mangas=0.80, mangas_largas=0.72,
+TAMANO = dict(cara=1.9, ojos=2.2, iris=4.5, cejas=1.6, pestanas=0.7, brillo_ojos=0.6, rapado=0.75, hombros=0.8, manos=1.15, brazos=0.95, camiseta=0.72, mangas=0.80, mangas_largas=0.72, panuelo=0.85,
               chaleco=1.05, pantalon=0.86, suelas=0.55, botas=0.95, trabillas=0.7, cordones=0.6, correas_rodilla=0.75, correas_pierna=0.75, hebillas=1.0, arnes=0.95, funda=0.85,
               lentes=1.0, antiparras=1.1, coletero=0.5, coletero_trenza=0.5)
 TAM_PELO = 0.62
@@ -111,7 +111,7 @@ def abrir_uv(ms):
     nom = {v: k for k, v in PZ.items()}; tam = {}; ref = []; islas = 0
     for k, m in enumerate(ms):
         for p in np.unique(m['P']):
-            s = np.where(m['P'] == p)[0]; e = TAMANO.get(nom[p], TAM_PELO if nom[p].startswith('pelo_') else 1.0)
+            s = np.where(m['P'] == p)[0]; e = TAMANO.get(nom[p], TAM_PELO if nom[p].startswith(('pelo_', 'barba')) else 1.0)
             u, inv = np.unique(m['T'][s], return_inverse=True); F = inv.reshape(-1, 3); V = m['V'][u]
             at = xatlas.Atlas(); at.add_mesh(V.astype(np.float32), F.astype(np.uint32), normales_vertice(V, F).astype(np.float32))
             co = xatlas.ChartOptions(); co.max_cost = 16.0; co.max_iterations = 4; co.normal_deviation_weight = 0.9; co.roundness_weight = 0.01; co.straightness_weight = 2.0; co.normal_seam_weight = 0.4
@@ -280,7 +280,7 @@ def relieve(n, P, c):
         h += 0.0008 * np.sin(np.arctan2(y - 0.01, x) * 120) if n == 'dobladillos' else 0.0008 * arrugas(P, 40, 91)
     elif n == 'ribete':
         hi += 0
-    elif n.startswith('pelo_') or n == 'rapado':
+    elif n.startswith(('pelo_', 'barba')) or n == 'rapado':
         a, b = c['S'][:, 0], c['S'][:, 1]
         if n == 'rapado':
             h += 0.0008 * ruido(P, 900, 5)
@@ -292,7 +292,7 @@ def relieve(n, P, c):
     return h, np.clip(s, 0, 1), np.clip(hi, 0, 1)
 
 
-RUGOSO = dict(cara=0.62, brazos=0.64, manos=0.62, brazo_alto=0.64, hombros=0.64, ojos=0.22, iris=0.16, brillo_ojos=0.2, cejas=0.75, pestanas=0.6, rapado=0.85, camiseta=0.88, mangas=0.88, dobladillos=0.88, bocamangas=0.88, sisas=0.88, punos=0.88, mangas_largas=0.88,
+RUGOSO = dict(cara=0.62, brazos=0.64, manos=0.62, brazo_alto=0.64, hombros=0.64, ojos=0.22, iris=0.16, brillo_ojos=0.2, cejas=0.75, pestanas=0.6, rapado=0.85, camiseta=0.88, mangas=0.88, dobladillos=0.88, bocamangas=0.88, sisas=0.88, panuelo=0.86, punos=0.88, mangas_largas=0.88,
               chaleco=0.62, ribete=0.66, arnes=0.62, hebillas=0.34, bufanda=0.92, guantes=0.58, pantalon=0.86, cinturon=0.52, trabillas=0.86, hebilla_cinturon=0.30, bolsillos=0.74, radio=0.45, funda=0.55,
               correas_pierna=0.7, cargo=0.86, rodilleras=0.48, correas_rodilla=0.7, botas=0.52, suelas=0.88, cordones=0.8, antiparras=0.40, lentes=0.10, correa_antiparras=0.8, coletero=0.7, coletero_trenza=0.7)
 METAL = dict(hebillas=1.0, hebilla_cinturon=1.0, lentes=0.35)
@@ -374,7 +374,7 @@ def pintar(datos, cual):
             C[s] = np.clip(v, 0.02, 1)[:, None]; R[s] = r
         elif k == 'brillo_ojos':
             C[s] = 1.0; R[s] = r
-        elif k.startswith('pelo_') or k in ('rapado', 'cejas', 'pestanas'):
+        elif k.startswith(('pelo_', 'barba')) or k in ('rapado', 'cejas', 'pestanas'):
             if k == 'rapado':
                 v = 0.66 + 0.22 * (ruido(X, 700, 1) - 0.5) + 0.05 * luz + 0.12 * ss(0.010, 0.0, c['db'])
             elif k in ('cejas', 'pestanas'):
@@ -385,7 +385,7 @@ def pintar(datos, cual):
                 # franja de brillo pintada, típica del pelo estilizado
                 v += 0.09 * campana(np.c_[X[:, 2] + 0.012 * np.sin(a * 60)], (1.815,), (0.020,)) * ss(-0.1, 0.4, c['N'][:, 2] + 0.6)
             C[s] = (v * (0.62 + 0.38 * ao))[:, None]; R[s] = r if k == 'rapado' else 0.50 + 0.18 * su
-            if k.startswith('pelo_'):
+            if k.startswith(('pelo_', 'barba')):
                 C[s] *= 1 + (np.array([1.05, 1.0, 0.92]) - 1) * (v - 0.6)[:, None] * 1.5
         else:
             duro = k in DUROS
@@ -458,7 +458,7 @@ def normales_pieza(m, V):
     NE = np.zeros((len(m['T']), 3, 3)); nom = {v: k for k, v in PZ.items()}
     for p in np.unique(m['P']):
         s = m['P'] == p; n = nom[p]
-        NE[s] = normales_esquina(V, m['T'][s], 62.0 if n.startswith('pelo_') else 180.0 if n in ('cara', 'brazos', 'brazo_alto', 'manos', 'camiseta', 'mangas', 'mangas_largas', 'hombros', 'pantalon', 'rapado') else 50.0)
+        NE[s] = normales_esquina(V, m['T'][s], 62.0 if n.startswith(('pelo_', 'barba')) else 180.0 if n in ('cara', 'brazos', 'brazo_alto', 'manos', 'camiseta', 'mangas', 'mangas_largas', 'hombros', 'pantalon', 'rapado') else 50.0)
     return NE
 
 
@@ -472,7 +472,7 @@ def preparar(m, permanentes=('cara', 'brazos', 'manos', 'camiseta', 'mangas', 'p
         s = P == p; Ts = T[s]
         vs = np.unique(Ts); n = normales_vertice(V, Ts); cu = curvatura(V, Ts)
         oc = T[s | (base_ & (P != p))] if nom[p] not in ('cara',) else T[s | np.isin(P, [PZ['camiseta'], PZ['ojos']])]
-        if nom[p].startswith('pelo_') or nom[p] == 'rapado':
+        if nom[p].startswith(('pelo_', 'barba')) or nom[p] == 'rapado':
             oc = T[s | (P == PZ['cara'])]
         if nom[p] in ('hombros', 'mangas', 'mangas_largas', 'punos', 'bocamangas', 'sisas', 'camiseta'):      # que el hombro desnudo no se oscurezca por la manga que lo tapa
             oc = T[s | np.isin(P, [PZ['brazos'], PZ['pantalon']])]
