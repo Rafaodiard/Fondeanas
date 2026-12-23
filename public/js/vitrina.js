@@ -156,7 +156,8 @@ export function crearVitrina(canvas) {
       return;
     }
     claveSala = clave;
-    const antes = new Set(enFila.map((f) => f.id)); // los que ya estaban no vuelven a saludar
+    // los que ya estaban no vuelven a saludar, y al que estaba saludando no se lo corta: id → segundos que le faltan
+    const antes = new Map(enFila.map((f) => [f.id, f.obj?.userData.saluda || 0]));
     for (const f of enFila) f.el.remove();
     for (const o of [...grupoSala.children]) {
       grupoSala.remove(o);
@@ -205,7 +206,9 @@ export function crearVitrina(canvas) {
       const pose = POSES_SALA[p.yo ? 0 : [...String(p.id)].reduce((n, l) => n + l.charCodeAt(0), 0) % POSES_SALA.length];
       ponerEnPose(c, pose);
       for (let k = Math.floor(Math.random() * 25); k > 0; k--) animarPose(c, pose, 0.1);
-      if (!antes.has(p.id)) saludar(c); // el que llega saluda
+      const falta = antes.get(p.id);
+      if (falta === undefined || falta > 0) saludar(c); // el que llega saluda
+      if (falta > 0) { animarPose(c, pose, 0); c.userData.poseT = c.userData.saluda - falta; c.userData.saluda = falta; }
       base.add(plat, anillo, c);
       grupoSala.add(base);
       const el = document.createElement('div');
