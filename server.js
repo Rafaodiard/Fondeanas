@@ -29,6 +29,7 @@ import { nombreLimpio, nombreDeCuenta } from './servidor/nombres.js';
 import * as granadas from './servidor/granadas.js';
 import * as suministros from './servidor/suministros.js';
 import * as equipos from './servidor/equipos.js';
+import { crearCdn } from './servidor/cdn.js';
 import * as reparto from './servidor/reparto.js';
 import { MODOS } from './public/js/equipos.js';
 import { crearJuegos, juegoDe } from './servidor/juegos/indice.js';
@@ -147,6 +148,7 @@ function codigoViejo() {
   if (viejo && !avisoViejo) { avisoViejo = true; console.warn('⚠ El código cambió desde que arrancó el servidor: cerralo (Ctrl+C) y volvé a correr npm start.'); }
   return viejo;
 }
+const cdn = crearCdn(path.join(__dirname, 'public')); // modelos y sonidos por jsDelivr, para no gastar los datos del hosting
 const ROOTS = {
   '/vendor/three/': path.join(__dirname, 'node_modules/three/'),
   '/vendor/meshoptimizer/': path.join(__dirname, 'node_modules/meshoptimizer/'),
@@ -170,6 +172,10 @@ const server = http.createServer((req, res) => {
     const suma = (k) => otros.reduce((n, [, e]) => n + e[k], 0);
     return salud(res, { version: VERSION, salas: rooms.size + suma('salas'), conectados: wss.clients.size + suma('conectados'), juegos: Object.fromEntries(otros) });
   }
+  if (url === '/cdn.json') {
+    res.writeHead(cdn.info ? 200 : 204, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end(cdn.info ? JSON.stringify(cdn.info) : undefined);
+  }
   const destino = rutaPagina(url, req.url);
   if (destino.redirigir) { res.writeHead(302, { Location: destino.redirigir, 'Cache-Control': 'no-store' }); return res.end(); }
   url = destino.url;
@@ -177,6 +183,8 @@ const server = http.createServer((req, res) => {
     if (!url.startsWith(prefix)) continue;
     const file = path.normalize(path.join(dir, url.slice(prefix.length)));
     if (!file.startsWith(dir)) break;
+    const afuera = cdn.redirigir(req, file);
+    if (afuera) { res.writeHead(302, { Location: afuera, 'Cache-Control': 'no-store', Vary: 'Cookie' }); return res.end(); }
     // sin caché fija pero con ETag y gzip (servidor/hosting.js): después de un git pull el navegador trae los
     // archivos nuevos (no mezcla código viejo con nuevo) y lo que no cambió no se vuelve a bajar
     return servirArchivo(req, res, file, MIME[path.extname(file)] || 'application/octet-stream');
@@ -1758,6 +1766,6 @@ server.on('error', (e) => { console.error(`No se pudo abrir el puerto ${PORT}: $
 process.on('uncaughtException', (e) => console.error('Error sin atrapar:', e));
 process.on('unhandledRejection', (e) => console.error('Promesa sin atrapar:', e));
 
-server.listen(PORT, () => { console.log(`Fortnine en http://localhost:${PORT}`); setTimeout(islaLista, 20); });
+server.listen(PORT, () => { console.log(`Fortnine en http://localhost:${PORT}`); setTimeout(islaLista, 20); if (cdn.info) setTimeout(cdn.calentar, 30000).unref(); });
 
 export { DIRS };

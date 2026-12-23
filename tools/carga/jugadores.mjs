@@ -3,6 +3,7 @@
 // Uso: node tools/carga/jugadores.mjs [--n 50] [--salas 4] [--seg 90] [--cpu 0.1] [--mem 512] [--letal] [--json]
 //   --cpu 0.1 --mem 512   los límites de Render gratis (hace falta Linux y root; ver medidor.mjs). Sin eso, sin límite.
 //   --letal               los tiros pegan: hay eliminados, las partidas terminan y se vuelve a empezar
+//   --visitas 50           además, en un tramo aparte, esa cantidad de personas abre la página a la vez (primera vez y repetida)
 //   --perfil              corre el servidor con --prof de Node (deja isolate-*.log en la carpeta actual)
 // Cada jugador simulado manda lo mismo que el juego (15 estados por segundo, salta del bus, camina, pica, construye,
 // abre cofres, tira, maneja): no usa SF_PRUEBAS, así que también prueba que el freno a los teletransportes no moleste.
@@ -15,11 +16,12 @@ import { World } from '../../public/js/world.js';
 import { WEAPONS } from '../../public/js/items.js';
 import { crearLector } from '../../public/js/estados.js';
 import { RAIZ, espera } from '../util_servidor.mjs';
+import { archivosDe, visitar } from './pagina.mjs';
 import { limitar, uso, pct } from './medidor.mjs';
 
 const arg = (k, def) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? def : typeof def === 'boolean' ? true : Number(process.argv[i + 1]); };
 const N = arg('n', 50), SALAS = arg('salas', Math.ceil(N / 13)), SEG = arg('seg', 90), CPU = arg('cpu', 0), MEM = arg('mem', 0);
-const LETAL = arg('letal', false), JSON_ = arg('json', false), PERFIL = arg('perfil', false);
+const LETAL = arg('letal', false), JSON_ = arg('json', false), PERFIL = arg('perfil', false), VISITAS = arg('visitas', 0);
 const azar = (a, b) => a + Math.random() * (b - a), ahora = () => performance.now();
 const W = new World(0, 1200);
 
@@ -242,6 +244,15 @@ if (!JSON_) {
   console.log(`arranque ${(arranque / 1000).toFixed(1)} s · entrar los ${N}: ${(entrar / 1000).toFixed(1)} s (el peor ${(Math.max(...M.espera) / 1000).toFixed(1)} s, ${cpuEntrar.toFixed(2)} s de CPU)`);
 }
 const res = [await medir('bus y caída', 30), await medir('partida', SEG)];
+if (VISITAS) {
+  const archivos = await archivosDe(puerto);
+  for (const [nombre, op] of [['primera vez, modelos por jsDelivr', { sinModelos: true }], ['ya la tenían guardada', { repetida: true }]]) {
+    const todas = Promise.all(Array.from({ length: VISITAS }, (_, k) => espera(k * 100).then(() => visitar(puerto, archivos, op)))); // entran en 5 segundos
+    res.push(await medir(`${VISITAS} abren la página (${nombre})`, 20));
+    const v = await todas, ms = v.map((x) => x.ms);
+    console.log(`  la página tardó ${(pct(ms, 0.5) / 1000).toFixed(1)} s (la peor ${(pct(ms, 1) / 1000).toFixed(1)} s) · ${v[0].pedidos} pedidos y ${(v[0].bytes / 1e6).toFixed(2)} MB cada una`);
+  }
+}
 if (JSON_) console.log(JSON.stringify({ n: N, salas: SALAS, arranque, entrar, res }));
 console.log(`${M.partidas} partidas · conexiones cortadas: ${M.cortes} · errores en el servidor: ${errores.trim() ? '\n' + errores.slice(0, 1500) : 'ninguno'}`);
 cerrando = true;

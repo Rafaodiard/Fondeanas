@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
+import { cdnListo, sinCdn } from '../juegos/comun/cdn.js';
+
 export const ASSETS = {};
 export const ANIMS = {};
 // Clips del héroe en archivos aparte: recargas y bombeo (heroe_recargas.py), caída, paracaídas y deslizarse
@@ -32,9 +34,12 @@ export async function loadAssets(onProgress) {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   let done = 0;
+  await cdnListo; // si se llega a jsDelivr, los modelos salen de ahí
+  // si uno no llegó, se pide de nuevo al servidor del juego
+  const traer = (name) => loader.loadAsync(`models/${name}.glb`).catch(() => { sinCdn(); return loader.loadAsync(`models/${name}.glb?local`); });
   await Promise.all(FILES.map(async (name) => {
     try {
-      const gltf = await loader.loadAsync(`models/${name}.glb`);
+      const gltf = await traer(name);
       gltf.scene.updateMatrixWorld(true);
       gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       ASSETS[name] = gltf.scene;
