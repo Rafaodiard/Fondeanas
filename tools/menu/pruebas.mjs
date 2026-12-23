@@ -120,6 +120,26 @@ try {
   await espera(800);
   await foto(page, 'casillero');
 
+  // orden, filtro por rareza y las que faltan
+  await page.click('.subpest [data-t="personaje"]');
+  const cas = await page.evaluate(async () => {
+    const { SKIN, SKINS } = await import('/js/skins.js'), c = window.__menu.sesion.cuenta, r = {};
+    const ids = (g) => [...document.querySelectorAll(`#${g} .tarjeta[data-id]`)].map((t) => t.dataset.id);
+    document.querySelector('[data-o="nombre"]').click();
+    const n = ids('cGrilla').map((id) => SKIN[id].nombre);
+    r.orden = n.every((x, i) => !i || n[i - 1].localeCompare(x) <= 0);
+    document.getElementById('cFaltan').click();
+    r.faltan = ids('cFaltantes').length === SKINS.filter((s) => s.tipo === 'personaje' && !c.skins.includes(s.id)).length && ids('cFaltantes').every((id) => !c.skins.includes(id));
+    document.querySelector('[data-f="4"]').click();
+    r.legendarias = ids('cFaltantes').length > 0 && ids('cFaltantes').every((id) => SKIN[id].rareza === 4);
+    document.querySelector('#cFaltantes .tarjeta').click();
+    r.detalle = document.getElementById('detalle').innerText.replace(/\s+/g, ' ');
+    document.querySelector('[data-f="4"]').click(); document.getElementById('cFaltan').click(); document.querySelector('[data-o="rareza"]').click();
+    return r;
+  });
+  ok(cas.orden && cas.faltan && cas.legendarias, 'el casillero ordena, filtra por rareza y muestra las que faltan');
+  ok(/No la tenés|Mantené para comprar|Te faltan/i.test(cas.detalle), 'una que no tenés dice dónde se consigue o cuánto sale');
+
   // 4) caja
   await page.evaluate(() => window.__menu.api('cuenta'));
   await page.click('[data-p="cajas"]');
@@ -133,6 +153,7 @@ try {
   // tocarlo en el mismo paso (si no, puede terminar entre los dos y el clic en "Seguir" cierra la ruleta)
   await page.evaluate(() => { const b = document.getElementById('rlSaltar'); if (b.textContent === 'Saltar') b.click(); });
   await page.waitForSelector('#rlPremio.ver');
+  ok(await page.evaluate(() => new Set([...document.querySelectorAll('.caja-ico svg')].map((e) => e.innerHTML)).size === document.querySelectorAll('.cajas .caja').length), 'cada caja tiene su dibujo');
   const premio = await page.textContent('#rlPremio b');
   ok(!!premio, `la caja dio: ${premio}`);
   await foto(page, 'premio');

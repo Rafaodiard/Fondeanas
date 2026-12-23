@@ -128,7 +128,7 @@ Al abrir el juego podés **crear una cuenta** (arrancás con **1000 pavos**, la 
 - **Skins (84):** 38 trajes (16 humanos, 10 monstruos, 8 animales, 4 robots), 14 mochilas, 11 picos, 10 planeadores y 11 envoltorios para las armas, en las mismas cinco rarezas del loot (Común a Legendaria). Los trajes tienen cuerpo de varón o de mujer, tres complexiones, seis peinados y ropa propia con volumen (buzo con capucha, campera, tapado, túnica, pantalón recto, armadura). Todas usan el mismo esqueleto, la misma altura y la misma hitbox: son solo de mirar, ninguna da ventaja. Las capas, las colas, las alas y las antenas se mueven solas con la carrera y el viento. Se ven en la partida, también en los demás jugadores y en los bots.
 - **Bailes (11):** ver [Bailes](#bailes).
 - **Tienda:** 2 destacadas y 6 del día (uno de ellos siempre es un baile), distintas para cada cuenta, que cambian a la medianoche de Buenos Aires. **Sortear otras** la vuelve a sortear: 100, 200, 400, 800 y 1600 pavos. Al tocar una skin se abre su **ficha** a pantalla completa con el personaje en 3D; para comprar hay que **mantener apretado** el botón, así nadie gasta sin querer, y al comprar aparece el festejo con *Equipar*.
-- **Casillero:** equipar lo que tenés (también con doble clic) y vender (devuelve el 40 %; pide tocar dos veces). En la sala de espera, *Cambiar skins*.
+- **Casillero:** se ordena por rareza, últimas o nombre, se filtra por rareza y con *Ver las que me faltan* muestra el resto y en qué caja sale cada una. Equipar lo que tenés (también con doble clic) y vender (devuelve el 40 %; pide tocar dos veces). En la sala de espera, *Cambiar skins*.
 - **Cajas:** ruleta como en los shooters. Recluta (300), Arsenal (400, picos y envoltorios), Salvaje (600, monstruos, animales, robots y mochilas), Fiesta (350, solo bailes) y Leyenda (1200, de Rara para arriba). El menú muestra la probabilidad de cada rareza. Si sale una repetida, devuelve la mitad de lo que vale.
 - **Apuestas:** cara o cruz (de 10 a 2000 pavos, 50 y 50) y contrato (5 skins de una rareza por 1 de la siguiente).
 - **Pavos por partida:** 20 por jugar, 25 por eliminar a una persona, 10 por un bot (hasta 20), y 150 por ganar contra personas o 60 si eran solo bots.
@@ -568,6 +568,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `tools/construccion/pruebas.mjs`: pruebas de la construcción. `tools/construccion/red.mjs`: el servidor rechaza piezas que no encajan.
 - `public/js/skins.js`: catálogo de skins, rarezas y precios (cliente y servidor). `public/js/tienda.js`: reglas de la tienda, cajas, apuestas y pavos por partida (cliente y servidor).
 - `public/js/aspecto.js`: cómo se ve cada skin (cuerpo, piezas que se esconden, prendas, shader de colores, patrones y efectos, accesorios colgados de los huesos). `public/js/piezas.js`: la tabla de piezas del personaje, que también leen los scripts de Blender. `public/models/skins.glb`: los accesorios, hechos con `tools/blender/skins_base.py`, `skins.py` y `skins_export.py`. `public/skins.html`: vitrina de todas las skins.
+- `public/js/cajasDibujo.js`: el dibujo de cada caja (SVG).
 - `public/js/menu.js`: el menú con cuentas (tienda, casillero, cajas, apuestas, admin) y quién lleva la vitrina a la sala de espera. `public/js/vitrina.js`: el personaje del menú, los de la sala de espera en 3D (modo sala) y las fotos de las tarjetas.
 - `public/fonts/`: la fuente Anton de los títulos y botones (licencia OFL en `OFL-anton.txt`). `public/menu.css`: todo el estilo de la pantalla de carga, el menú, la tienda, las cajas y la sala. `public/style.css`: lo que queda en común (base, miras, HUD del auto, configuración y ruleta de bailes).
 - `public/js/pirata.js` y `public/pirata.css`: la tienda pirata (medalla, cartel en la partida, pantalla de reclamar, tienda gratis).
@@ -586,7 +587,13 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 ![Tienda pirata: ¡Acceso a la tienda pirata desbloqueado! con el botón Reclamar](docs/pirata_desbloqueado.jpg)
 ![Tienda pirata: reclamado, todo gratis por 14 días](docs/pirata_reclamado.jpg)
 ![Tienda pirata activa: precios tachados, GRATIS y cuenta regresiva](docs/pirata_tienda.jpg)
+![Casillero: orden, filtro por rareza y las que faltan](docs/menu_casillero.jpg)
+
+![Las cinco cajas, cada una con su dibujo y sus probabilidades](docs/menu_cajas.jpg)
+
 ![Abriendo una caja: la ruleta en movimiento](docs/menu_caja.jpg)
+
+![Configuración por temas](docs/menu_config.jpg)
 ![Apuestas: cara o cruz y contrato](docs/menu_apuestas.jpg)
 ![Panel admin: dar pavos y skins](docs/menu_admin.jpg)
 ![Los 38 trajes: humanos, monstruos, animales y robots, todos del mismo tamaño](docs/skins_trajes.jpg)
