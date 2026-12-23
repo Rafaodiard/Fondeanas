@@ -89,3 +89,8 @@ Archivo: `server.js` (raíz del repo). Se arranca con `npm start` (`node server.
 - `room.jugadoresInicio`: con cuántos empezó. El que se desconecta en medio de la partida queda eliminado (`cause: 'salio'`) y deja lo suyo.
 - `SF_ARMAS=1` arranca con las 5 primeras armas de [[items.js]] (2: desde la segunda), para probar.
 - Pruebas: `node tools/combate/servidor.mjs`; `tools/util_servidor.mjs` levanta el servidor y arma partidas para cualquier prueba por red.
+
+## Datos para los carteles (2026-12-23)
+
+- `avisarGolpe(room, attacker, target, dmg, head, rareza)`: manda `hitConfirm` antes de aplicar el daño, con `roto` y `mato`, y suma el daño del que pega. Lo usan los disparos, el pico, las explosiones y los autos.
+- Cada jugador lleva `danio`, `tiros`, `aciertos`, `puesto` y `tMuerte` (se ponen en cero en `resetPlayer`). `tablaFinal(room)` arma la tabla de `matchEnd` y `VUELVE_MS` (9 s) es lo que falta para volver a la sala. Ver [[hud.js]].

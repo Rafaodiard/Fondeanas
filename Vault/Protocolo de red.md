@@ -43,3 +43,10 @@ Los procesa `handle(m)` en [[main.js]]:
 
 - Tiros e inventario (2026-12-22): `shoot` lleva `n` (número de tiro) y cada impacto `{ pid, n, nh }` (perdigones y cuántos a la cabeza). `inv` lleva `nt` (el último tiro que contó el servidor): el cliente descuenta los que siguen en viaje. `sel` (`slot`): cambió lo que tiene en la mano, corta la recarga y el consumible.
 - `corregir` (`p`): el servidor no aceptó el movimiento, volver a esa posición. `lleno`: no se agarró porque el inventario está lleno y tiene el pico en la mano. `death` puede traer `cause: 'salio'` (se desconectó).
+
+## Carteles del HUD (2026-12-23)
+
+- `hitConfirm` puede llevar `roto: true` (ese golpe le rompió el escudo) y `mato: true` (lo eliminó).
+- `death` lleva `puesto`, `total` (jugadores al empezar), `danio` y `seg` (daño hecho y segundos que aguantó el eliminado) y, si lo eliminó otro, `dist` (m), `porHp` y `porEscudo` (cómo quedó el que lo eliminó), `head: true` si fue a la cabeza y `rareza` del arma.
+- `matchEnd` lleva `tabla` (`[{ id, name, puesto, kills, danio, tiros, aciertos, seg }]`, ordenada por puesto) y `vuelveMs`. Los usa [[hud.js]].
+- Balas y cohetes que viajan (2026-12-22): con el francotirador y el lanzacohetes `shoot` lleva `v` (velocidad) y los demás la reciben en `shot`. Cuando la bala pega, el que tiró manda `impacto` `{ n, at, h }` (`h`: `{ pid, nh }`, `{ key }`, `{ pz }`, `{ auto }` o nada). Vale una vez por tiro y solo si el tiempo de viaje cierra. Después de `sel` a un arma, el servidor no acepta tiros hasta el 70 % de su `saca`. Ver [[Armas y disparo]].
