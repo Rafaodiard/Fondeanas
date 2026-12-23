@@ -10,6 +10,8 @@ export const ESPESOR = 0.24; // espesor de pared y piso
 // Segundos que tarda en levantarse una pieza: arranca con HP_INICIAL de su vida y sube hasta el máximo.
 export const OBRA = { madera: 2.5, piedra: 5, metal: 7.5 };
 export const HP_INICIAL = 0.3;
+export const ESCALON_PARED = 0.65; // desde esta altura por debajo del borde de arriba de una pared se la pasa por encima (al llegar arriba de una rampa)
+export const TURBO_MS = 50; // cada cuánto sale una pieza manteniendo el clic
 export const ALCANCE_EDICION = 7.5; // metros desde el jugador al centro de la pieza
 // Máscara con todas las baldosas marcadas, por tipo.
 export const TODO = { pared: 511, piso: 15, rampa: 7, techo: 15 };
@@ -163,16 +165,17 @@ export function apoyadaEnMapa(world, s) {
 }
 
 // Piezas de jugadores que tocan a s (vecinas en la grilla).
-function vecinas(porCelda, s) {
+function vecinas(celdas, s) {
   const out = [], b = s.caja || (s.caja = cajaPieza(s));
   for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
-    for (const o of porCelda.get(`${s.i + di},${s.j + dj}`) || []) {
+    for (const o of celdas.get(`${s.i + di},${s.j + dj}`) || []) {
       if (o === s) continue;
       if (tocan(b, o.caja || (o.caja = cajaPieza(o)))) out.push(o);
     }
   }
   return out;
 }
+const porCelda = (world) => world.celdas || indexar(world.structs.values()); // world.js las lleva al día
 function indexar(structs) {
   const m = new Map();
   for (const s of structs) {
@@ -244,7 +247,7 @@ export function ocupado(world, s) {
 export function tieneApoyo(world, s) {
   if (apoyadaEnMapa(world, s)) return true;
   s.caja = cajaPieza(s);
-  return vecinas(indexar(world.structs.values()), s).some((o) => enganchadas(s, o));
+  return vecinas(porCelda(world), s).some((o) => enganchadas(s, o));
 }
 
 // Por qué no se puede poner la pieza s, o null si encaja. Lo usan la vista previa (verde o roja) y el servidor.
@@ -256,7 +259,7 @@ export const MOTIVOS = {
 export function motivoNoEncaja(world, s) {
   if (ocupado(world, s)) return 'ocupado';
   s.caja = cajaPieza(s);
-  const cerca = vecinas(indexar(world.structs.values()), s);
+  const cerca = vecinas(porCelda(world), s);
   // lo que toca tiene que estar en la misma grilla (si no, quedaría un piso a media pared)
   if (cerca.some((o) => !mismaGrilla(s, o))) return 'grilla';
   if (apoyadaEnMapa(world, s) || cerca.some((o) => enganchadas(s, o))) return null;
@@ -289,10 +292,17 @@ export function direccionDe(yaw) {
 }
 export function nivelDelJugador(world, pos, d) {
   const ci = Math.floor(pos.x / GRID), cj = Math.floor(pos.z / GRID);
-  // parado sobre una pieza: su nivel, para que todo encaje
-  for (const s of world.structs.values()) {
-    if (s.type === 'pared' || s.i !== ci || s.j !== cj) continue;
-    if (pos.y < s.y - 0.3 || pos.y > s.y + (s.type === 'rampa' ? GRID : 1.7) + 0.6) continue;
+  // parado sobre una pieza: su nivel, para que todo encaje. Si hay varias en la celda (un piso arriba de una rampa, o una
+  // rampa sobre un piso), manda la más alta de las que tiene debajo de los pies.
+  let s = null, alto = -Infinity;
+  for (const o of porCelda(world).get(`${ci},${cj}`) || []) {
+    if (o.type === 'pared') continue;
+    if (pos.y < o.y - 0.3 || pos.y > o.y + (o.type === 'rampa' ? GRID : 1.7) + 0.6) continue;
+    const top = superficie(o, pos.x, pos.z) ?? o.y;
+    const k = top <= pos.y + 0.6 ? top : top - 100; // lo que quedó arriba de la cabeza, solo si no hay otra cosa
+    if (k > alto) { alto = k; s = o; }
+  }
+  if (s) {
     if (s.type === 'rampa') {
       if (s.dir === d) return { ci, cj, level: s.y, sube: true }; // la rampa sube hacia donde miro: lo de adelante va arriba
       return { ci, cj, level: pos.y > s.y + GRID * 0.5 ? s.y + GRID : s.y, sube: false };
@@ -307,14 +317,24 @@ export function objetivoPieza(world, yo, tipo, giro = 0) {
   const [dx, dz] = DIRS[d];
   const p = yo.pitch, arriba = sube ? GRID : 0;
   let t;
-  if (tipo === 'pared') t = { i: ci, j: cj, y: level + (p > 0.8 ? GRID : sube && p > 0.1 ? GRID : 0), dir: d };
+  if (tipo === 'pared') {
+    // con una rampa adelante que sube, la pared va del otro lado de la rampa: la cubre y no corta el paso
+    const hay = world.structs.get(structKey({ type: 'rampa', i: ci + dx, j: cj + dz, y: level + arriba }));
+    const v = yo.vel, corre = !!v && v.x * dx + v.z * dz > 3; // subiendo a la carrera
+    if (p > 0.8 && !sube) t = { i: ci, j: cj, y: level + GRID, dir: d };
+    else if (hay?.dir === d && p > -0.6) t = { i: ci + dx, j: cj + dz, y: level + arriba, dir: d };
+    else t = { i: ci, j: cj, y: level + (sube && p > 0.1 && !corre ? GRID : 0), dir: d };
+  }
   else if (tipo === 'piso') {
     if (p > 0.45) t = { i: ci, j: cj, y: level + GRID, dir: d };
     else if (p < -0.6) t = { i: ci, j: cj, y: sube ? level + GRID : level, dir: d };
     else t = { i: ci + dx, j: cj + dz, y: level + arriba, dir: d };
   } else if (tipo === 'rampa') {
     const dir = (d + giro) % 4;
-    if (p < -0.55 && !sube) t = { i: ci, j: cj, y: level, dir };
+    // con una pared justo adelante, la rampa va en esta celda (contra la pared): se sube y se pasa por arriba
+    const w = !sube && giro % 4 === 0 && world.structs.get(structKey(normalizar({ type: 'pared', i: ci, j: cj, y: level, dir: d })));
+    const tapa = w && !w.e && !world.structs.has(structKey({ type: 'rampa', i: ci, j: cj, y: level })) && !world.structs.has(structKey({ type: 'techo', i: ci, j: cj, y: level }));
+    if ((p < -0.55 && !sube) || tapa) t = { i: ci, j: cj, y: level, dir };
     else t = { i: ci + dx, j: cj + dz, y: level + arriba, dir };
   } else if (p > 0.3) t = { i: ci, j: cj, y: level + GRID, dir: d };
   else t = { i: ci + dx, j: cj + dz, y: level + arriba, dir: d };

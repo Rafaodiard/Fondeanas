@@ -14,14 +14,15 @@ const ok = (c, m) => { if (c) console.log('  ok ', m); else { fallas++; console.
 
 if (PARTE !== 'pantalla') {
   console.log('Servidor');
-  const s = await levantar({ SF_ARMAS: '1' });
+  // isla entera: con la zona chica quedan parados en la tormenta, que les saca un poco de vida y descuadra las cuentas
+  const s = await levantar({ SF_ARMAS: '1', SF_JUGADORES_MAPA: '30' });
   try {
     const [a, b, c] = await partida(s.PORT, 3, { sep: 6 });
     await a.hasta((m) => m.t === 'inv');
     const slot = 2; // rifle (tercera arma de items.js)
     const tiro = (nh) => a.send({ t: 'shoot', slot, n: ++a.n, from: [a.pos[0], a.pos[1] + 1.5, a.pos[2]], to: [b.pos[0], b.pos[1] + 1, b.pos[2]], hits: [{ pid: b.id, n: 1, nh }] });
     a.n = 0;
-    a.send({ t: 'sel', slot });
+    a.send({ t: 'sel', slot }); await espera(500); // sacar el arma demora (saca)
     for (let i = 0; i < 12 && !a.de('death').length; i++) { tiro(i === 0 ? 1 : 0); await espera(190); }
     const golpes = a.de('hitConfirm');
     ok(golpes.length >= 2 && golpes[0].head && !golpes[1].head, `el que pega recibe cada golpe (${golpes.length}), el primero a la cabeza`);
