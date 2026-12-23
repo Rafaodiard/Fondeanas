@@ -923,6 +923,6 @@ function avisarEstado(room, p, ctx) {
   ctx.broadcast(room, {
     t: 'state', id: p.id, c: now, p: p.pos.map((v) => +v.toFixed(2)), r: +B.yaw.toFixed(3), s: p.state, a: !!peleando,
     h, sw: false, b: B.baile > now ? B.baileId || 'paso_basico' : false, rl, x: [Math.round(B.caida * 100), Math.round(B.giro * 100), Math.round(B.freno * 100), 0],
-    i, k: p.state === 'ground' && !B.onGround ? 8 : 0,
+    i, k: p.state !== 'ground' ? 0 : (B.usando ? 1 : 0) | (B.onGround ? 0 : 8),     // bits de main.js estadoBits: se cura, en el aire
   });
 }
