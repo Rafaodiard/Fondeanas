@@ -206,6 +206,7 @@ if (CAPTURAS) {
   try {
     const reg = await pedir('POST', '/api/registro', { usuario: 'Rafa', clave: 'mi-clave-1' });
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
+    await page.addInitScript(() => sessionStorage.setItem('sf-aviso-placa', '1')); // el aviso de placa de video taparía las capturas
     const errores = [];
     page.on('pageerror', (e) => errores.push(String(e)));
     await page.addInitScript((tk) => localStorage.setItem('sf-token', tk), reg.token);

@@ -7,7 +7,7 @@ Archivo: `public/js/audio.js`. El motor de sonido: reproduce los sonidos de [[so
 ## Volumen
 
 - `setVolumen(v)`: volumen general. `setCanal(nombre, v)`: volumen de un canal (`efectos`, `ambiente`, `interfaz`, `musica`, `bailes`). Los llama [[main.js]] con las opciones de [[controles.js]].
-- `salidaAudio()` da el contexto y el canal de los bailes para [[musica.js]]. `salidaMusica()` da el canal de música.
+- `salidaAudio()` da el contexto y el canal de los bailes para [[musica.js]]. `salidaMusica()` da el canal de la música de fondo ([[musicaFondo.js]]).
 - A la salida hay un compresor, para que muchos sonidos juntos no saturen.
 
 ## Posición

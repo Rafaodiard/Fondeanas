@@ -36,6 +36,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[iconos.js]] | `public/js/iconos.js` | Fotos de las armas y objetos para la barra de items, sacadas de sus modelos 3D |
 | [[rig.js]] | `public/js/rig.js` | Esqueleto y animaciones del personaje por capas, paracaídas colgado de los hombros |
 | [[cuerpoVivo.js]] | `public/js/cuerpoVivo.js` | Capas por código sobre los clips: dirección de las piernas, ladeo, caída, golpes |
+| [[interpolar.js]] | `public/js/interpolar.js` | Movimiento parejo de los demás jugadores con cualquier conexión |
 | [[movimiento.js]] | `public/js/movimiento.js` | Moverse a pie: sprint con energía, agacharse, saltar, trepar, daño por caída |
 | [[caida.js]] | `public/js/caida.js` | Física de la caída libre (planeo / picada), el paracaídas y deslizarse |
 | [[audio.js]] | `public/js/audio.js` | Motor de sonido: canales de volumen, posición, distancia, tope de voces y `sfx` |
@@ -66,6 +67,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[vitrina.js]] | `public/js/vitrina.js` | El personaje del menú y las fotos de las tarjetas de skins |
 | [[pirata.js]] | `public/js/pirata.js` | Animaciones de la tienda pirata: medalla, cartel en la partida, pantalla de reclamar |
 | [[menu.js]] | `public/js/menu.js` | Menú con cuentas: entrar, tienda, casillero, cajas, apuestas y admin |
+| [[musicaFondo.js]] | `public/js/musicaFondo.js` | Música de fondo: menú y sala, bus y últimos en pie |
 | [[musica.js]] | `public/js/musica.js` | Música de cada baile sintetizada con WebAudio, al tempo de su animación |
 | [[ruletaBailes.js]] | `public/js/ruletaBailes.js` | Ruleta de bailes de la partida (mantener B, elegir con el mouse) |
 | [[cuentas.js]] | `servidor/cuentas.js` | Cuentas, pavos, skins, tienda, cajas, apuestas y admin (solo servidor) |
@@ -87,7 +89,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 
 ## Sistemas del juego
 
-- [[Mapa de la isla]] · [[Mapa según los jugadores]] · [[Mapa y marcas]] · [[Estructuras rompibles]] · [[Daño visible y punto débil]] · [[Salas y partidas]] · [[Bus, caída y paracaídas]] · [[Moverse a pie]] · [[Deslizarse]] · [[Tormenta]] · [[Loot y rarezas]] · [[Armas y disparo]] · [[Construcción]] · [[Autos]] · [[Bots]] · [[Pico y recursos]] · [[Curación y escudo]] · [[Configuración y controles]] · [[Jugar online]] · [[Cuentas, tienda y skins (sistema)]] · [[Tienda pirata]] · [[Rendimiento]] · [[Bailes]]
+- [[Mapa de la isla]] · [[Mapa según los jugadores]] · [[Mapa y marcas]] · [[Estructuras rompibles]] · [[Daño visible y punto débil]] · [[Salas y partidas]] · [[Bus, caída y paracaídas]] · [[Red y cortes de conexión]] · [[Moverse a pie]] · [[Deslizarse]] · [[Tormenta]] · [[Loot y rarezas]] · [[Armas y disparo]] · [[Construcción]] · [[Autos]] · [[Bots]] · [[Pico y recursos]] · [[Curación y escudo]] · [[Configuración y controles]] · [[Jugar online]] · [[Cuentas, tienda y skins (sistema)]] · [[Tienda pirata]] · [[Rendimiento]] · [[Bailes]]
 
 ## Arte y herramientas
 
@@ -106,6 +108,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 - `tools/golpes/pruebas.mjs`: pruebas del punto débil y la vida de lo dañado contra el servidor (ver [[Daño visible y punto débil]]).
 - [[sf_tools.py]]: herramientas base de modelado por script.
 - [[Texturas]]: máscaras de cara y tatuaje hechas con Python.
+- `tools/red/interpolar.mjs`, `servidor.mjs`, `juego.mjs` y `otra_partida.mjs`: pruebas de la red, los cortes y dos partidas seguidas (ver [[Red y cortes de conexión]]).
 - `tools/movimiento/pruebas.mjs`, `servidor.mjs` y `juego.mjs`: pruebas de moverse a pie y del daño por caída (ver [[movimiento.js]]).
 - `tools/caida/pruebas.mjs`: pruebas de la caída libre, el paracaídas y deslizarse (ver [[caida.js]]).
 - `tools/controles/pruebas.mjs`: pruebas del registro de controles y opciones (ver [[controles.js]]).

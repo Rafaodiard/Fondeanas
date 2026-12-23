@@ -10,6 +10,7 @@ Arma la isla de Salto Final. El mapa es **fijo**: usa `MAP_SEED = 20261124` para
 
 ## Clase `World(seed, size)` (`size` = 1200 m)
 
+- **`copia()`** (servidor): un mundo nuevo para una partida que comparte lo que no cambia (terreno, calles) y copia lo que se rompe (sólidos, piezas, árboles, rocas, cofres). Menos de 10 ms contra 300 a 500 de armarlo.
 - **Terreno**: grilla de 300 × 300 celdas de 4 m (`res`, `cell`, `heights`). `rawHeight` (costa, montaña nevada al noroeste, cerro del observatorio, lomas de la cantera, médanos al este, ciénaga al suroeste, bahía del puerto), `desert`, `swamp`, `biome`.
 - **`layout()`** (corre también en el servidor), en este orden:
   1. `stampTown`: meseta de cada pueblo (o el pozo escalonado de la cantera, el ruido de la ciénaga, el corte del puerto hacia el mar).

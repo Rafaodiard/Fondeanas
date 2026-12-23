@@ -259,4 +259,5 @@ O({ id: 'volumen', nombre: 'Volumen general', grupo: 'Sonido', tipo: 'rango', mi
 O({ id: 'volEfectos', nombre: 'Efectos', ayuda: 'Tiros, pasos, construcción, cofres', grupo: 'Sonido', tipo: 'rango', min: 0, max: 1, paso: 0.05, def: 1, fmt: pct });
 O({ id: 'volAmbiente', nombre: 'Ambiente', ayuda: 'Mar, viento, pájaros y tormenta', grupo: 'Sonido', tipo: 'rango', min: 0, max: 1, paso: 0.05, def: 0.7, fmt: pct });
 O({ id: 'volInterfaz', nombre: 'Interfaz', ayuda: 'Botones del menú, avisos y cierre de la partida', grupo: 'Sonido', tipo: 'rango', min: 0, max: 1, paso: 0.05, def: 0.8, fmt: pct });
+O({ id: 'volMusica', nombre: 'Música', ayuda: 'La del menú, la del bus y la de los últimos en pie. Se calla sola en las peleas', grupo: 'Sonido', tipo: 'rango', min: 0, max: 1, paso: 0.05, def: 0.6, fmt: pct });
 O({ id: 'musicaBailes', nombre: 'Música de los bailes', ayuda: 'La tuya y la de quien baile cerca', grupo: 'Sonido', tipo: 'rango', min: 0, max: 1, paso: 0.05, def: 0.7, fmt: pct });
