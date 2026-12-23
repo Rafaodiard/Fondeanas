@@ -109,3 +109,7 @@ Lo que se ve en la pantalla de la partida lo dibuja [[hud.js]] (`hud`). `updateS
 ## Música de fondo (2026-12-23)
 
 `musicaFondo` ([[musicaFondo.js]]): `momento()` mira `room.phase`, `me.state` y `vivosAhora` (lo cuenta `updateHud`). `pelea()` se llama al disparar, al pegar, al recibir daño que no es de la tormenta y con tiros a menos de 70 m.
+
+## Mirar a otro y final (2026-12-23)
+
+Con la cámara a menos de 0,9 m (contra una pared) el jugador que se mira después de morir se oculta, igual que el propio, para no verlo por dentro. Al terminar la partida se esconden los nombres sobre las cabezas, que tapaban el resultado.
