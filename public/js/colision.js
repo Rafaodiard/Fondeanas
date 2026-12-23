@@ -40,6 +40,14 @@ export class Solidos {
     }
   }
 
+  // Copia independiente (los mismos sólidos en el mismo orden y con el mismo id), para sacar piezas sin tocar el original.
+  copia() {
+    const c = new Solidos();
+    c.list = this.list.map((s) => ({ ...s, mark: 0 }));
+    for (const [k, arr] of this.grid) c.grid.set(k, arr.map((s) => c.list[s.id]));
+    return c;
+  }
+
   addBox(b, kind = 'house') { return this.add({ ...b, kind }); }
   addCyl(x, z, r, y0, y1, kind = 'house') { return this.add({ cyl: true, x, z, r, y0, y1, x0: x - r, x1: x + r, z0: z - r, z1: z + r, kind }); }
 

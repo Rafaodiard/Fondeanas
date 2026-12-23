@@ -16,7 +16,7 @@ export async function partida({ ancho = 640, alto = 400, calidad = null, otros =
   const datos = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-anim-'));
   const server = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, SF_PRUEBAS: '1', PORT: String(PORT), SF_DATOS: datos, SF_LIMITE_LOGIN: '1000', ...env }, stdio: 'ignore' });
   process.on('exit', () => { server.kill(); try { fs.rmSync(datos, { recursive: true, force: true }); } catch { /* sigue escribiendo */ } });
-  await espera(900);
+  for (let k = 0; k < 80; k++) { await espera(150); if (await fetch(`http://127.0.0.1:${PORT}/salud`).then((q) => q.ok, () => false)) break; }
   const r = await fetch(`http://127.0.0.1:${PORT}/api/registro`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ usuario: 'Rafa', clave: 'mi-clave-1' }) });
   const { token } = await r.json();
   const WebSocket = require(path.join(RAIZ, 'node_modules/ws'));

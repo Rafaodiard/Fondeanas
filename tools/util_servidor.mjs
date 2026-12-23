@@ -22,6 +22,9 @@ export async function levantar(env = {}) {
   return s;
 }
 
+// Las posiciones llegan juntas en un mensaje 'S': se abren en un 'state' por jugador (sin el propio), más cómodo para probar.
+export const abrir = (m, yo) => (m.t === 'S' ? m.l.filter((e) => e.id !== yo).map((e) => ({ t: 'state', ...e })) : [m]);
+
 export function cliente(PORT) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(`ws://localhost:${PORT}`);
@@ -31,7 +34,7 @@ export function cliente(PORT) {
     c.de = (t) => c.msgs.filter((m) => m.t === t);
     // próximo mensaje que cumpla f, o null
     c.hasta = async (f, ms = 4000) => { const fin = Date.now() + ms; let i = 0; while (Date.now() < fin) { for (; i < c.msgs.length; i++) if (f(c.msgs[i])) return c.msgs[i]; await espera(10); } return null; };
-    ws.on('message', (raw) => { const m = JSON.parse(raw); if (m.t === 'welcome') c.id = m.id; if (m.t === 'inv') c.inv = m; if (m.t === 'matchStart') c.partida = m; c.msgs.push(m); });
+    ws.on('message', (raw) => { const m = JSON.parse(raw); if (m.t === 'welcome') c.id = m.id; if (m.t === 'inv') c.inv = m; if (m.t === 'matchStart') c.partida = m; if (m.t === 'welcome') c.vuelta = m.vuelta; for (const x of abrir(m, c.id)) c.msgs.push(x); });
     ws.on('open', () => resolve(c));
     ws.on('close', () => { c.cerrado = true; });
     ws.on('error', reject);

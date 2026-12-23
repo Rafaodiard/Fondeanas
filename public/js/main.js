@@ -34,6 +34,7 @@ import { crearEfectos } from './efectos.js';
 import { crearPunteria } from './punteria.js';
 import { crearProyectiles } from './proyectiles.js';
 import { MOV, estadoPie, agacharse, moverPie } from './movimiento.js';
+import { crearPista } from './interpolar.js';
 import { crearHud } from './hud.js';
 import { acelerar as acelerarRayos } from './rayos.js';
 import { precalcularDeAPoco, actualizarDetalle, sinDetalle, estadisticas as detalleStats, DETALLE } from './detalle.js';
@@ -205,13 +206,73 @@ const now = () => Date.now() + serverOffset;
 // ---------- Red ----------
 function connect(onOpen) {
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-  ws = new WebSocket(`${proto}://${location.host}`);
-  ws.onopen = onOpen;
-  ws.onmessage = (e) => handle(JSON.parse(e.data));
-  ws.onclose = () => {
-    if (myId) showCenter('Se perdió la conexión con el servidor', 'Recargá la página para volver a entrar');
+  const s = ws = new WebSocket(`${proto}://${location.host}`);
+  s.onopen = onOpen;
+  s.onmessage = (e) => { sinNoticias = 0; if (ws === s) handle(JSON.parse(e.data)); };
+  s.onclose = () => {
+    if (ws !== s) return;
+    if (corte) corte.proximo = performance.now() + 1000; // no se pudo: prueba de nuevo en un segundo
+    else if (myId) perdiConexion();
     else ui.menuError.textContent = 'No se pudo conectar con el servidor.';
   };
+}
+// ---------- Volver después de un corte ----------
+// El servidor guarda el personaje 20 s. Mientras tanto queda quieto; al volver se acomoda lo que cambió (volvi).
+let vuelta = null, corte = null, sinNoticias = 0;
+function perdiConexion() {
+  corte = { desde: performance.now(), proximo: 0, fin: false };
+  document.exitPointerLock?.();
+  showCenter('Se cortó la conexión', 'Volviendo a entrar…');
+}
+function reintentar() {
+  const t = performance.now();
+  if (corte.fin || t < corte.proximo) return;
+  if (t - corte.desde > 25000) { corte.fin = true; showCenter('Se perdió la conexión con el servidor', 'Recargá la página para volver a entrar'); return; }
+  corte.proximo = t + 6000; // si en este rato no contesta, prueba con otra
+  connect(() => sendMsg({ t: 'volver', code: room.code, vuelta }));
+}
+// Si la partida sigue pero hace rato que no llega nada, la conexión está muerta aunque el navegador no se haya enterado
+// (cambió de red, se durmió la compu): se corta y se vuelve a entrar.
+function cuidarConexion(dt) {
+  if (corte) { reintentar(); return; }
+  if (!['falling', 'glider', 'ground', 'auto'].includes(me.state) || room?.phase !== 'playing') { sinNoticias = 0; return; }
+  sinNoticias += Math.min(0.1, dt); // cuenta el tiempo jugado, no el de la pestaña escondida
+  if (sinNoticias < 5) return;
+  const s = ws;
+  ws = null; sinNoticias = 0;
+  try { s?.close(4000, 'sin noticias'); } catch { /* ya estaba cerrada */ }
+  perdiConexion();
+}
+function volvi(m) {
+  corte = null;
+  setRoom(m.room);
+  if (room.phase === 'lobby') { showLobby(); return; }
+  if (m.snap) ponerAlDia(m.snap);
+  cons.cancelar();
+  Object.assign(me, { use: null, build: null, desliz: null, trepa: null, reloading: 0, reloadSlot: -1 });
+  tirosEnViaje.length = 0;
+  for (const o of others.values()) o.pista.reiniciar();
+  if (m.yo.vivo) {
+    me.state = m.yo.s === 'auto' ? 'ground' : m.yo.s;
+    if (me.state !== 'bus') { me.pos.fromArray(m.yo.p); me.vel.set(0, 0, 0); me.minVy = 0; }
+    showCenter('');
+    feed('Volviste a la partida', '#5ad65a');
+    if (!locked) ui.click.classList.remove('hidden');
+  } else if (me.state !== 'dead') {
+    me.state = 'dead'; me.hp = 0;
+    startSpectating();
+    showCenter('Te eliminaron', 'Fue mientras no tenías conexión');
+  } else showCenter('');
+}
+// El mundo ya está armado: se rompe, se abre, se pone y se saca lo que cambió mientras no había conexión.
+function ponerAlDia(snap) {
+  const loot = new Map(snap.items.map((it) => [it.id, it]));
+  for (const [id, e] of [...items]) { const it = loot.get(id); if (!it || it.x !== e.it.x || it.y !== e.it.y || it.z !== e.it.z) { scene.remove(e.mesh); items.delete(id); } }
+  for (const it of snap.items) addItem(it);
+  const obras = new Map(snap.structs.map((s) => [s.key, s]));
+  for (const s of [...world.structs.values()]) { const n = obras.get(s.key); if (!n || n.e !== s.e || n.dir !== s.dir || n.owner !== s.owner) world.removeStruct(s.key); }
+  aplicarSnap(snap);
+  autos.iniciar(snap.autos);
 }
 function sendMsg(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
 
@@ -273,7 +334,7 @@ function handle(m) {
     case 'pirata': ponerCuenta(m.cuenta); hallazgo(); break;
     case 'cofrePirata': world?.cofrePirata(m.idx); break;
     case 'welcome':
-      myId = m.id;
+      myId = m.id; vuelta = m.vuelta; corte = null;
       if (m.cuenta) ponerCuenta(m.cuenta);
       // servidor viejo: no manda versión (antes de los autos) o el código cambió en el disco después de arrancarlo
       if (!m.version || m.viejo) {
@@ -287,7 +348,7 @@ function handle(m) {
         if (alCrear.empezar) sendMsg({ t: 'start' });
         alCrear = null;
       }
-      ensureWorld();
+      ensureWorld(!!world?.usado); // (al volver a entrar a una partida empezada, el mundo ya estaba jugado)
       if (room.phase === 'lobby') showLobby();
       else {
         setupMatch(m.snap);
@@ -296,41 +357,41 @@ function handle(m) {
         showCenter('Partida en curso', 'Vas a poder jugar en la próxima');
       }
       break;
+    case 'volviste': volvi(m); break;
+    case 'noVuelve':
+      // ya no estaba su lugar: si la sala sigue, entra de nuevo (a mirar, o a la sala de espera)
+      if (m.sala) sendMsg({ t: 'join', name: ui.name.value.trim() || 'Jugador', code: room.code, token: sesion.token || undefined });
+      else { corte = { fin: true }; showCenter('La partida se cerró', 'Recargá la página para volver a entrar'); }
+      break;
+    case 'ausente': {
+      const o = others.get(m.id);
+      if (o) { o.ausente = m.si; feed(`${escapeHtml(o.info?.name || 'Alguien')} ${m.si ? 'perdió la conexión' : 'volvió'}`, '#9fb3c8'); }
+      break;
+    }
     case 'room':
       setRoom(m.room);
       if (room.phase === 'lobby') showLobby();
       break;
     case 'matchStart':
       setRoom(m.room);
-      ensureWorld(true);
+      ensureWorld(!!world?.usado); // el que se armó al entrar a la sala todavía está sin jugar
       setupMatch(m.snap);
       break;
     case 'phase': room.phase = m.phase; break;
     case 'forceJump': if (m.id === myId && me.state === 'bus') jumpFromBus(); else markJumped(m.id); break;
     case 'jumped': markJumped(m.id); break;
-    case 'state': {
-      const o = others.get(m.id);
-      if (!o) break;
-      o.target.fromArray(m.p);
-      o.rotTarget = m.r; o.state = m.s; o.aiming = m.a; o.x = leerParams(m.x);
-      o.pitchTarget = (m.i || 0) / 100; o.k = m.k;
-      // baile: el id (skins.js); true es el de los clientes viejos. Al cambiar arranca de cero, con su música
-      const b = typeof m.b === 'string' ? m.b : m.b ? 'paso_basico' : false;
-      if (b !== o.dance) o.danceDesde = performance.now();
-      o.dance = b;
-      if (m.h) setHeld(o.mesh, m.h[0], m.h[1]);
-      // recarga de los demás: empieza cuando aparece el tiempo restante y se corta si desaparece antes
-      const rl = m.rl || 0;
-      if (rl > 0 && !(o.rl > 0)) weaponAction(o.mesh, 'reload', rl);
-      else if (!rl && o.rl > 0.35) stopWeaponAction(o.mesh);
-      o.rl = rl;
-      if (!o.seen) { o.mesh.position.copy(o.target); o.seen = true; }
+    // posiciones de todos juntas: van a la pista de cada uno (interpolar.js) y updateOthers las recorre
+    case 'S': {
+      const t = performance.now();
+      for (const e of m.l) if (e.id !== myId) others.get(e.id)?.pista.agregar(e.c, t, e);
       break;
     }
     case 'shot': {
       const so = others.get(m.id);
       if (so) { so.mesh.userData.recoil = 1; weaponShot(so.mesh, m.w, so.aiming); }
       const from = new THREE.Vector3().fromArray(m.from), to = new THREE.Vector3().fromArray(m.to);
+      // se lo dibuja un poco atrás en el tiempo: la bala sale del arma que se ve, no de donde ya está él
+      if (so?.vis && so.mesh.userData.muzzle && !m.v) { const boca = so.mesh.userData.muzzle.getWorldPosition(new THREE.Vector3()); if (boca.distanceTo(from) < 6) from.copy(boca); }
       if (m.v) {
         const v = new THREE.Vector3().fromArray(m.v);
         proyectiles.lanzar(m.w, from, v);
@@ -496,7 +557,7 @@ function setRoom(r) {
       mesh.add(tag);
       mesh.visible = false;
       scene.add(mesh);
-      o = { mesh, tag, target: new THREE.Vector3(), rotTarget: 0, state: p.state, prev: new THREE.Vector3(), speed: 0, seen: false };
+      o = { mesh, tag, pista: crearPista(), state: p.state, prev: new THREE.Vector3(), speed: 0, seen: false };
       others.set(p.id, o);
     }
     o.info = p;
@@ -513,13 +574,13 @@ function markJumped(id) {
   const o = others.get(id);
   if (!o || !bus) return;
   o.state = 'falling';
-  o.target.copy(bus.position).y -= 3;
-  o.mesh.position.copy(o.target);
+  o.pista.reiniciar();
+  o.mesh.position.copy(bus.position).y -= 3;
   o.seen = true;
 }
 
 function ensureWorld(fresh = false) {
-  if (world && world.seed === room.seed && !fresh) return;
+  if (world && !fresh) return; // la isla es la misma en todas las salas
   if (world) {
     // Partida nueva en la misma sala: rehacer el mundo para resetear árboles, cofres y construcciones.
     const keep = new Set([sun, sun.target, bus, me.mesh, ...[...others.values()].map((o) => o.mesh)]);
@@ -559,6 +620,8 @@ function showLobby() {
   ui.lobby.classList.remove('hidden');
   me.state = 'lobby';
   hud.reiniciar();
+  // la isla de la próxima partida se rearma acá, mirando los resultados, y no cuando ya está saliendo el bus
+  if (world?.usado) { const w = world; setTimeout(() => { if (world === w && room?.phase === 'lobby') ensureWorld(true); }, 700); }
   if (me.mesh) me.mesh.visible = false;
   for (const o of others.values()) o.mesh.visible = false;
   if (bus) bus.visible = false;
@@ -617,17 +680,12 @@ function setupMatch(snap) {
   me.mesh = createCharacter(me.color || '#ffffff', me.sk);
   me.mesh.visible = false;
   scene.add(me.mesh);
-  for (const o of others.values()) { o.state = 'bus'; o.mesh.visible = false; o.seen = false; }
+  for (const o of others.values()) { o.state = 'bus'; o.mesh.visible = false; o.seen = false; o.ausente = false; o.pista.reiniciar(); o.estado = null; }
   if (snap) {
     for (const it of snap.items) addItem(it);
-    for (const i of snap.chests) world.openChest(i);
-    for (const i of snap.trees) world.destroyResource('tree', i);
-    for (const i of snap.rocks) world.destroyResource('rock', i);
-    for (const s of snap.structs) { world.addStruct(s); cons.alAgregar(s); if (s.dano) golpes.vidaStruct(world.structs.get(s.key), s.dano, false); }
-    for (const id of snap.piezas || []) world.romperPieza(id);
-    for (const [id, hp] of snap.pzHp || []) golpes.vidaPieza(id, hp, false);
-    for (const [i, y] of snap.cofresMovidos || []) world.moveChest(i, y);
+    aplicarSnap(snap);
   }
+  world.usado = true;
   autos.iniciar(snap?.autos);
   mapa.reiniciar(snap?.marcas);
   bus.visible = true;
@@ -636,6 +694,16 @@ function setupMatch(snap) {
   updateHp(); updateSlots();
   showCenter('');
   if (!locked) ui.click.classList.remove('hidden');
+}
+// Lo que ya pasó en la partida: cofres abiertos, árboles, rocas y piezas rotas, construcciones.
+function aplicarSnap(snap) {
+  for (const i of snap.chests) world.openChest(i);
+  for (const i of snap.trees) world.destroyResource('tree', i);
+  for (const i of snap.rocks) world.destroyResource('rock', i);
+  for (const s of snap.structs) { world.addStruct(s); cons.alAgregar(s); if (s.dano) golpes.vidaStruct(world.structs.get(s.key), s.dano, false); }
+  for (const id of snap.piezas || []) world.romperPieza(id);
+  for (const [id, hp] of snap.pzHp || []) golpes.vidaPieza(id, hp, false);
+  for (const [i, y] of snap.cofresMovidos || []) world.moveChest(i, y);
 }
 
 function showCenter(titulo, sub = '') { hud.decir(titulo, sub); }
@@ -1456,8 +1524,30 @@ function estadoBits() {
   return me.trepa ? K_TREPA : (me.onGround ? 0 : K_AIRE) | (me.agachado ? K_AGACHADO : 0);
 }
 
+// Lo que está haciendo otro jugador cuando su pista llega a un estado nuevo (la posición la pone updateOthers).
+function aplicarEstado(o, m) {
+  o.state = m.s; o.aiming = m.a; o.x = leerParams(m.x); o.k = m.k;
+  // baile: el id (skins.js); true es el de los clientes viejos. Al cambiar arranca de cero, con su música
+  const b = typeof m.b === 'string' ? m.b : m.b ? 'paso_basico' : false;
+  if (b !== o.dance) o.danceDesde = performance.now();
+  o.dance = b;
+  if (m.h) setHeld(o.mesh, m.h[0], m.h[1]);
+  // recarga de los demás: empieza cuando aparece el tiempo restante y se corta si desaparece antes
+  const rl = m.rl || 0;
+  if (rl > 0 && !(o.rl > 0)) weaponAction(o.mesh, 'reload', rl);
+  else if (!rl && o.rl > 0.35) stopWeaponAction(o.mesh);
+  o.rl = rl;
+}
+const _otro = { x: 0, y: 0, z: 0, r: 0, i: 0 };
 function updateOthers(dt) {
+  const ahora = performance.now();
   for (const [id, o] of others) {
+    // dónde estaba y qué hacía hace un momento, al ritmo de su reloj (interpolar.js)
+    const e = o.info?.alive === false ? null : o.pista.ver(ahora, _otro);
+    if (e && !o.seen) { o.mesh.position.set(_otro.x, _otro.y, _otro.z); o.seen = true; }
+    if (e && e !== o.estado) { o.estado = e; aplicarEstado(o, e); }
+    const dtPos = Math.min(1, Math.max(dt, (ahora - (o.tPos || 0)) / 1000)); // tiempo de verdad desde el cuadro anterior
+    o.tPos = ahora;
     const vis = o.seen && o.state !== 'bus' && o.state !== 'dead' && o.info?.alive !== false && room.phase !== 'lobby';
     // o.vis = está en el juego (para disparos, atropellos, música…); mesh.visible además lo apaga calidad.js si no se ve
     const recortado = o.mesh.userData.recorte && o.vis;
@@ -1469,19 +1559,16 @@ function updateOthers(dt) {
     if (autos.sentarOtro(id, o.mesh, dt)) { o.speed = 0; o.vy = 0; continue; }
     if (o.mesh.rotation.x || o.mesh.rotation.z) o.mesh.rotation.set(0, o.mesh.rotation.y, 0);
     o.prev.copy(o.mesh.position);
-    o.mesh.position.lerp(o.target, 1 - Math.exp(-dt * 12));
-    let dr = o.rotTarget - o.mesh.rotation.y;
-    dr = Math.atan2(Math.sin(dr), Math.cos(dr));
-    o.mesh.rotation.y += dr * Math.min(1, dt * 12);
-    const dx = (o.mesh.position.x - o.prev.x) / Math.max(dt, 1e-3), dz = (o.mesh.position.z - o.prev.z) / Math.max(dt, 1e-3);
+    if (e) { o.mesh.position.set(_otro.x, _otro.y, _otro.z); o.mesh.rotation.y = _otro.r; }
+    const dx = (o.mesh.position.x - o.prev.x) / dtPos, dz = (o.mesh.position.z - o.prev.z) / dtPos;
     const sp = Math.hypot(dx, dz);
     o.speed += (sp - o.speed) * Math.min(1, dt * 8);
     // velocidad en los ejes del cuerpo (derecha, adelante), para que las piernas vayan hacia donde camina
     const cy = Math.cos(o.mesh.rotation.y), sy = Math.sin(o.mesh.rotation.y);
     o.vx = (o.vx || 0) + (dx * cy - dz * sy - (o.vx || 0)) * Math.min(1, dt * 8);
     o.vz = (o.vz || 0) + (-dx * sy - dz * cy - (o.vz || 0)) * Math.min(1, dt * 8);
-    o.pitch = (o.pitch || 0) + ((o.pitchTarget || 0) - (o.pitch || 0)) * Math.min(1, dt * 12);
-    const vy = (o.mesh.position.y - o.prev.y) / Math.max(dt, 1e-3);
+    if (e) o.pitch = _otro.i / 100;
+    const vy = (o.mesh.position.y - o.prev.y) / dtPos;
     o.vy = (o.vy || 0) + (vy - (o.vy || 0)) * Math.min(1, dt * 10);
     const x = o.x || {};
     // fuera de la pantalla, lejos o tapado (el cuadro anterior): no se le mueven los 53 huesos, total no se ve
@@ -1642,10 +1729,12 @@ function frame() {
   if (calidad.medir(rawDt, !!(world && room && room.phase !== 'lobby' && me.state !== 'lobby'))) resize();
   if (fpsT >= 0.5) { if (opcion('fps')) $('fps').textContent = `${Math.round(fpsN / fpsT)} FPS · ${NIVELES[calidad.nivel].nombre}`; fpsN = 0; fpsT = 0; }
   const t = now();
+  cuidarConexion(rawDt);
   tormentaAhora = null;
   if (world && room && room.phase !== 'lobby') {
     updateBus(t);
-    if (['falling', 'glider', 'ground'].includes(me.state)) { updateMe(dt); cons.update(dt, mouseDown); updateUse(dt); updateCofre(); }
+    if (corte) { /* sin conexión: el personaje queda quieto hasta volver */ }
+    else if (['falling', 'glider', 'ground'].includes(me.state)) { updateMe(dt); cons.update(dt, mouseDown); updateUse(dt); updateCofre(); }
     else if (me.state === 'bus') { me.pos.copy(bus.position); me.mesh.visible = false; }
     autos.update(dt); // autos (el propio se simula acá) y yo sentado si voy en uno
     updateOthers(dt);
@@ -1662,7 +1751,7 @@ function frame() {
       sendTimer = Math.max(0, sendTimer + 1 / 15); // sin perder el resto: 15 por segundo parejos a cualquier FPS
       const it = heldItem();
       const h = me.build ? [null] : !it ? ['pico'] : it.kind === 'weapon' ? [it.w, RARITIES[it.rarity].color] : ['item', CONSUMABLES[it.c].color];
-      sendMsg({ t: 'state', p: [+me.pos.x.toFixed(2), +me.pos.y.toFixed(2), +me.pos.z.toFixed(2)], r: +me.mesh.rotation.y.toFixed(3), s: me.state, x: paramsRed(me), a: (me.aiming || mouseDown) && it?.kind === 'weapon', h, b: me.dance || false, rl: me.reloading > 0 ? +me.reloading.toFixed(2) : 0,
+      sendMsg({ t: 'state', c: Math.round(performance.now()), p: [+me.pos.x.toFixed(2), +me.pos.y.toFixed(2), +me.pos.z.toFixed(2)], r: +me.mesh.rotation.y.toFixed(3), s: me.state, x: paramsRed(me), a: (me.aiming || mouseDown) && it?.kind === 'weapon', h, b: me.dance || false, rl: me.reloading > 0 ? +me.reloading.toFixed(2) : 0,
         i: Math.round(me.pitch * 100), k: estadoBits() });
     }
   }
@@ -1732,5 +1821,6 @@ window.__game = {
   calidad: () => calidad, fijarOpcion,
   detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, fx, stormAt: (t) => (room?.storm ? stormAt(t ?? now()) : null), selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, autos, golpes, castRay, mapa, hud,
   ruleta, empezarBaile, musica, punteria, proyectiles, updateMe,
+  get ws() { return ws; }, get corte() { return corte; },
   get room() { return room; }, get world() { return world; }, get abriendo() { return abriendo; },
 };

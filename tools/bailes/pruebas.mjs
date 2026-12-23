@@ -8,6 +8,7 @@
 // 5) el servidor de verdad (server.js en otro puerto): el baile que manda un jugador lo ven los demás, solo si lo
 //    tiene en la ruleta; los bots salen con bailes
 // Las pruebas en el navegador (ruleta con B, clips cargados, baile visible para el otro) están en pruebas_navegador.mjs.
+import { abrir } from '../util_servidor.mjs';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -170,7 +171,7 @@ try {
   ok(eqp.ok && eqp.cuenta.equipo.bailes[2] === 'cumbia', 'POST /api/equipar pone el baile en el lugar pedido de la ruleta');
   ok((await pedir('POST', '/api/equipar', { tipo: 'baile', id: 'trompo' }, tk)).status === 403, 'un baile que no tenés: 403');
 
-  const conectar = () => new Promise((res) => { const w = new WebSocket(`ws://127.0.0.1:${PORT}`); w.msgs = []; w.on('message', (d) => w.msgs.push(JSON.parse(d))); w.on('open', () => res(w)); });
+  const conectar = () => new Promise((res) => { const w = new WebSocket(`ws://127.0.0.1:${PORT}`); w.msgs = []; w.on('message', (d) => w.msgs.push(...abrir(JSON.parse(d)))); w.on('open', () => res(w)); });
   const esperar = async (w, f, ms = 3000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const m = w.msgs.find(f); if (m) return m; await new Promise((r) => setTimeout(r, 30)); } return null; };
   const a = await conectar();
   a.send(JSON.stringify({ t: 'create', name: 'x', token: tk }));

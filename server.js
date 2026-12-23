@@ -150,6 +150,8 @@ const server = http.createServer((req, res) => {
 
 // ---------- Salas ----------
 const rooms = new Map();
+let isla = null; // la isla entera, sin tocar: cada partida juega en una copia. Se arma apenas abre el servidor
+const islaLista = () => (isla ||= new World(0, ISLAND_SIZE));
 let nextId = 1;
 const COLORS = ['#ff5a5f', '#3fa7ff', '#ffd23f', '#5ad65a', '#c77dff', '#ff9f1c', '#2ec4b6', '#f15bb5',
   '#9b5de5', '#00bbf9', '#fee440', '#00f5d4', '#e76f51', '#8ac926', '#ff006e', '#8338ec'];
@@ -187,8 +189,22 @@ function compactarEstado(m) {
   if (!m.x || m.x.every((v) => v === 0)) delete m.x;
   return m;
 }
+// Los estados no salen de a uno: se juntan los de toda la sala y van en un solo mensaje 'S' 20 veces por segundo (con 16
+// jugadores son 20 mensajes por segundo a cada uno en vez de 225). Solo va el último de cada jugador; el propio también
+// va (así el texto se arma una sola vez) y el cliente lo saltea.
+const ESTADOS_MS = 50;
+const ATASCADO = 64 * 1024; // bytes sin salir: a esa conexión no se le suman más posiciones, que ya van a ser viejas
+function mandarEstados() {
+  for (const room of rooms.values()) {
+    if (!room.estados?.size) continue;
+    const data = JSON.stringify({ t: 'S', l: [...room.estados.values()] });
+    room.estados.clear();
+    for (const p of room.players.values()) if (p.ws && p.ws.readyState === 1 && p.ws.bufferedAmount < ATASCADO) p.ws.send(data);
+  }
+}
+setInterval(mandarEstados, ESTADOS_MS);
 function broadcast(room, msg, exceptId) {
-  if (msg.t === 'state') compactarEstado(msg);
+  if (msg.t === 'state') { const m = compactarEstado(msg); delete m.t; (room.estados ||= new Map()).set(m.id, m); return; }
   const data = JSON.stringify(msg);
   for (const p of room.players.values()) if (p.id !== exceptId && p.ws && p.ws.readyState === 1) p.ws.send(data);
 }
@@ -274,10 +290,45 @@ function acomodarItems(room, cajas) {
 }
 const cajaDeAabb = (a) => ({ x0: a[0], y0: a[1], z0: a[2], x1: a[3], y1: a[4], z1: a[5] });
 
+// ---------- Cortes de conexión ----------
+// A quien se le corta la conexión en medio de la partida le queda el personaje quieto en su lugar un rato (le pueden
+// pegar) y puede volver con la clave `vuelta` que recibió al entrar. Cerrar la pestaña no cuenta como corte: sale ya.
+const GRACIA_MS = 20000;
+const CORTE = new Set([1006, 4000]); // se perdió sin avisar / el cliente dejó de recibir y se reconecta
+const enPartida = (room) => room.phase === 'playing' || room.phase === 'bus';
+function ausentar(room, player) {
+  player.ws = null; player.ausente = Date.now();
+  if (player.auto) bajarDelAuto(room, player);
+  soltarAutos(room, player);
+  player.use = null; player.recarga = null; player.abriendo = null;
+  broadcast(room, { t: 'ausente', id: player.id, si: true });
+}
+function soltarAutos(room, player) {
+  for (const a of room.autos) if (a.ctrl === player.id) { a.ctrl = null; a.vx = a.vy = a.vz = 0; broadcast(room, { t: 'auto', a: a.id, ...estadoRed(a) }); }
+}
+function salir(room, player) {
+  // se fue en medio de la partida: cuenta como eliminado y deja lo que tenía
+  if (player.alive && enPartida(room) && personas(room).length > 1) killPlayer(room, player, null, 'salio');
+  if (player.auto) bajarDelAuto(room, player);
+  soltarAutos(room, player);
+  room.players.delete(player.id);
+  // sin personas la sala se cierra (aunque queden bots jugando)
+  const quedan = personas(room);
+  if (quedan.length === 0) { rooms.delete(room.code); return; }
+  if (room.hostId === player.id) room.hostId = (quedan.find((p) => p.ws) || quedan[0]).id;
+  broadcast(room, { t: 'left', id: player.id });
+  broadcast(room, { t: 'room', room: roomInfo(room) });
+}
+// saca a los que no volvieron (todos: al volver a la sala y al empezar otra partida)
+function sacarAusentes(room, now, todos = false) {
+  for (const p of [...room.players.values()]) if (p.ausente && (todos || now - p.ausente > GRACIA_MS)) salir(room, p);
+}
+
 function startMatch(room) {
   room.phase = 'bus';
   room.winner = null;
-  room.world = new World(room.seed, ISLAND_SIZE);
+  room.world = islaLista().copia(); // la isla es siempre la misma: armarla de nuevo frenaba a todas las salas medio segundo
+  room.estados?.clear();
   room.items = new Map();
   room.nextItem = 1;
   room.trees = room.world.trees.map(() => 150);
@@ -399,6 +450,7 @@ function dist3(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 function killPlayer(room, victim, killer, cause) {
   if (!victim.alive) return;
   if (victim.auto) bajarDelAuto(room, victim);
+  room.estados?.delete(victim.id); // que no salga una posición vieja después de avisar que murió
   victim.alive = false; victim.hp = 0; victim.shield = 0; victim.state = 'dead';
   victim.marca = null; // los clientes sacan su marca al recibir 'death'
   if (killer && killer !== victim) {
@@ -471,6 +523,8 @@ function endMatch(room, winner, botsVivos = 0) {
   setTimeout(seguro('volver a la sala', () => {
     if (!rooms.has(room.code) || room.partida !== n) return;
     room.phase = 'lobby';
+    sacarAusentes(room, 0, true);
+    if (!rooms.has(room.code)) return;
     sacarBots(room);
     room.nav = null;
     for (const p of room.players.values()) { p.state = 'lobby'; p.alive = true; p.hp = 100; }
@@ -484,6 +538,7 @@ function tick() {
 }
 // un error en una sala no frena a las demás
 const tickSala = seguro('tick', (room, now) => {
+  sacarAusentes(room, now);
   if (room.phase === 'bus' && now > room.bus.start) {
     room.phase = 'playing';
     broadcast(room, { t: 'phase', phase: 'playing' });
@@ -676,7 +731,7 @@ function handleGame(room, player, msg) {
       const rl = numero(msg.rl, 0, 8);
       // parámetros de animación de la caída, el paracaídas y el deslizamiento (caida.js): 4 enteros chicos
       const x = Array.isArray(msg.x) ? msg.x.slice(0, 4).map((v) => Math.round(numero(v, -100, 100))) : undefined;
-      broadcast(room, { t: 'state', id: player.id, p, r: numero(msg.r, -100, 100), s: player.state, a: !!msg.a, h: enMano(msg.h), sw: !!msg.sw, b: baileValido(player.sk, msg.b), rl, x,
+      broadcast(room, { t: 'state', id: player.id, c: Number.isFinite(msg.c) ? Math.round(numero(msg.c, 0, 1e12)) : undefined, p, r: numero(msg.r, -100, 100), s: player.state, a: !!msg.a, h: enMano(msg.h), sw: !!msg.sw, b: baileValido(player.sk, msg.b), rl, x,
         i: Math.round(numero(msg.i, -160, 160)),                                // adónde mira de arriba a abajo (rad × 100)
         k: Number.isInteger(msg.k) ? msg.k & 255 : undefined }, player.id);     // qué está haciendo, en bits (main.js estadoBits)
       break;
@@ -1473,15 +1528,30 @@ wss.on('connection', (ws) => {
       const used = new Set([...room.players.values()].map((p) => p.color));
       player = {
         cuenta: cu ? cu.usuario.toLowerCase() : null, sk: cu ? cuentas.publica(cu).equipo : { ...EQUIPO_INICIAL },
-        id: nextId++, ws, name, color: COLORS.find((c) => !used.has(c)) || COLORS[0],
+        id: nextId++, ws, vuelta: crypto.randomBytes(12).toString('hex'), ausente: 0, name, color: COLORS.find((c) => !used.has(c)) || COLORS[0],
         hp: 100, shield: 0, alive: room.phase === 'lobby', kills: 0,
         state: room.phase === 'lobby' ? 'lobby' : 'dead', pos: [0, 0, 0],
         slots: Array(SLOTS).fill(null), ammo: { ligera: 0, media: 0, pesada: 0, cartuchos: 0, cohetes: 0 }, mats: { madera: 0, piedra: 0, metal: 0 },
       };
       room.players.set(player.id, player);
       if (!room.hostId) room.hostId = player.id;
-      send(ws, { t: 'welcome', id: player.id, version: VERSION, viejo: codigoViejo(), room: roomInfo(room), snap: room.world && room.phase !== 'lobby' ? matchSnapshot(room) : null, ...(cu ? { cuenta: cuentas.publica(cu) } : {}) });
+      send(ws, { t: 'welcome', id: player.id, vuelta: player.vuelta, version: VERSION, viejo: codigoViejo(), room: roomInfo(room), snap: room.world && room.phase !== 'lobby' ? matchSnapshot(room) : null, ...(cu ? { cuenta: cuentas.publica(cu) } : {}) });
       broadcast(room, { t: 'room', room: roomInfo(room) }, player.id);
+      return;
+    }
+    if (msg.t === 'volver') {
+      // se le había cortado: sigue con el mismo personaje si todavía está en la sala
+      if (room) return;
+      const sala = rooms.get(texto(msg.code, 12)), clave = texto(msg.vuelta, 40);
+      const p = clave && sala && [...sala.players.values()].find((q) => !q.bot && q.vuelta === clave);
+      if (!p) return send(ws, { t: 'noVuelve', sala: !!sala });
+      room = sala; player = p;
+      const vieja = p.ws;
+      p.ws = ws; p.ausente = 0; p.margen = null; p.pico = null;
+      if (vieja && vieja !== ws) vieja.terminate(); // la conexión anterior seguía a medio cerrar
+      send(ws, { t: 'volviste', id: p.id, room: roomInfo(room), snap: room.world && room.phase !== 'lobby' ? matchSnapshot(room) : null, yo: { p: p.pos, s: p.state, vivo: p.alive } });
+      if (room.phase !== 'lobby') send(ws, invMsg(p));
+      broadcast(room, { t: 'ausente', id: p.id, si: false }, p.id);
       return;
     }
     if (!player || !room) return;
@@ -1506,19 +1576,9 @@ wss.on('connection', (ws) => {
     if (room.world && room.phase !== 'lobby') handleGame(room, player, msg);
   }));
 
-  ws.on('close', seguro('desconexión', () => {
-    if (!player || !room) return;
-    // se fue en medio de la partida: cuenta como eliminado y deja lo que tenía
-    if (player.alive && (room.phase === 'playing' || room.phase === 'bus') && personas(room).length > 1) killPlayer(room, player, null, 'salio');
-    if (player.auto) bajarDelAuto(room, player);
-    for (const a of room.autos) if (a.ctrl === player.id) { a.ctrl = null; a.vx = a.vy = a.vz = 0; broadcast(room, { t: 'auto', a: a.id, ...estadoRed(a) }); }
-    room.players.delete(player.id);
-    // sin personas la sala se cierra (aunque queden bots jugando)
-    const quedan = personas(room);
-    if (quedan.length === 0) { rooms.delete(room.code); return; }
-    if (room.hostId === player.id) room.hostId = quedan[0].id;
-    broadcast(room, { t: 'left', id: player.id });
-    broadcast(room, { t: 'room', room: roomInfo(room) });
+  ws.on('close', seguro('desconexión', (codigo) => {
+    if (!player || !room || player.ws !== ws) return; // (ya volvió por otra conexión)
+    if (enPartida(room) && CORTE.has(codigo)) ausentar(room, player); else salir(room, player);
   }));
 });
 
@@ -1527,6 +1587,6 @@ server.on('error', (e) => { console.error(`No se pudo abrir el puerto ${PORT}: $
 process.on('uncaughtException', (e) => console.error('Error sin atrapar:', e));
 process.on('unhandledRejection', (e) => console.error('Promesa sin atrapar:', e));
 
-server.listen(PORT, () => console.log(`Salto Final en http://localhost:${PORT}`));
+server.listen(PORT, () => { console.log(`Salto Final en http://localhost:${PORT}`); setTimeout(islaLista, 20); });
 
 export { DIRS };
