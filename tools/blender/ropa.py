@@ -23,7 +23,9 @@ def _pieza(V, T, pieza, W, S=None):
 def _juntar_piezas(ps):
     # une las partes y suelda los vértices que caen en el mismo lugar (de la misma pieza): sin costura en el sombreado
     r = unir(*[{k: p[k] for k in ('V', 'T', 'P', 'W', 'U')} for p in ps]); pv = np.repeat(r['P'], 3); v = r['T'].ravel()
-    _, ini, inv = np.unique(np.c_[np.round(r['V'][v] / 2e-5).astype(np.int64), pv], axis=0, return_index=True, return_inverse=True); T = inv.reshape(-1, 3); u = v[ini]
+    _, ini, inv = np.unique(np.c_[np.round(r['V'][v] / 2e-5).astype(np.int64), pv], axis=0, return_index=True, return_inverse=True)
+    o = np.argsort(ini); lugar = np.empty(len(o), int); lugar[o] = np.arange(len(o))          # numerados por orden de aparición: igual en los dos cuerpos
+    T = lugar[inv.ravel()].reshape(-1, 3); u = v[ini[o]]
     ok = (T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2]); n = len(u)
     return dict(V=r['V'][u], T=T[ok], P=r['P'][ok], W=r['W'][u], U=r['U'][ok], S=np.zeros((n, 2)), ORE=np.zeros(n))
 
@@ -119,8 +121,8 @@ def pesos_falda(m, X, lado=None, desde=None):
     b = ss(0.60, 0.42, z) * (0.20 + 0.45 * ss(-0.03, 0.07, y)); W = np.zeros((len(X), len(HUESOS)))
     for l, q in (('L', k), ('R', 1 - k)):
         W[:, IH['UpperLeg.' + l]] = t * q * (1 - b); W[:, IH['LowerLeg.' + l]] = t * q * b
-    W[:, IH['Hips']] = 1 - t; h = ss(0.955, 1.0, z)[:, None]
-    return W * (1 - h) + pesos_cerca(m, np.isin(m['P'], [PZ['pantalon'], PZ['camiseta']]), X, 10) * h
+    W[:, IH['Hips']] = 1 - t; h = ss(0.70, 0.84, z)[:, None]                     # en la cadera, los mismos pesos que el pantalón de abajo
+    W = W * (1 - h) + pesos_cerca(m, np.isin(m['P'], [PZ['pantalon'], PZ['camiseta']]), X, 20) * h; return W / W.sum(1, keepdims=True)
 
 
 def parche(sup, m, az, z0, z1, medio, alto, pieza, pesos, n=(7, 5), forma=None, c=(0.0, 0.0)):
@@ -207,7 +209,7 @@ def capucha(m, q):
     fin = np.interp(g, [0, 28, 42, 52, 60, 68, 76, 180], [1.822, 1.806, 1.780, 1.735, 1.670, 1.600, 1.530, 1.525]); filas = np.zeros((NF, NA, 3)); el = np.radians(np.linspace(88, -4, 40))
     for j, a in enumerate(az):
         D = np.stack([np.sin(a) * np.cos(el), -np.cos(a) * np.cos(el), np.sin(el)], 1); P = posar(q, np.broadcast_to(c, D.shape), D)
-        P = P + D * (0.025 + 0.011 * campana(np.degrees(el)[:, None], (-2,), (22,)) * np.abs(np.sin(a)) ** 4 + 0.014 * ss(0.2, 1.0, -np.cos(a)) * campana(np.degrees(el)[:, None], (35,), (28,)))[:, None]              # atrás arriba, la punta
+        P = P + D * (0.025 + 0.011 * campana(np.degrees(el)[:, None], (-2,), (22,)) * np.abs(np.sin(a)) ** 4 + 0.014 * ss(0.2, 1.0, -np.cos(a)) * campana(np.degrees(el)[:, None], (35,), (28,)) + 0.010 * ss(-0.1, 0.8, np.cos(a)) * campana(np.degrees(el)[:, None], (55,), (25,)))[:, None]              # atrás arriba, la punta
         u = P[-1]; h = np.linspace(0, 1, 12)[1:, None]; r = np.array([np.sin(a), -np.cos(a), 0]); hombro = np.array([r[0] * 0.150, r[1] * 0.112 + 0.004, 1.525])
         B = u * (1 - h) + np.array([u[0], u[1], 1.525]) * h; B[:, :2] += ((hombro - u)[None, :2] * ss(0.45, 1.0, h) - r[None, :2] * 0.016 * np.sin(np.pi * np.minimum(h * 1.25, 1)))
         C = np.concatenate([P, B]); k = C[:, 2] >= fin[j] - 1e-6; z_ = C[:, 2]; i = np.argmax(~k) if (~k).any() else len(C)
@@ -300,7 +302,7 @@ def tapado(m, q):
     filas = [V[o]]; piel = ('pantalon', 'cinturon')
     for z in zs:
         h = (0.98 - z) / (0.98 - ZF); c = gaussian_filter1d(contorno(m, piel, z, a), 1.0, mode='nearest'); ad = np.cos(a)
-        r = c + 0.016 + 0.034 * h ** 1.2 * (0.55 + 0.45 * np.abs(np.sin(a))) + 0.020 * h * ss(0.2, -0.8, ad) + 0.0095 * h * np.sin(a * 7) * ss(0.7, 0.2, ad)
+        r = c + 0.018 + 0.034 * h ** 1.2 * (0.55 + 0.45 * np.abs(np.sin(a))) + 0.020 * h * ss(0.2, -0.8, ad) + 0.0095 * h * np.sin(a * 7) * ss(0.7, 0.2, ad)
         r = np.maximum(r, r0 * (1 - 0.25 * h) + 0.002) if z > 0.9 else r; X = np.c_[np.sin(a) * r, -np.cos(a) * r, np.full(len(a), z - 0.018 * h * (1 - ad) / 2)]
         w = ancho(z); g = ss(0.75, 0.0, np.minimum(a - a[0], a[-1] - a)); X[:, 0] += g * np.sign(X[:, 0]) * (w - np.abs(X[0, 0])); filas.append(X)
     filas = np.array(filas); ps = [torso, *_mangas(m, 0.0105, 0.0060, 'prenda_a', None)]; bor = {}
@@ -347,7 +349,7 @@ def tunica(m, q):
     torso = _sin_cuello(_cascara_torso(m, vuelo, 0.0100), 0.092, 0.084); torso = cortar_prenda(torso, f); torso['P'][:] = PZ['prenda_a']; por_fuera(m, torso['V'], np.arange(len(torso['V'])), ('pantalon',), 0.0085)
     o, a = _abajo(torso); V = torso['V']; V[o, 2] = 0.990; r0 = np.linalg.norm(V[o, :2], axis=1); zs = [0.960, 0.920, 0.870, 0.810, 0.740, 0.680]; filas = [V[o]]
     for z in zs:
-        h = (0.98 - z) / 0.30; c = gaussian_filter1d(contorno(m, ('pantalon', 'cinturon'), z, a), 1.5, mode='wrap'); r = c + 0.015 + 0.042 * h ** 1.1 + 0.0085 * h * np.sin(a * 10)
+        h = (0.98 - z) / 0.30; c = gaussian_filter1d(contorno(m, ('pantalon', 'cinturon'), z, a), 1.5, mode='wrap'); r = c + 0.018 + 0.042 * h ** 1.1 + 0.0085 * h * np.sin(a * 10)
         r = np.maximum(r, r0 * (1 - 0.2 * h)) if z > 0.9 else r; filas.append(np.c_[np.sin(a) * r, -np.cos(a) * r, np.full(len(a), z)])
     G = np.array(filas); X, T = grilla(G, G * [1, 1, 0], True); ps = [torso, con_pesos(X, T, 'prenda_a', pesos_falda(m, X))]
     E = parejo(G[-1], 64, True); d = np.c_[E[:, :2] / np.linalg.norm(E[:, :2], axis=1)[:, None], 0 * E[:, 0]]
@@ -355,7 +357,7 @@ def tunica(m, q):
     # vivos del escote y de las sisas
     for l in lazos(torso['T']):
         E = torso['V'][l]; z = E[:, 2].mean()
-        if z < 1.1:
+        if z < 1.1 or np.ptp(E, axis=0).max() < 0.10:
             continue
         cuello = abs(E[:, 0].mean()) < 0.05; E = parejo(E, 52 if cuello else 40, True); E = gaussian_filter1d(E, 0.7, axis=0, mode='wrap'); c = E.mean(0); N = normales_vertice(torso['V'], torso['T']); no = N[cKDTree(torso['V']).query(E)[1]]
         t = np.gradient(np.concatenate([E[-1:], E, E[:1]]), axis=0)[1:-1]; t /= np.linalg.norm(t, axis=1)[:, None]; la = np.cross(t, no); la *= np.sign(((la * (E - c)).sum(1)).sum()); la = la if cuello else -la * -1
@@ -405,7 +407,7 @@ def _placa(X, T, afuera, W, ps, borde=0.0042, n=40, pieza='placa_a'):
     # chapa con canto: la hoja y un reborde redondo en cada borde libre
     T = mirar_a(X, T, afuera); ps.append(con_pesos(X, T, pieza, W)); N = normales_vertice(X, T); W = np.asarray(W)
     for l in lazos(T):
-        if len(l) < 6:
+        if len(l) < 6 or np.ptp(X[l], axis=0).max() < 0.05:
             continue
         L = np.linalg.norm(np.diff(X[np.r_[l, l[:1]]], axis=0), axis=1).sum(); k = max(12, min(n, int(L / 0.018))); E = parejo(X[l], k, True); j = cKDTree(X[l]).query(E)[1]; no = N[l[j]]
         t = np.gradient(np.concatenate([E[-1:], E, E[:1]]), axis=0)[1:-1]; t /= np.linalg.norm(t, axis=1)[:, None] + 1e-9; la = np.cross(t, no); la /= np.linalg.norm(la, axis=1)[:, None] + 1e-9
@@ -431,7 +433,7 @@ def armadura(m, q):
             for i in range(7):
                 an = a0 + (a1 - a0) * u[i]; z = z0 + (z1 - z0) * w[i, 0]; c = contorno(m, ('pantalon', 'cinturon'), z, an); hueco = 1 - 0.45 * max(0, w[i, 0] - 0.55) * np.abs(2 * u[i] - 1) ** 2 * 2
                 G[i] = np.c_[np.sin(an) * s * (c + x + 0.016 * w[i, 0]), -np.cos(an) * (c + x + 0.016 * w[i, 0]), z + (1 - hueco) * 0.11]
-            d = np.repeat([[np.sin((a0 + a1) / 2) * s, -np.cos((a0 + a1) / 2), 0]], 63, 0); X, T = grilla(G, d.reshape(7, 9, 3)); t = 0.62 * ss(0.96, 0.84, X[:, 2])[:, None]
+            d = np.repeat([[np.sin((a0 + a1) / 2) * s, -np.cos((a0 + a1) / 2), 0]], 63, 0); X, T = grilla(G, d.reshape(7, 9, 3)); t = (0.92 if a0 < 0.5 else 0.70) * ss(0.97, 0.86, X[:, 2])[:, None]
             _placa(X, T, d, rigidos(X, Hips=1) * (1 - t) + rigidos(X, **{'UpperLeg_' + l: 1}) * t, ps, 0.0040, 30)
         # hombreras: launas que se montan, de la de arriba (nace sobre el trapecio) a la del brazo
         a, e = HL['UpperArm.' + l], HL['LowerArm.' + l]; ej = (e - a) / np.linalg.norm(e - a); fr = np.array([0, -1.0, 0]); co = ej - fr * (ej @ fr); co /= np.linalg.norm(co); up = np.cross(fr, co) * s; up *= np.sign(up[2])
@@ -469,7 +471,7 @@ def cuerpo_y_prenda(m, r, cual):
     return proporciones(j, cual)[n:]
 
 
-def prendas(ma, mu, dir_, lado=1024):
+def prendas(ma, mu, dir_, lado=1536):
     # arma, abre UV, pinta y guarda todas las prendas en dir_ (una sola hoja de texturas para todas)
     global LADO
     os.makedirs(dir_, exist_ok=True); ca, cu = (dict(m, V=m['V0']) for m in (ma, mu)); R = {n: (f(ca, ROSTROS['m']), f(cu, ROSTROS['f']) if x else None) for n, (f, x) in PRENDAS.items()}

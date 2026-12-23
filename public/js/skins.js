@@ -186,7 +186,7 @@ const TRAJES = [
 
   // ---- animales ----
   { id: 'gallo', nombre: 'Gallo Bravo', rareza: 0, tag: 'animal', desc: 'Kikirikí y a saltar.', look: {
-    ocultar: ['chaleco', 'rodilleras', 'funda', 'guantes'], piel: '#ffb02e', brazos: '#fafafa', camisa: '#fafafa', ruedos: '#d62828', pantalon: '#3a5a8a', bufanda: '#d62828', botas: '#d98a1a', suelas: '#8a4a10', cordones: '#fafafa', cinturon: '#d62828',
+    ocultar: ['tactico', 'guantes'], piel: '#ffb02e', brazos: '#fafafa', camisa: '#fafafa', ruedos: '#d62828', pantalon: '#3a5a8a', bufanda: '#d62828', botas: '#d98a1a', suelas: '#8a4a10', cordones: '#fafafa', cinturon: '#d62828',
     ropa: { campera: { A: '#d62828', B: '#fff3d6', C: '#fff3d6', Metal: '#ffd23f' } },
     acc: { cab_gallo: { A: '#fafafa', B: '#d62828', C: '#111111', D: '#ffb02e', Ojo: '#ffffff' } } } },
   { id: 'oso', nombre: 'Oso Mamerto', rareza: 1, tag: 'animal', desc: 'Abraza fuerte. Pega más fuerte.', look: {
@@ -209,7 +209,7 @@ const TRAJES = [
     ropa: { buzo: { A: '#2b4a3a', B: '#1b2b24', C: '#e8711c', Metal: '#cfd8e3' } },
     acc: { cab_zorro: { A: '#e8711c', B: '#fff6ea', C: '#111111', Ojo: '#ffe08a' }, cola_zorro: { A: '#e8711c', B: '#fff6ea' } } } },
   { id: 'pinguino', nombre: 'Pingüino de Penacho', rareza: 2, tag: 'animal', desc: 'Elegante hasta en la tormenta.', look: {
-    complexion: 'robusto', ocultar: ['chaleco', 'rodilleras', 'funda', 'cargo'], piel: '#1a1a1f', pantalon: '#1a1a1f', camisa: '#fafafa', bufanda: '#d62828', guantes: '#1a1a1f', botas: '#ffb02e', suelas: '#c97d10', cordones: '#1a1a1f', cinturon: '#d62828',
+    complexion: 'robusto', ocultar: ['tactico', 'cargo'], piel: '#1a1a1f', pantalon: '#1a1a1f', camisa: '#fafafa', bufanda: '#d62828', guantes: '#1a1a1f', botas: '#ffb02e', suelas: '#c97d10', cordones: '#1a1a1f', cinturon: '#d62828',
     ropa: { tapado: { A: '#22222a', B: '#101014', Metal: '#ffd23f' } },
     acc: { cab_pinguino: { A: '#1a1a1a', B: '#fafafa', C: '#111111', D: '#ffb02e', Ojo: '#ffffff' } } } },
   { id: 'tiburon', nombre: 'Tiburón de Bruma', rareza: 3, tag: 'animal', incluye: 'aleta', desc: 'Nada por el río hasta tu pueblo.', look: {

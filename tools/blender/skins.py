@@ -31,8 +31,13 @@ def h(x=0.0, y=0.0, z=0.0):
 
 
 def cuello(mat='A', r=0.072, z0=1.555, z1=1.70):
-    # tapa el corte del cuello de las cabezas enteras
-    return cilindro(mat, (0, -0.035, (z0 + z1) / 2), r, r * 0.92, z1 - z0, seg=24)
+    # cuello de las cabezas enteras (tapa el corte). Los finos son un caño; de 7 cm para arriba es carnoso: baja ancho desde la
+    # cabeza y se mete en el cuello de la ropa, sin escalones
+    if r < 0.07:
+        return cilindro(mat, (0, -0.035, (z0 + z1) / 2), r, r * 0.92, z1 - z0, seg=24)
+    k = r / 0.08
+    c = torno(mat, [(0.112 * k, 1.535), (0.105 * k, 1.570), (0.098 * k, 1.605), (0.096 * k, 1.640), (0.092 * k, 1.665), (0.080 * k, 1.690), (0.045 * k, 1.712), (0.0, 1.720)], seg=28)
+    return c.deformar(lambda v: Vector((v.x, v.y - 0.012 - 0.017 * max(0.0, min(1.0, (v.z - 1.58) / 0.10)), v.z)))          # se inclina para meterse debajo de la nuca
 
 
 def ojos(sep, loc_y, z, r, pupila=0.5, mirar=(0, -1, 0), mat_ojo='Ojo', mat_pup='C', esc=(1, 1, 1), x0=0.0):
@@ -237,10 +242,11 @@ def _capucha():
 @acc('mascara_ninja')
 def _mascara_ninja():
     tela = torno('A', [(0.07, -0.16), (0.09, -0.145), (0.105, -0.115), (0.114, -0.07), (0.116, -0.03), (0.114, -0.005)], esc=(1, 1.25, 1)).mover(h(0, -0.05, 0.0))
-    nudo = esfera('A', h(0, 0.105, -0.05), (0.03, 0.025, 0.03))
-    tiras = [tubo('A', [h(0, 0.11, -0.05), h(s * 0.03, 0.17, -0.11), h(s * 0.05, 0.2, -0.17)], 0.012, achatar=0.4) for s in (-1, 1)]
-    banda = torno('B', [(0.118, 0.06), (0.119, 0.095)], esc=(1, 1.18, 1)).mover(h(0, -0.02, 0.0))
-    placa_ = caja('Metal', h(0, -0.168, 0.078), (0.07, 0.01, 0.03), (-10, 0, 0), bisel=0.004)
+    # la vincha va por afuera de la capucha y se anuda atrás
+    nudo = esfera('B', h(0, 0.182, 0.076), (0.020, 0.014, 0.018))
+    tiras = [tubo('B', [h(s * 0.004, 0.184, 0.072), h(s * 0.028, 0.200, 0.010), h(s * 0.040, 0.192, -0.070)], 0.012, achatar=0.35) for s in (-1, 1)]
+    banda = torno('B', [(0.118, 0.060), (0.1205, 0.066), (0.1205, 0.089), (0.118, 0.095)], esc=(1, 1.42, 1)).mover(h(0, 0.008, 0.0))
+    placa_ = caja('Metal', h(0, -0.164, 0.078), (0.07, 0.01, 0.03), (-10, 0, 0), bisel=0.004)
     return [tela, nudo, *tiras, banda, placa_]
 
 
@@ -332,7 +338,7 @@ def _cuello_vampiro():
 # CABEZAS ENTERAS (reemplazan la del héroe)
 def cabeza_animal(fur='A', claro='B', craneo=(0.12, 0.125, 0.12), cz=0.02, hocico=0.1, hocico_r=0.06, hocico_z=-0.03,
                   orejas='punta', oreja_alto=0.1, oreja_ancho=0.07, oreja_ang=18, ojo_r=0.022, ojo_sep=0.05, ojo_z=0.03, ojo_y=None,
-                  nariz_r=0.022, mejillas=False, pelo_cuello=True):
+                  nariz_r=0.022, mejillas=False):
     c = Vector(h(0, 0.0, cz))
     out = [esfera(fur, c, craneo, seg=32, anillos=20), cuello(fur)]
     # hocico
@@ -361,8 +367,6 @@ def cabeza_animal(fur='A', claro='B', craneo=(0.12, 0.125, 0.12), cz=0.02, hocic
         if mejillas:
             for k in range(3):
                 out.append(cuerno(fur, c + Vector((s * craneo[0] * 0.8, -0.02, -0.04 - k * 0.025)), (s, 0.3, -0.25 - k * 0.2), 0.06, 0.025, seg=8))
-    if pelo_cuello:
-        out.append(toro(fur, (0, -0.03, 1.6), 0.085, 0.03, (0, 0, 0)))
     return out
 
 
@@ -385,9 +389,10 @@ def _cab_zorro():
 
 @acc('cab_oso')
 def _cab_oso():
-    out = cabeza_animal(craneo=(0.13, 0.125, 0.12), hocico=0.06, hocico_r=0.058, hocico_z=-0.035, orejas='redonda', oreja_ancho=0.08,
-                        ojo_r=0.017, ojo_sep=0.05, ojo_z=0.03, nariz_r=0.022)
-    out.append(esfera('A', h(0, -0.02, -0.065), (0.12, 0.1, 0.06)))
+    out = cabeza_animal(craneo=(0.13, 0.125, 0.12), hocico=0.06, hocico_r=0.058, hocico_z=-0.035, orejas='redonda', oreja_ancho=0.09,
+                        ojo_r=0.021, ojo_sep=0.052, ojo_z=0.026, nariz_r=0.024)
+    out.append(esfera('B', h(0, -0.088, -0.030), (0.066, 0.058, 0.050)))      # hocico claro, redondo
+    out.append(esfera('A', h(0, -0.010, -0.040), (0.124, 0.105, 0.075)))      # cachetes
     return out
 
 
@@ -459,13 +464,14 @@ def _cab_gallo():
         t = k / 4
         out.append(esfera('B', c + Vector((0, -0.07 + t * 0.12, 0.11 + 0.03 * math.sin(t * math.pi))), (0.012, 0.028, 0.04 + 0.012 * math.sin(t * math.pi)), seg=14, anillos=10))
     out.append(esfera('B', c + Vector((0, -0.13, -0.07)), (0.018, 0.02, 0.035)))
-    out += ojos(0.075, c.y - 0.05, c.z + 0.03, 0.02, pupila=0.6, mirar=(1, -0.6, 0))
-    out[-1].mover((0, 0, 0))
+    for s in (-1, 1):                                     # un ojo de cada lado, mirando al frente
+        o = c + Vector((s * 0.072, -0.078, 0.030)); d = Vector((s * 0.75, -1, 0.05)).normalized()
+        out += [esfera('Ojo', o, 0.026, seg=20, anillos=12), esfera('C', o + d * 0.016, 0.0145, seg=16, anillos=10)]
     # plumas del cuello
-    for k in range(10):
-        a = 2 * math.pi * k / 10
+    for k in range(12):
+        a = 2 * math.pi * k / 12
         d = Vector((math.cos(a), math.sin(a), 0))
-        out.append(cuerno('A', Vector((0, -0.03, 1.62)) + d * 0.07, d + Vector((0, 0, -0.8)), 0.08, 0.025, seg=8, n=6))
+        out.append(cuerno('A', Vector((0, -0.025, 1.615)) + d * 0.070, d * 0.55 + Vector((0, 0, -1)), 0.075, 0.034, seg=8, n=6))
     return out
 
 

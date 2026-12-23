@@ -180,7 +180,7 @@ def remera(m):
     q['W'] = suavizar(q['V'], q['T'], 1.0, 3, campo=q['W'])
     f = SISA(q['V']); f = np.where(q['V'][:, 2] > 1.28, f, -1); q = cortar(q, f, np.ones(len(T), bool)); f = SISA(q['V']); f = np.where(q['V'][:, 2] > 1.28, f, -1)
     q = recortar(q, f[q['T']].mean(1) < 0)
-    q = tapar(cuello_remera(q), 'camiseta')
+    q = tapar(cuello_remera(q), 'camiseta'); q['V'] = suavizar(q['V'], q['T'], (q['V'][:, 1] > 0.04) * campana(q['V'], (0, 0.10, 1.47), (0.10, 0.08, 0.045)), 10)      # la espalda, sin el escalón del empalme
     # ---- mangas: anillos que giran desde el plano de la sisa hasta el ruedo
     for s, l in ((1, 'L'), (-1, 'R')):
         a, e = HL['UpperArm.' + l], HL['LowerArm.' + l]; eje = (e - a) / np.linalg.norm(e - a); V = q['V']
@@ -243,12 +243,12 @@ def cuello_remera(m):
     # Se recorta la remera alrededor del cuello con una elipse limpia, se teje la tela que falta hasta el cuello nuevo
     # (redondo) y se le pone un puño de canalé.
     cx, cy, rx, ry = 0.0, 0.004, 0.150, 0.112
-    V = m['V']; r = np.hypot((V[:, 0] - cx) / rx, (V[:, 1] - cy) / ry); f = np.where(V[:, 2] > 1.40, r - 1.0, 1.0)
+    V = m['V']; r = np.hypot((V[:, 0] - cx) / rx, (V[:, 1] - cy) / ry); f = np.maximum(r - 1.0, 8 * (1.40 + 0.065 * ss(0.0, 0.05, V[:, 1]) - V[:, 2]))
     m = cortar(m, f, m['P'] == PZ['camiseta'])
-    V = m['V']; r = np.hypot((V[:, 0] - cx) / rx, (V[:, 1] - cy) / ry); f = np.where(V[:, 2] > 1.40, r - 1.0, 1.0)
+    V = m['V']; r = np.hypot((V[:, 0] - cx) / rx, (V[:, 1] - cy) / ry); f = np.maximum(r - 1.0, 8 * (1.40 + 0.065 * ss(0.0, 0.05, V[:, 1]) - V[:, 2]))
     c = f[m['T']]; m = recortar(m, ~((m['P'] == PZ['camiseta']) & (c.mean(1) < 0)))
     s = m['P'] == PZ['camiseta']; V = m['V']
-    l = np.unique(m['T'][s]); l = l[(V[l, 2] > 1.40) & (np.abs(np.hypot((V[l, 0] - cx) / rx, (V[l, 1] - cy) / ry) - 1) < 1e-3)]
+    l = max((x for x in lazos(m['T'][s]) if abs(V[x, 0].mean()) < 0.05 and V[x, 2].min() > 1.36), key=len)          # el borde recién cortado
     l = l[np.argsort(np.arctan2((V[l, 0] - cx) / rx, -(V[l, 1] - cy) / ry))]
     N = normales_vertice(V, m['T'][s])[l]; L = V[l]
     a = np.arctan2((L[:, 0] - cx) / rx, -(L[:, 1] - cy) / ry)                  # 0 = adelante

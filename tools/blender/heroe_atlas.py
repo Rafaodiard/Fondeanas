@@ -327,7 +327,7 @@ def pintar_piel(q, n, P, c, f):
     fr = ss(-0.08, -0.12, y)
     # planos de la cara: frente clara, cuencas y abajo de la mandíbula más oscuros, cachetes y nariz rosados
     C = mez(C, (0.60 if f == 'm' else 0.75) * campana(E, (0.052, -0.120, 1.694), (0.024, 0.05, 0.018)) + 0.55 * campana(P, q['punta'][0], (0.013, 0.02, 0.010)) + 0.6 * campana(E, (0.095, -0.03, 1.712), (0.02, 0.05, 0.035)), rojo)
-    C = mez(C, 0.60 * ss(-0.25, -0.75, N[:, 2]) * ss(1.70, 1.64, z) + 0.45 * ss(1.60, 1.56, z) + 0.45 * campana(E, (0.072, -0.085, 1.665), (0.016, 0.05, 0.022)), osc)
+    C = mez(C, 0.60 * ss(-0.25, -0.75, N[:, 2]) * ss(1.70, 1.64, z) + 0.45 * ss(1.60, 1.56, z) + (0.35 if f == 'm' else 0.12) * campana(E, (0.072, -0.085, 1.665), (0.016, 0.05, 0.022)), osc)
     d = np.hypot((ax - cx) / (w * 1.55), (z - cz) / (up * 2.0)); C = mez(C, fr * (0.42 * ss(1.25, 0.60, d) if f == 'm' else 0.30 * ss(1.2, 0.60, d) * ss(-0.003, 0.004, z - cz)), osc)
     C = mez(C, fr * 0.42 * raya(z - (cz + up * 1.75 + 0.10 * (ax - cx) - 7.0 * (ax - cx) ** 2), 0.0013) * ss(1.25, 0.9, np.abs(ax - cx) / w), osc)      # pliegue del párpado
     C = mez(C, fr * 0.45 * campana(E, (q['aleta'][0][0] * 1.0, q['aleta'][0][1], q['aleta'][0][2] - q['aleta'][1][2] * 1.1), (0.012, 0.03, 0.0035)), osc)     # abajo de la nariz
