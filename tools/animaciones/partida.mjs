@@ -11,10 +11,10 @@ const require = createRequire(import.meta.url);
 export const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function partida({ ancho = 640, alto = 400, calidad = null, otros = 1 } = {}) {
+export async function partida({ ancho = 640, alto = 400, calidad = null, otros = 1, env = {} } = {}) {
   const PORT = 3000 + Math.floor(Math.random() * 900) + 50;
   const datos = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-anim-'));
-  const server = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, SF_PRUEBAS: '1', PORT: String(PORT), SF_DATOS: datos, SF_LIMITE_LOGIN: '1000' }, stdio: 'ignore' });
+  const server = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, SF_PRUEBAS: '1', PORT: String(PORT), SF_DATOS: datos, SF_LIMITE_LOGIN: '1000', ...env }, stdio: 'ignore' });
   process.on('exit', () => { server.kill(); try { fs.rmSync(datos, { recursive: true, force: true }); } catch { /* sigue escribiendo */ } });
   await espera(900);
   const r = await fetch(`http://127.0.0.1:${PORT}/api/registro`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ usuario: 'Rafa', clave: 'mi-clave-1' }) });

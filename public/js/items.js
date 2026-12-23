@@ -1,33 +1,43 @@
 // Definiciones compartidas entre cliente y servidor (sin dependencias).
 
 export const RARITIES = [
-  { id: 0, name: 'Común', color: '#b8bcc4', dmg: 1.0, reload: 1.0 },
-  { id: 1, name: 'Poco común', color: '#5ad65a', dmg: 1.05, reload: 0.95 },
-  { id: 2, name: 'Rara', color: '#3fa7ff', dmg: 1.1, reload: 0.9 },
-  { id: 3, name: 'Épica', color: '#b35cff', dmg: 1.16, reload: 0.85 },
-  { id: 4, name: 'Legendaria', color: '#ffb02e', dmg: 1.22, reload: 0.8 },
+  { id: 0, name: 'Común', color: '#b8bcc4', reload: 1.0 },
+  { id: 1, name: 'Poco común', color: '#5ad65a', reload: 0.95 },
+  { id: 2, name: 'Rara', color: '#3fa7ff', reload: 0.9 },
+  { id: 3, name: 'Épica', color: '#b35cff', reload: 0.85 },
+  { id: 4, name: 'Legendaria', color: '#ffb02e', reload: 0.8 },
 ];
 
 export const AMMO = {
-  ligera: { name: 'Balas ligeras', color: '#d9d9d9', pickup: 30, max: 999 },
-  media: { name: 'Balas medianas', color: '#7fb3ff', pickup: 20, max: 999 },
+  ligera: { name: 'Balas ligeras', color: '#d9d9d9', pickup: 36, max: 999 },
+  media: { name: 'Balas medianas', color: '#7fb3ff', pickup: 30, max: 999 },
   pesada: { name: 'Balas pesadas', color: '#ff8080', pickup: 6, max: 999 },
-  cartuchos: { name: 'Cartuchos', color: '#ffc04d', pickup: 8, max: 999 },
-  cohetes: { name: 'Cohetes', color: '#9cff6b', pickup: 3, max: 30 },
+  cartuchos: { name: 'Cartuchos', color: '#ffc04d', pickup: 10, max: 999 },
+  cohetes: { name: 'Cohetes', color: '#9cff6b', pickup: 2, max: 30 },
 };
 
-// rarities: rarezas en las que puede aparecer.
+// Armas. Números sacados de los del género (ver Vault/Sistemas/Armas y disparo.md).
+// rarities: rarezas en las que puede aparecer. dmg: daño por tiro según la rareza (en las escopetas, el de todos los
+// perdigones juntos). head: cuánto multiplica la cabeza. tope: daño máximo de un tiro a una persona.
+// lejos: [metros, cuánto queda del daño]: entre un punto y el siguiente baja parejo; después del último queda igual.
+// cooldown: segundos entre tiros. saca: segundos hasta poder tirar después de cambiar a esta arma.
+// spread / aimSpread: dispersión sin apuntar y apuntando (rad). flor: la dispersión crece con cada tiro:
+// [cuánto suma, máximo, cuánto baja por segundo]. retro: cuánto patea la cámara [arriba, costado] (rad).
+// cartucho: segundos por cartucho (se cargan de a uno y se puede cortar tirando). vel / cae: bala o cohete que viaja (m/s
+// y m/s² de caída); sin vel el tiro llega en el momento. peso: cuánto sale en el piso y en los cofres.
 export const WEAPONS = {
-  pistola: { name: 'Pistola', damage: 24, head: 1.6, cooldown: 0.17, mag: 16, reload: 1.3, ammo: 'ligera', range: 140, spread: 0.016, aimSpread: 0.006, pellets: 1, auto: false, struct: 24, rarities: [0, 1, 2, 3], size: 0.45 },
-  subfusil: { name: 'Subfusil', damage: 17, head: 1.5, cooldown: 0.075, mag: 30, reload: 2.0, ammo: 'ligera', range: 90, spread: 0.032, aimSpread: 0.02, pellets: 1, auto: true, struct: 17, rarities: [0, 1, 2, 3, 4], size: 0.6 },
-  rifle: { name: 'Rifle de asalto', damage: 30, head: 1.5, cooldown: 0.16, mag: 30, reload: 2.2, ammo: 'media', range: 300, spread: 0.014, aimSpread: 0.003, pellets: 1, auto: true, struct: 30, rarities: [0, 1, 2, 3, 4], size: 0.8 },
-  escopeta: { name: 'Escopeta', damage: 11, head: 1.5, cooldown: 0.9, mag: 5, reload: 2.6, ammo: 'cartuchos', range: 35, spread: 0.07, aimSpread: 0.055, pellets: 9, auto: false, struct: 60, rarities: [0, 1, 2, 3, 4], size: 0.75 },
-  francotirador: { name: 'Francotirador', damage: 105, head: 2.0, cooldown: 1.6, mag: 1, reload: 2.4, ammo: 'pesada', range: 700, spread: 0.06, aimSpread: 0.0, pellets: 1, auto: false, struct: 105, rarities: [2, 3, 4], size: 1.0, scope: true },
-  lanzacohetes: { name: 'Lanzacohetes', damage: 95, head: 1, cooldown: 1.3, mag: 1, reload: 2.8, ammo: 'cohetes', range: 250, spread: 0.01, aimSpread: 0.004, pellets: 1, auto: false, struct: 400, rarities: [2, 3, 4], size: 1.1, rocket: true, splash: 5 },
+  pistola: { name: 'Pistola', dmg: [25, 26, 27, 28, 29], head: 1.75, cooldown: 0.15, mag: 16, reload: 1.5, ammo: 'ligera', range: 160, lejos: [[25, 1], [45, 0.75], [70, 0.55]], spread: 0.014, aimSpread: 0.007, flor: [0.004, 0.02, 0.07], retro: [0.011, 0.003], saca: 0.25, pellets: 1, auto: false, struct: 25, rarities: [0, 1, 2, 3], size: 0.45, peso: [20, 13] },
+  subfusil: { name: 'Subfusil', dmg: [17, 18, 19, 20, 21], head: 1.6, cooldown: 0.083, mag: 30, reload: 2.1, ammo: 'ligera', range: 130, lejos: [[20, 1], [35, 0.72], [55, 0.5]], spread: 0.026, aimSpread: 0.016, flor: [0.0022, 0.022, 0.09], retro: [0.0058, 0.0035], saca: 0.25, pellets: 1, auto: true, struct: 17, rarities: [0, 1, 2, 3, 4], size: 0.6, peso: [24, 22] },
+  rifle: { name: 'Rifle de asalto', dmg: [30, 31, 33, 35, 36], head: 1.5, cooldown: 0.18, mag: 30, reload: 2.4, ammo: 'media', range: 300, lejos: [[50, 1], [80, 0.8], [120, 0.66]], spread: 0.017, aimSpread: 0.0035, flor: [0.0028, 0.016, 0.055], retro: [0.0085, 0.0028], saca: 0.35, pellets: 1, auto: true, struct: 30, rarities: [0, 1, 2, 3, 4], size: 0.8, peso: [32, 34] },
+  escopeta: { name: 'Escopeta', dmg: [92, 101, 110, 119, 128], head: 1.75, tope: 170, cooldown: 1.2, mag: 5, reload: 0, cartucho: 0.75, ammo: 'cartuchos', range: 40, lejos: [[6, 1], [10, 0.8], [15, 0.52], [25, 0.25], [40, 0.08]], spread: 0.06, aimSpread: 0.05, flor: [0, 0, 1], retro: [0.045, 0.009], saca: 0.55, pellets: 10, auto: false, struct: 60, rarities: [0, 1, 2, 3, 4], size: 0.75, peso: [21, 23] },
+  francotirador: { name: 'Francotirador', dmg: [95, 100, 105, 110, 116], head: 2.5, cooldown: 1.5, mag: 1, reload: 2.5, ammo: 'pesada', range: 700, vel: 260, cae: 9, spread: 0.06, aimSpread: 0, flor: [0, 0, 1], retro: [0.055, 0.008], saca: 0.6, pellets: 1, auto: false, struct: 105, rarities: [2, 3, 4], size: 1.0, scope: true, peso: [3, 5] },
+  lanzacohetes: { name: 'Lanzacohetes', dmg: [95, 97, 100, 110, 121], head: 1, cooldown: 1.3, mag: 1, reload: 2.8, ammo: 'cohetes', range: 320, vel: 50, cae: 0, spread: 0.01, aimSpread: 0.004, flor: [0, 0, 1], retro: [0.045, 0.01], saca: 0.6, pellets: 1, auto: false, struct: 300, rarities: [2, 3, 4], size: 1.1, rocket: true, splash: 5, peso: [0, 3] },
 };
+// Recargas de a un cartucho: segundos para girar el arma antes del primero y para volver después del último.
+export const CARTUCHO_ANTES = 0.3, CARTUCHO_DESPUES = 0.3;
 
 export const CONSUMABLES = {
-  venda: { name: 'Vendas', color: '#ff6b6b', time: 3.5, heal: 15, max: 75, stack: 15, pickup: 5 },
+  venda: { name: 'Vendas', color: '#ff6b6b', time: 3, heal: 15, max: 75, stack: 15, pickup: 5 },
   botiquin: { name: 'Botiquín', color: '#ff3b3b', time: 8, heal: 100, max: 100, stack: 3, pickup: 1 },
   frasco: { name: 'Frasco azul', color: '#5bc0ff', time: 2, shield: 25, max: 50, stack: 6, pickup: 3 },
   bidon: { name: 'Bidón azul', color: '#2f7bff', time: 5, shield: 50, max: 100, stack: 3, pickup: 1 },
@@ -40,7 +50,7 @@ export const MATERIALS = {
 };
 export const MAT_ORDER = ['madera', 'piedra', 'metal'];
 export const BUILD_COST = 10;
-export const MAX_MATS = 999;
+export const MAX_MATS = 500;
 export const GRID = 4;
 // gain: material que da cada golpe según lo que se pica (árboles, rocas y piezas del mapa por su material; x2 al romper)
 export const PICKAXE = { damage: 20, struct: 50, cooldown: 0.5, range: 3.2, gain: { tree: ['madera', 8], rock: ['piedra', 8], house: ['metal', 6], madera: ['madera', 6], piedra: ['piedra', 6], metal: ['metal', 5] } };
@@ -70,8 +80,10 @@ export function rollRarity(weights, allowed, rand = Math.random) {
 }
 
 export function randomWeapon(chest, rand = Math.random) {
-  const keys = Object.keys(WEAPONS);
-  const w = keys[Math.floor(rand() * keys.length)];
+  // cada arma sale según su peso: lo que se usa siempre sale mucho; el francotirador y el lanzacohetes, poco
+  const k = chest ? 1 : 0;
+  let x = rand() * Object.values(WEAPONS).reduce((t, d) => t + d.peso[k], 0), w = 'rifle';
+  for (const [id, d] of Object.entries(WEAPONS)) { if (!d.peso[k]) continue; w = id; if ((x -= d.peso[k]) <= 0) break; }
   const rarity = rollRarity(chest ? CHEST_WEIGHTS : FLOOR_WEIGHTS, WEAPONS[w].rarities, rand);
   return { kind: 'weapon', w, rarity, mag: WEAPONS[w].mag };
 }
@@ -105,11 +117,40 @@ export function itemColor(it) {
   return '#fff';
 }
 
-export function weaponDamage(it) {
-  return WEAPONS[it.w].damage * RARITIES[it.rarity].dmg;
+/** Material que sale de un cofre: más madera que piedra y más piedra que metal. */
+export function randomMat(rand = Math.random) {
+  const r = rand();
+  return { kind: 'mat', m: r < 0.48 ? 'madera' : r < 0.83 ? 'piedra' : 'metal', count: 30 };
 }
-export function weaponReload(it) {
-  return WEAPONS[it.w].reload * RARITIES[it.rarity].reload;
+
+/** Daño de un tiro entero al cuerpo, de cerca. */
+export function weaponDamage(it) {
+  return WEAPONS[it.w].dmg[it.rarity];
+}
+/** Cuánto queda del daño a `d` metros (1 = todo). */
+export function factorDistancia(def, d) {
+  const L = def.lejos;
+  if (!L || d <= L[0][0]) return 1;
+  for (let i = 1; i < L.length; i++) {
+    const [d0, k0] = L[i - 1], [d1, k1] = L[i];
+    if (d <= d1) return k0 + (k1 - k0) * (d - d0) / (d1 - d0);
+  }
+  return L[L.length - 1][1];
+}
+/** Daño a una persona: n perdigones (o 1 bala) de los que nh fueron a la cabeza, a d metros. */
+export function danioTiro(it, n, nh, d) {
+  const def = WEAPONS[it.w];
+  const dmg = (weaponDamage(it) / def.pellets) * (n - nh + nh * def.head) * factorDistancia(def, d);
+  return Math.min(def.tope || Infinity, dmg);
+}
+/** Segundos por cartucho de esta arma, o 0 si cambia el cargador entero. */
+export function porCartucho(it) {
+  return (WEAPONS[it.w].cartucho || 0) * RARITIES[it.rarity].reload;
+}
+/** Lo que tarda la recarga. Las de a cartucho dependen de cuántos entran (`faltan`; sin decirlo, los que faltan). */
+export function weaponReload(it, faltan = WEAPONS[it.w].mag - it.mag) {
+  const c = porCartucho(it);
+  return c ? CARTUCHO_ANTES + c * faltan + CARTUCHO_DESPUES : WEAPONS[it.w].reload * RARITIES[it.rarity].reload;
 }
 
 // --- Geometría de construcciones (compartida para colisiones) ---

@@ -9,7 +9,7 @@ import { WebSocketServer } from 'ws';
 import { World } from './public/js/world.js';
 import {
   WEAPONS, CONSUMABLES, AMMO, MATERIALS, BUILD_COST, MAX_MATS, PICKAXE, PUNTO_DEBIL, SLOTS, GRID, DIRS, CHEST_HOLD, RECOGER_SOLO, seRecogeSolo,
-  randomWeapon, randomConsumable, randomAmmo, weaponDamage, weaponReload, structKey,
+  randomWeapon, randomConsumable, randomAmmo, randomMat, weaponDamage, danioTiro, weaponReload, porCartucho, CARTUCHO_ANTES, structKey,
 } from './public/js/items.js';
 import { TIPOS, normalizar, motivoNoEncaja, sinApoyo, vidaDe, editValida, OBRA, ALCANCE_EDICION, cajaPieza, superficie, DEBAJO } from './public/js/construccion.js';
 import { AUTO, nuevoAuto, aplicarRed, estadoRed, autoPublico, asientoLibre, rapidez, materialChoque, impacto, claveChoque } from './public/js/autos.js';
@@ -337,7 +337,7 @@ function sacarBots(room) {
 
 function resetPlayer(p, room) {
   p.hp = 100; p.shield = 0; p.alive = true; p.kills = 0; p.killsP = 0; p.killsB = 0; p.premiada = 0; p.state = 'bus';
-  p.pos = [...room.bus.from]; p.gatillo = {}; p.nTiro = 0; p.margen = null; p.tTormenta = 0; p.recarga = null; p.abriendo = null; p.lastSwing = 0; p.debil = null; p.use = null; p.auto = null; p.marca = null;
+  p.pos = [...room.bus.from]; p.gatillo = {}; p.sacaHasta = 0; p.enVuelo = new Map(); p.nTiro = 0; p.margen = null; p.tTormenta = 0; p.recarga = null; p.abriendo = null; p.lastSwing = 0; p.debil = null; p.use = null; p.auto = null; p.marca = null;
   p.danio = 0; p.tiros = 0; p.aciertos = 0; p.puesto = 0; p.tMuerte = 0; // para la tabla del final
   p.slots = Array(SLOTS).fill(null);
   p.ammo = { ligera: 0, media: 0, pesada: 0, cartuchos: 0, cohetes: 0 };
@@ -730,16 +730,19 @@ function handleGame(room, player, msg) {
         send(player.ws, { t: 'pirata', idx: msg.idx, cuenta: cuentas.publica(cu) });
       }
       const w = randomWeapon(true);
-      const loot = [w, randomAmmo(Math.random, WEAPONS[w.w].ammo), randomConsumable(), { kind: 'mat', m: 'madera', count: 30 }];
+      const loot = [w, randomAmmo(Math.random, WEAPONS[w.w].ammo), randomConsumable(), randomMat()];
       if (Math.random() < 0.4) loot.push(randomAmmo());
       spawnAround(room, loot, c.x, c.y, c.z);
       break;
     }
-    case 'sel':
-      // cambió lo que tiene en la mano: se corta la recarga y el consumible (antes seguía recargando guardada)
+    case 'sel': {
+      // cambió lo que tiene en la mano: se corta la recarga y el consumible, y hay que esperar a sacar el arma
       player.recarga = null;
       player.use = null;
+      const it = player.slots[indice(msg.slot, SLOTS)];
+      player.sacaHasta = it?.kind === 'weapon' ? now + WEAPONS[it.w].saca * 700 : 0; // con margen por la red
       break;
+    }
     case 'reload': {
       const slot = indice(msg.slot, SLOTS), it = player.slots[slot];
       if (!player.alive || !it || it.kind !== 'weapon') break;
@@ -748,13 +751,26 @@ function handleGame(room, player, msg) {
       // cada recarga es un objeto nuevo: un temporizador viejo no puede terminar una recarga que se volvió a empezar
       const rec = player.recarga = { slot, it };
       player.use = null;
-      setTimeout(seguro('recarga', () => {
-        if (!player.alive || player.recarga !== rec || player.slots[slot] !== it) return;
-        const n = Math.min(def.mag - it.mag, player.ammo[def.ammo]);
-        it.mag += n; player.ammo[def.ammo] -= n;
-        player.recarga = null;
-        send(player.ws, invMsg(player));
-      }), weaponReload(it) * 1000 * 0.95);
+      const sigue = () => player.alive && player.recarga === rec && player.slots[slot] === it;
+      if (def.cartucho) {
+        // de a un cartucho: cada uno que entra ya se puede tirar (tirar corta la recarga)
+        const uno = seguro('cartucho', () => {
+          if (!sigue()) return;
+          it.mag++; player.ammo[def.ammo]--;
+          if (it.mag < def.mag && player.ammo[def.ammo] > 0) setTimeout(uno, porCartucho(it) * 1000);
+          else player.recarga = null;
+          send(player.ws, invMsg(player));
+        });
+        setTimeout(uno, (CARTUCHO_ANTES + porCartucho(it) * 0.9) * 1000);
+      } else {
+        setTimeout(seguro('recarga', () => {
+          if (!sigue()) return;
+          const n = Math.min(def.mag - it.mag, player.ammo[def.ammo]);
+          it.mag += n; player.ammo[def.ammo] -= n;
+          player.recarga = null;
+          send(player.ws, invMsg(player));
+        }), weaponReload(it) * 1000 * 0.95);
+      }
       break;
     }
     case 'shoot': {
@@ -767,52 +783,53 @@ function handleGame(room, player, msg) {
       if (!it || it.kind !== 'weapon' || it.mag <= 0) { no(); break; }
       const def = WEAPONS[it.w];
       const from = punto(msg.from), to = punto(msg.to);
-      if (!from || !to || dist3(from, player.pos) > 6) { no(); break; }
+      if (!from || !to || dist3(from, player.pos) > 6 || now < player.sacaHasta) { no(); break; }
       // cadencia por arma, con lugar para tiros que llegan amontonados
       const g = player.gatillo[it.w] || (player.gatillo[it.w] = {});
       if (!gastar(g, now, 1.05 / def.cooldown, def.cooldown < 0.3 ? 4 : 1.3)) { no(); break; }
       player.recarga = null;
       player.use = null;
       it.mag--;
+      if (!def.rocket) player.tiros++;
+      const tiro = { w: it.w, rarity: it.rarity }; // el arma puede cambiar de manos antes de que la bala llegue
+      if (def.vel && !player.bot) {
+        // bala o cohete que viaja: lo simula el que tira y avisa con 'impacto' dónde pegó. Acá queda anotado.
+        const v = punto(msg.v, def.vel * 1.1);
+        if (!v) break;
+        for (const [k, o] of player.enVuelo) if (now - o.t > 15000) player.enVuelo.delete(k);
+        player.enVuelo.set(player.nTiro, { it: tiro, from, t: now });
+        broadcast(room, { t: 'shot', id: player.id, from, to, w: it.w, v }, player.id);
+        break;
+      }
       broadcast(room, { t: 'shot', id: player.id, from, to, w: it.w }, player.id);
-      const base = weaponDamage(it);
       if (def.rocket) {
+        // cohete de un bot: va derecho a donde apuntó
         if (dist3(to, player.pos) > def.range + 5) break;
-        const n = room.partida, travel = Math.min(5000, dist3(to, player.pos) / 60 * 1000);
-        setTimeout(seguro('cohete', () => { if (rooms.has(room.code) && room.partida === n) explode(room, player, to, def, base); }), travel);
+        const n = room.partida;
+        setTimeout(seguro('cohete', () => { if (rooms.has(room.code) && room.partida === n) explode(room, player, to, def, weaponDamage(tiro)); }), dist3(to, player.pos) / def.vel * 1000);
         break;
       }
       // Impactos: lista de { pid | key | pz | auto, n (perdigones), nh (cuántos de esos fueron a la cabeza) }
       let quedan = def.pellets, acerto = false;
-      player.tiros++;
       for (const h of Array.isArray(msg.hits) ? msg.hits.slice(0, def.pellets) : []) {
         if (!h || typeof h !== 'object' || quedan <= 0) continue;
         const n = Math.min(quedan, Math.max(1, Math.round(numero(h.n, 1, def.pellets, 1))));
         quedan -= n;
-        const parte = def.struct * RARITIESmul(it) * (n / def.pellets);
-        if (h.auto !== undefined && h.auto !== null) {
-          const a = elegir(room.autos, h.auto);
-          if (a && dist3([a.x, a.y, a.z], player.pos) <= def.range + 8) danarAuto(room, a, parte, player);
-        } else if (h.key) {
-          const s = room.world.structs.get(h.key);
-          if (s && distStruct(s, player.pos) <= def.range + 5) damageStruct(room, s, parte);
-        } else if (h.pz !== undefined && h.pz !== null) {
-          if (Number.isInteger(h.pz) && distPieza(room, h.pz, player.pos) <= def.range + 5) damagePieza(room, h.pz, parte);
-        } else if (h.pid) {
-          const target = room.players.get(h.pid);
-          if (!target || !target.alive || target === player || target.state === 'bus') continue;
-          const dist = dist3(target.pos, player.pos);
-          if (dist > def.range + 5) continue;
-          // solo los perdigones que dieron en la cabeza cuentan como cabeza (antes uno solo multiplicaba todos)
-          const nh = Math.min(n, Math.round(numero(h.nh, 0, n, h.head ? n : 0)));
-          let dmg = base * (n - nh + nh * def.head);
-          if (def.pellets > 1) dmg *= Math.max(0.35, 1 - dist / def.range);
-          acerto = true;
-          avisarGolpe(room, player, target, dmg, nh > 0, it.rarity);
-          damagePlayer(room, target, dmg, player, it.w);
-        }
+        if (aplicarImpacto(room, player, tiro, h, n)) acerto = true;
       }
       if (acerto) player.aciertos++;
+      break;
+    }
+    case 'impacto': {
+      // una bala o un cohete propio llegó: { n (número de tiro), at, y lo mismo que un impacto de 'shoot' }
+      const o = player.enVuelo?.get(msg.n), at = punto(msg.at);
+      if (!o || !at || room.phase !== 'playing') break;
+      player.enVuelo.delete(msg.n);
+      const def = WEAPONS[o.it.w], d = dist3(o.from, at);
+      // no puede haber llegado más lejos que lo que viaja en ese tiempo (con margen por la red)
+      if (d > def.range + 8 || d > def.vel * 1.15 * ((now - o.t) / 1000 + 0.3) + 5) break;
+      if (def.rocket) explode(room, player, at, def, weaponDamage(o.it));
+      else if (msg.h && typeof msg.h === 'object') { if (aplicarImpacto(room, player, o.it, msg.h, 1, at)) player.aciertos++; }
       break;
     }
     case 'swing': {
@@ -1076,6 +1093,33 @@ function handleGame(room, player, msg) {
       }
       break;
     }
+  }
+}
+
+// Un impacto de bala: { pid | key | pz | auto, nh } con n perdigones. at: dónde pegó, si es una bala que viajó.
+// Devuelve true si le pegó a alguien.
+function aplicarImpacto(room, player, it, h, n, at = null) {
+  const def = WEAPONS[it.w], alcance = def.range + 5, parte = def.struct * RARITIESmul(it) * (n / def.pellets);
+  if (h.auto !== undefined && h.auto !== null) {
+    const a = elegir(room.autos, h.auto);
+    if (a && dist3([a.x, a.y, a.z], player.pos) <= alcance + 3) danarAuto(room, a, parte, player);
+  } else if (h.key) {
+    const s = room.world.structs.get(h.key);
+    if (s && distStruct(s, player.pos) <= alcance) damageStruct(room, s, parte);
+  } else if (h.pz !== undefined && h.pz !== null) {
+    if (Number.isInteger(h.pz) && distPieza(room, h.pz, player.pos) <= alcance) damagePieza(room, h.pz, parte);
+  } else if (h.pid) {
+    const target = room.players.get(h.pid);
+    if (!target || !target.alive || target === player || target.state === 'bus') return;
+    const dist = dist3(target.pos, player.pos);
+    if (dist > alcance || (at && dist3(target.pos, at) > 8)) return;
+    // solo los perdigones que dieron en la cabeza cuentan como cabeza
+    const nh = Math.min(n, Math.round(numero(h.nh, 0, n, h.head ? n : 0)));
+    const dmg = Math.round(danioTiro(it, n, nh, dist));
+    if (dmg <= 0) return;
+    avisarGolpe(room, player, target, dmg, nh > 0, it.rarity);
+    damagePlayer(room, target, dmg, player, it.w);
+    return true;
   }
 }
 

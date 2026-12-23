@@ -9,6 +9,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ASSETS, ANIMS } from './assets.js';
 import { rotar, quatMundo, crearVida, soltarHuesos, guardarHuesos, prepararVaiven, moverVida, vidaPiernas, vidaTorso, vidaCaida, bajarCadera, vidaGolpe, noHundirPies, sacudir, ik2 } from './cuerpoVivo.js';
+import { WEAPONS, CARTUCHO_ANTES, CARTUCHO_DESPUES } from './items.js';
 
 // Locomoción: [clip, velocidad del juego donde manda (m/s), metros que avanza en una vuelta del ciclo sin patinar]
 const LOCO = [['Quieto', 0, 0], ['Caminar', 1.6, 0.968], ['Trote', 3.5, 1.815], ['Correr', 6, 2.69], ['Sprint', 9.5, 3.165]];
@@ -406,7 +407,7 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
       else if (n === 'Aterrizaje') time = Math.min(u.aterrizaT, a.dur - 0.001);
       else if (ACCIONES.has(n)) {
         // la acción avanza con su propio largo (el tiempo de recarga del arma); al terminar queda en el último cuadro
-        if (accion && accion.name === n) a.clock = Math.min(accion.t / accion.len, 0.999) * a.dur;
+        if (accion && accion.name === n) a.clock = avanceAccion(accion) * a.dur;
         time = a.clock;
       } else {
         a.clock += dt;
@@ -426,7 +427,7 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
     const wa = accion && W.acts[accion.name];
     if (wa) {
       if (W.cur !== wa) { W.cur?.stop(); wa.reset().play(); wa.timeScale = 0; W.cur = wa; }
-      wa.time = Math.min(accion.t / accion.len, 0.999) * wa.getClip().duration;
+      wa.time = avanceAccion(accion) * wa.getClip().duration;
       W.mixer.update(0);
     } else if (W.cur) { W.cur.stop(); W.cur = null; }
     // corredera de la pistola: atrás y adelante en cada tiro
@@ -646,6 +647,17 @@ export function weaponRig(root, what) {
   return { root, what, parts, rest, mixer, acts, cur: null, kick: 0 };
 }
 
+// Por dónde va el clip de una acción (0 a 1). La recarga de a cartuchos (heroe_recargas.py, recarga_escopeta: 66 cuadros,
+// gira el arma hasta el 6, mete uno cada 12 y vuelve desde el 54) repite la parte del medio tantas veces como cartuchos.
+function avanceAccion(acc) {
+  if (!acc.n) return Math.min(acc.t / acc.len, 0.999);
+  const fin = acc.len - CARTUCHO_DESPUES;
+  const f = acc.t < CARTUCHO_ANTES ? 6 * acc.t / CARTUCHO_ANTES
+    : acc.t < fin ? 6 + 12 * (((acc.t - CARTUCHO_ANTES) / (fin - CARTUCHO_ANTES) * acc.n) % 4)
+      : 54 + 12 * (acc.t - fin) / CARTUCHO_DESPUES;
+  return Math.min(f / 66, 0.999);
+}
+
 // Empieza una acción del arma en la mano: 'reload' (dura lo que tarda la recarga) o 'fire' (después de un tiro).
 export function rigAction(char, kind, duration = 0, aiming = false) {
   const u = char.userData;
@@ -655,6 +667,8 @@ export function rigAction(char, kind, duration = 0, aiming = false) {
   if (!name || !u.acts[name]) { if (kind === 'reload') u.accion = null; return; }
   if (kind === 'fire' && u.accion?.kind === 'reload') return;
   u.accion = { name, kind, t: 0, len: duration > 0 ? duration : u.acts[name].dur };
+  const c = kind === 'reload' && WEAPONS[w]?.cartucho;
+  if (c) u.accion.n = Math.max(1, Math.round((u.accion.len - CARTUCHO_ANTES - CARTUCHO_DESPUES) / (c * 0.9)));
   if (kind === 'reload' && u.weapon?.parts.cohete) u.weapon.parts.cohete.visible = true;
 }
 
