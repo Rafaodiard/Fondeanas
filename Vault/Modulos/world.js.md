@@ -51,3 +51,5 @@ Pruebas: [[Pruebas del mapa]] y `node tools/mundo/pruebas.mjs` (alturas de la ma
 - `dinamicos`: lista de autos ([[autos.js]]) que [[manejar.js]] llena en cada partida. `groundHeight(x, z, y, ignorar)` cuenta su capó, techo y baúl como piso (`sueloAuto`) y `collide(pos, r, h, ignorar)` empuja fuera de su caja (`empujarDeAuto`); `ignorar` es el propio auto cuando el que choca es un auto. Ver [[Autos]].
 
 **2026-12-23.** `celdas` guarda las construcciones por celda (`'i,j'`) y `structsCerca(x, z, r, fn)` recorre solo las de alrededor: lo usan `groundHeight`, `techoConstruido` y `collide`. El canto de arriba de las paredes se pisa. Ver [[Construcción]].
+
+`detalleFino(camera, alto)` (2026-12-23): por cuadro, según la distancia a la caja de cada malla de edificios, dibuja las tres tandas de [[mallas.js]], dos o una. `PIXEL_FINO` = 1,6 píxeles.

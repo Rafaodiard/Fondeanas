@@ -27,7 +27,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { World, MODEL } from './js/world.js';
 import { loadAssets, cloneAsset } from './js/assets.js';
-import { createChest, abrirCofre, luzLoot } from './js/loot.js';
+import { createChest, abrirCofre, luzLoot, dibujarLucesLoot } from './js/loot.js';
 import { createAuto } from './js/models.js';
 import { crearAmbiente, prepararTono } from './js/ambiente.js';
 
@@ -82,6 +82,7 @@ function frame(t) {
   controls.update();
   ambiente.actualizar(t / 1000, controls.target);
   world.actualizarVista(camera.position, { arboles: 60, pasto: 60 });
+  dibujarLucesLoot(scene, new Map(), world.chestMeshes, performance.now(), camera);
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }

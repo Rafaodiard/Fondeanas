@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { World, makeStructMesh, MODEL } from './world.js';
 import { loadAssets, cloneAsset, ASSETS } from './assets.js';
-import { createChest, abrirCofre, cofrePirata, animarLoot, luzLoot } from './loot.js';
+import { createChest, abrirCofre, cofrePirata, animarLoot, dibujarLucesLoot, luzLoot, modelosJuntos } from './loot.js';
 import { createCharacter, animateCharacter, createBus, createNameTag, createItemMesh, setHeld, weaponAction, stopWeaponAction, weaponShot, vestirPersonaje } from './models.js';
 import { avanzarAspecto } from './aspecto.js';
 import { iniciarMenu, sesion, ponerCuenta, avisoPavos, abrirSobreSala, colorDelJugador, salaEnVitrina, fotoSkin } from './menu.js';
@@ -80,7 +80,7 @@ await loadAssets((k) => {
 // niveles de detalle según la distancia (detalle.js): se calculan de a poco mientras se está en el menú
 {
   const t0 = performance.now();
-  window.__detalleListo = precalcularDeAPoco(['cofre', 'armas', 'objetos', 'auto', 'personaje', 'skins', 'bus'].map((n) => ASSETS[n]))
+  window.__detalleListo = precalcularDeAPoco([...['cofre', 'armas', 'objetos', 'personaje', 'skins'].map((n) => ASSETS[n]), ...modelosJuntos()])
     .then(() => { window.__detalleMs = performance.now() - t0; });
 }
 MODEL.clone = cloneAsset; MODEL.cofre = createChest; MODEL.abrirCofre = abrirCofre; MODEL.cofrePirata = cofrePirata;
@@ -1872,18 +1872,21 @@ function frame() {
   camera.updateMatrixWorld();
   { const q = NIVELES[calidad.nivel]; world?.actualizarVista(camera.position, { arboles: q.arboles, pasto: q.pasto, jugador: me.pos }); }
   calidad.recortar(world, enPartida ? gruposRecorte : []);
+  if (world) { dibujarLucesLoot(scene, items, world.chestMeshes, t, camera); world.detalleFino(camera, renderer.getDrawingBufferSize(_tamDibujo).y); }
+  DETALLE.UMBRAL_PX = NIVELES[calidad.nivel].umbral;
   if (world) actualizarDetalle(camera, renderer, raicesDetalle());
   calidad.antesDeDibujar(enPartida);
   renderer.render(scene, camera);
 }
 // Lo chico que calidad.js recorta (lejos, fuera de la pantalla o tapado por paredes y terreno). lejos = clave del nivel
 // (o metros), radio y alto en metros; propio = el juego lo vuelve a prender en cada cuadro.
+const _tamDibujo = new THREE.Vector2();
 const listaLoot = { *[Symbol.iterator]() { for (const e of items.values()) yield e.mesh; } };
 const listaOtros = { *[Symbol.iterator]() { for (const o of others.values()) yield o.mesh; } };
 const listaAutos = { *[Symbol.iterator]() { for (const e of autos.autos) yield e.mesh; } };
 const gruposRecorte = [
   { lista: { [Symbol.iterator]: () => (world?.chestMeshes || [])[Symbol.iterator]() }, lejos: 'cofres', radio: 1.2, alto: 1.1, tapar: true, propio: false },
-  { lista: listaLoot, lejos: 'loot', radio: 0.9, alto: (o) => o.userData.loot?.haz?.geometry.parameters.height || 0.9, tapar: true, propio: true, sombra: 'sombraLoot' },
+  { lista: listaLoot, lejos: 'loot', radio: 0.9, alto: (o) => o.userData.loot?.haz || 0.9, tapar: true, propio: true, sombra: 'sombraLoot' },
   { lista: listaAutos, lejos: 'autos', radio: 3, alto: 1.6, tapar: true, propio: true },
   { lista: listaOtros, lejos: 2000, radio: 1.3, alto: 2, tapar: true, propio: true },
 ];
