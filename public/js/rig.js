@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ASSETS, ANIMS } from './assets.js';
-import { rotar, fijarRaiz, quatMundo, crearVida, soltarHuesos, guardarHuesos, prepararVaiven, moverVida, vidaPiernas, vidaPies, vidaTorso, vidaCarrera, cabezaQuieta, vidaCaida, bajarCadera, vidaGolpe, noHundirPies, sacudir, ik2 } from './cuerpoVivo.js';
+import { rotar, fijarRaiz, quatMundo, crearVida, soltarHuesos, guardarHuesos, prepararVaiven, moverVida, vidaPiernas, vidaPies, vidaTorso, vidaCarrera, cabezaQuieta, lineaHombros, vidaCaida, bajarCadera, vidaGolpe, noHundirPies, sacudir, ik2 } from './cuerpoVivo.js';
 import { moverColgantes } from './colgantes.js';
 import { WEAPONS, CONSUMABLES, CARTUCHO_ANTES, CARTUCHO_DESPUES } from './items.js';
 
@@ -37,6 +37,8 @@ const BRAZO_L = /^(Shoulder|UpperArm|LowerArm|Hand|(Index|Middle|Ring|Pinky|Thum
 const MANO_L_LIBRE = new Set(['SostenerPico', 'Objeto', 'PicoSprint', 'PistolaSprint', 'LanzacohetesSprint']);
 const POSE_ARMA = { pico: 'SostenerPico', rifle: 'Rifle', subfusil: 'Rifle', escopeta: 'Rifle', francotirador: 'Rifle', pistola: 'Pistola', lanzacohetes: 'Lanzacohetes', tactica: 'Rifle', revolver: 'Pistola', rafaga: 'Rifle', item: 'Objeto', plano: 'PlanoSostener' };
 const APUNTA = { Rifle: 'RifleApunta', Pistola: 'PistolaApunta', Lanzacohetes: 'Lanzacohetes' };
+// De la cadera a la mira: s que tarda en levantar y en bajar el arma. Sube rápido y se asienta; baja más blando.
+const SUBE_MIRA = 0.17, BAJA_MIRA = 0.26, PUNTERIA = new Set(['Rifle', 'RifleApunta', 'Pistola', 'PistolaApunta', 'Lanzacohetes', 'LanzacohetesCadera']);
 // Acciones de arma (animaciones_armas.glb): pisan la pose del torso y mueven las piezas del arma con el mismo clip.
 const RECARGA = { rifle: 'RecargaRifle', subfusil: 'RecargaSubfusil', pistola: 'RecargaPistola', escopeta: 'RecargaEscopeta', francotirador: 'RecargaFranco', lanzacohetes: 'RecargaCohete', tactica: 'RecargaEscopeta', revolver: 'RecargaRevolver', rafaga: 'RecargaRifle' };
 const BOMBEO = { escopeta: ['BombeoEscopeta', 'BombeoEscopetaApunta'], tactica: ['BombeoEscopeta', 'BombeoEscopetaApunta'] };
@@ -241,7 +243,7 @@ export function createRigCharacter(color) {
   root.userData = {
     rig: true, model, pivote, mixer, acts, B, gun, muzzle, glider: null, para: null, held: null, heldKind: null,
     vivos: new Set(), sprintK: 0, golpeLado: 'B', usoT: 0, usoDe: null, quietoT: 0, gesto: null, prox: ESPERA[0] + Math.random() * (ESPERA[1] - ESPERA[0]), elim: null, poseT: 0, poseDe: null,
-    phase: 0, swing: 0, golpeT: 99, recoil: 0, rx: 0, rv: 0, rs: 1, vy: 0, ruedaT: 99, caeFT: 99, saltoDe: null,
+    phase: 0, swing: 0, golpeT: 99, recoil: 0, rx: 0, rv: 0, rs: 1, vy: 0, ruedaT: 99, caeFT: 99, saltoDe: null, apunta: false, apT: 9, apK: 0, apDe: 0, aire: Math.random() * 6, rc: 0, rcv: 0,
     prevState: null, abrirT: 99, aterrizaT: 99, paraK: 0, banco: 0, cabeceo: 0,
     vida: crearVida(B), pasos: HUESOS_P.map(bone), cabezaReposo: B.head ? quatMundo(B.head, new THREE.Quaternion()).invert() : new THREE.Quaternion(),
     hombros: new THREE.Vector3(1, 0, 0).applyQuaternion(quatMundo(B.spine2, new THREE.Quaternion()).invert()),
@@ -521,6 +523,11 @@ function animar(char, state, speed, dt, aiming, x) {
   if (!air) u.saltoDe = null;
   u.phase = (u.phase + dt * rate + 1) % 1;
 
+  // ---- cuánto está levantada el arma (0 cadera, 1 mira), por tiempo y con curva
+  if (!!aiming !== u.apunta) { u.apunta = !!aiming; u.apT = 0; u.apDe = u.apK; }
+  u.apT += dt;
+  { const t = Math.min(1, u.apT / (u.apunta ? SUBE_MIRA : BAJA_MIRA)), e = u.apunta ? 1 - (1 - t) * (1 - t) * (1 - t) : t * t * (3 - 2 * t); u.apK = u.apDe + ((u.apunta ? 1 : 0) - u.apDe) * e; }
+
   // ---- pose del arma / golpe (torso y brazo izquierdo)
   const manos = piso && !ocupado;       // las manos están para lo que se lleva
   if (u.swing > 0) {
@@ -559,11 +566,12 @@ function animar(char, state, speed, dt, aiming, x) {
   } else if (manos && x.tirando && A.LanzarApunta) over.LanzarApunta = 1;
   else if (manos && u.heldKind === 'plano' && x.edita && A.PlanoEditar) over.PlanoEditar = 1;
   else if (manos && poseArma && A[poseArma]) {
-    let n = poseArma;
-    if (aiming && APUNTA[n]) n = APUNTA[n];
+    const n = poseArma, m = APUNTA[POSE_ARMA[u.heldKind]];
+    if (m && u.apK > 0) over[m] = u.apK;
     const k = AL_CORRER[n] && A[AL_CORRER[n]] ? u.sprintK : 0;
-    over[n] = (n === 'SostenerPico' && air ? 0.4 : 1) * (1 - k);
-    if (k > 0.001) over[AL_CORRER[n]] = k;
+    const resto = m ? 1 - u.apK : 1;
+    if (resto > 0) over[n] = (over[n] || 0) + (n === 'SostenerPico' && air ? 0.4 : 1) * (1 - k) * resto;
+    if (k > 0.001 && resto > 0) over[AL_CORRER[n]] = k * resto;
   }
   // esperando un rato largo sin arma: un gesto suelto
   if (libre && !ocupado && !agachado && s < 0.1 && !aiming && !golpe && !accion && !usa && !V.girando && !x.tirando && (u.heldKind === 'pico' || !u.heldKind)) {
@@ -605,7 +613,7 @@ function animar(char, state, speed, dt, aiming, x) {
     const tp = pies[n] || 0;
     const tt = bn * (1 - O) + ov;
     const tb = bn * (1 - O + OL) + (MANO_L_LIBRE.has(n) ? 0 : ov);
-    const k = Math.max(minimo, ENTRA[n] || 10);
+    const k = Math.max(minimo, u.apT < 0.3 && PUNTERIA.has(n) ? 40 : ENTRA[n] || 10);
     a.wp = smooth(a.wp, tp, k, dt);
     a.wt = smooth(a.wt, tt, k, dt);
     a.wb = smooth(a.wb, tb, k, dt);
@@ -705,24 +713,32 @@ function animar(char, state, speed, dt, aiming, x) {
     (accion && accion.kind === 'fire');
   if (armed) {
     // el cañón tiene que ir adonde mira la cámara: corrige el giro y la inclinación que trae la animación
-    const fuerza = aiming ? 1 : 0.55 * (1 - u.sprintK);
+    const e = accion ? (aiming ? 1 : 0) : u.apK, fuerza = e + (1 - e) * 0.55 * (1 - u.sprintK);
+    if (e > 0.01 && s < 1.5) respirar(u, dt, e * (1 - s / 1.5));
     quatMundo(B.arma, _q);
-    _v.set(0, 1, 0).applyQuaternion(_q).applyQuaternion(_qp.copy(char.quaternion).invert()); // cañón
-    if (aiming) {
-      const yawErr = Math.atan2(-_v.x, -_v.z);
+    _qp.copy(char.quaternion).invert();
+    _v.set(0, 1, 0).applyQuaternion(_q).applyQuaternion(_qp); // cañón
+    if (e > 0.01) {
+      const yawErr = Math.atan2(-_v.x, -_v.z) * e;
       rotar(B.spine1, _up, -yawErr * 0.45);
       rotar(B.spine2, _up, -yawErr * 0.55);
       quatMundo(B.arma, _q);
-      _v.set(0, 1, 0).applyQuaternion(_q).applyQuaternion(_qp.copy(char.quaternion).invert());
+      _v.set(0, 1, 0).applyQuaternion(_q).applyQuaternion(_qp);
     }
-    const want = aiming ? pitch : pitch * 0.8 - 0.12;
-    // la curva se reparte en toda la columna (si se doblara solo el pecho, los antebrazos se hundirían en la panza) y
-    // tiene tope: más abajo las manos chocan con las rodillas al correr
-    const [abajo, arriba] = aiming ? CURVA_APUNTA : CURVA_CADERA;
+    const want = (pitch * 0.8 - 0.12) * (1 - e) + pitch * e;
+    // la curva se reparte en toda la columna, desde la cadera (si se doblara solo el pecho, los antebrazos se hundirían en
+    // la panza) y tiene tope: más abajo las manos chocan con las rodillas al correr
+    const abajo = CURVA_CADERA[0] + (CURVA_APUNTA[0] - CURVA_CADERA[0]) * e, arriba = CURVA_CADERA[1] + (CURVA_APUNTA[1] - CURVA_CADERA[1]) * e;
     const err = Math.max(abajo, Math.min(arriba, (want - Math.asin(Math.max(-1, Math.min(1, _v.y)))) * fuerza));
-    rotar(B.spine, _right, err * 0.4);
-    rotar(B.spine1, _right, err * 0.3);
-    rotar(B.spine2, _right, err * 0.3);
+    const cad = err * 0.17;
+    rotar(B.hips, _right, cad);
+    rotar(B.musloL, _right, -cad);        // las piernas se quedan donde estaban
+    rotar(B.musloR, _right, -cad);
+    rotar(B.spine, _right, err * 0.27);
+    rotar(B.spine1, _right, err * 0.28);
+    rotar(B.spine2, _right, err * 0.28);
+    // al levantar el arma se pasa un poco y se asienta
+    if (u.apunta && u.apT < 0.34 && !accion) { const t = (u.apT - 0.08) / 0.26; if (t > 0) { const p = 0.05 * Math.sin(Math.PI * t) * (1 - t); lineaHombros(u, _w); rotar(B.brazoL, _w, p); rotar(B.brazoR, _w, p); } }
   } else if (accion) {
     // recargando: el pecho se dobla poco y en toda la columna, como con el arma a la cadera (doblado como sin arma,
     // el antebrazo izquierdo se metía en los cargadores del chaleco); el resto lo hace la cabeza
@@ -734,8 +750,9 @@ function animar(char, state, speed, dt, aiming, x) {
     rotar(B.head, _right, pitch * 0.3);
   } else {
     // girar en +X (derecha) levanta la mirada
-    rotar(B.spine1, _right, pitch * 0.18);
-    rotar(B.spine2, _right, pitch * 0.22);
+    rotar(B.spine, _right, pitch * 0.09);
+    rotar(B.spine1, _right, pitch * 0.14);
+    rotar(B.spine2, _right, pitch * 0.17);
     // mirando abajo los brazos cuelgan en vez de seguir al pecho (si no, las manos se meten en el muslo y en los
     // bolsillos del chaleco); mirando arriba sí lo siguen
     const cuelga = -Math.min(0, pitch * 0.4);
@@ -929,44 +946,69 @@ export function rigEliminar(char, dx = 0, dz = 0) {
 }
 export function rigRevivir(char) { if (char?.userData.rig) char.userData.elim = null; }
 
-// Retroceso por arma: cada tiro es un impulso a un resorte amortiguado (sube rápido y vuelve con un rebote chico,
-// y con las automáticas se acumula mientras se dispara). Con eso se inclina el pecho (el cañón sube), el torso gira
-// un poco a un lado al azar y el arma se levanta y se va atrás en la mano. Apuntando, el cuerpo lo absorbe más.
-// sube: pecho (rad), flip: arma en la mano (rad), atras: arma hacia atrás (m), giro: torso de costado (rad)
+// Respirar apuntando: el pecho sube y baja, los hombros lo siguen tarde y la mira apenas pasea (menos de medio grado).
+function respirar(u, dt, k) {
+  u.aire += dt;
+  const a = u.aire * 1.9, B = u.B;
+  rotar(B.spine1, _right, 0.010 * k * Math.sin(a));
+  lineaHombros(u, _w);
+  const p = -0.012 * k * Math.sin(a - 0.7);
+  rotar(B.brazoL, _w, p); rotar(B.brazoR, _w, p);
+  rotar(B.spine2, _up, 0.006 * k * Math.sin(u.aire * 1.13));
+}
+
+// Retroceso por arma, en tres tiempos: el arma salta en las manos (resorte rápido, con un rebote chico; las automáticas lo
+// acumulan), empuja el hombro derecho para atrás, y con las pesadas todo el cuerpo se va atrás y vuelve más lento. La
+// cabeza compensa: sigue mirando al blanco. Apuntando, el cuerpo lo absorbe más.
+// sube: pecho (rad), flip: arma en la mano (rad), atras: arma hacia atrás (m), giro: torso de costado al azar (rad),
+// brazos: se levantan los dos (rad), hombro: el derecho para atrás (rad), cuerpo: todo el torso para atrás, lento (rad)
 const RETRO = {
-  pistola: { sube: 0.035, flip: 0.14, atras: 0.012, giro: 0.012 },
-  subfusil: { sube: 0.02, flip: 0.025, atras: 0.012, giro: 0.015 },
-  rifle: { sube: 0.035, flip: 0.02, atras: 0.016, giro: 0.012 },
-  escopeta: { sube: 0.09, flip: 0.04, atras: 0.03, giro: 0.02 },
-  francotirador: { sube: 0.11, flip: 0.035, atras: 0.035, giro: 0.015 },
-  lanzacohetes: { sube: 0.07, flip: 0, atras: 0.045, giro: 0.02 },
-  tactica: { sube: 0.07, flip: 0.035, atras: 0.026, giro: 0.018 },
-  revolver: { sube: 0.06, flip: 0.3, atras: 0.016, giro: 0.015 },
-  rafaga: { sube: 0.026, flip: 0.018, atras: 0.014, giro: 0.01 },
+  pistola: { sube: 0.03, flip: 0.14, atras: 0.012, giro: 0.012, brazos: 0.09, hombro: 0.03, cuerpo: 0.01 },
+  subfusil: { sube: 0.02, flip: 0.025, atras: 0.012, giro: 0.018, brazos: 0.012, hombro: 0.06, cuerpo: 0.016 },
+  rifle: { sube: 0.032, flip: 0.02, atras: 0.016, giro: 0.014, brazos: 0.014, hombro: 0.09, cuerpo: 0.028 },
+  escopeta: { sube: 0.08, flip: 0.04, atras: 0.03, giro: 0.02, brazos: 0.06, hombro: 0.22, cuerpo: 0.17 },
+  francotirador: { sube: 0.09, flip: 0.035, atras: 0.035, giro: 0.015, brazos: 0.05, hombro: 0.24, cuerpo: 0.19 },
+  lanzacohetes: { sube: 0.05, flip: 0, atras: 0.045, giro: 0.02, brazos: 0.03, hombro: 0.16, cuerpo: 0.22 },
+  tactica: { sube: 0.065, flip: 0.035, atras: 0.026, giro: 0.018, brazos: 0.045, hombro: 0.17, cuerpo: 0.11 },
+  revolver: { sube: 0.05, flip: 0.28, atras: 0.016, giro: 0.015, brazos: 0.2, hombro: 0.1, cuerpo: 0.06 },
+  rafaga: { sube: 0.025, flip: 0.018, atras: 0.014, giro: 0.012, brazos: 0.012, hombro: 0.08, cuerpo: 0.02 },
 };
 const R_W = 2 * Math.PI * 4.5, R_Z = 0.45, R_IMP = 46;   // frecuencia, amortiguación e impulso (pico ≈ 1)
+const C_W = 2 * Math.PI * 1.7, C_Z = 0.5, C_IMP = 19;    // el cuerpo: más lento
 
 function retroceso(u, B, dt, aiming) {
   if (u.recoil > 0) {                       // main.js marca el tiro con recoil = 1
     u.rv = (u.rv || 0) + R_IMP * u.recoil;
+    u.rcv += C_IMP * u.recoil * (1 - Math.min(0.75, Math.max(0, u.rc) * 0.35));      // las automáticas no lo tumban
     u.rs = Math.random() < 0.5 ? -1 : 1;
     u.recoil = 0;
   }
-  let x = u.rx || 0, v = u.rv || 0;
-  if (x || v) {
+  let x = u.rx || 0, v = u.rv || 0, y = u.rc, w = u.rcv;
+  if (x || v || y || w) {
     const n = Math.ceil(dt / 0.008), h = dt / n;
     for (let i = 0; i < n; i++) {
       v += (-R_W * R_W * x - 2 * R_Z * R_W * v) * h;
       x += v * h;
+      w += (-C_W * C_W * y - 2 * C_Z * C_W * w) * h;
+      y += w * h;
     }
     if (Math.abs(x) < 1e-4 && Math.abs(v) < 1e-3) x = v = 0;
-    u.rx = x; u.rv = v;
+    if (Math.abs(y) < 1e-4 && Math.abs(w) < 1e-3) y = w = 0;
+    u.rx = x; u.rv = v; u.rc = y; u.rcv = w;
   }
   const P = RETRO[u.heldKind];
-  const k = P ? x * (aiming ? 0.7 : 1) : 0;
-  if (k) {
+  const k = P ? x * (aiming ? 0.7 : 1) : 0, c = P ? y * (aiming ? 0.8 : 1) : 0;
+  if (k || c) {
+    // el golpe entra por el hombro: el derecho se va atrás (y con él el pecho) y la espalda se arquea
+    const atras = k * P.sube + c * P.cuerpo, gira = -(k * 0.45 + c * 0.55) * P.hombro + k * P.giro * (u.rs || 1);
+    rotar(B.spine, _right, c * P.cuerpo * 0.45);
+    rotar(B.spine1, _right, c * P.cuerpo * 0.55);
     rotar(B.spine2, _right, k * P.sube);
-    rotar(B.spine1, _up, k * P.giro * (u.rs || 1));
+    rotar(B.spine1, _up, gira * 0.45);
+    rotar(B.spine2, _up, gira * 0.55);
+    if (P.brazos && !u.accion) { lineaHombros(u, _w); const b = (k * 0.6 + c * 0.4) * P.brazos; rotar(B.brazoL, _w, b); rotar(B.brazoR, _w, b); }
+    rotar(B.neck, _right, -atras * 0.55);
+    rotar(B.head, _up, -gira * 0.6);
   }
   // el arma gira sobre el puño (el cañón sube) y retrocede en la mano
   u.gun.rotation.set(Math.PI / 2 + (P ? k * P.flip : 0), 0, 0);

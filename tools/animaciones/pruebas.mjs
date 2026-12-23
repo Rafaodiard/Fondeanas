@@ -170,6 +170,30 @@ console.log('Arrancar, frenar, girar en el lugar y caer de alto');
   ok(salto(0.1) === 'Salto' && salto(0.6) === 'SaltoIzq', 'salta con el pie que tiene apoyado');
 }
 
+console.log('Armas: retroceso, levantar a la mira, mirar arriba y abajo');
+{
+  const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), de = (u, h) => u.B[h].getWorldPosition(V());
+  const canon = (u) => Math.asin(V().set(0, 1, 0).applyQuaternion(u.B.arma.getWorldQuaternion(Q())).y) * 57.3, mano = (u) => u.B.arma.worldToLocal(de(u, 'manoL'));
+  const cuadro = (c, ap, x = {}, tiro = false) => { if (tiro) c.userData.recoil = 1; rig.animateRig(c, 'ground', 0, 1 / 60, ap, { vx: 0, vz: 0, ...x }); c.updateMatrixWorld(true); };
+  // parado se mueve solo cerca de 1 cm: por eso 'vuelve' no es 0
+  for (const [arma, hombroCm] of [['rifle', 0.8], ['pistola', 0.3], ['escopeta', 3], ['francotirador', 3], ['lanzacohetes', 2.5]]) {
+    const c = personaje(arma), u = c.userData; for (let i = 0; i < 90; i++) cuadro(c, true);
+    const h0 = de(u, 'brazoR'), m0 = mano(u); let atras = 0, vuelve = 0, suelta = 0;
+    for (let i = 0; i < 90; i++) { cuadro(c, true, {}, i === 0); const d = (de(u, 'brazoR').z - h0.z) * 100; atras = Math.max(atras, d); if (i === 80) vuelve = Math.abs(d); suelta = Math.max(suelta, mano(u).distanceTo(m0)); }
+    ok(atras > hombroCm && vuelve < 1.6 && suelta < 0.025, `${arma}: el hombro se va ${atras.toFixed(1)} cm para atrás y vuelve (${vuelve.toFixed(1)} cm; la mano izquierda se corre ${(suelta * 100).toFixed(1)} cm)`);
+  }
+  const c = personaje('rifle'), u = c.userData; let auto = 0; for (let i = 0; i < 60; i++) cuadro(c, true);
+  for (let i = 0; i < 120; i++) { cuadro(c, true, {}, i % 6 === 0); auto = Math.max(auto, Math.abs(canon(u))); }
+  ok(auto < 9, `en ráfaga larga el cañón no se escapa (${auto.toFixed(1)}°)`);
+  for (let i = 0; i < 90; i++) cuadro(c, true);
+  let aire = [9, -9]; for (let i = 0; i < 240; i++) { cuadro(c, true); const p = canon(u); aire = [Math.min(aire[0], p), Math.max(aire[1], p)]; }
+  ok(aire[1] - aire[0] > 0.05 && aire[1] - aire[0] < 1.5, `respirando la mira pasea ${(aire[1] - aire[0]).toFixed(2)}°`);
+  for (const pitch of [-0.9, 0.9]) { for (let i = 0; i < 60; i++) cuadro(c, true, { pitch }); const p = canon(u); ok(Math.abs(p - pitch * 57.3) < 3 && de(u, 'pieL').y < 0.2, `mirando a ${(pitch * 57.3).toFixed(0)}° el cañón va a ${p.toFixed(0)}°`); }
+  for (let i = 0; i < 90; i++) cuadro(c, false);
+  const y0 = de(u, 'arma').y; let sube = []; for (let i = 0; i < 40; i++) { cuadro(c, true); sube.push(de(u, 'arma').y); } const y1 = sube.at(-1), llega = sube.findIndex((y) => y > y0 + 0.9 * (y1 - y0)) / 60;
+  ok(llega > 0.05 && llega < 0.16, `levanta el arma a la mira en ${llega.toFixed(2)} s`);
+}
+
 console.log('Golpe y caída');
 {
   const c = personaje('rifle');
