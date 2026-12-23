@@ -21,7 +21,7 @@ Para jugar solo contra bots, tocá el botón grande **Jugar**: crea una sala con
 
 ## Portada de juegos
 
-La página principal (`/`) es una lista de juegos: arriba el juego destacado grande con su botón **Jugar**, abajo *Todos los juegos* con una tarjeta por juego y al final *Más juegos en camino*. Hoy están Fortnine (`/salto-final`) y [Gran Tropezón](#gran-tropezón-carrera-de-obstáculos) (`/juegos/obstaculos/`); desde el menú de cada uno, **← Juegos** vuelve a la portada.
+La página principal (`/`) es una lista de juegos: arriba el juego destacado grande con su botón **Jugar**, abajo *Todos los juegos* con una tarjeta por juego y al final *Más juegos en camino*. Hoy están Fortnine (`/salto-final`), [Gran Tropezón](#gran-tropezón-carrera-de-obstáculos) (`/juegos/obstaculos/`) y [Kartazo](#kartazo-carreras-de-karts) (`/juegos/karts/`); desde el menú de cada uno, **← Juegos** vuelve a la portada.
 
 ![Portada con la lista de juegos](docs/portada.jpg)
 
@@ -56,6 +56,28 @@ node tools/obstaculos/captura.mjs     # rehace la imagen de la portada
 ```
 
 Para probar: `SF_TROPEZON=molinos,merienda` fija los recorridos, `SF_TROPEZON_RAPIDO=0.1` acorta las esperas y `SF_TROPEZON_AGUANTE=20` pone un tope de segundos a las rondas de aguantar.
+
+## Kartazo (carreras de karts)
+
+El juego de karts de la portada, en `/juegos/karts/`. Hasta 12 corredores entre personas y rivales de la compu. Se puede correr con cualquiera (**Correr ya**), con amigos por código (**Crear sala**) o **Contra la compu**, y usa la misma cuenta, los mismos amigos y los mismos pavos que los demás juegos.
+
+![Kartazo: las cuatro pistas](docs/karts.jpg)
+
+- **Cuatro pistas:** Costanera, Quebrada, Glaciar y Feria nocturna, todas con atajo y rampas. Se corren sueltas (se vota o la elige quien creó la sala) o las cuatro seguidas en una **copa** por puntos.
+- **Ocho pilotos y seis karts** que se combinan (carpincho, yaguareté, llama, pingüino, tatú, hornero, zorro y yacaré; clásico, choripán, colectivo, mate, buggy y fórmula). Cambian la velocidad, la aceleración, el manejo y el peso, y ninguno es mejor en todo.
+- **Manejo:** saltar mientras doblás empieza un derrape, que carga un turbo de tres niveles. También dan turbo los trucos en las rampas, las flechas del piso, salir justo en la largada y andar pegado atrás de otro. Los alfajores suben un poco la velocidad máxima (hasta diez).
+- **Diez poderes** en las cajas: nitro, triple nitro, bombucha, triple bombucha, barrilete, dulce de leche, burbuja, nieve loca, murga y bondi expreso. A los que van últimos les tocan los mejores.
+- **Controles:** flechas o WASD, Espacio salta y derrapa, E o Shift usa el poder, C mira para atrás, Escape pausa. También anda con joystick y en el celular, con botones en la pantalla.
+- **Calidad:** se elige sola según la placa (Mínima, Baja, Media o Alta) y la resolución sube y baja durante la carrera para que ande fluido. Se puede fijar en Opciones. En Mínima y Baja los karts y el decorado se simplifican al cargar.
+- **Cómo funciona:** cada persona mueve su kart con la misma física que usa el servidor para los rivales, y el servidor controla que el avance sea posible, reparte los poderes y decide la llegada. Las posiciones de todos van juntas en un mensaje binario 15 veces por segundo (21 bytes por kart: 1,9 KB/s por persona con 6 karts, medido). Si se corta la conexión, el kart sigue corriendo solo hasta que volvés.
+- **Código:** `public/juegos/karts/js/` (`pista.js`, `pistas/`, `fisica.js`, `piloto.js`, `poderes.js` y `catalogo.js` también los usa el servidor) y `servidor/juegos/karts.js`. Los modelos salen de `tools/blender/karts/`; los sonidos y la música se hacen por código.
+
+```bash
+node tools/karts/vueltas.mjs     # los rivales dan vueltas por cada pista: se puede terminar y cuánto tardan
+node tools/karts/pruebas.mjs     # poderes, red y una carrera entera contra el servidor de verdad (~1 min)
+node tools/karts/juego.mjs       # dos personas en el navegador, copa, cortes, celular y calidades (~3 min; CAPTURAS=carpeta)
+node tools/karts/capturas.mjs    # rehace las imágenes de las pistas y la de la portada
+```
 
 ## Jugar online (Render gratis)
 
