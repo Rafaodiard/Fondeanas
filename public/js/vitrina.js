@@ -3,23 +3,34 @@
 // toca la escena del juego, y solo dibuja mientras el menú está a la vista.
 // En la sala de espera el mismo canvas se muda al fondo de #lobby y muestra a los jugadores de la sala en fila, cada
 // uno con sus skins y su nombre arriba (modo sala).
-//   crearVitrina(canvas)        → { mostrar(sk, color), probar(id), soltar(), foto(id) → Promise<url>, activa(bool),
-//                                   sala(lista | null, capaNombres) }
+//   crearVitrina(canvas)        → { mostrar(sk, color), probar(id), soltar(), foto(id, { grande }) → Promise<url>,
+//                                   activa(bool), sala(lista | null, capaNombres) }
+// En una compu floja baja sola la nitidez y saca las sombras (ajustar), así girar el personaje sigue siendo suave.
 // Probar un baile lo baila en la plataforma con su música (musica.js); la foto de un baile es un cuadro del baile.
 import * as THREE from 'three';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { setRigEnv, posarBaile } from './rig.js';
 import { musica } from './musica.js';
-import { createCharacter, animateCharacter, setHeld, createWeaponModel } from './models.js';
+import { createCharacter, animateCharacter, setHeld, vestirPersonaje, createWeaponModel } from './models.js';
 import { modeloPico, modeloMochila, envolver } from './aspecto.js'; // el tiempo de los efectos lo avanza main.js
 import { cloneAsset } from './assets.js';
 import { SKIN, EQUIPO_INICIAL, RAREZAS } from './skins.js';
 
-const FOTO = { ancho: 256, alto: 256 };
+// la foto de siempre y la grande (parada, para las destacadas de la tienda, la ficha y los premios)
+const FOTO = { ancho: 256, alto: 256 }, FOTO_GRANDE = { ancho: 448, alto: 600 };
+// Un personaje que ya no se usa: se suelta lo que es solo suyo (la textura de huesos). Los materiales y las mallas los
+// comparten todos (aspecto.js), así que no se tocan.
+function soltarPersonaje(o) {
+  const vistos = new Set();
+  o?.traverse((m) => { if (m.isSkinnedMesh && !vistos.has(m.skeleton)) { vistos.add(m.skeleton); m.skeleton.dispose(); } });
+}
 
 export function crearVitrina(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  // nitidez: arranca en la de la pantalla (hasta 1,5) y baja un escalón si los cuadros tardan (ver ajustar)
+  const NITIDEZ = [Math.min(devicePixelRatio, 1.5), 1, 0.75, 0.55].filter((n, i, l) => i === 0 || n < l[0]);
+  let escalon = 0, fijo = false;
+  renderer.setPixelRatio(NITIDEZ[0]);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -60,26 +71,28 @@ export function crearVitrina(canvas) {
   escena.add(grupoSala);
   const geoPlat = new THREE.CylinderGeometry(0.62, 0.7, 0.14, 40), geoAro = new THREE.TorusGeometry(0.66, 0.022, 8, 56);
   const matPlat = new THREE.MeshStandardMaterial({ color: '#2b3566', roughness: 0.5, metalness: 0.3 });
+  const matVacia = new THREE.MeshStandardMaterial({ color: '#2b3566', roughness: 0.6, transparent: true, opacity: 0.45 });
+  const matAroVacio = new THREE.MeshBasicMaterial({ color: '#9fc4ff', transparent: true, opacity: 0.55 });
+  let alInvitar = null;
   let enSala = false, claveSala = '', enFila = [], anchoSala = 2; // enFila: [{ obj, cabeza: Vector3, el }]
 
   let pj = null, equipo = { ...EQUIPO_INICIAL }, colorPj = '#ff5a5f', probando = null, giro = 0, girando = false, activa = true;
   let suelto = null; // pico o arma sola (cuando se prueba un pico o un envoltorio se muestra en la mano igual)
 
   function armar() {
-    if (pj) escena.remove(pj);
     const sk = { ...equipo };
     const tipo = probando ? SKIN[probando].tipo : null;
     if (probando && tipo !== 'baile') sk[tipo] = probando;
-    pj = createCharacter(colorPj, sk);
+    // siempre el mismo personaje, que se cambia de ropa: hacer uno nuevo por cada skin que se prueba iba llenando la memoria
+    if (!pj) { pj = createCharacter(colorPj, sk); escena.add(pj); } else vestirPersonaje(pj, sk, colorPj);
+    if (tipo === 'envoltorio') setHeld(pj, 'rifle', RAREZAS[SKIN[probando].rareza].color); else setHeld(pj, 'pico');
     pj.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     pj.visible = !enSala;
-    if (tipo === 'envoltorio') setHeld(pj, 'rifle', RAREZAS[SKIN[probando].rareza].color);
     pj.userData.estado = tipo === 'planeador' ? 'glider' : 'ground';
     pj.userData.baile = tipo === 'baile' ? SKIN[probando].clip : null;
     if (tipo === 'baile') musica.tocar(probando, { clave: `vitrina:${probando}:${Date.now()}` });
     else musica.parar();
-    if (tipo === 'planeador') pj.position.y = 0.4;
-    escena.add(pj);
+    pj.position.y = tipo === 'planeador' ? 0.4 : 0;
     // la mochila se ve de espaldas
     giro = tipo === 'mochila' ? Math.PI : tipo === 'baile' ? -0.35 : 0;
     // encuadre según lo que se mira
@@ -92,6 +105,18 @@ export function crearVitrina(canvas) {
     else if (tipo === 'pico' || tipo === 'envoltorio') { camObj.obj.set(0.25, 1.15, 0); camObj.pos.set(0.6, 1.4, 4.2); camObj.ancho = 1.5; }
     else if (tipo === 'baile') { camObj.obj.set(0, 1.05, 0); camObj.pos.set(0, 1.55, 6.6); camObj.ancho = 2.6; } // con lugar para los brazos
     else { camObj.obj.set(0, 0.95, 0); camObj.pos.set(0, 1.45, 5.9); camObj.ancho = 2; }
+  }
+
+  // Altura del cartel con el nombre: arriba de lo más alto que tenga en la cabeza (galera, corona, orejas, cuernos).
+  const _caja = new THREE.Box3(), _acc = new THREE.Box3();
+  function altoCabeza(c) {
+    const cabeza = c.userData.B?.head;
+    if (!cabeza) return 2.02;
+    c.updateMatrixWorld(true);
+    _caja.makeEmpty();
+    for (const o of cabeza.children) if (!o.isBone) _caja.union(_acc.setFromObject(o));
+    const alto = _caja.isEmpty() ? 0 : _caja.max.y - c.getWorldPosition(_p).y;
+    return Math.min(2.6, Math.max(2.02, alto + 0.1));
   }
 
   // lista: [{ id, nombre, color, sk, yo, host }] (hasta 5 a la vista: vos al medio y los demás alternando a los costados)
@@ -119,12 +144,30 @@ export function crearVitrina(canvas) {
     for (const o of [...grupoSala.children]) {
       grupoSala.remove(o);
       o.traverse((m) => { if (m.userData.aroSala) m.material.dispose(); });
+      soltarPersonaje(o);
     }
     enFila = [];
     const LUGAR = [0, 1, -1, 2, -2], SEP = 1.6;
-    // con 2 o 4 la fila queda corrida para un lado: se centra
-    const lugares = orden.map((_, i) => LUGAR[i]);
+    // siempre se ven por lo menos 3 lugares: los que faltan son plataformas vacías con un "+" para invitar
+    const cuantos = Math.max(3, orden.length);
+    // con 4 la fila queda corrida para un lado: se centra
+    const lugares = LUGAR.slice(0, cuantos);
     const corrido = (Math.min(...lugares) + Math.max(...lugares)) / 2;
+    for (let i = orden.length; i < cuantos; i++) {
+      const x = (LUGAR[i] - corrido) * SEP, z = -Math.abs(LUGAR[i]) * 0.45;
+      const plat = new THREE.Mesh(geoPlat, matVacia), anillo = new THREE.Mesh(geoAro, matAroVacio);
+      plat.position.set(x, -0.07, z);
+      anillo.rotation.x = Math.PI / 2;
+      anillo.position.set(x, 0.005, z);
+      grupoSala.add(plat, anillo);
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'sala-libre';
+      el.innerHTML = '<i>+</i><span>Invitar</span>';
+      el.onclick = () => alInvitar?.();
+      capa.append(el);
+      enFila.push({ obj: null, cabeza: new THREE.Vector3(x, 0.62, z), el });
+    }
     orden.forEach((p, i) => {
       const x = (LUGAR[i] - corrido) * SEP, z = -Math.abs(LUGAR[i]) * 0.45;
       const base = new THREE.Group();
@@ -151,7 +194,7 @@ export function crearVitrina(canvas) {
       el.innerHTML = `${p.host ? '<i title="Anfitrión">👑</i>' : ''}<b></b>${p.yo ? '<small>vos</small>' : ''}`;
       el.querySelector('b').textContent = p.nombre;
       capa.append(el);
-      enFila.push({ obj: c, cabeza: new THREE.Vector3(x, 2.02, z), el });
+      enFila.push({ obj: c, cabeza: new THREE.Vector3(x, altoCabeza(c), z), el });
     });
     anchoSala = (Math.max(0, ...lugares.map((l) => Math.abs(l - corrido))) * SEP + 0.85) * 2;
     encuadrarSala();
@@ -165,7 +208,7 @@ export function crearVitrina(canvas) {
   function tamaño() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return false;
-    if (canvas.width !== Math.round(w * renderer.getPixelRatio()) || canvas.height !== Math.round(h * renderer.getPixelRatio())) {
+    if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) {
       renderer.setSize(w, h, false);
       camara.aspect = w / h;
       camara.updateProjectionMatrix();
@@ -181,18 +224,36 @@ export function crearVitrina(canvas) {
   canvas.addEventListener('pointerup', fin);
   canvas.addEventListener('pointercancel', fin);
 
+  // Cada 24 cuadros mira cuánto tardaron: por debajo de unos 38 por segundo baja un escalón de nitidez, y en el último
+  // saca las sombras. No vuelve a subir (así no oscila).
+  let cuadros = 0, desde = 0;
+  function ajustar(t) {
+    if (fijo || escalon >= NITIDEZ.length) return;
+    if (!cuadros++) { desde = t; return; }
+    if (cuadros < 24) return;
+    const ms = (t - desde) / (cuadros - 1);
+    cuadros = 0;
+    if (ms < 26 || procesando) return; // sacando fotos los cuadros tardan por otra cosa
+    escalon++;
+    if (escalon < NITIDEZ.length) renderer.setPixelRatio(NITIDEZ[escalon]); else sol.castShadow = false;
+  }
   const reloj = new THREE.Clock();
-  function cuadro() {
+  let ultimo = 0;
+  function cuadro(t = 0) {
     requestAnimationFrame(cuadro);
+    if (!activa || !canvas.offsetParent) { cuadros = 0; return; }
+    if (t - ultimo < 12) return; // en pantallas de 120 o 144 Hz alcanza con la mitad
+    ultimo = t;
     const dt = Math.min(reloj.getDelta(), 0.05);
-    if (!activa || !canvas.offsetParent || !tamaño()) return;
+    if (!tamaño()) return;
+    ajustar(t);
     if (pj && !enSala) {
       if (!girando && !arrastre && !pj.userData.baile) giro += dt * 0.35;
       // personaje mira a -Z: rotación PI lo pone de frente a la cámara
       pj.rotation.y = Math.PI + giro;
       animateCharacter(pj, pj.userData.estado, 0, dt, false, { dance: pj.userData.baile });
     }
-    if (enSala) for (const f of enFila) animateCharacter(f.obj, 'ground', 0, dt, false, {});
+    if (enSala) for (const f of enFila) if (f.obj) animateCharacter(f.obj, 'ground', 0, dt, false, {});
     // si a lo ancho no entra lo que hay que mostrar, la cámara se aleja en la misma dirección
     _cam.subVectors(camObj.pos, camObj.obj);
     const visible = 2 * _cam.length() * TAN * camara.aspect;
@@ -211,13 +272,12 @@ export function crearVitrina(canvas) {
       }
     }
   }
-  cuadro();
 
   // ---- fotos de las tarjetas ----
   const fotos = new Map();
   const cola = [];
-  let estudio = null;
-  function armarEstudio() {
+  const estudios = {};
+  function armarEstudio(FOTO) {
     const e = new THREE.Scene();
     e.add(new THREE.HemisphereLight('#ffffff', '#5a6478', 1.8));
     const p = new THREE.DirectionalLight('#fff4e2', 3.0); p.position.set(-1.5, 2.5, 3); e.add(p);
@@ -227,31 +287,32 @@ export function crearVitrina(canvas) {
     const salida = new THREE.WebGLRenderTarget(FOTO.ancho, FOTO.alto);
     const lienzo = document.createElement('canvas');
     lienzo.width = FOTO.ancho; lienzo.height = FOTO.alto;
-    estudio = { escena: e, cam, rt, salida, pase: new OutputPass(), px: new Uint8Array(FOTO.ancho * FOTO.alto * 4), lienzo, ctx: lienzo.getContext('2d') };
+    return { escena: e, cam, rt, salida, pase: new OutputPass(), px: new Uint8Array(FOTO.ancho * FOTO.alto * 4), lienzo, ctx: lienzo.getContext('2d') };
   }
 
   // qué se fotografía de cada tipo y desde dónde
-  function modeloFoto(s) {
+  function modeloFoto(s, grande) {
     const sk = { ...EQUIPO_INICIAL };
     if (s.tipo === 'personaje') {
       sk.personaje = s.id;
       const c = createCharacter('#ff5a5f', sk);
       c.rotation.y = Math.PI - 0.35;
       animateCharacter(c, 'ground', 0, 0.016, false, {});
-      return { obj: c, mira: new THREE.Vector3(0, 1.05, 0), dist: 5.2, alto: 0.25 };
+      // la grande lo muestra de más cerca, de las rodillas para arriba
+      return { obj: c, pj: true, ...(grande ? { mira: new THREE.Vector3(0.02, 1.2, 0), dist: 4.3, alto: 0.12 } : { mira: new THREE.Vector3(0, 1.05, 0), dist: 5.2, alto: 0.25 }) };
     }
     if (s.tipo === 'planeador') {
       sk.planeador = s.id;
       const c = createCharacter('#ff5a5f', sk);
       c.rotation.y = Math.PI - 0.5;
       animateCharacter(c, 'glider', 0, 0.016, false, {});
-      return { obj: c, mira: new THREE.Vector3(0, 4.9, 0), dist: 21, alto: -0.2 };
+      return { obj: c, pj: true, mira: new THREE.Vector3(0, 4.9, 0), dist: grande ? 26 : 21, alto: -0.2 };
     }
     if (s.tipo === 'baile') {
       const c = createCharacter('#ff5a5f', sk);
       c.rotation.y = Math.PI - 0.3;
       posarBaile(c, s.clip, s.foto || 0);
-      return { obj: c, mira: new THREE.Vector3(0, 1.12, 0), dist: 5.9, alto: 0.2 };
+      return { obj: c, pj: true, mira: new THREE.Vector3(0, 1.12, 0), dist: 5.9, alto: 0.2 };
     }
     let obj = null;
     if (s.tipo === 'mochila') obj = modeloMochila(s.id);
@@ -266,14 +327,16 @@ export function crearVitrina(canvas) {
     g.updateMatrixWorld(true);
     const caja = new THREE.Box3().setFromObject(g);
     const centro = caja.getCenter(new THREE.Vector3()), tam = caja.getSize(new THREE.Vector3());
-    return { obj: g, mira: centro, dist: Math.max(tam.x, tam.y, tam.z * 0.6) * 2.5 + 0.2, alto: 0.15 };
+    const aspecto = grande ? FOTO_GRANDE.ancho / FOTO_GRANDE.alto : 1;
+    return { obj: g, mira: centro, dist: Math.max(tam.x / aspecto, tam.y, tam.z * 0.6) * 2.5 + 0.2, alto: 0.15 };
   }
 
-  function sacarFoto(id) {
+  function sacarFoto(id, grande) {
     const s = SKIN[id];
     if (!s) return '';
-    if (!estudio) armarEstudio();
-    const m = modeloFoto(s);
+    const FOTO_ = grande ? FOTO_GRANDE : FOTO;
+    const estudio = estudios[grande ? 'g' : 'c'] ||= armarEstudio(FOTO_);
+    const m = modeloFoto(s, grande);
     if (!m) return '';
     const { escena: e, cam, rt, salida, pase, px, lienzo, ctx } = estudio;
     e.add(m.obj);
@@ -286,14 +349,15 @@ export function crearVitrina(canvas) {
     renderer.clear();
     renderer.render(e, cam);
     pase.render(renderer, salida, rt);
-    renderer.readRenderTargetPixels(salida, 0, 0, FOTO.ancho, FOTO.alto, px);
+    renderer.readRenderTargetPixels(salida, 0, 0, FOTO_.ancho, FOTO_.alto, px);
     renderer.setRenderTarget(null);
     renderer.shadowMap.enabled = sombras;
     e.remove(m.obj);
+    if (m.pj) soltarPersonaje(m.obj);
     // los píxeles vienen de abajo hacia arriba
-    const img = ctx.createImageData(FOTO.ancho, FOTO.alto);
-    const fila = FOTO.ancho * 4;
-    for (let y = 0; y < FOTO.alto; y++) img.data.set(px.subarray((FOTO.alto - 1 - y) * fila, (FOTO.alto - y) * fila), y * fila);
+    const img = ctx.createImageData(FOTO_.ancho, FOTO_.alto);
+    const fila = FOTO_.ancho * 4;
+    for (let y = 0; y < FOTO_.alto; y++) img.data.set(px.subarray((FOTO_.alto - 1 - y) * fila, (FOTO_.alto - y) * fila), y * fila);
     ctx.putImageData(img, 0, 0);
     return lienzo.toDataURL('image/png');
   }
@@ -307,16 +371,21 @@ export function crearVitrina(canvas) {
       const t = cola.shift();
       if (!t) { procesando = false; return; }
       let url = '';
-      try { url = sacarFoto(t.id); } catch (err) { console.warn('foto de skin', t.id, err); }
-      fotos.set(t.id, url);
+      try { url = sacarFoto(t.id, t.grande); } catch (err) { console.warn('foto de skin', t.id, err); }
+      fotos.set(t.clave, url);
       for (const r of t.esperan) r(url);
       setTimeout(paso, 0);
     };
     setTimeout(paso, 0);
   }
 
+  cuadro();
+
   return {
     renderer,
+    // para las capturas: nitidez fija (no baja sola)
+    fijarNitidez(n) { fijo = true; renderer.setPixelRatio(n); sol.castShadow = true; },
+    set alInvitar(f) { alInvitar = f; },
     mostrar(sk, color) {
       equipo = { ...EQUIPO_INICIAL, ...(sk || {}) };
       if (color) colorPj = color;
@@ -332,10 +401,11 @@ export function crearVitrina(canvas) {
     // al ocultar el menú (empieza la partida) se corta la música del baile que se estaba probando
     callar() { musica.parar(); },
     get probando() { return probando; },
-    foto(id) {
-      if (fotos.has(id)) return Promise.resolve(fotos.get(id));
-      let t = cola.find((x) => x.id === id);
-      if (!t) { t = { id, esperan: [] }; cola.push(t); }
+    foto(id, { grande = false } = {}) {
+      const clave = grande ? `${id}@g` : id;
+      if (fotos.has(clave)) return Promise.resolve(fotos.get(clave));
+      let t = cola.find((x) => x.clave === clave);
+      if (!t) { t = { id, grande, clave, esperan: [] }; cola.push(t); }
       const p = new Promise((r) => t.esperan.push(r));
       procesar();
       return p;

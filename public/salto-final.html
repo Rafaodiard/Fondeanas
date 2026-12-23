@@ -7,6 +7,7 @@
 <link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="hud.css">
+<link rel="stylesheet" href="menu.css">
 <link rel="stylesheet" href="mapaHud.css">
 <link rel="stylesheet" href="efectos.css">
 <link rel="stylesheet" href="pirata.css">
@@ -17,7 +18,28 @@
 <body>
 <canvas id="game"></canvas>
 
-<!-- Menú principal (menu.js): pestañas Jugar / Tienda / Casillero / Cajas / Apuestas / Admin y la vitrina 3D -->
+<!-- Pantalla de carga: se va cuando están los modelos y el menú (main.js). Si algo falla antes, lo dice acá. -->
+<div id="carga" class="carga">
+  <div class="c-logo"><span>SALTO</span><b>FINAL</b></div>
+  <div class="c-barra"><i id="cargaBarra"></i></div>
+  <p id="cargaTxt" class="c-txt" role="status">Cargando…</p>
+  <p id="cargaDato" class="c-dato"></p>
+</div>
+<script>
+  // Sin módulos: tiene que andar aunque el juego no llegue a arrancar
+  (() => {
+    const fallo = () => {
+      const c = document.getElementById('carga');
+      if (!c || c.classList.contains('fuera')) return;
+      c.classList.add('fallo');
+      document.getElementById('cargaTxt').textContent = 'No se pudo cargar el juego. Recargá la página; si sigue igual, probá con otro navegador.';
+    };
+    window.addEventListener('error', (e) => { if (e.message || e.target?.tagName === 'SCRIPT') fallo(); }, true);
+    window.addEventListener('unhandledrejection', fallo);
+  })();
+</script>
+
+<!-- Menú principal (menu.js): pestañas Jugar / Tienda / Casillero / Cajas / Apuestas / Admin y la vitrina 3D. Estilo: menu.css -->
 <div id="menu" class="screen menu2" data-pestana="jugar">
   <!-- fondo animado (solo CSS): cielo, rayos de luz que giran y chispas que suben -->
   <div class="m-fondo" aria-hidden="true"><i class="rayos"></i><i class="chispas"></i><i class="chispas c2"></i></div>
@@ -26,35 +48,48 @@
     <a id="btnJuegos" class="m-juegos" href="/" title="Volver a la lista de juegos">← Juegos</a>
     <div class="m-logo"><span>SALTO</span><b>FINAL</b></div>
     <nav id="pestanas" class="m-pestanas">
-      <button type="button" data-p="jugar" class="on">▶ Jugar</button>
-      <button type="button" data-p="tienda">🛒 Tienda</button>
-      <button type="button" data-p="casillero">🎒 Casillero</button>
-      <button type="button" data-p="cajas">📦 Cajas</button>
-      <button type="button" data-p="apuestas">🎲 Apuestas</button>
-      <button type="button" data-p="admin" class="hidden">🛡 Admin</button>
+      <button type="button" data-p="jugar" class="on">Jugar</button>
+      <button type="button" data-p="tienda">Tienda</button>
+      <button type="button" data-p="casillero">Casillero</button>
+      <button type="button" data-p="cajas">Cajas</button>
+      <button type="button" data-p="apuestas">Apuestas</button>
+      <button type="button" data-p="admin" class="hidden">Admin</button>
     </nav>
     <div class="m-cuenta">
-      <button id="btnVolverSala" type="button" class="chico">← Volver a la sala</button>
+      <button id="btnVolverSala" type="button" data-son="volver">← Volver a la sala</button>
       <span id="mPavos" class="m-pavos hidden" title="Pavos"><i class="pavo"></i><b>0</b></span>
-      <button id="btnCuenta" type="button" class="m-usuario">Entrar</button>
+      <button id="btnCuenta" type="button" class="m-usuario"><i id="mNivel" class="m-nivel hidden"></i><span>Entrar</span></button>
+      <button id="btnConfigMenu" class="m-config" type="button" title="Configuración" aria-label="Configuración"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(0 12 12)"/><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(45 12 12)"/><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(90 12 12)"/><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(135 12 12)"/><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(180 12 12)"/><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(225 12 12)"/><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(270 12 12)"/><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(315 12 12)"/><circle cx="12" cy="12" r="5.4" fill="none" stroke="currentColor" stroke-width="3.6"/></svg></button>
     </div>
   </header>
   <div class="m-cuerpo">
     <section class="m-contenido">
       <div id="p-jugar" class="pest">
-        <div class="panel jugar-panel">
-          <div class="j-titulo"><span>Listo para</span><b>saltar</b></div>
-          <p class="sub">Saltá del bus, sobreviví a la tormenta, quedá último en pie.</p>
-          <label>Tu nombre <input id="name" maxlength="16" placeholder="Jugador"></label>
-          <button id="btnCreate" data-son="jugar" class="primary">Crear sala</button>
-          <button id="btnBots" data-son="jugar" class="btn-bots" type="button">🤖 Jugar con bots<small id="botsResumenMenu"></small></button>
-          <div class="j-sep"><span>o unite con un código</span></div>
-          <div class="row">
-            <input id="code" maxlength="5" placeholder="CÓDIGO" autocomplete="off">
-            <button id="btnJoin">Unirse</button>
+        <!-- quién sos: nombre, nivel y números de la cuenta -->
+        <div class="j-perfil">
+          <div class="j-cab">
+            <div class="j-nivel"><small>Nivel</small><b id="jNivel">1</b></div>
+            <label class="j-nombre"><span>Tu nombre</span><input id="name" maxlength="16" placeholder="Jugador" autocomplete="off" spellcheck="false"></label>
           </div>
-          <p id="menuError" class="error"></p>
-          <button id="btnConfigMenu" class="btn-config" type="button">⚙ Configuración</button>
+          <div id="jCuenta"></div>
+        </div>
+        <!-- a qué jugás -->
+        <div class="j-jugar">
+          <div class="j-modo">
+            <small>Modo de juego</small><b>Batalla en la isla</b>
+            <p>Saltá del bus, sobreviví a la tormenta y quedá último en pie.</p>
+            <div class="j-opciones">
+              <label>Jugadores<select id="mBotsTotal"></select></label>
+              <label>Bots<select id="mBotsDif"></select></label>
+            </div>
+          </div>
+          <p id="menuError" class="error" role="alert"></p>
+          <button id="btnBots" data-son="jugar" class="j-boton" type="button"><b>Jugar</b><small id="botsResumenMenu"></small></button>
+          <button id="btnCreate" data-son="jugar" class="j-amigos" type="button"><b>Jugar con amigos</b><small>Creás una sala y les pasás el código</small></button>
+          <div class="j-codigo">
+            <label for="code">¿Te pasaron un código?</label>
+            <div class="row"><input id="code" maxlength="5" placeholder="CÓDIGO" autocomplete="off" spellcheck="false"><button id="btnJoin" data-son="jugar" type="button">Unirse</button></div>
+          </div>
         </div>
       </div>
       <div id="p-tienda" class="pest hidden"></div>
@@ -92,18 +127,23 @@
 <div id="lobby" class="screen hidden">
   <!-- los de la sala en 3D: menu.js muda acá el canvas de la vitrina; los nombres van en #salaNombres -->
   <div id="salaEscena" class="sala-escena"><div id="salaNombres" class="sala-nombres"></div></div>
-  <div class="sala-cartel"><span>Sala de espera</span><b>¡Preparate para saltar!</b></div>
+  <div class="sala-cartel"><span>Sala de espera</span><b>¡Preparate para saltar!</b><i id="salaMas" class="hidden"></i></div>
+  <!-- chat de la sala (el mismo de la partida) -->
+  <div class="sala-chat">
+    <div id="salaChat" class="sc-lista" role="log" aria-label="Chat de la sala"></div>
+    <input id="salaChatInput" maxlength="120" placeholder="Escribile a la sala y apretá Enter" autocomplete="off">
+  </div>
   <div class="panel sala-panel">
     <div class="sala-codigo">
       <p class="sub">Código de la sala</p>
       <div id="roomCode" class="code" title="Clic para copiar"></div>
-      <p class="hint">Pasale este código a tus amigos para que se unan. Tocalo para copiarlo.</p>
+      <button id="btnEnlace" type="button" class="sala-enlace">Copiar enlace para invitar</button>
     </div>
     <div class="sala-jug"><span>Jugadores</span><i id="salaMapa" class="sala-mapa"></i><!-- tamaño del mapa según cuántos juegan (zonaJuego.js) --><b id="salaCuenta"></b></div>
     <ul id="playerList"></ul>
     <!-- bots: el anfitrión elige hasta cuántos jugadores completan y la dificultad; los demás ven lo elegido -->
     <div id="botsSala" class="bots-sala">
-      <div class="bots-titulo">🤖 Bots</div>
+      <div class="bots-titulo">Bots</div>
       <div id="botsElegir" class="bots-elegir">
         <label>Completar la sala hasta <select id="botsTotal"></select></label>
         <label>Dificultad <select id="botsDif"></select></label>
@@ -111,9 +151,12 @@
       <p id="botsResumen" class="hint"></p>
     </div>
     <button id="btnStart" data-son="jugar" class="primary">Empezar partida</button>
-    <button id="btnSkinsSala" type="button" class="btn-config">🎒 Cambiar skins</button>
     <p id="waitHost" class="hint">Esperando a que el anfitrión empiece…</p>
-    <button id="btnConfigSala" class="btn-config" type="button">⚙ Configuración</button>
+    <div class="sala-pie">
+      <button id="btnSkinsSala" type="button" class="btn-config">Cambiar skins</button>
+      <button id="btnConfigSala" class="btn-config" type="button">Configuración</button>
+      <button id="btnSalirSala" class="btn-config salir" type="button" data-son="volver">Salir</button>
+    </div>
   </div>
 </div>
 
@@ -178,7 +221,7 @@
   <div id="chatlog"></div>
   <input id="chatInput" class="hidden" maxlength="120" placeholder="Escribí y apretá Enter">
   <div id="damage"></div>
-  <div id="clickToPlay" class="hidden">Hacé clic para jugar<button id="btnPausaConfig" type="button">⚙ Configuración <small>Esc</small></button></div>
+  <div id="clickToPlay" class="hidden">Hacé clic para jugar<button id="btnPausaConfig" type="button">⚙ Configuración <small>Esc</small></button><button id="btnSalirPartida" type="button" data-son="volver">Salir de la partida</button></div>
   <div id="fin" class="hidden"></div>
 </div>
 
