@@ -343,7 +343,7 @@ export function crearManejo({ scene, camera, me, getWorld, getMyId, sendMsg, ui,
 
   // ---------- Sonidos ----------
   function sonidos(mio, manejo) {
-    let motor = 0, rpm = 0, derrape = 0;
+    let motor = 0, rpm = 0, derrape = 0, donde = null;
     if (mio && me.state === 'auto' && !mio.a.rota) {
       const a = mio.a, v = Math.abs(avance(a));
       motor = 1;
@@ -355,16 +355,16 @@ export function crearManejo({ scene, camera, me, getWorld, getMyId, sendMsg, ui,
       turbaba = !!a.turbando;
     } else {
       // el motor del auto andando más cercano
-      let md = 50;
+      let md = 80;
       for (const e of autos) {
         const a = e.a;
         if (a.rota || !a.seats.some((s) => s !== null)) continue;
         const d = Math.hypot(a.x - me.pos.x, a.z - me.pos.z);
-        if (d < md) { md = d; motor = (1 - d / 50) * 0.7; rpm = Math.min(1, rapidez(a) / AUTO.MAX * 0.8 + (a.acelera ? 0.15 : 0)); }
+        if (d < md) { md = d; motor = 1; donde = a; rpm = Math.min(1, rapidez(a) / AUTO.MAX * 0.8 + (a.acelera ? 0.15 : 0)); }
       }
       turbaba = false;
     }
-    sfx.motor(motor, rpm);
+    sfx.motor(motor, rpm, donde);
     sfx.derrape(derrape);
   }
 

@@ -5,6 +5,7 @@
 //   tocar(nombre, { pos, vol, vel, demora, dist, prio, canal, grupo, max, sordo })  → voz con parar(), o null
 //   oyente({ camara, oido, max })   una vez por cuadro: desde dónde se escucha y cuántas voces a la vez
 //   sfx.*                           lo que usa el resto del juego (nombres por evento)
+//   ecoLugar({ cuarto, calle, campo }) cuánto eco de cada lugar hay donde está el jugador (0 a 1)
 //   sfx.callar()                    apaga los sonidos continuos (viento, motores, vela…) al morir, terminar o volver a la sala
 //
 // Con pos ({x,y,z}) el sonido se corre a la izquierda o a la derecha según la cámara, baja con la distancia y pierde
@@ -88,6 +89,50 @@ function agachar(nombres, nivel, vuelve) {
   }
 }
 
+// ---------- Eco del lugar ----------
+// Tres ecos: el de un cuarto (corto y brillante), el de una calle entre edificios (rebotes sueltos) y el del campo
+// abierto (llega tarde y opaco). Los sonidos fuertes mandan una copia y se mezclan según dónde está el jugador. Cada eco es una
+// convolución corta en mono; en las calidades más bajas se apaga (setEco).
+const ECOS = {
+  cuarto: { dur: 0.42, cae: 11, opaco: 0.45, golpes: [[0.007, 0.9], [0.013, 0.7], [0.021, 0.6], [0.034, 0.4]], nivel: 0.9 },
+  calle: { dur: 1.1, cae: 5, opaco: 0.25, golpes: [[0.045, 0.7], [0.09, 0.9], [0.17, 0.6], [0.29, 0.4], [0.46, 0.22]], nivel: 0.6 },
+  campo: { dur: 1.9, cae: 3, opaco: 0.09, golpes: [[0.2, 0.5], [0.38, 0.7], [0.61, 0.4]], nivel: 0.42 },
+};
+// cuánto se manda de cada tipo de sonido; los pasos solo resuenan adentro
+const AL_ECO = { tiro: 0.8, franco: 1, explosion: 0.9, obra: 0.35, pico: 0.35, cofre: 0.25, auto: 0.25, paso: 0.4 };
+let eco = null, conEco = true;
+const lugarEco = { cuarto: 0, calle: 0, campo: 0 };
+function armarEco(c) {
+  eco = { fuerte: c.createGain(), pasos: c.createGain(), lados: {} };
+  for (const [n, E] of Object.entries(ECOS)) {
+    const largo = Math.floor(c.sampleRate * E.dur), b = c.createBuffer(1, largo, c.sampleRate), d = b.getChannelData(0);
+    let y = 0;
+    for (let i = 0; i < largo; i++) { // cola de ruido cada vez más opaca, más los primeros rebotes
+      const t = i / c.sampleRate;
+      y += E.opaco * (Math.random() * 2 - 1 - y);
+      d[i] = y * Math.exp(-E.cae * t) * Math.min(1, t / (E.golpes[0][0] * 1.5));
+    }
+    for (const [t, v] of E.golpes) for (let i = 0, k = Math.floor(t * c.sampleRate); i < 90 && k + i < largo; i++) d[k + i] += v * E.opaco * 1.6 * (Math.random() * 2 - 1) * (1 - i / 90);
+    const cv = c.createConvolver();
+    cv.channelCount = 1; cv.channelCountMode = 'explicit'; cv.buffer = b;
+    const g = c.createGain(); g.gain.value = lugarEco[n] * E.nivel;
+    eco.fuerte.connect(g);
+    if (n === 'cuarto') eco.pasos.connect(g);
+    g.connect(cv); cv.connect(canales.efectos);
+    eco.lados[n] = g;
+  }
+}
+/** Prende o apaga el eco (según la calidad: calidad.js). */
+export function setEco(si) { conEco = !!si; }
+export function ecoLugar(l) {
+  for (const n of Object.keys(ECOS)) {
+    const v = Math.max(0, Math.min(1, l[n] || 0));
+    if (Math.abs(v - lugarEco[n]) < 0.04 && (v > 0 || lugarEco[n] === 0)) continue;
+    lugarEco[n] = v;
+    if (eco) eco.lados[n].gain.setTargetAtTime(v * ECOS[n].nivel, ctx.currentTime, 0.12);
+  }
+}
+
 // ---------- Oyente ----------
 const oido = { x: 0, y: 0, z: 0, cx: 0, cy: 0, cz: 0, dx: 1, dz: 0, fx: 0, fz: -1, max: 24 };
 export function oyente({ camara, donde, max }) {
@@ -117,6 +162,7 @@ function ubicar(pos, tipo, sordo) {
   const cerca = Math.min(1, d / 2.5); // pegado al jugador no se corre para ningún lado
   const pan = 0.85 * cerca * (rx * oido.dx + rz * oido.dz) / l;
   if (d > 3 && (rx * oido.fx + rz * oido.fz) / l < -0.2) { corte *= 0.6; vol *= 0.8; }
+  if (pos.y - oido.y < -2.5 && d > 3) corte *= 0.55; // en el piso de abajo se oye apagado
   if (sordo) { corte = Math.min(corte, 900); vol *= 0.5; }
   return { vol, pan, corte, d };
 }
@@ -136,7 +182,7 @@ function cortar(v, seg = 0.015) {
  * Toca un sonido del banco. dist: tipo de DIST; prio: 0 a 10 (al llenarse las voces se corta la que menos importa);
  * grupo y max: cuántas de ese grupo a la vez; vel: velocidad (tono); demora: segundos.
  */
-export function tocar(nombre, { pos = null, vol = 1, vel = 1, demora = 0, dist = 'obra', prio = 5, canal = 'efectos', grupo = nombre, max = 4, sordo = false, junto = 0.03, varia = 0.04 } = {}) {
+export function tocar(nombre, { pos = null, vol = 1, vel = 1, demora = 0, dist = 'obra', prio = 5, canal = 'efectos', grupo = nombre, max = 4, sordo = false, junto = 0.03, varia = 0.04, eco: alEco = pos ? dist : null } = {}) {
   const c = ac(); if (!c) return null;
   const lista = variantes(nombre);
   if (!lista.length) return null;
@@ -166,6 +212,12 @@ export function tocar(nombre, { pos = null, vol = 1, vel = 1, demora = 0, dist =
   let n = src;
   if (lugar && lugar.corte < 15000) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lugar.corte; f.Q.value = 0.3; n.connect(f); n = f; }
   n.connect(g); n = g;
+  // la copia que va al eco: de lejos se oye más el lugar que el sonido directo
+  if (conEco && canal === 'efectos' && AL_ECO[alEco]) {
+    if (!eco) armarEco(c);
+    const e = c.createGain(); e.gain.value = AL_ECO[alEco] * (lugar ? 1 + Math.min(1, lugar.d / 90) : 1);
+    g.connect(e); e.connect(alEco === 'paso' ? eco.pasos : eco.fuerte);
+  }
   if (lugar && Math.abs(lugar.pan) > 0.03 && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, lugar.pan)); n.connect(p); n = p; }
   n.connect(canales[canal]);
   src.start(t + demora);
@@ -241,9 +293,10 @@ function motorNodos() {
   const am = c.createGain(); am.gain.value = 0.35;
   o1.connect(am); am.connect(rg.gain);
   r.connect(rf); rf.connect(rg); rg.connect(f);
-  o1.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(canales.efectos);
+  const p = c.createStereoPanner ? c.createStereoPanner() : c.createGain();
+  o1.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(p); p.connect(canales.efectos);
   o1.start(); o2.start(); r.start();
-  motorN = { o1, o2, r, rf, f, g, v: -1, rpm: -1, cero: 0 };
+  motorN = { o1, o2, r, rf, f, g, p, pan: 0, v: -1, rpm: -1, cero: 0 };
   return motorN;
 }
 function apagarMotor() {
@@ -275,7 +328,8 @@ function pasosRecarga(w, dur) {
 const MAT = { madera: 'Madera', piedra: 'Piedra', metal: 'Metal' };
 const CLASE = { tree: 'Madera', rock: 'Piedra', house: 'Piedra', struct: 'Madera', ...MAT };
 const TIRO = { rifle: 0.8, subfusil: 0.62, pistola: 0.75, escopeta: 1, tactica: 0.95, francotirador: 1, lanzacohetes: 0.95, revolver: 0.95, rafaga: 0.75 };
-let vozCofre = null, tViento = 0;
+const VAINA = { rifle: ['vaina', 0.42], subfusil: ['vaina', 0.4], pistola: ['vaina', 0.42], rafaga: ['vaina', 0.42], escopeta: ['vainaCartucho', 0.62], tactica: ['vainaCartucho', 0.55] };
+let vozCofre = null, tPasoAjeno = 0, tViento = 0;
 
 export const sfx = {
   unlock: () => ac(),
@@ -309,7 +363,10 @@ export const sfx = {
     if (pos) continuoEn('bus', v, pos, 'bus', { muestra: 'motorBus', vol: 0.7, vel });
     else continuo('bus', v, { muestra: 'motorBus', vol: 0.4, vel });
   },
-  motor(v = 0, rpm = 0) {
+  // pos: el auto de otro (sin pos, el propio)
+  motor(v = 0, rpm = 0, pos = null) {
+    const l = v > 0 && pos ? ubicar(pos, 'auto', false) : null;
+    if (pos) v = l ? v * l.vol : 0;
     if (!(v > 0.003)) {
       if (motorN && motorN.v !== 0) {
         const M = motorN;
@@ -319,6 +376,8 @@ export const sfx = {
       return;
     }
     const M = motorNodos(); if (!M) return;
+    const pan = l ? l.pan : 0;
+    if (M.p.pan && Math.abs(pan - M.pan) > 0.03) { M.pan = pan; M.p.pan.setTargetAtTime(pan, ctx.currentTime, 0.08); }
     if (Math.abs(v - M.v) < 0.01 && Math.abs(rpm - M.rpm) < 0.01) return;
     M.v = v; M.rpm = rpm;
     // cuatro marchas: el tono sube dentro de cada una y cae al cambiar
@@ -327,7 +386,7 @@ export const sfx = {
     M.g.gain.setTargetAtTime(v * (0.13 + rpm * 0.1), t, 0.08);
     M.o1.frequency.setTargetAtTime(hz, t, 0.05);
     M.o2.frequency.setTargetAtTime(hz * 2.01, t, 0.05);
-    M.f.frequency.setTargetAtTime(300 + rpm * 1400, t, 0.08);
+    M.f.frequency.setTargetAtTime(Math.min(300 + rpm * 1400, l ? l.corte : 9000), t, 0.08);
     M.rf.frequency.setTargetAtTime(400 + rpm * 900, t, 0.08);
   },
   derrape(v) { continuo('derrape', v, { ruido: ['bandpass', 2.5], vol: 0.4, f: 1100 + 1000 * v }); },
@@ -336,13 +395,17 @@ export const sfx = {
     this.motor(0); this.cofreSuelta(); vozCofre = null;
   },
 
-  // --- armas. o: { pos } para los de los demás; sin pos es el propio
+  // --- armas. o: { pos } para los de los demás; sin pos es el propio ({ queda }: qué parte del cargador queda, de 0 a 1)
   shot(w, o = {}) {
     if (typeof o === 'number') o = o > 0 ? { lejos: o } : {};
     const nombre = RECETAS[w] ? w : 'rifle', base = TIRO[nombre] ?? 0.8;
     if (!o.pos) {
       agachar(['ambiente'], 0.6, 0.12);
-      tocar(nombre, { vol: base * (o.lejos ? Math.max(0.05, 1 - o.lejos / 250) : 1), prio: 9, grupo: 'mio' + nombre, max: 4, junto: 0.02 });
+      tocar(nombre, { vol: base * (o.lejos ? Math.max(0.05, 1 - o.lejos / 250) : 1), prio: 9, grupo: 'mio' + nombre, max: 4, junto: 0.02, eco: nombre === 'francotirador' ? 'franco' : 'tiro' });
+      // la vaina que cae al piso, y un tic que sube cuando se está por vaciar el cargador
+      const vaina = VAINA[nombre];
+      if (vaina) tocar(vaina[0], { vol: 0.2, demora: vaina[1] + Math.random() * 0.12, prio: 1, grupo: 'vaina', max: 3, varia: 0.12 });
+      if (o.queda < 0.26 && WEAPONS[nombre]?.mag > 6) tocar('ultimas', { vol: 0.5, vel: 1 + (0.26 - o.queda) * 2.2, prio: 7, max: 2, varia: 0, junto: 0.02 });
       if (nombre === 'escopeta' || nombre === 'tactica') tocar('bomba', { vol: 0.5, demora: nombre === 'tactica' ? 0.18 : 0.24, prio: 7, grupo: 'bombaMia', max: 1 });
       return;
     }
@@ -379,7 +442,8 @@ export const sfx = {
   escudoRoto(pos = null) { tocar('escudoRoto', { pos, vol: 0.9, dist: 'tiro', prio: 9, max: 2 }); },
   hurt(escudo = false) { tocar(escudo ? 'meDueleEscudo' : 'meDuele', { vol: 0.9, prio: 9, grupo: 'meDuele', max: 2 }); },
   latido() { tocar('latido', { vol: 0.75, prio: 7, max: 1 }); },
-  elim() { tocar('eliminacion', { vol: 0.9, prio: 10, demora: 0.05 }); },
+  // racha: cuántas seguidas van; cada una suena un tono más arriba
+  elim(racha = 1) { tocar('eliminacion', { vol: 0.9, prio: 10, demora: 0.05, vel: 2 ** (Math.min(racha - 1, 5) * 2 / 12), varia: 0 }); },
   elimLejos(pos) { tocar('eliminacionLejos', { pos, vol: 0.8, dist: 'pico', prio: 6 }); },
 
   /** El dron que se lleva al eliminado (dura lo que eliminacion.js). */
@@ -403,7 +467,9 @@ export const sfx = {
 
   // --- cuerpo. superficie: Pasto, Arena, Nieve, Piedra, Madera, Metal, Agua
   paso(superficie, { pos = null, fuerza = 1, sordo = false } = {}) {
-    tocar('paso' + superficie, { pos, vol: (pos ? 1.5 : 0.42) * fuerza, vel: 1, varia: 0.08, dist: 'paso', prio: pos ? 7 : 3, grupo: pos ? 'pasoOtro' : 'paso', max: pos ? 6 : 3, sordo });
+    // un rival cerca: el ambiente y la música se corren para que se escuche por dónde viene
+    if (pos && fuerza > 0.8 && ctx && ctx.currentTime - tPasoAjeno > 0.25 && distanciaOido(pos) < 18) { tPasoAjeno = ctx.currentTime; agachar(['ambiente', 'musica'], 0.45, 0.6); }
+    tocar('paso' + superficie, { pos, vol: (pos ? 1.5 : 0.42) * fuerza, vel: 1, varia: 0.08, dist: 'paso', prio: pos ? 7 : 3, grupo: pos ? 'pasoOtro' : 'paso', max: pos ? 6 : 3, sordo, eco: 'paso' });
   },
   salto(pos = null) { tocar('salto', { pos, vol: pos ? 0.8 : 0.45, dist: 'paso', prio: 4, max: 3 }); },
   aterrizar(fuerza = 0.5, agua = false, pos = null) { tocar(agua ? 'chapuzon' : 'aterrizar', { pos, vol: Math.min(1, 0.3 + fuerza * 0.6), vel: 1.12 - Math.min(0.3, fuerza * 0.15), dist: 'paso', prio: 6, max: 3 }); },
@@ -451,6 +517,8 @@ export const sfx = {
   bicho(cual, pos) { tocar(cual, { pos, vol: 0.5, canal: 'ambiente', dist: 'ambiente', prio: 1, max: 2, varia: 0.1 }); },
 
   // --- interfaz y mapa
+  abre() { ui('uiAbre', 0.6); },
+  cierra() { ui('uiCierra', 0.55); },
   click() { ui('uiClic', 0.7); },
   pasar() { ui('uiPasar', 0.6, 0.04); },
   volver() { ui('uiVolver', 0.7); },
@@ -474,4 +542,4 @@ export const sfx = {
 function ui(nombre, vol, junto = 0.03, vel = 1) { tocar(nombre, { vol, vel, canal: 'interfaz', prio: 8, max: 2, junto, varia: 0 }); }
 
 /** Para pruebas: qué está sonando. */
-export const estadoAudio = () => ({ hay: !!ctx, voces: voces.map((v) => v.nombre), bucles: [...bucles.entries()].filter(([, b]) => b.nivel > 0).map(([k]) => k), motor: motorN ? motorN.v : 0 });
+export const estadoAudio = () => ({ hay: !!ctx, voces: voces.map((v) => v.nombre), bucles: [...bucles.entries()].filter(([, b]) => b.nivel > 0).map(([k]) => k), motor: motorN ? motorN.v : 0, motorPan: motorN ? motorN.pan : 0, eco: { ...lugarEco } });
