@@ -374,6 +374,8 @@ def compactar(m, angulo=48.0, ini=False):
                 nor=np.stack([n[:, 0], n[:, 2], -n[:, 1]], 1).astype('<f4'),
                 uv=m['U'].reshape(-1, 2)[prim].astype('<f4'), joints=j.astype('u1'), pesos=w.astype('<f4'),
                 pieza=np.repeat(m['P'], 3)[prim].astype('u1'), idx=inv.reshape(-1).astype('<u4'))
+    if 'PAR' in m:
+        r['parpado'] = m['PAR'][v].astype('<f4')      # metros que baja el vértice al cerrar los ojos
     return (r, prim) if ini else r
 
 
