@@ -1,5 +1,5 @@
 // Nombres que ven los demás: limpia letras invisibles o apiladas y no deja pasar malas palabras. Lo usan las cuentas nuevas
-// (cuentas.js), Salto Final (server.js) y los demás juegos con salas (juegos/salas.js).
+// (cuentas.js), Fortnine (server.js) y los demás juegos con salas (juegos/salas.js).
 // Para sumar una palabra: en DENTRO si nunca aparece adentro de una palabra normal; si no, en SUELTAS (tiene que ser la
 // palabra entera). Si DENTRO rechaza un nombre bueno, su raíz va en BUENAS. Prueba: node tools/seguridad/cuentas.mjs
 

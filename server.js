@@ -1,4 +1,4 @@
-// Servidor de Salto Final: sirve el cliente y maneja salas por código vía WebSocket.
+// Servidor de Fortnine: sirve el cliente y maneja salas por código vía WebSocket.
 // El cliente decide su movimiento; el servidor decide inventario, loot, daño, construcciones, tormenta y ganador.
 import http from 'http';
 import fs from 'fs';
@@ -133,7 +133,7 @@ const ROOTS = {
   '/': path.join(__dirname, 'public/'),
 };
 // Portada de juegos y la ruta de cada juego (servidor/hosting.js rutaPagina): "/" es la lista de juegos
-// (public/index.html) y Salto Final vive en /salto-final (public/salto-final.html).
+// (public/index.html) y Fortnine vive en /salto-final (public/salto-final.html).
 const server = http.createServer((req, res) => {
   encabezadosSeguros(res);
   if (req.url.startsWith('/api/')) {
@@ -1609,7 +1609,7 @@ function derrumbar(room, cajas = null) {
 // comprimir para cada jugador cuesta CPU: con 0,1 CPU (Render gratis) la partida se traba, por eso viene apagado.
 const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024, perMessageDeflate: process.env.SF_WS_COMPRIMIR === '1' ? { threshold: 64, zlibDeflateOptions: { level: 1 } } : false });
 latido(wss);
-// Cada juego tiene su dirección: /ws/<id> va al juego <id> (servidor/juegos/indice.js) y cualquier otra a Salto Final.
+// Cada juego tiene su dirección: /ws/<id> va al juego <id> (servidor/juegos/indice.js) y cualquier otra a Fortnine.
 const wssJuegos = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024, perMessageDeflate: false });
 latido(wssJuegos);
 server.on('upgrade', (req, socket, head) => {
@@ -1720,6 +1720,6 @@ server.on('error', (e) => { console.error(`No se pudo abrir el puerto ${PORT}: $
 process.on('uncaughtException', (e) => console.error('Error sin atrapar:', e));
 process.on('unhandledRejection', (e) => console.error('Promesa sin atrapar:', e));
 
-server.listen(PORT, () => { console.log(`Salto Final en http://localhost:${PORT}`); setTimeout(islaLista, 20); });
+server.listen(PORT, () => { console.log(`Fortnine en http://localhost:${PORT}`); setTimeout(islaLista, 20); });
 
 export { DIRS };

@@ -1,4 +1,4 @@
-// Saca la portada de Salto Final para la lista de juegos (public/portada/img/salto-final.jpg) desde el juego de verdad:
+// Saca la portada de Fortnine para la lista de juegos (public/portada/img/salto-final.jpg) desde el juego de verdad:
 // una partida sola, el personaje parado en la calle principal de Altoplaza mirando la fuente, sin el HUD.
 // Uso: node tools/portada/captura.mjs [archivo.png]  (sin argumento la deja en public/portada/img/salto-final.png;
 // después se pasa a .jpg). Necesita Playwright (en la nube viene instalado).

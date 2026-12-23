@@ -1,4 +1,4 @@
-/* Portada de juegos (public/index.html). Misma fuente de títulos que Salto Final (Anton, public/fonts). */
+/* Portada de juegos (public/index.html). Misma fuente de títulos que Fortnine (Anton, public/fonts). */
 @font-face { font-family: 'Anton'; src: url('../fonts/anton.woff2') format('woff2'); font-display: swap; }
 
 :root {

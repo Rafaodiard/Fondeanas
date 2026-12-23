@@ -18,7 +18,7 @@ En Blender 5.x (o `bpy` como módulo, ver [[Blender en la nube]]):
 
 - **Carrocería**: una superficie paramétrica (`punto_seccion(y, s, lado)`): para cada largo `y`, una sección que recorre piso, costado, hombro, ventanillas y techo con perfiles suaves (`pchip`) de techo, cintura, piso y ancho, y puntas redondeadas. Las zonas hundidas (ventanillas, parabrisas, luneta, faros, portón, juntas de las puertas) se hunden sobre la misma superficie, sin operaciones de malla que rompan la topología; el marco de cada zona lleva su material. Los pasaruedas son booleanos con cilindros.
 - **Ruedas**: neumático con tacos y letras en el flanco, llanta de seis rayos, tazón, tuercas y disco de freno.
-- **Frente y cola**: faros con lente y reflector, parrilla, emblema, patente "SF 24", paragolpes, luces traseras (`LuzTrasera`, se encienden al frenar), alerón, difusor y escape doble.
+- **Frente y cola**: faros con lente y reflector, parrilla, emblema, patente "F9 24", paragolpes, luces traseras (`LuzTrasera`, se encienden al frenar), alerón, difusor y escape doble.
 - **Costados**: manijas, espejos, repetidores de giro, molduras de los pasaruedas, tapa de nafta, limpiaparabrisas y antena.
 - **Interior**: piso, tablero, consola, cuatro asientos tapizados con cabecera y volante.
 

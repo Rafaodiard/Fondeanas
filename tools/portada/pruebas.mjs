@@ -1,9 +1,9 @@
 // Pruebas de la portada de juegos (public/index.html + public/portada/) y de las rutas de cada juego.
 // Uso: node tools/portada/pruebas.mjs  → tiene que terminar con "todo OK".
-//   CAPTURAS=carpeta  además guarda capturas de la portada (compu y celular) y del menú de Salto Final con "← Juegos".
+//   CAPTURAS=carpeta  además guarda capturas de la portada (compu y celular) y del menú de Fortnine con "← Juegos".
 // 1) Node: la lista de juegos está completa (ids únicos, rutas, imágenes y páginas que existen) y las rutas del servidor.
 // 2) Navegador, con el servidor de verdad: la portada muestra el destacado y una tarjeta por juego, "Jugar" lleva a
-//    Salto Final y el juego carga igual que antes, "← Juegos" vuelve, los links viejos /?sala=… entran a la sala y en
+//    Fortnine y el juego carga igual que antes, "← Juegos" vuelve, los links viejos /?sala=… entran a la sala y en
 //    el celular no hay scroll de costado.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -38,11 +38,11 @@ for (const j of JUEGOS) {
 }
 ok(new Set(JUEGOS.filter((j) => j.ruta).map((j) => j.ruta)).size === JUEGOS.filter((j) => j.ruta).length, 'no hay dos juegos con la misma ruta');
 ok(JUEGOS.filter((j) => j.destacado).length <= 1, 'a lo sumo un juego destacado');
-ok(JUEGOS.some((j) => j.id === 'salto-final' && j.ruta === '/salto-final' && j.pagina === 'salto-final.html'), 'Salto Final está en /salto-final');
+ok(JUEGOS.some((j) => j.id === 'salto-final' && j.ruta === '/salto-final' && j.pagina === 'salto-final.html'), 'Fortnine está en /salto-final');
 
 console.log('Rutas');
 ok(rutaPagina('/').url === '/index.html', '"/" es la portada');
-ok(rutaPagina('/', '/?sala=ABCDE').redirigir === '/salto-final?sala=ABCDE', '/?sala=… (link viejo) redirige a Salto Final con el código');
+ok(rutaPagina('/', '/?sala=ABCDE').redirigir === '/salto-final?sala=ABCDE', '/?sala=… (link viejo) redirige a Fortnine con el código');
 ok(rutaPagina('/salto-final/', '/salto-final/?x=1').redirigir === '/salto-final?x=1', '/salto-final/ redirige sin la barra');
 ok(rutaPagina('/js/main.js').url === '/js/main.js' && rutaPagina('/salto-final.html').url === '/salto-final.html', 'los demás archivos no cambian');
 ok(rutaPagina('/juegos/otro/').url === '/juegos/otro/index.html', 'un juego futuro en su carpeta (/juegos/<id>/) sirve su index.html');
@@ -74,7 +74,7 @@ try {
     camino: !!document.querySelector('#listaJuegos .p-camino'),
     cuenta: document.getElementById('sitioCuenta').textContent,
   }));
-  ok(p.dest === 'Salto Final' && p.jugar === '/salto-final', 'destacado: Salto Final con "Jugar" a /salto-final');
+  ok(p.dest === 'Fortnine' && p.jugar === '/salto-final', 'destacado: Fortnine con "Jugar" a /salto-final');
   ok(p.tarjetas.length === JUEGOS.filter((j) => !j.proximamente && j.ruta).length && p.tarjetas.includes('/salto-final'), `una tarjeta por juego (${p.tarjetas.length})`);
   ok(p.camino, 'tarjeta "Más juegos en camino" al final');
   ok(p.titulo.includes(SITIO.nombre) && /juego/.test(p.cuenta), `título y cuenta de juegos ("${p.titulo}", "${p.cuenta}")`);
@@ -84,7 +84,7 @@ try {
   await page.evaluate(() => document.fonts.ready);
   await foto(page, 'portada.png');
 
-  // "Jugar" → Salto Final carga igual que antes
+  // "Jugar" → Fortnine carga igual que antes
   await page.click('#destacado .p-jugar');
   await page.waitForURL(`${BASE}/salto-final`, { timeout: 20000 });
   await page.waitForFunction(() => window.__game && !document.getElementById('btnCreate').disabled, null, { timeout: 120000 });
@@ -109,7 +109,7 @@ try {
   const p2 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   await p2.goto(`${BASE}/?sala=${codigo}`);
   await p2.waitForFunction(() => window.__game && document.getElementById('code'), null, { timeout: 120000 });
-  ok(new URL(p2.url()).pathname === '/salto-final' && await p2.evaluate(() => document.getElementById('code').value) === codigo, 'link viejo /?sala=… abre Salto Final con el código puesto');
+  ok(new URL(p2.url()).pathname === '/salto-final' && await p2.evaluate(() => document.getElementById('code').value) === codigo, 'link viejo /?sala=… abre Fortnine con el código puesto');
   await p2.close();
 
   // "← Juegos" vuelve a la portada

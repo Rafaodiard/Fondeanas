@@ -21,7 +21,7 @@ const srv = spawn(process.execPath, ['server.js'], { cwd: raiz, env: { ...proces
 srv.stdout.on('data', (d) => { if (process.env.SF_BOTS_DEBUG) process.stdout.write(String(d).split('\n').filter((l) => l.startsWith('[bot]')).map((l) => l + '\n').join('')); });
 let errores = '';
 srv.stderr.on('data', (d) => { errores += d; process.stderr.write(d); });
-await new Promise((ok) => srv.stdout.on('data', (d) => { if (String(d).includes('Salto Final')) ok(); }));
+await new Promise((ok) => srv.stdout.on('data', (d) => { if (String(d).includes('Fortnine')) ok(); }));
 
 const ws = new WebSocket(`ws://localhost:${PORT}`);
 await new Promise((ok) => ws.on('open', ok));

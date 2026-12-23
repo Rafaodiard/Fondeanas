@@ -109,7 +109,7 @@ export function pantallaDesbloqueo(cuenta, { reclamar, alTerminar = () => {} }) 
     <div class="pp-cuerpo">
       <section class="pp-izq">
         <h2>¡ACCESO A LA TIENDA PIRATA DESBLOQUEADO!</h2>
-        <p>Saqueá la tienda de Salto Final. Al reclamarlo, por <b>${p.dias} días</b> podés llevarte <b>gratis</b> todo lo que se vende con pavos en tu tienda del día.</p>
+        <p>Saqueá la tienda de Fortnine. Al reclamarlo, por <b>${p.dias} días</b> podés llevarte <b>gratis</b> todo lo que se vende con pavos en tu tienda del día.</p>
         <p class="pp-chico">No incluye cajas, apuestas ni volver a sortear la tienda. Lo que reclames gratis no se puede vender ni entregar en un contrato. Este tesoro es de tu cuenta: no se puede transferir.</p>
         ${yaActiva}
       </section>
