@@ -202,7 +202,7 @@ export function crearConstruccion({ scene, camera, me, getWorld, getMyId, sendMs
     let mejor = null;
     const yo = getMyId();
     for (const s of world.structs.values()) {
-      if (s.owner !== yo) continue;
+      if (s.owner !== yo || s.tr) continue; // con una trampa puesta no se edita
       const b = cajaPieza(s);
       const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, cz = (b.z0 + b.z1) / 2;
       if (Math.hypot(cx - me.pos.x, cy - me.pos.y - 1, cz - me.pos.z) > ALCANCE_EDICION) continue;

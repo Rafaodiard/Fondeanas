@@ -29,12 +29,15 @@ import { BOT_TOTALES, BOT_DIFICULTADES, BOT_TOTAL_DEF, cuantosBots } from './opc
 import { tamanoMapa } from './zonaJuego.js';
 import { abrirConfig, cerrarConfig, abierto as configAbierta } from './configuracion.js';
 import { crearConstruccion } from './construir.js';
+import { cajaPieza } from './construccion.js';
 import { crearManejo } from './manejar.js';
 import { crearGolpes, objetivoDe, aMensaje } from './golpes.js';
 import { crearMapa } from './mapaHud.js';
 import { crearEfectos } from './efectos.js';
 import { crearPunteria } from './punteria.js';
 import { crearGranadas } from './granadas.js';
+import { TRAMPOLIN, enZona, objetivoTrampa } from './trampas.js';
+import { crearTrampas3d } from './trampas3d.js';
 import { crearEliminaciones } from './eliminacion.js';
 import { crearSuministros } from './suministros3d.js';
 import { crearEquipo } from './equipoJuego.js';
@@ -185,6 +188,8 @@ const proyectiles = crearProyectiles({
     if (o && !b.def.rocket) golpes.mostrar(o);
   },
 });
+// Trampas de pinchos y trampolines (trampas3d.js).
+const trampas3d = crearTrampas3d({ scene, getWorld: () => world });
 // Granadas (granadas.js) y suministros que caen en globo (suministros3d.js).
 const granadas = crearGranadas({ scene, camera, me, getWorld: () => world, sfx, sendMsg: (m) => sendMsg(m) });
 const suministros = crearSuministros({ scene, camera, me, getWorld: () => world, now: () => now(), fx, sfx, anunciar: (a, b) => fx.anunciar(a, b, 'suministro') });
@@ -552,6 +557,25 @@ function handle(m) {
       if (m.s.dano) golpes.vidaStruct(world.structs.get(m.s.key), m.s.dano, false);
       piezaPuesta(m.s);
       break;
+    case 'trampa': {
+      const s = world.structs.get(m.key);
+      if (!s) break;
+      s.tr = m.tr; trampas3d.colgar(s);
+      const c = centroPieza(s);
+      sfx.trampaPone(m.tr.own === myId ? null : c);
+      if (me.pos.distanceTo(c) < 60) fx.construir(c.setY(s.y), CONSUMABLES[m.tr.c].color, 3);
+      break;
+    }
+    case 'trampaSalta': {
+      const v = trampas3d.accionar(m.key);
+      if (v) sfx.trampaSalta(centroPieza(v.s));
+      break;
+    }
+    case 'rebote': {
+      const v = trampas3d.accionar(m.key);
+      if (v && m.id !== myId) sfx.trampolin(centroPieza(v.s));
+      break;
+    }
     case 'buildNo': cons.rechazar(m.n); break;
     case 'structDel': {
       // la pieza rota y las que se cayeron por quedar sin apoyo
@@ -834,7 +858,7 @@ function setupMatch(snap) {
     reloading: 0, reloadSlot: -1, use: null, slots: Array(SLOTS).fill(null), mats: { madera: 0, piedra: 0, metal: 0 }, ammo: {},
   });
   nTiro = 0; tirosEnViaje.length = 0;
-  punteria.reiniciar(); proyectiles.reiniciar(); granadas.reiniciar();
+  punteria.reiniciar(); proyectiles.reiniciar(); granadas.reiniciar(); trampas3d.reiniciar(); planeo = null;
   me.vel.set(0, 0, 0);
   me.yaw = Math.atan2(-(room.bus.to[0] - room.bus.from[0]), -(room.bus.to[2] - room.bus.from[2]));
   if (me.mesh) scene.remove(me.mesh);
@@ -863,7 +887,7 @@ function aplicarSnap(snap) {
   for (const i of snap.chests) world.openChest(i);
   for (const i of snap.trees) world.destroyResource('tree', i);
   for (const i of snap.rocks) world.destroyResource('rock', i);
-  for (const s of snap.structs) { world.addStruct(s); cons.alAgregar(s); if (s.dano) golpes.vidaStruct(world.structs.get(s.key), s.dano, false); }
+  for (const s of snap.structs) { world.addStruct(s); trampas3d.colgar(s); cons.alAgregar(s); if (s.dano) golpes.vidaStruct(world.structs.get(s.key), s.dano, false); }
   for (const id of snap.piezas || []) world.romperPieza(id);
   for (const [id, hp] of snap.pzHp || []) golpes.vidaPieza(id, hp, false);
   for (const [i, y] of snap.cofresMovidos || []) world.moveChest(i, y);
@@ -1547,6 +1571,51 @@ function tryUseHeld() {
   if (tira && (tira.slot !== me.sel || !CONSUMABLES[it?.c]?.tira)) tira = null;
   usarMano();
   if (!tira) granadas.apuntar(null);
+  usarTrampa(CONSUMABLES[it?.c]?.pone ? it : null);
+}
+// Trampas y trampolines: con una en la mano se ve dónde va y el clic la pone (en una construcción, o con un piso nuevo).
+let tPone = 0, avisoPone = 0;
+function usarTrampa(it) {
+  let t = null;
+  if (it) {
+    camera.getWorldDirection(_dirPuerta);
+    const o = camera.position, near = Math.max(0, headDepth(_dirPuerta) - 0.8);
+    t = objetivoTrampa(world, me, it.c, o, _dirPuerta, near, world.rayTerrain(o, _dirPuerta, near + 9));
+  }
+  trampas3d.apuntar(it?.c, t);
+  if (!it || !mouseClicked) return;
+  const ahora = performance.now();
+  if (!t.s) { if (ahora - avisoPone > 900) { avisoPone = ahora; feed(t.motivo, '#ff9f1c'); sfx.noEncaja(); } return; }
+  if (ahora - tPone < 450) return;
+  tPone = ahora;
+  me.dance = false;
+  weaponAction(me.mesh, 'colocar');
+  sendMsg({ t: 'trampa', slot: me.sel, cara: t.cara, ...(t.nueva ? { piso: [t.s.i, t.s.j, t.s.y] } : { key: t.s.key }) });
+}
+// Pisar un trampolín manda para arriba; al empezar a bajar se abre el paracaídas.
+let planeo = null, tRebote = 0;
+function trampolines() {
+  const ahora = performance.now();
+  if (planeo && (me.state !== 'ground' || (me.onGround && ahora - planeo > 300))) planeo = null;
+  if (planeo && me.vel.y < 1 && alturaSuelo() > 5) {
+    planeo = null;
+    me.caida = 0; me.freno = 0;
+    abrirParacaidas(me); sfx.glider();
+    return;
+  }
+  if (me.caido || me.trepa || ahora - tRebote < TRAMPOLIN.CADA) return;
+  for (const { s } of trampas3d.vivas.values()) {
+    if (s.tr.c !== 'trampolin' || !enZona(s, me.pos)) continue;
+    tRebote = planeo = ahora;
+    if (me.desliz) terminarDeslizar(me);
+    if (me.use) cancelUse();
+    me.dance = false; me.agachado = false;
+    empujar(me, [me.vel.x * 0.6, TRAMPOLIN.VEL, me.vel.z * 0.6]);
+    sendMsg({ t: 'rebote', key: s.key });
+    trampas3d.accionar(s.key);
+    sfx.trampolin(); fx.aterrizar(me.pos, false, 1);
+    return;
+  }
 }
 function usarMano() {
   if (me.state !== 'ground' || me.trepa || me.caido || equipo.levantando) return;
@@ -1554,6 +1623,7 @@ function usarMano() {
   const it = heldItem();
   if (!it) { if (mouseDown) trySwing(); return; }
   if (CONSUMABLES[it.c]?.tira) { usarGranada(it); return; }
+  if (CONSUMABLES[it.c]?.pone) return; // usarTrampa
   if (it.kind === 'consumable') { if (mouseClicked) startUse(); return; }
   const def = WEAPONS[it.w], t = performance.now() / 1000;
   if (it.mag > 0 && punteria.enRafaga(it.w, t)) { // los tiros que faltan de la ráfaga salen solos
@@ -1660,6 +1730,7 @@ function tryShoot(it, def, sigue = false) {
 }
 
 // Una construcción que aparece (propia o ajena): sonido y polvo.
+const centroPieza = (s) => { const b = cajaPieza(s); return new THREE.Vector3((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2); };
 function piezaPuesta(s) {
   const c = new THREE.Vector3(s.i * GRID + GRID / 2, s.y, s.j * GRID + GRID / 2);
   const quien = s.owner === myId ? me.mesh : others.get(s.owner)?.mesh;
@@ -1808,6 +1879,7 @@ function updateMe(dt) {
     });
     if (ev.salto) me.dance = false;
     embestirPuertas();
+    trampolines();
     if (ev.trepa) { me.dance = false; sfx.trepar?.(); }
     // aterrizaje: polvo (o salpicadura en el agua) según lo rápido que venía cayendo. El daño por caída lo pone el servidor.
     if (ev.cayo < -7) fx.aterrizar(me.pos, me.pos.y <= SWIM_Y + 0.01, Math.min(-ev.cayo, 40) / 20);
@@ -2125,7 +2197,7 @@ function frame() {
   }
   actualizarBailes();
   if (me.state !== 'ground' && tira) { tira = null; granadas.apuntar(null); }
-  if (world) { proyectiles.update(dt); granadas.update(dt); suministros.update(dt); }
+  if (world) { proyectiles.update(dt); granadas.update(dt); suministros.update(dt); trampas3d.update(); }
   updateEffects(dt);
   const jugando = ['falling', 'glider', 'ground', 'auto'].includes(me.state);
   const hs = Math.hypot(me.vel.x, me.vel.z);
@@ -2195,7 +2267,7 @@ window.__WEAPONS = ITEMS.WEAPONS;
 window.__game = {
   calidad: () => calidad, fijarOpcion,
   detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, fx, stormAt: (t) => (room?.storm ? stormAt(t ?? now()) : null), selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, autos, golpes, castRay, mapa, hud,
-  ruleta, empezarBaile, musica, musicaFondo, punteria, proyectiles, granadas, suministros, updateMe, eliminaciones, equipo,
+  ruleta, empezarBaile, musica, musicaFondo, punteria, proyectiles, granadas, suministros, trampas3d, updateMe, eliminaciones, equipo,
   get ws() { return ws; }, get corte() { return corte; },
   get room() { return room; }, get world() { return world; }, get abriendo() { return abriendo; },
 };

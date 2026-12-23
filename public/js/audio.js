@@ -433,6 +433,9 @@ export const sfx = {
     tocar(abre ? 'puertaAbre' : 'puertaCierra', { pos, vol: fuerte ? 1 : 0.75, vel: mat === 'metal' ? 1.25 : mat === 'piedra' ? 0.85 : 1, dist: 'cofre', prio: 7, max: 3 });
     if (fuerte) tocar('poner' + (MAT[mat] || 'Madera'), { pos, vol: 0.7, dist: 'obra', prio: 6 });
   },
+  trampaPone(pos = null) { tocar('trampaPone', { pos, vol: 0.8, dist: 'obra', prio: 7, max: 2 }); },
+  trampaSalta(pos) { tocar('trampaSalta', { pos, vol: 1, dist: 'pico', prio: 8, max: 3 }); },
+  trampolin(pos = null) { tocar('trampolin', { pos, vol: 0.95, dist: 'pico', prio: 8, max: 3 }); },
   puerta() { tocar('puertaAuto', { vol: 0.7 }); },
   turbo() { tocar('turbo', { vol: 0.7 }); },
 
