@@ -46,9 +46,9 @@ Los autos van en [[manejar.js]] (`crearManejo`). [[main.js]] le pasa los mensaje
 
 ## Bots (2026-11-26)
 
-- `enter(type, conBots)`: al crear una sala guarda en `alCrear` los bots de Configuración; al llegar `welcome` manda `bots` y, con *Jugar con bots* (`#btnBots`), también `start`.
-- `cambiarBots` (los `<select>` de la sala `#botsTotal` y `#botsDif`): guarda las opciones con `fijarOpcion` y manda `bots`. `resumenMenuBots` escribe debajo del botón del menú el total y la dificultad.
-- `showLobby`: lista solo a las personas (cuadrado con su color y su inicial, etiquetas *Anfitrión* y *Vos*), agrega "🤖 + N bots" con la dificultad, escribe la cuenta en `#salaCuenta` y el tamaño del mapa en `#salaMapa` (`tamanoMapa` de [[zonaJuego.js]] con personas + bots; en el bus el cartel dice para cuántos jugadores es), muestra los selectores solo al anfitrión y el botón dice "Empezar con N bots". Desde el 2026-11-28 también le pasa los de la sala a `salaEnVitrina` de [[menu.js]] para verlos en 3D en el fondo. Tocar el código (`#roomCode`) lo copia y le pone la clase `copiado` 1,4 s (cartel *¡Copiado!*).
+- `enter(type, conBots)`: al crear una sala guarda en `alCrear` los bots de Configuración; al llegar `welcome` manda `bots` y, con *Jugar* (`#btnBots`), también `start`.
+- `cambiarBots` (los `<select>` de la sala `#botsTotal` y `#botsDif`): guarda las opciones con `fijarOpcion` y manda `bots`. `resumenMenuBots` escribe debajo de *Jugar* el total. En el menú se eligen con `#mBotsTotal` y `#mBotsDif`, que guardan las mismas opciones.
+- `showLobby`: lista solo a las personas (cuadrado con su color y su inicial, etiquetas *Anfitrión* y *Vos*), agrega "+ N bots" con la dificultad y los lugares libres, escribe la cuenta en `#salaCuenta` y el tamaño del mapa en `#salaMapa` (`tamanoMapa` de [[zonaJuego.js]] con personas + bots; en el bus el cartel dice para cuántos jugadores es), muestra los selectores solo al anfitrión y el botón dice "Empezar con N bots". Desde el 2026-11-28 también le pasa los de la sala a `salaEnVitrina` de [[menu.js]] para verlos en 3D en el fondo. Tocar el código (`#roomCode`) lo copia y le pone la clase `copiado` 1,4 s (cartel *¡Copiado!*).
 - `onMatchEnd`: con `botsVivos` muestra "Quedaban N bots en pie".
 - Los bots llegan en `room.players` (con `bot: true`) y se dibujan y animan como cualquier otro jugador (`others`). Ver [[Bots]].
 
@@ -61,7 +61,7 @@ Los autos van en [[manejar.js]] (`crearManejo`). [[main.js]] le pasa los mensaje
 - Después de cargar los modelos llama `iniciarMenu()` de [[menu.js]]. Manda `token` en `create`/`join`, y pasa `welcome.cuenta`, `cuenta` y `pavos` al menú.
 - `setRoom` crea a cada jugador con sus skins (`createCharacter(p.color, p.sk)`) y lo vuelve a vestir si cambió `sk` en la sala (`vestirPersonaje`). El propio sale con `me.sk` en `setupMatch`.
 - `frame` avanza el tiempo de los efectos de las skins (`avanzarAspecto`, [[aspecto.js]]).
-- *🎒 Cambiar skins* en la sala abre el menú arriba (`abrirSobreSala`); `showLobby` no lo esconde mientras está abierto.
+- *Cambiar skins* en la sala abre el menú arriba (`abrirSobreSala`); `showLobby` no lo esconde mientras está abierto.
 
 ## Efectos visuales (2026-11-29)
 
@@ -98,3 +98,10 @@ Ver [[calidad.js]] y [[Compus flojas]].
 ## HUD (2026-12-23)
 
 Lo que se ve en la pantalla de la partida lo dibuja [[hud.js]] (`hud`). `updateSlots`, `updateHp`, `showCenter`, `feed` y `addDmgNum` siguen existiendo acá pero solo lo llaman; `updateHud` arma los datos y `hud.update` corre después en cada cuadro. `updatePrompt` arma la tarjeta de interacción.
+
+## Carga y salida de la sala (2026-12-23)
+
+- Pantalla de carga (`#carga`): la barra avanza con los modelos y muestra consejos; se esconde cuando el menú está listo. Un script sin módulos de [[salto-final.html]] avisa si la carga falla.
+- `salirDeSala()` (`#btnSalirSala`) cierra la conexión y vuelve al menú sin recargar. `#btnSalirPartida`, en la pausa, sí recarga la página para soltar toda la partida.
+- `addChat(html, enSala)` escribe también en `#salaChat`; el chat de la sala usa el mismo mensaje `chat` que el de la partida.
+- `#btnEnlace` y los lugares libres copian el enlace con `?sala=CODIGO`.

@@ -11,4 +11,5 @@ Volver a [[Inicio]] · código en [[server.js]]
 - **Bots**: el anfitrión elige hasta cuántos jugadores completan y la dificultad; entran al empezar y se van al volver a la sala. Ver [[Bots]].
 - **Muerte**: `killPlayer` tira al piso todo lo que tenía el jugador (armas, munición y materiales) y suma la kill al que lo mató. El cliente pasa a modo espectador.
 - Si la última persona se va, la sala se borra (aunque queden bots jugando).
-- **Chat**: mensajes de hasta 120 caracteres.
+- **Chat**: mensajes de hasta 120 caracteres, en la partida y en la sala de espera (2026-12-23).
+- **Salir**: *Salir* en la sala vuelve al menú sin recargar; en la partida, desde la pausa. *Copiar enlace para invitar* copia el link con `?sala=CODIGO`.
