@@ -30,7 +30,7 @@ export const PALETA = {
   nieve: ['#f4f7fb', 's'], heno: ['#e3c25a', 's', 12], tierra: ['#8a6a45', 's'], pasto: ['#6cbf4b', 's'], hoja: ['#4f9e3a', 's'],
   // adentro de las casas: van en la cara interior de las paredes (caras) y en los cielorrasos
   int_crema: ['#ead9b4', 's', 13], int_verde: ['#a9c9a4', 's', 13], int_azul: ['#9fc0d6', 's', 13], int_rosa: ['#e3b4ab', 's', 13],
-  int_ocre: ['#e0b965', 's', 13], int_gris: ['#c3c7cb', 's', 13], int_lila: ['#beb0dc', 's', 13], cielo: ['#e9eef6', 's', 16],
+  int_ocre: ['#e0b965', 's', 13], int_gris: ['#c3c7cb', 's', 13], int_lila: ['#beb0dc', 's', 13], cielo: ['#e9eef6', 's', 16], roca: ['#98948b', 's', 11], roca_roja: ['#b8623f', 's', 11],
   // postigos y puertas pintadas
   post_azul: ['#3f6d9e', 's', 14], post_verde: ['#46805a', 's', 14], post_rojo: ['#b5493c', 's', 14], post_blanco: ['#f4efe4', 's', 14], post_marron: ['#6e4a2a', 's', 14], post_gris: ['#59616c', 's', 14],
   puerta_azul: ['#3d6fa6', 's', 15], puerta_verde: ['#3f7d5a', 's', 15], puerta_roja: ['#b8432f', 's', 15], puerta_ama: ['#e3b23c', 's', 15], puerta_mad: ['#8a5a32', 's', 15],
@@ -1333,7 +1333,7 @@ export function palafito({ w = 7, d = 6, alto = 2.4, pared = 'madera2', techo = 
   P.wall(x0, z0, x1, z0, y, 3.2, pared, [{ c: w / 2, w: 1.1, y: 1.0, h: 1.0, kind: 'ventana' }], { frame: 'madera_osc', ext: T / 2 });
   P.wall(x0, z0 + T / 2, x0, z1 - T / 2, y, 3.2, pared, [{ c: d / 2, w: 1.1, y: 1.0, h: 1.0, kind: 'ventana' }], { frame: 'madera_osc' });
   P.wall(x1, z0 + T / 2, x1, z1 - T / 2, y, 3.2, pared);
-  P.gable(x0, z0, x1, z1, y + 3.2 - T, 2.2, techo, { axis: 'x', over: 0.7, wallM: pared });
+  P.gable(x0, z0, x1, z1, y + 3.2 - T, 2.2, techo, { axis: 'x', over: 0.7, wallM: pared, trim: 'madera_osc' });
   P.rail(x0 - 0.2, z1 + 2.4, x0 + w * 0.3, z1 + 2.4, y, 'madera_osc');
   P.rail(x1 - w * 0.3 + 0.4, z1 + 2.4, x1 + 0.2, z1 + 2.4, y, 'madera_osc');
   // escalera hasta el agua

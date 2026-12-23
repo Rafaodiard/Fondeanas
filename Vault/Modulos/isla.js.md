@@ -13,3 +13,5 @@ Archivo: `public/js/isla.js`. Diseño a mano de la isla (solo datos, sin Three.j
 - Las entradas `['auto', { m: color }, x, z, rot]` no son planos: marcan dónde sale un auto manejable (frente hacia +Z local girado por `rot`). Ver [[Autos]].
 
 `extra` de un ítem: `{ pad: false }` no aplana el terreno, `{ y }` fija la altura de la base, `{ dy }` la sube.
+
+`DETALLES` (2026-12-23): objetos de [[planosDetalle.js]], `[plano, opciones, x, z, rot, y?]` en coordenadas del mundo. [[world.js]] los pone al final de `layout()`, después de los árboles y el loot, y sin aplanar el terreno, así agregar uno no mueve nada de lo demás. Los lugares se buscaron lejos de calles, puertas, árboles, loot y cofres. El mismo día se corrió la parada roja que estaba en medio de la ruta al puerto y el cartel de la cantera que pisaba la calle.
