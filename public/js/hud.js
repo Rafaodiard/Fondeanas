@@ -8,6 +8,8 @@ import * as THREE from 'three';
 import { WEAPONS, CONSUMABLES, MATERIALS, RARITIES, AMMO, SLOTS, itemLabel, itemColor, weaponDamage, tirosPorSegundo } from './items.js';
 import { opcion, registrarOpcion, alCambiar } from './controles.js';
 import { iconoDe, iconoPico } from './iconos.js';
+import { DESAFIO } from './desafios.js';
+import { sfx } from './audio.js';
 
 registrarOpcion({ id: 'tamanoHud', nombre: 'Tamaño del HUD', ayuda: 'Vida, inventario, mapa y avisos de la partida', grupo: 'Juego', tipo: 'rango', min: 0.7, max: 1.3, paso: 0.05, def: 1, fmt: (v) => `${Math.round(v * 100)} %` });
 registrarOpcion({ id: 'sumarDanio', nombre: 'Sumar el daño seguido', ayuda: 'Un solo número por rival que va creciendo, en lugar de uno por golpe', grupo: 'Juego', tipo: 'si-no', def: true });
@@ -269,6 +271,33 @@ export function crearHud({ camera, me, nameOf, infoDe, foto, teclaDe, anunciar }
     avisoT = setTimeout(() => avisoCaja.classList.add('hidden'), 2600);
   }
 
+  // ---------- Desafíos del día: cuánto avanzó, a la izquierda ----------
+  const cajaD = $('desafioHud'), dIco = h('i', 'ico'), dTit = h('small'), dTxt = h('b'), dBarra = h('i'), dNum = h('em');
+  cajaD.append(dIco, h('div', '', '', dTit, dTxt, h('span', 'avance', '', dBarra)), dNum);
+  const colaD = [];
+  let dT0 = 0;
+  /** Aviso del servidor: { id, n, meta, pavos?, bono? } (con pavos: se cumplió) */
+  function desafio(m) {
+    const i = colaD.findIndex((x) => x.id === m.id); // si todavía no se mostró, alcanza con el último
+    if (i >= 0) colaD[i] = m; else colaD.push(m);
+    if (!dT0) otroDesafio();
+  }
+  function otroDesafio() {
+    const m = colaD.shift(), def = m && DESAFIO[m.id];
+    cajaD.classList.toggle('hidden', !def);
+    if (!def) { dT0 = 0; return; }
+    const listo = m.pavos !== undefined;
+    dIco.innerHTML = ICONOS[def.icono] || '';
+    poner(dTit, listo ? (m.bono ? '¡Los tres desafíos cumplidos!' : '¡Desafío cumplido!') : 'Desafío del día');
+    poner(dTxt, def.texto);
+    poner(dNum, listo ? `+${m.pavos} pavos` : `${m.n} de ${m.meta}`);
+    cajaD.classList.toggle('listo', listo);
+    dBarra.style.transform = `scaleX(${(m.n / m.meta).toFixed(3)})`;
+    cajaD.animate([{ opacity: 0, transform: 'translateX(-3rem)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' });
+    if (listo) sfx.desafio();
+    dT0 = setTimeout(otroDesafio, listo ? 4200 : 2600);
+  }
+
   // ---------- Tarjeta de interacción ----------
   const tarjeta = $('prompt');
   let claveT = null, cargaI = null;
@@ -489,7 +518,7 @@ export function crearHud({ camera, me, nameOf, infoDe, foto, teclaDe, anunciar }
   }
 
   return {
-    vida, inventario, golpe, danio, recogido, aviso, interaccion, comparar, decir, tormenta, topes, anotar, derribo, eliminaste, eliminado, equipoFuera, cerrarEliminado, fin, usar,
+    vida, inventario, golpe, danio, recogido, aviso, interaccion, comparar, decir, tormenta, topes, anotar, derribo, eliminaste, eliminado, equipoFuera, cerrarEliminado, fin, usar, desafio,
     /** En cada cuadro de la partida */
     update(dt) {
       recarga(); mira(); usar(); moverNumeros(dt); espectador();

@@ -455,6 +455,7 @@ export const sfx = {
   jugar() { ui('uiJugar', 0.9); },
   tic() { ui('uiTic', 0.7, 0.025); },
   moneda() { ui('uiMoneda', 0.8); },
+  desafio() { ui('premio2', 0.75); },
   premio(rareza = 1) { ui('premio' + Math.max(1, Math.min(4, rareza)), 1); },
   entraJugador() { ui('entraJugador', 0.8); },
   saleJugador() { ui('saleJugador', 0.7); },

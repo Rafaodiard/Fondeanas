@@ -4,7 +4,7 @@ import { loadAssets, cloneAsset, ASSETS } from './assets.js';
 import { createChest, abrirCofre, cofrePirata, animarLoot, dibujarLucesLoot, luzLoot, modelosJuntos } from './loot.js';
 import { createCharacter, animateCharacter, createBus, createNameTag, createItemMesh, setHeld, weaponAction, stopWeaponAction, weaponShot, vestirPersonaje } from './models.js';
 import { avanzarAspecto } from './aspecto.js';
-import { iniciarMenu, sesion, ponerCuenta, avisoPavos, abrirSobreSala, colorDelJugador, salaEnVitrina, fotoSkin } from './menu.js';
+import { iniciarMenu, sesion, ponerCuenta, avisoPavos, avanzoDesafio, abrirSobreSala, colorDelJugador, salaEnVitrina, fotoSkin } from './menu.js';
 import { clipBaile, EQUIPO_INICIAL } from './skins.js';
 import { crearRuleta } from './ruletaBailes.js';
 import { musica } from './musica.js';
@@ -46,7 +46,7 @@ import { crearLector } from './estados.js';
 import { crearHud } from './hud.js';
 import { acelerar as acelerarRayos } from './rayos.js';
 import { precalcularDeAPoco, actualizarDetalle, sinDetalle, estadisticas as detalleStats, DETALLE } from './detalle.js';
-import { detectarEquipo, nivelInicial, crearCalidad, NIVELES } from './calidad.js';
+import { detectarEquipo, nivelInicial, crearCalidad, texturasALaMitad, matricesDeLoVisible, NIVELES } from './calidad.js';
 import { crearAmbiente, prepararTono } from './ambiente.js';
 
 const SWIM_Y = MOV.AGUA;
@@ -79,11 +79,17 @@ const CONSEJOS = [
   'Los sonidos dicen de dónde vienen: con auriculares se escuchan los pasos de cada lado.',
   'Mantené B para abrir tu ruleta de bailes.',
 ];
-$('cargaDato').textContent = CONSEJOS[Math.floor(Math.random() * CONSEJOS.length)];
+let consejo = Math.floor(Math.random() * CONSEJOS.length);
+const otroConsejo = () => { $('cargaDato').textContent = CONSEJOS[consejo++ % CONSEJOS.length]; };
+otroConsejo();
+const relojConsejos = setInterval(otroConsejo, 6000);
+// Qué compu es (calidad.js): con eso arranca la calidad automática y se elige el tamaño de las texturas.
+const placa = detectarEquipo();
+const nivelArranque = NIVELES[opcion('calidad')] ? opcion('calidad') : nivelInicial(placa);
 await loadAssets((k) => {
   $('cargaBarra').style.transform = `scaleX(${k.toFixed(3)})`;
   $('cargaTxt').textContent = `Cargando la isla… ${Math.round(k * 100)} %`;
-});
+}, { mitad: texturasALaMitad(nivelArranque, placa) });
 // niveles de detalle según la distancia (detalle.js): se calculan de a poco mientras se está en el menú
 {
   const t0 = performance.now();
@@ -94,17 +100,15 @@ MODEL.clone = cloneAsset; MODEL.cofre = createChest; MODEL.abrirCofre = abrirCof
 btns.forEach((b) => { b.disabled = false; });
 await iniciarMenu(); // cuentas, tienda y vitrina (menu.js)
 $('carga').classList.add('fuera');
+clearInterval(relojConsejos);
 setTimeout(() => $('carga').classList.add('hidden'), 450);
 $('btnSkinsSala').onclick = abrirSobreSala;
 function storageGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function storageSet(k, v) { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } }
 
 // ---------- Three.js ----------
-// Qué compu es (calidad.js): con eso arranca la calidad automática. El suavizado de bordes (antialias) solo se puede
-// elegir al crear el dibujante: se prende si se arranca en calidad media o alta. 'high-performance' le pide al navegador
-// la placa de video buena en las notebooks que tienen dos.
-const placa = detectarEquipo();
-const nivelArranque = NIVELES[opcion('calidad')] ? opcion('calidad') : nivelInicial(placa);
+// El suavizado de bordes (antialias) solo se puede elegir al crear el dibujante: se prende si se arranca en calidad media o
+// alta. 'high-performance' le pide al navegador la placa de video buena en las notebooks que tienen dos.
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: nivelArranque === 'alta' || nivelArranque === 'media', powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -115,6 +119,7 @@ prepararIconos(renderer); // fotos de las armas y objetos para la barra de items
 renderer.localClippingEnabled = true; // las construcciones se llenan de abajo hacia arriba mientras se levantan
 
 const scene = new THREE.Scene();
+matricesDeLoVisible(scene);
 const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 3000);
 const ambiente = crearAmbiente(scene); // luces, niebla, cielo y nubes (ambiente.js)
 const { sol: sun, nubes } = ambiente;
@@ -377,6 +382,13 @@ function resumenMenuBots() {
   mDif.value = opcion('botsDificultad');
   ui.botsResumenMenu.textContent = `Contra bots, empieza ya · ${total} jugadores`;
 }
+// flechas a los costados de cada lista
+for (const b of document.querySelectorAll('.j-pasos button')) b.onclick = () => {
+  const lista = b.parentNode.querySelector('select'), i = lista.selectedIndex + Number(b.dataset.paso);
+  if (i < 0 || i >= lista.options.length) return;
+  lista.selectedIndex = i;
+  lista.dispatchEvent(new Event('change'));
+};
 resumenMenuBots();
 alCambiar((tipo, id) => { if (tipo === 'opcion' && (!id || id.startsWith('bots'))) resumenMenuBots(); });
 ui.code.addEventListener('keydown', (e) => { if (e.key === 'Enter') enter('join'); });
@@ -418,6 +430,7 @@ function handle(m) {
     case 'error': ui.menuError.textContent = m.message; sfx.error(); break;
     case 'cuenta': ponerCuenta(m.cuenta); break;
     case 'pavos': avisoPavos(m); break;
+    case 'desafio': if (m.cuenta) ponerCuenta(m.cuenta); avanzoDesafio(m); hud.desafio(m); break; // desafíos del día
     // tienda pirata: a vos te tocó el acceso (cartel grande) / alguien abrió el cofre que lo tenía (haz dorado)
     case 'pirata': ponerCuenta(m.cuenta); hallazgo(); break;
     case 'cofrePirata': world?.cofrePirata(m.idx); break;
@@ -725,6 +738,13 @@ function removeItem(id) {
 // ---------- Modo de la sala: solos, dúos o escuadrones ----------
 const modoBotones = MODOS.map((m) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.modo = m.id; b.textContent = m.nombre; b.title = m.ayuda; return b; });
 $('modoSala').append(...modoBotones);
+// lo mismo en el menú: con qué modo se crea la sala con amigos
+const modosMenu = modoBotones.map((m) => m.cloneNode(true));
+$('jModos').append(...modosMenu);
+const marcarModoMenu = () => { for (const b of modosMenu) { const si = b.dataset.modo === modoDe(opcion('modoEquipos')).id; b.classList.toggle('elegido', si); b.setAttribute('aria-pressed', si); } };
+for (const b of modosMenu) b.onclick = () => fijarOpcion('modoEquipos', b.dataset.modo);
+marcarModoMenu();
+alCambiar((tipo, id) => { if (tipo === 'opcion' && (!id || id === 'modoEquipos')) marcarModoMenu(); });
 $('modoSala').onclick = (e) => {
   const modo = e.target.dataset?.modo;
   if (!modo || room?.hostId !== myId || modo === room.modo) return;
@@ -2084,8 +2104,8 @@ const listaLoot = { *[Symbol.iterator]() { for (const e of items.values()) yield
 const listaOtros = { *[Symbol.iterator]() { for (const o of others.values()) yield o.mesh; } };
 const listaAutos = { *[Symbol.iterator]() { for (const e of autos.autos) yield e.mesh; } };
 const gruposRecorte = [
-  { lista: { [Symbol.iterator]: () => (world?.chestMeshes || [])[Symbol.iterator]() }, lejos: 'cofres', radio: 1.2, alto: 1.1, tapar: true, propio: false },
-  { lista: listaLoot, lejos: 'loot', radio: 0.9, alto: (o) => o.userData.loot?.haz || 0.9, tapar: true, propio: true, sombra: 'sombraLoot' },
+  { lista: { [Symbol.iterator]: () => (world?.chestMeshes || [])[Symbol.iterator]() }, lejos: 'cofres', radio: 1.2, alto: 1.1, tapar: true, propio: false, sinMatriz: true },
+  { lista: listaLoot, lejos: 'loot', radio: 0.9, alto: (o) => o.userData.loot?.haz || 0.9, tapar: true, propio: true, sombra: 'sombraLoot', sinMatriz: true },
   { lista: listaAutos, lejos: 'autos', radio: 3, alto: 1.6, tapar: true, propio: true },
   { lista: listaOtros, lejos: 2000, radio: 1.3, alto: 2, tapar: true, propio: true },
 ];
@@ -2096,10 +2116,13 @@ function avisoSinPlaca(eq) {
   try { if (sessionStorage.getItem('sf-aviso-placa')) return; sessionStorage.setItem('sf-aviso-placa', '1'); } catch { /* igual se avisa */ }
   const el = document.createElement('div');
   el.id = 'avisoPlaca';
+  // cada navegador tiene su página de ajustes; no se puede abrir desde un enlace, así que va para copiar
+  const ua = navigator.userAgent, nav = navigator.brave ? 'brave' : /Edg\//.test(ua) ? 'edge' : /OPR\//.test(ua) ? 'opera' : /Chrome\//.test(ua) ? 'chrome' : '';
+  const donde = nav ? `Escribí <code>${nav}://settings/system</code> en la barra de direcciones, prendé la aceleración gráfica (o "por hardware")`
+    : 'Prendé la aceleración por hardware en los ajustes del navegador';
   el.innerHTML = `<b>Tu navegador está dibujando el juego sin la placa de video</b>
-    <span>Por eso va lento. Prendé la aceleración por hardware: en Chrome o Edge, Configuración → Sistema →
-    "Usar aceleración de gráficos cuando esté disponible", y reiniciá el navegador. Mientras tanto el juego queda en
-    calidad mínima.</span><button type="button">Entendido</button>`;
+    <span>Por eso va lento, aunque la compu sea buena y la calidad esté en Mínima. ${donde} y reiniciá el navegador.</span>
+    <button type="button">Entendido</button>`;
   el.querySelector('button').onclick = () => el.remove();
   document.body.appendChild(el);
 }

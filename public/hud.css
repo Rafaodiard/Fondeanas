@@ -239,3 +239,13 @@ body:has(#hud:not(.hidden)) .aviso-pavos { top: auto; bottom: 14vh; } /* en part
 #fin.gane .cuerpo { width: 100%; justify-content: flex-start; padding: 5rem 0 4rem; }
 #fin.gane .cuerpo .stats { margin-top: auto; }
 #fin.gane .tabla { position: absolute; right: 5rem; top: 50%; width: min(48rem, 38vw); transform: translateY(-50%); }
+
+/* ---------- Desafíos del día: aviso a la izquierda cuando avanza uno ---------- */
+#desafioHud { position: absolute; left: 2rem; top: 34%; width: 34rem; display: flex; align-items: center; gap: 1.2rem; padding: 1rem 1.4rem 1rem 1rem; border-radius: .9rem; background: rgba(8,14,38,.8); }
+#desafioHud.hidden { display: none; }
+#desafioHud .ico { width: 4rem; height: 4rem; padding: .8rem; box-sizing: border-box; border-radius: .7rem; background: linear-gradient(#2fa4ff, #0f3f94); }
+#desafioHud div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .3rem; } #desafioHud small { font-size: max(11px, 1.15rem); font-weight: 800; color: #a9cbff; } #desafioHud b { font-size: max(12px, 1.45rem); font-weight: 700; line-height: 1.25; }
+#desafioHud .avance { height: .6rem; border-radius: .3rem; overflow: hidden; background: rgba(255,255,255,.18); } #desafioHud .avance i { display: block; height: 100%; background: linear-gradient(90deg, #ffe14d, #ff9f1c); transform-origin: 0 50%; }
+#desafioHud em { flex: none; font: 400 max(14px, 1.9rem)/1.1 var(--sf-titulo); }
+#desafioHud.listo { background: linear-gradient(90deg, rgba(38,120,48,.94), rgba(18,60,40,.9)); } #desafioHud.listo .ico { background: linear-gradient(#ffe14d, #ff9f1c); color: #2b1600; } #desafioHud.listo small, #desafioHud.listo em { color: #ffe14d; } #desafioHud.listo .avance { display: none; }
+#hud.termino #desafioHud { display: none; }
