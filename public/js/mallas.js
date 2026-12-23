@@ -340,21 +340,3 @@ export function materialesMapa() {
     e: new THREE.MeshBasicMaterial({ vertexColors: true }),
   };
 }
-
-// Detalle del terreno: manchas de pasto y tierra en varias escalas para que no se vea liso.
-export function terrainDetail(mat) {
-  mat.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nfloat tHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat tNoise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(tHash(i), tHash(i + vec2(1.0, 0.0)), u.x), mix(tHash(i + vec2(0.0, 1.0)), tHash(i + vec2(1.0, 1.0)), u.x), u.y); }')
-      .replace('#include <color_fragment>', `#include <color_fragment>
-      vec2 tp = vWPos.xz;
-      float big = tNoise(tp * 0.035) * 0.6 + tNoise(tp * 0.11) * 0.4;
-      float fine = tNoise(tp * 0.9) * 0.5 + tNoise(tp * 3.7) * 0.5;
-      diffuseColor.rgb *= 0.86 + 0.16 * big + 0.08 * fine;`);
-  };
-  mat.customProgramCacheKey = () => 'sf-terrain';
-  return mat;
-}
