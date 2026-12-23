@@ -68,8 +68,8 @@ class Jugador {
     else if (m.t === 'corregir') { this.pos = [...m.p]; if (M.midiendo) M.corregidos++; }
     else if (m.t === 'death' && m.id === this.id) { this.vivo = false; this.estado = 'fuera'; }
     else if (m.t === 'matchEnd') this.estado = 'fuera';
-    else if (m.t === 'autoSeats' && m.seats[0] === this.id) this.auto = { ...W.autoSpawns[m.a], a: m.a, v: 0 };
-    else if (m.t === 'structAdd' && this.obra && m.s.owner === this.id) { if (M.midiendo) M.eco.push(ahora() - this.obra); this.obra = 0; }
+    else if (m.t === "autoSeats" && m.seats[0] === this.id && !this.auto) this.auto = { ...W.autoSpawns[m.a], a: m.a, v: 0 };
+    else if (m.t === 'structAdd' && this.obra && (m.c ? m.c[6] : m.s.owner) === this.id) { if (M.midiendo) M.eco.push(ahora() - this.obra); this.obra = 0; }
   }
   caer() {
     const b = this.sala.bus, k = Math.max(0, Math.min(1, (Date.now() - this.desfase - b.start) / b.duration));
@@ -144,7 +144,7 @@ class Jugador {
     if (this.i % 8 === 3 && !lejos && this.sala.phase === 'playing') { // algunos agarran un auto
       const a = W.autoSpawns.findIndex((o) => Math.hypot(o.x - this.pos[0], o.z - this.pos[2]) < 4);
       if (a >= 0) this.manda({ t: 'subir', a });
-      else { const c = W.autoSpawns.map((o) => [Math.hypot(o.x - this.pos[0], o.z - this.pos[2]), o]).sort((x, y) => x[0] - y[0])[0]; if (c[0] < 90) { this.hace = 'andar'; this.objetivo = [c[1].x + 1, c[1].z]; this.hasta = t + 14000; return; } }
+      else { const c = W.autoSpawns.map((o) => [Math.hypot(o.x - this.pos[0], o.z - this.pos[2]), o]).sort((x, y) => x[0] - y[0])[0]; if (c[0] < 300) { this.hace = 'andar'; this.objetivo = [c[1].x + 1, c[1].z]; this.hasta = t + 45000; return; } }
     }
     const a = azar(0, 6.28), d = lejos ? azar(0, f.r * 0.6) : azar(8, 45);
     this.hace = 'andar'; this.hasta = t + 8000;
@@ -227,7 +227,7 @@ async function medir(nombre, seg) {
     cerca: [pct(M.cerca, 0.5), pct(M.cerca, 0.95), pct(M.cerca, 0.99)], retraso: [pct(M.retraso, 0.5), pct(M.retraso, 0.95), pct(M.retraso, 0.99)], hueco: [pct(M.hueco, 0.95), pct(M.hueco, 0.999), Math.max(0, ...pings.length ? [pct(M.hueco, 1)] : [])],
     ping: [pct(pings, 0.5), pct(pings, 0.95), pct(pings, 1)], eco: [pct(M.eco, 0.5), pct(M.eco, 0.95)], frenado: f1[1] > f0[1] ? (f1[0] - f0[0]) / (f1[1] - f0[1]) * 100 : 0,
     corregidos: M.corregidos, vivos: todos.filter((j) => j.vivo && j.estado !== 'fuera').length,
-    tipos: Object.entries(M.tipos).sort((x, y) => y[1] - x[1]).slice(0, 6).map(([k, v]) => `${k} ${(v / dt / 1000).toFixed(1)}`).join(', '),
+    tipos: Object.entries(M.tipos).sort((x, y) => y[1] - x[1]).slice(0, 9).map(([k, v]) => `${k} ${(v / dt / 1000).toFixed(1)}`).join(', '),
   };
   if (!JSON_) {
     const ms = (l) => l.map((v) => (Number.isFinite(v) ? v.toFixed(0) : '-')).join(' / ');

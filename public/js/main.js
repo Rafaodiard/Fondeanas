@@ -28,6 +28,7 @@ import { BOT_TOTALES, BOT_DIFICULTADES, BOT_TOTAL_DEF, cuantosBots } from './opc
 import { tamanoMapa } from './zonaJuego.js';
 import { abrirConfig, cerrarConfig, abierto as configAbierta } from './configuracion.js';
 import { crearConstruccion } from './construir.js';
+import { piezaLarga } from './construccion.js';
 import { crearManejo } from './manejar.js';
 import { crearGolpes, objetivoDe, aMensaje } from './golpes.js';
 import { crearMapa } from './mapaHud.js';
@@ -553,6 +554,7 @@ function handle(m) {
     case 'resHit': world.shakeResource(m.res, m.idx); sonarRecurso(m, false); break;
     case 'resGone': sonarRecurso(m, true); world.destroyResource(m.res, m.idx); golpes.alRomper({ tipo: m.res, id: m.idx }); break;
     case 'structAdd':
+      if (m.c) m.s = piezaLarga(m.c);
       if (cons.confirmar(m.s)) break; // es mía y ya estaba puesta
       world.addStruct(m.s);
       cons.alAgregar(m.s);

@@ -4,6 +4,8 @@ import path from 'node:path';
 import { escribirEstado, escribirTiro, juntar, crearLector } from '../../public/js/estados.js';
 import { WEAPONS, CONSUMABLES, RARITIES } from '../../public/js/items.js';
 import { anotar, anotarTiro, anotarAuto, autoYa, repartir, olvidar } from '../../servidor/reparto.js';
+import { piezaLarga } from '../../public/js/construccion.js';
+import { World } from '../../public/js/world.js';
 import { crearCdn } from '../../servidor/cdn.js';
 import { levantar, cliente, espera, RAIZ } from '../util_servidor.mjs';
 
@@ -85,7 +87,7 @@ console.log('Quién recibe qué');
 
 console.log('Con el servidor');
 {
-  const S = await levantar({ SF_JUGADORES_MAPA: '30', RENDER_GIT_COMMIT: 'abcdef1234567890', RENDER_GIT_REPO_SLUG: 'alguien/juego' });
+  const S = await levantar({ SF_JUGADORES_MAPA: '30', SF_MATS: '100', RENDER_GIT_COMMIT: 'abcdef1234567890', RENDER_GIT_REPO_SLUG: 'alguien/juego' });
   const viejo = await cliente(S.PORT); viejo.send({ t: 'create', name: 'x' });
   const w = await viejo.hasta((m) => m.t === 'welcome');
   const { default: WebSocket } = await import('ws');
@@ -100,6 +102,14 @@ console.log('Con el servidor');
   await espera(100);
   ok(msgs.some((m) => m.t === 'S' && m.l.some((e) => e.id === viejo.id && e.p[0] === 9)) && !msgs.some((m) => m.t === 'S' && m.l.some((e) => e.id === id)), 'el que pide binario recibe las posiciones de los demás en binario');
   ok(viejo.de('state').some((m) => m.id === id && m.p[0] === 9), 'y el que no, en JSON como siempre');
+
+  const W = new World(0, 1200), y = W.groundHeight(10, 2, 400), lista = [];
+  viejo.send({ t: 'state', c: 9000, p: [10, y, 2], r: 0, s: 'ground', h: ['pico'] }); await espera(100);
+  viejo.limpiar(); msgs.length = 0;
+  for (let k = -2; k <= 2; k++) lista.push({ t: 'build', type: 'pared', i: 2, j: 0, y: Math.round(y) + k / 2, dir: 2, mat: 'piedra', n: 1 }); // alguna altura encastra
+  for (const m of lista) { viejo.send(m); await espera(60); }
+  const larga = viejo.de('structAdd')[0]?.s, corta = msgs.find((m) => m.t === 'structAdd')?.c;
+  ok(larga && corta && Object.entries(larga).every(([k, v]) => (typeof v === 'number' ? Math.abs(piezaLarga(corta)[k] - v) <= (k === 'hp' ? 3 : 0.02) : piezaLarga(corta)[k] === v)), `una pieza puesta, en corto, se arma igual (${JSON.stringify(corta || '').length} letras en vez de ${JSON.stringify(larga || '').length})`);
 
   const pide = (ruta, cookie) => fetch(`http://localhost:${S.PORT}${ruta}`, { redirect: 'manual', headers: cookie ? { cookie } : {} });
   const info = await (await pide('/cdn.json')).json(), a = await pide('/models/armas.glb', `x=1; cdn=${info.version}`);

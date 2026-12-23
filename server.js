@@ -11,7 +11,7 @@ import {
   WEAPONS, CONSUMABLES, AMMO, MATERIALS, BUILD_COST, MAX_MATS, PICKAXE, PUNTO_DEBIL, SLOTS, GRID, DIRS, CHEST_HOLD, SUMINISTRO, RECOGER_SOLO, seRecogeSolo,
   randomWeapon, randomConsumable, randomAmmo, randomMat, weaponDamage, danioTiro, weaponReload, porCartucho, tirosPorSegundo, CARTUCHO_ANTES, structKey,
 } from './public/js/items.js';
-import { TIPOS, normalizar, motivoNoEncaja, sinApoyo, vidaDe, editValida, OBRA, ALCANCE_EDICION, cajaPieza, superficie, DEBAJO, TURBO_MS } from './public/js/construccion.js';
+import { TIPOS, normalizar, motivoNoEncaja, sinApoyo, vidaDe, editValida, OBRA, ALCANCE_EDICION, cajaPieza, superficie, DEBAJO, TURBO_MS, piezaCorta } from './public/js/construccion.js';
 import { MOV, danioCaida } from './public/js/movimiento.js';
 import { AUTO, nuevoAuto, aplicarRed, estadoRed, autoPublico, asientoLibre, rapidez, materialChoque, impacto, claveChoque } from './public/js/autos.js';
 import { repartirLoot, acomodarLoot, trayectoLoot, LOOT_RADIO, LOOT_ALTO } from './public/js/lugarLoot.js';
@@ -263,8 +263,8 @@ function broadcast(room, msg, exceptId) {
   if (msg.t === 'auto') return reparto.anotarAuto(room, msg, exceptId);
   if (msg.t === 'autoBoom' || msg.t === 'autoSeats') reparto.autoYa(room, msg.a);
   if (msg.t === 'shot') reparto.anotarTiro(room, msg);
-  const data = JSON.stringify(msg);
-  for (const p of room.players.values()) if (p.id !== exceptId && p.ws && p.ws.readyState === 1 && !(p.bin && msg.t === 'shot')) p.ws.send(data);
+  const data = JSON.stringify(msg), corto = msg.t === 'structAdd' ? JSON.stringify({ t: 'structAdd', c: piezaCorta(msg.s) }) : data;
+  for (const p of room.players.values()) if (p.id !== exceptId && p.ws && p.ws.readyState === 1 && !(p.bin && msg.t === 'shot')) p.ws.send(p.bin ? corto : data);
 }
 const publicPlayer = (p) => ({ id: p.id, name: p.name, color: p.color, alive: p.alive, kills: p.kills, state: p.state, ...(p.eq ? { eq: p.eq } : {}), ...(p.caido ? { caido: true } : {}), sk: p.sk || EQUIPO_INICIAL, ...(p.bot ? { bot: true } : {}), ...(p.cuenta ? { cuenta: true } : {}) });
 

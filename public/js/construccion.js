@@ -367,6 +367,13 @@ export function vidaDe(s, t) {
   return max * (HP_INICIAL + (1 - HP_INICIAL) * k) - (s.dano || 0);
 }
 
+// Una pieza recién puesta, en corto para la red: el resto (clave, vida, cuánto le falta para levantarse) sale del material.
+export const piezaCorta = (s) => [s.type, s.i, s.j, s.y, s.dir, s.mat, s.owner];
+export function piezaLarga([type, i, j, y, dir, mat, owner]) {
+  const s = { type, i, j, y, dir, mat, e: 0, owner, max: MATERIALS[mat].hp, hp: Math.ceil(MATERIALS[mat].hp * HP_INICIAL), dano: 0, obra: OBRA[mat], crece: OBRA[mat] };
+  return { key: structKey(s), ...s };
+}
+
 // ---------- Edición: dónde apunta el jugador ----------
 // Cruza un rayo con la superficie de edición de la pieza. Devuelve { dist, k } (k = baldosa) o null.
 export function rayoEdicion(s, o, d) {
