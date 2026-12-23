@@ -1,7 +1,10 @@
 // Los juegos con salas online además de Fortnine. Para sumar uno: su servidor en servidor/juegos/<id>.js con
 // export function crear({ cuentas }) que devuelve { conectar(ws), estado() } (lo da crearSalas de salas.js) y una línea acá.
 // El navegador se conecta a /ws/<id> (public/juegos/comun/red.js).
+import { crear as karts } from './karts.js';
+
 const JUEGOS = {
+  karts,
 };
 
 /** Arranca todos los juegos. */

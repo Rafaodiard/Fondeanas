@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import { PISTAS, pistaDe } from '../../public/juegos/karts/js/pistas.js';
 import { mover, nuevoKart, prestaciones, ubicarKart } from '../../public/juegos/karts/js/fisica.js';
-import { manejar, nuevaMente } from '../../servidor/juegos/kartsBots.js';
+import { manejar, nuevaMente } from '../../public/juegos/karts/js/piloto.js';
 
 const cuales = process.argv[2] ? [process.argv[2]] : PISTAS.map((p) => p.id);
 for (const id of cuales) {

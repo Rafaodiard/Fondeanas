@@ -41,7 +41,7 @@ export const TEMAS = {
     ],
   },
   quebrada: {
-    cielo: { arriba: '#3a78c8', medio: '#f7b77a', abajo: '#ffe3b0', nubes: 0.6, sol: [-0.62, 0.42, 0.45], colorSol: '#ffdf9e' },
+    cielo: { arriba: '#3a78c8', medio: '#f7b77a', abajo: '#ffe3b0', panza: 'rgba(196,110,90,.22)', nubes: 0.6, sol: [-0.62, 0.42, 0.45], colorSol: '#ffdf9e' },
     luz: { sol: '#ffd29a', fuerza: 3.5, arriba: '#ffd9b8', piso: '#c77a4c', ambiente: 1.35, exposicion: 1.0 },
     niebla: ['#f6cfa0', 230, 700], agua: null,
     suelo: { a: '#dd9a5e', b: '#cf8148', c: '#e6b474', d: '#b9653f', roca: '#b5533c', textura: 'arena' },
@@ -96,10 +96,11 @@ export const TEMAS = {
   feria: {
     noche: true,
     cielo: { arriba: '#0b0f3a', medio: '#3a2a86', abajo: '#c0509a', nubes: 0.35, estrellas: true, sol: [-0.35, 0.7, 0.55], colorSol: '#dfe6ff' },
-    luz: { sol: '#a9b8ff', fuerza: 1.9, arriba: '#8f7fe8', piso: '#7a3f8f', ambiente: 2.1, exposicion: 1.15 },
+    luz: { sol: '#c3ccff', fuerza: 2.3, arriba: '#b3a2ff', piso: '#b060b8', ambiente: 3.1, exposicion: 1.25 },
+    guirnaldas: 26,
     niebla: ['#5a3a92', 170, 620], agua: null,
     suelo: { a: '#3f8f72', b: '#357f68', c: '#4aa07a', d: '#2f7060', roca: '#6a5a8a', textura: 'pasto' },
-    calle: { base: '#4a4470', linea: '#ffe36b', cordon: ['#ff4fa0', '#5fe0ff'] },
+    calle: { base: '#6a629a', linea: '#ffe36b', cordon: ['#ff4fa0', '#5fe0ff'] },
     pared: { tipo: 'muro', alto: 0.95, grueso: 0.4, colores: ['#7d3fb0', '#6a35a0'], tapa: '#ffd45f', cada: 5, neon: ['#ff5fb8', '#5fe0ff', '#ffe36b', '#8cff7a'] },
     baranda: { palo: '#d8d0ff', riel: '#ff5fb8', neon: true }, puente: '#5a4a9a',
     alto: (x, z) => 0.4 + 3 * montes(x * 0.02, z * 0.02) + 12 * suave(180, 250, Math.hypot(x, z)),

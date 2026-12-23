@@ -22,6 +22,14 @@ function manchas(g, W, H, n, r, col, rnd, alfa = [0.05, 0.2]) {
   g.globalAlpha = 1;
 }
 
+// lo mismo pero difuso, sin borde: para que de cerca no se vean los círculos
+function nubarrones(g, W, H, n, r, col, rnd, alfa) {
+  for (let i = 0; i < n; i++) {
+    const x = rnd() * W, y = rnd() * H, q = r[0] + rnd() * (r[1] - r[0]), c = col[i % col.length], a = alfa * (0.4 + rnd() * 0.6);
+    for (const dx of [-W, 0, W]) for (const dy of [-H, 0, H]) if (x + dx > -q && x + dx < W + q && y + dy > -q && y + dy < H + q) { const e = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, q); e.addColorStop(0, `rgba(${c},${a})`); e.addColorStop(1, `rgba(${c},0)`); g.fillStyle = e; g.fillRect(x + dx - q, y + dy - q, q * 2, q * 2); }
+  }
+}
+
 /** Calle: U cruza la calle entera, V avanza 12 m por repetición. */
 export const calle = (piso, base, linea) => una(`calle ${piso} ${base} ${linea}`, () => {
   const W = 512, H = 512, [c, g] = lienzo(W, H), r = azar(11);
@@ -44,7 +52,7 @@ export const calle = (piso, base, linea) => una(`calle ${piso} ${base} ${linea}`
   } else {
     g.fillStyle = base; g.fillRect(0, 0, W, H);
     const tierra = piso === 'tierra' || piso === 'arena' || piso === 'nieve' || piso === 'pasto';
-    manchas(g, W, H, 60, [20, 90], ['#000000', '#ffffff'], r, tierra ? [0.03, 0.08] : [0.02, 0.05]);
+    nubarrones(g, W, H, 46, [50, 130], ['0,0,0', '255,255,255'], r, tierra ? 0.10 : 0.07);
     manchas(g, W, H, tierra ? 2200 : 5200, [0.7, tierra ? 2.6 : 1.5], ['#000000', '#ffffff'], r, [0.05, tierra ? 0.16 : 0.13]);
     // huellas: dos franjas más oscuras por donde pasan todos
     for (const x of [0.3, 0.7]) { const q = g.createLinearGradient((x - 0.13) * W, 0, (x + 0.13) * W, 0); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(0.5, tierra ? 'rgba(90,40,10,.20)' : 'rgba(0,0,0,.15)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
@@ -57,7 +65,7 @@ export const calle = (piso, base, linea) => una(`calle ${piso} ${base} ${linea}`
 export const suelo = (tipo) => una(`suelo ${tipo}`, () => {
   const W = 512, [c, g] = lienzo(W, W), r = azar(tipo.length * 7);
   g.fillStyle = '#ececec'; g.fillRect(0, 0, W, W);
-  manchas(g, W, W, 80, [30, 90], ['#ffffff', '#cfcfcf'], r, [0.1, 0.25]);
+  nubarrones(g, W, W, 60, [50, 130], ['255,255,255', '190,190,190'], r, 0.35);
   if (tipo === 'pasto') { for (let i = 0; i < 5200; i++) { const x = r() * W, y = r() * W, h = 5 + r() * 9; g.globalAlpha = 0.16 + r() * 0.2; g.strokeStyle = r() < 0.55 ? '#ffffff' : '#7d8a7a'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 6, y - h); g.stroke(); } g.globalAlpha = 1; } else if (tipo === 'arena') {
     g.lineWidth = 3; for (let k = 0; k < 26; k++) { g.globalAlpha = 0.14; g.strokeStyle = k % 2 ? '#ffffff' : '#a8a8a8'; g.beginPath(); for (let x = 0; x <= W; x += 16) { const y = k * W / 26 + Math.sin((x / W) * Math.PI * 4 + k) * 6; if (x) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke(); }
     manchas(g, W, W, 2600, [0.6, 1.8], ['#777777', '#ffffff'], r, [0.1, 0.3]);
@@ -66,7 +74,7 @@ export const suelo = (tipo) => una(`suelo ${tipo}`, () => {
 });
 
 /** Cielo pintado: degradé, nubes gordas y, de noche, estrellas. Vuelta entera × de abajo del horizonte al cenit. */
-export function cielo({ arriba, medio, abajo, nubes, estrellas }) {
+export function cielo({ arriba, medio, abajo, nubes, estrellas, panza = 'rgba(120,160,205,.20)' }) {
   const W = 2048, H = 768, [c, g] = lienzo(W, H), r = azar(5), d = g.createLinearGradient(0, 0, 0, H);
   d.addColorStop(0, arriba); d.addColorStop(0.62, medio); d.addColorStop(0.88, abajo); d.addColorStop(1, abajo); g.fillStyle = d; g.fillRect(0, 0, W, H);
   if (estrellas) for (let i = 0; i < 700; i++) { g.globalAlpha = 0.3 + r() * 0.7; g.fillStyle = ['#ffffff', '#ffe9c0', '#c0d8ff'][i % 3]; const q = 0.6 + r() * r() * 2; g.beginPath(); g.arc(r() * W, r() * H * 0.72, q, 0, 7); g.fill(); }
@@ -75,7 +83,7 @@ export function cielo({ arriba, medio, abajo, nubes, estrellas }) {
   for (let n = 0; n < 24 * nubes; n++) {
     const cx = (n + r() * 0.8) * W / (24 * nubes), base = H * (0.42 + 0.36 * r()), an = 70 + r() * 130, e = 0.5 + 0.5 * (1 - base / H) * 2;
     // sombra de la panza
-    for (let i = 0; i < 16; i++) { const u = r() * 2 - 1; const q = (1 - u * u) * 44 * e + 12; const x = cx + u * an; const y = base - (1 - u * u) * 24 * e * r(); const s = g.createRadialGradient(x, y + 10, 1, x, y + 10, q); s.addColorStop(0, estrellas ? 'rgba(60,40,120,.25)' : 'rgba(120,160,205,.20)'); s.addColorStop(1, 'rgba(120,160,205,0)'); g.fillStyle = s; g.beginPath(); g.arc(x, y + 10, q, 0, 7); g.fill(); }
+    for (let i = 0; i < 16; i++) { const u = r() * 2 - 1; const q = (1 - u * u) * 44 * e + 12; const x = cx + u * an; const y = base - (1 - u * u) * 24 * e * r(); for (const dx of [-W, 0, W]) { if (x + dx < -q || x + dx > W + q) continue; const s = g.createRadialGradient(x + dx, y + 10, 1, x + dx, y + 10, q); s.addColorStop(0, estrellas ? 'rgba(60,40,120,.25)' : panza); s.addColorStop(1, estrellas ? 'rgba(60,40,120,0)' : panza.replace(/[\d.]+\)$/, '0)')); g.fillStyle = s; g.beginPath(); g.arc(x + dx, y + 10, q, 0, 7); g.fill(); } }
     for (let i = 0; i < 26; i++) { const u = r() * 2 - 1, j = 1 - u * u; bollo(cx + u * an, base - j * 40 * e * r() - 4, (j * 34 + 9) * e, estrellas ? 0.16 : 0.62); }
   }
   const t = textura(c, { rep: false }); t.wrapS = THREE.RepeatWrapping; return t;

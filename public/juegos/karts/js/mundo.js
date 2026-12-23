@@ -120,7 +120,8 @@ export class Mundo {
           const med = P(i, l * (da[0] + da[1]) / 2);
           if (c.f[i] & F.PUENTE) col.set(tema.puente); else if (c.blando) this.colorSuelo(med[0], med[2], med[1], 1, col).multiplyScalar(0.92); else this.colorSuelo(med[0], med[2], med[1], 1, col).multiplyScalar(0.96);
           if (ma[i] > 0.05) cuad(ban, da[0], da[1], db[0], db[1], -0.01, -0.01, col, true);
-          if (!c.id && Math.abs(c.curva[i]) > 0.012) { const cc = ca[Math.floor(i / 2) % 2]; cuad(cor, da[0] - 0.55, da[0] + 0.1, db[0] - 0.55, db[0] + 0.1, 0.02, 0.13, cc); cuad(cor, da[0] + 0.1, da[0] + 0.45, db[0] + 0.1, db[0] + 0.45, 0.13, -0.02, cc); }
+          const fi = this.cordon(c, i), fj = this.cordon(c, j); // el cordón nace y muere de a poco
+          if (!c.id && (fi > 0 || fj > 0)) { const cc = ca[Math.floor(i / 2) % 2], h = 0.13; for (const [d0, d1, y0, y1] of [[-0.55, 0.1, 0.02, h], [0.1, 0.45, h, -0.02]]) { const Q = (k, d, y, f) => P(k, l * (c.w[k] + 0.1 + (d - 0.1) * f), y * f + 0.012), A = Q(i, d0, y0, fi), B = Q(i, d1, y1, fi), D = Q(j, d1, y1, fj), E = Q(j, d0, y0, fj); if (l > 0) cor.cara(A, B, D, E, cc); else cor.cara(E, D, B, A, cc); } }
         }
       }
     }
@@ -133,6 +134,7 @@ export class Mundo {
     this.sumar(ban.geo(), this.mat({ map: TX.suelo(tema.suelo.textura) }), { tira: false });
     this.sumar(cor.geo(), this.mat(), { tira: false });
   }
+  cordon(c, i) { return Math.max(0, Math.min(1, (Math.abs(c.curva[i]) - 0.0095) / 0.005)); }
   /** ¿El punto cae dentro de otro corredor (a la misma altura)? extra: metros que se achica. */
   dentroDe(c, x, y, z, extra = 0, conBanquina = false) {
     const o = c.ubicar(x, z, null, this._o ||= {});
@@ -333,6 +335,7 @@ gl_FragColor=vec4(c,clamp(.62+k*.5+e,0.,1.));
       if (f.s !== undefined) { const p = e.punto(e.metros(f.s), f.cruza ? 0 : Math.sign(f.d) * (e.w[e.corte(e.metros(f.s))] + 4 + Math.abs(f.d) - 9)); x = p.x; z = p.z; rot = f.cruza ? p.ang + Math.PI : Math.atan2(p.tz * Math.sign(f.d), -p.tx * Math.sign(f.d)); if (f.cruza) y = p.y; else if (!f.comun) y = this.altura(x, z); else y = p.y - 0.4; }
       const R = (radio[f.m] || 3) * (f.esc || 1);
       ocup.push([x, z, f.cruza ? 1 : R * 0.8]);
+      if (R > 14 && f.y === undefined && !f.cruza && !f.gira) { y = this.altura(x, z); for (let a = 0; a < 6.28; a += 0.4) y = Math.min(y, this.altura(x + Math.cos(a) * R * 0.95, z + Math.sin(a) * R * 0.95)); y -= 1; } // los cerros se hunden hasta el punto más bajo de su base
       const l = { x, z, y: f.y ?? y ?? this.altura(x, z) - 0.15, rot, esc: f.esc || 1 };
       if (f.gira) this.girar(f, l); else anotar(f.m, l);
     }
@@ -351,7 +354,32 @@ gl_FragColor=vec4(c,clamp(.62+k*.5+e,0.,1.));
         anotar(n, { x: p.x, z: p.z, y: d.y ?? y - 0.12, rot: d.mira ? Math.atan2(p.tz * l, -p.tx * l) : r() * 6.28, esc });
       }
     }
+    if (tema.noche) this.lucecitas(por.get('farol') || []);
     for (const [n, l] of por) this.poner(n, l, ['#ff4b55', '#3fb4e0'][n.length % 2], { zonas: l.length > 14 ? 150 : 400 });
+  }
+  /** De noche: charcos de luz al pie de los faroles y guirnaldas de lamparitas que cruzan la calle. */
+  lucecitas(faroles) {
+    const e = this.pista.eje, m = new Malla(true), cs = ['#ffd9a0', '#ffb0e0', '#a0e8ff'].map(C), blanco = C('#ffffff'), q = {};
+    faroles.forEach((f, k) => { const u = e.ubicar(f.x, f.z, null, this._o ||= {}); const s = u.s, d = Math.sign(u.d) * (u.w - 0.6), L = 5.5, P = (a, b) => { e.punto(s + a, Math.max(-u.w - u.mi, Math.min(u.w + u.md, d + b)), q); return [q.x, q.y + 0.055, q.z]; }; if (e.f[u.i] & F.PUENTE || Math.abs(u.d) > u.w + 8) return; m.cara(P(-L, -L * 0.8), P(-L, L * 0.8), P(L, L * 0.8), P(L, -L * 0.8), cs[k % 3], [[0, 0], [1, 0], [1, 1], [0, 1]]); });
+    if (m.i.length) { const mt = new THREE.MeshBasicMaterial({ map: TX.punto(), vertexColors: true, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); this.quitar.push(mt); const o = this.sumar(m.geo(), mt, { tira: false, sombra: false }); o.renderOrder = 1; }
+    const cable = new Malla(), foco = [], paleta = ['#ffe36b', '#ff5fb8', '#5fe0ff', '#8cff7a', '#ff9a4a'].map(C), n = 18, palo = C('#2a2450');
+    for (let s = 20; s < this.pista.largo - 10; s += this.tema.guirnaldas) {
+      const i = e.corte(s); if (e.f[i] & (F.PUENTE | F.HUECO | F.TUNEL)) continue;
+      const wi = e.w[i] + e.mi[i] + 0.4, wd = e.w[i] + e.md[i] + 0.4, y0 = e.y[i];
+      if ([wi, -wd].some((d) => { e.punto(s, -d, q); return this.pista.corredores.some((c) => { const u = c.ubicar(q.x, q.z, null, this._o); return !u.fuera && Math.abs(u.d) < u.w + 0.5; }); })) continue;
+      if (this.pista.eje.f.some((f, k) => f & F.PUENTE && Math.hypot(e.x[k] - e.x[i], e.z[k] - e.z[i]) < 16)) continue;
+      let ant = null;
+      for (let k = 0; k <= n; k++) {
+        const t = k / n, d = -wi + (wi + wd) * t; e.punto(s + Math.sin(s) * 3 * (t - 0.5), d, q);
+        const y = y0 + 7.4 - Math.sin(t * Math.PI) * 1.5, A = [q.x, y, q.z];
+        if (ant) cable.barra(ant, A, 0.05, palo); ant = A;
+        if (k === 0 || k === n) cable.barra([q.x, y0 - 1, q.z], [q.x, y + 0.2, q.z], 0.22, palo); else foco.push([q.x, y - 0.2, q.z, k]);
+      }
+    }
+    if (!foco.length) return;
+    this.sumar(cable.geo(), this.mat(), { tira: false });
+    const g = new THREE.IcosahedronGeometry(0.2, 1), mt = new THREE.MeshBasicMaterial({ toneMapped: false }), o = new THREE.InstancedMesh(g, mt, foco.length), M = new THREE.Matrix4();
+    foco.forEach((f, i) => { o.setMatrixAt(i, M.makeTranslation(f[0], f[1], f[2])); o.setColorAt(i, paleta[f[3] % 5]); }); o.computeBoundingSphere(); this.grupo.add(o); this.quitar.push(g, mt, o);
   }
   /** Juegos de la feria que dan vueltas. */
   girar(f, l) {
