@@ -6,7 +6,7 @@ Archivo: `public/js/world.js`. Lo usan [[server.js]] (solo datos) y [[main.js]] 
 
 ## Qué hace
 
-Arma la isla de Fortnine. El mapa es **fijo**: usa `MAP_SEED = 20261124` para el ruido y el reparto de árboles y rocas, así todas las partidas se juegan en la misma isla. El parámetro `seed` del constructor se guarda pero ya no cambia el mapa. Los datos del diseño (pueblos, rutas, río, teleférico, lugares sueltos) vienen de [[isla.js]]; las estructuras, de [[planos.js]].
+Arma la isla de Fortnine. El mapa es **fijo**: usa `MAP_SEED = 20261124` para el ruido y el reparto de árboles y rocas, así todas las partidas se juegan en la misma isla. El parámetro `seed` del constructor se guarda pero ya no cambia el mapa. El tercer parámetro, `isla` (`{ x, z, r }`, 2026-12-23), arma en cambio una **isla chica** para partidas con pocos jugadores: el terreno de siempre por un corte redondo con costa (`tierraBase`, `corte`, `adentro`), solo los pueblos que entran enteros (`pueblos`), las rutas recortadas con plazoleta en la punta (`rutas`, `recortarRuta`), el río cortado en el mar, el teleférico solo si entra (`teleferico`) y árboles, rocas y loot suelto en proporción a la tierra que quedó (`fraccion`, `fraccionTierra`). `marco` (`{ x, z, half }`) es el cuadrado que muestra el mapa. Ver [[Mapa según los jugadores]]. Los datos del diseño (pueblos, rutas, río, teleférico, lugares sueltos) vienen de [[isla.js]]; las estructuras, de [[planos.js]].
 
 ## Clase `World(seed, size)` (`size` = 1200 m)
 
@@ -52,4 +52,6 @@ Pruebas: [[Pruebas del mapa]] y `node tools/mundo/pruebas.mjs` (alturas de la ma
 
 **2026-12-23.** `celdas` guarda las construcciones por celda (`'i,j'`) y `structsCerca(x, z, r, fn)` recorre solo las de alrededor: lo usan `groundHeight`, `techoConstruido` y `collide`. El canto de arriba de las paredes se pisa. Ver [[Construcción]].
 
-`detalleFino(camera, alto)` (2026-12-23): por cuadro, según la distancia a la caja de cada malla de edificios, dibuja las tres tandas de [[mallas.js]], dos o una. `PIXEL_FINO` = 1,6 píxeles.
+`materialesSuelo(sueloMate, aguaMate)` (2026-12-23): cambia el material de terreno, calles y río por su versión sin brillos ([[terreno.js]]), lo llama [[calidad.js]].
+
+`detalleFino(camera, alto, pixel)` (2026-12-23): por cuadro, según la distancia a la caja de cada malla de edificios, dibuja las tres tandas de [[mallas.js]], dos o una. `pixel` sale del nivel de [[calidad.js]]; si falta vale `PIXEL_FINO` = 1,6 píxeles.

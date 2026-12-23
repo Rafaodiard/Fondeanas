@@ -7,7 +7,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 - Repo: https://github.com/Rafaodiard/Fondeanas
 - Stack: Node (`server.js` con `ws`) + Three.js 0.170 como ES modules sin bundler. `npm start` levanta todo en el puerto 3000 (`PORT` lo cambia).
 - Desde el 2026-12-02 la página principal es la [[Portada de juegos]] (lista de juegos) y Fortnine está en `/salto-final` (rama `claude/project-thread-0khy5m`).
-- Vault actualizado con la optimización para compus flojas (rama `claude/project-thread-bceccq`, 2026-12-01, ver [[calidad.js]] y [[Rendimiento]]), la tienda pirata (rama `claude/project-thread-wqlje4`, 2026-11-29, ver [[Tienda pirata]]), el mapa que se agranda o se achica según cuántos juegan (rama `claude/project-thread-jbe1c0`, 2026-11-29, ver [[Mapa según los jugadores]]), los bailes de la tienda (rama `claude/project-thread-kwn98o`, 2026-11-28, ver [[Bailes]]), los efectos visuales y la tormenta que se nota (rama `claude/project-thread-92r3dm`, 2026-11-29, ver [[efectos.js]]), la optimización del juego (rama `claude/project-thread-gyw9g2`, 2026-11-28, ver [[Rendimiento]]), las cuentas, la tienda y las skins (rama `claude/project-thread-aj77ft`, 2026-11-26), el hosting en Render gratis (rama `claude/project-thread-f5a861`, 2026-11-26, ver [[Jugar online]]), el mapa abrible, el minimapa con zoom, la brújula y las marcas (rama `claude/project-thread-gkrms5`, 2026-11-26), las fotos de las armas en la barra de items (rama `claude/project-thread-re7eeo`, 2026-11-26), los bots (rama `claude/project-thread-jzsanm`, 2026-11-26), el daño visible y el punto débil del pico (rama `claude/project-thread-rrpo2j`, 2026-11-26), los autos manejables, además de la construcción estilo battle royale, el cofre y los objetos del piso modelados, y la caída libre, el paracaídas y deslizarse. El grafo de graphify no se regeneró en esta tanda (ver [[Graphify de la PC de Rafael]]).
+- Vault actualizado con la optimización para compus flojas (rama `claude/project-thread-bceccq`, 2026-12-01, ver [[calidad.js]] y [[Rendimiento]]), la tienda pirata (rama `claude/project-thread-wqlje4`, 2026-11-29, ver [[Tienda pirata]]), el mapa que se agranda o se achica según cuántos juegan (rama `claude/project-thread-jbe1c0`, 2026-11-29; desde 2026-12-23 la isla es físicamente más chica, ver [[Mapa según los jugadores]]), los bailes de la tienda (rama `claude/project-thread-kwn98o`, 2026-11-28, ver [[Bailes]]), los efectos visuales y la tormenta que se nota (rama `claude/project-thread-92r3dm`, 2026-11-29, ver [[efectos.js]]), la optimización del juego (rama `claude/project-thread-gyw9g2`, 2026-11-28, ver [[Rendimiento]]), las cuentas, la tienda y las skins (rama `claude/project-thread-aj77ft`, 2026-11-26), el hosting en Render gratis (rama `claude/project-thread-f5a861`, 2026-11-26, ver [[Jugar online]]), el mapa abrible, el minimapa con zoom, la brújula y las marcas (rama `claude/project-thread-gkrms5`, 2026-11-26), las fotos de las armas en la barra de items (rama `claude/project-thread-re7eeo`, 2026-11-26), los bots (rama `claude/project-thread-jzsanm`, 2026-11-26), el daño visible y el punto débil del pico (rama `claude/project-thread-rrpo2j`, 2026-11-26), los autos manejables, además de la construcción estilo battle royale, el cofre y los objetos del piso modelados, y la caída libre, el paracaídas y deslizarse. El grafo de graphify no se regeneró en esta tanda (ver [[Graphify de la PC de Rafael]]).
 
 ## Cómo está armado
 
@@ -55,6 +55,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[autos.js]] | `public/js/autos.js` | Autos: medidas, asientos, física de manejo, choques y estado de red (compartido) |
 | [[mapaHud.js]] | `public/js/mapaHud.js` | Minimapa que sigue al jugador, mapa grande (M), brújula y marcas en el mapa y en el mundo |
 | [[efectos.js]] | `public/js/efectos.js` | Efectos visuales: partículas, estelas de balas, fogonazos, explosiones, indicadores en pantalla y cómo se ve y se siente la tormenta |
+| [[pausa.js]] | `public/js/pausa.js` | "Hacé clic para jugar" y la pausa de la partida |
 | [[hud.js]] | `public/js/hud.js` | HUD de la partida: vida, inventario, munición, golpes, avisos, eliminado y pantalla final |
 | [[golpes.js]] | `public/js/golpes.js` | Grietas de lo dañado, barra de vida de lo que golpeás o mirás y punto débil del pico |
 | [[manejar.js]] | `public/js/manejar.js` | Los autos en el juego: manejar, autos de los demás, subir y bajar, gente sentada, HUD y sonidos |
@@ -74,6 +75,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[puertas.js]] | `public/js/puertas.js`, `public/js/puertas3d.js` | Puertas que se abren y se cierran: reglas (compartido) y dibujo |
 | [[validar.js]] | `servidor/validar.js` | Valida lo que mandan los clientes y pone los límites (cadencia, mensajes, movimiento) |
 | [[desafios.js]] | `public/js/desafios.js`, `servidor/desafios.js` | Desafíos del día: catálogo, sorteo, cuenta y premios |
+| [[trampas.js]] | `servidor/trampas.js` | Revisa que moverse, tirar y manejar sea posible (solo servidor) |
 | [[nombres.js]] | `servidor/nombres.js` | Limpia los nombres y frena las malas palabras |
 | [[navegacion.js]] | `servidor/navegacion.js` | Grillas de lugares pisables y rutas para que los bots caminen por el mapa (solo servidor) |
 | [[skins.js]] | `public/js/skins.js` | Catálogo de las 95 skins (84 cosméticas y 11 bailes), rarezas y precios (compartido) |
@@ -94,7 +96,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[derivadas.js]] | `public/js/derivadas.js` | Qué mallas de personaje salen de otra, para no calcular dos veces su detalle |
 | [[fusion.js]] | `public/js/fusion.js` | Junta en pocas mallas los autos, el bus y las armas del piso |
 | [[lucesLoot.js]] | `public/js/lucesLoot.js` | Luces de los cofres y del loot, todas en dos mallas |
-| [[zonaJuego.js]] | `public/js/zonaJuego.js` | Tamaño del mapa según cuántos juegan: zona de juego, bus y fases de la tormenta (compartido) |
+| [[zonaJuego.js]] | `public/js/zonaJuego.js` | Tamaño del mapa según cuántos juegan: qué isla chica toca, bus y fases de la tormenta (compartido) |
 | [[rayos.js]] | `public/js/rayos.js` | Rayos rápidos con BVH (pico, disparos, cámara) |
 | [[calidad.js]] | `public/js/calidad.js` | Calidad gráfica según la compu, automática según los FPS, y recorte de lo que no se ve |
 

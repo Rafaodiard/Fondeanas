@@ -66,6 +66,18 @@ function registrar(mat, cual) {
   suelos.add(mat);
   return mat;
 }
+/** El mismo material sin brillos (Lambert): cuesta más o menos la mitad por píxel y el suelo, que es mate, se ve casi igual.
+ *  Comparte el dibujo de las capas. Lo usan las calidades sin sombras (world.materialesSuelo). */
+export function matMate(mat) {
+  if (mat.userData.mate) return mat.userData.mate;
+  const m = new THREE.MeshLambertMaterial({ color: mat.color, vertexColors: mat.vertexColors, transparent: mat.transparent, side: mat.side,
+    polygonOffset: mat.polygonOffset, polygonOffsetFactor: mat.polygonOffsetFactor, polygonOffsetUnits: mat.polygonOffsetUnits });
+  registrar(m, mat.userData.sfCual);
+  m.onBeforeCompile = mat.onBeforeCompile;
+  const clave = mat.customProgramCacheKey();
+  m.customProgramCacheKey = () => clave + '-mate';
+  return (mat.userData.mate = m);
+}
 /** Cambia el detalle del suelo y del agua (0 a 2). Solo recompila si cambió. */
 export function calidadSuelo(suelo, agua) {
   NIVEL.suelo = suelo; NIVEL.agua = agua;

@@ -26,7 +26,7 @@ Archivo: `server.js` (raíz del repo). Se arranca con `npm start` (`node server.
 ## Funciones principales
 
 - `makeCode`, `createRoom`, `roomInfo`, `matchSnapshot` → [[Salas y partidas]]
-- `startMatch`: copia la isla ([[world.js]] `copia`), elige el tamaño del mapa según personas + bots con `planearPartida` de [[zonaJuego.js]] (`room.mapa`; `SF_JUGADORES_MAPA` lo fija), reparte loot del piso solo en la zona y abre los cofres de afuera, arma el recorrido del bus y las fases de la tormenta, resetea jugadores y la vida de las piezas del mapa (`room.pzHp`, `room.pzRotas`).
+- `startMatch`: elige el tamaño del mapa según personas + bots con `planearPartida` de [[zonaJuego.js]] sobre la isla entera (`room.mapa`; `SF_JUGADORES_MAPA` lo fija), arma el mundo de la partida con `mundoPara` (una copia de la isla entera, [[world.js]] `copia`, o con pocos jugadores una isla chica `new World(0, size, mapa.isla)`; guarda las 2 últimas), reparte el loot del piso con todos los cofres cerrados, arma el recorrido del bus y las fases de la tormenta, resetea jugadores y la vida de las piezas del mapa (`room.pzHp`, `room.pzRotas`).
 - `stormAt` → [[Tormenta]]
 - `damagePlayer` (el escudo absorbe primero), `killPlayer` (tira todo lo que tenía), `checkWinner`.
 - `recogerSolo(room, now)` (en cada `tick`) y `cabeAlgo`: munición y materiales que se agarran solos al pasar cerca, para personas y bots (2026-11-29). `case 'chestStart'` / `'chestCancel'` / `'chest'`: el cofre se abre manteniendo `CHEST_HOLD` (`player.abriendo`). Cada objeto guarda `nace` (cuándo apareció; `stripItem` lo saca). → [[Loot y rarezas]]
@@ -87,7 +87,8 @@ Archivo: `server.js` (raíz del repo). Se arranca con `npm start` (`node server.
 ## Robustez y límites (2026-12-22)
 
 - Cada mensaje, cada `tickSala`, los bots y los temporizadores van envueltos en `seguro` de [[validar.js]]; los campos se validan ahí. Mensajes de hasta 16 KB, 90 por segundo por conexión (240 seguidos) y chat 1 por segundo (5 seguidos).
-- `movimientoValido` frena los teletransportes: cada jugador junta metros a la velocidad máxima de su estado (`VEL_MAX`) y los gasta al moverse; si se pasa, no se acepta y le llega `corregir` con su posición. `darMargen` suma metros a quien recibe un empujón. `SF_PRUEBAS=1` lo apaga (lo usan las pruebas y las capturas). `saltarDelBus` pone la posición en la del bus.
+- Trampas ([[trampas.js]], 2026-12-23): `state` pasa por `revisarMovimiento`; si no puede ser, la posición no se acepta y llega `corregir`. En un auto vale la posición del auto, no la que manda la persona. `shoot`, `impacto` y `swing` contra alguien piden que lo haya podido ver o que la bala haya podido llegar. `tickSala` anota dónde estuvo cada uno (`anotarLugar`). `SF_PRUEBAS=1` apaga lo de moverse (lo usan las pruebas y las capturas). `saltarDelBus` pone la posición en la del bus.
+- Para que uno solo no llene el servidor: 120 conexiones por dirección (`SF_CONEXIONES`), 200 salas y, por conexión, un intento de código de sala cada 2 s después de los primeros 6.
 - `gastar` controla la cadencia por arma con lugar para tiros amontonados. `player.recarga` es un objeto por recarga: `sel`, tirar el arma o empezar otra la cortan.
 - `room.jugadoresInicio`: con cuántos empezó. El que se desconecta en medio de la partida queda eliminado (`cause: 'salio'`) y deja lo suyo.
 - `SF_ARMAS=1` arranca con las 5 primeras armas de [[items.js]] (2: desde la segunda), para probar.

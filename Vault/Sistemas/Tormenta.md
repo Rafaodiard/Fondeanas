@@ -15,7 +15,7 @@ Volver a [[Inicio]] · código en [[server.js]] (`startMatch`, `stormAt`, `tick`
 | 430–455 | se achica a 8 y se corre | 10 |
 | 455–480 | se cierra a 0 | 15 |
 
-- **Zona más chica** (2 a 17 jugadores): el primer círculo es la zona de juego (radio r, de 170 a 461 m, centrado donde cayó la zona) y afuera es tormenta desde el principio. Después r → max(90, 0,66 r) → max(55, 0,28 r) → max(25, 0,09 r) → max(11, 0,04 r) → 8 → 0, con el último centro en tierra. Los tiempos son los de la tabla por `0,6 + 0,4 · r / 500` (con 2 jugadores termina a los 353 s), y el primer círculo dura al menos el bus + 35 s. Los daños por segundo son los mismos.
+- **Isla más chica** (2 a 17 jugadores, la isla es físicamente más chica: [[Mapa según los jugadores]]): el primer círculo tiene radio r + 30 (r de 170 a 461 m, el radio de la isla) y tapa toda la isla, costa incluida, centrado en ella. Después r → max(90, 0,66 r) → max(55, 0,28 r) → max(25, 0,09 r) → max(11, 0,04 r) → 8 → 0, con el último centro en tierra. Los tiempos son los de la tabla por `0,6 + 0,4 · r / 500` (con 2 jugadores termina a los 353 s), y el primer círculo dura al menos el bus + 35 s. Los daños por segundo son los mismos.
 - **Cada círculo cae al azar adentro del anterior** y los últimos se corren de lugar mientras se achican (2026-12-23), para que haya que moverse hasta el final.
 - Con los primeros avances caen los [[Suministros]].
 - `SF_TORMENTA=0.1` hace todo diez veces más rápido, para probar.

@@ -775,6 +775,7 @@ export function avisoPavos(m) {
   if (d.partida) partes.push(`partida +${d.partida}`);
   if (d.kills) partes.push(`eliminaciones +${d.kills}`);
   if (d.victoria) partes.push(`victoria +${d.victoria}`);
+  if (m.tope) partes.push('llegaste al máximo de hoy, mañana seguís sumando');
   avisar(`+${fmt(m.ganados)} pavos`, partes.join(' · '));
 }
 
