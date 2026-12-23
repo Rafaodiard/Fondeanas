@@ -10,6 +10,8 @@ Base compartida (2026-12-23) para los juegos online de la portada que no son el 
 - `servidor/juegos/salas.js`: `crearSalas(juego, { cuentas })` devuelve `{ salas, conectar(ws), agregarBot, sacar, premiar, cambioCuenta, lugares, estado() }`. El objeto `juego` pone las reglas (`max`, `alCrear`, `alEntrar`, `alSalir`, `alAusentar`, `alVolver`, `alCerrar`, `mensaje`, `binario`, `publico`, `publicoJugador`, `foto`, `enPartida`, `admite`): están explicadas arriba de todo en el archivo.
 - `public/juegos/comun/red.js`: `crearRed(id)` para el navegador: `en(tipo, f)`, `entrar(msg)`, `mandar(msg)`, `salir()`, `ahora()` (hora del servidor) y `ping`. Si se corta, reintenta solo con `volver`; avisa con `corte` y, si no pudo, `perdido`.
 
+Juegos anotados: `obstaculos` ([[Gran Tropezón]]).
+
 ## Qué resuelve
 
 - Código de 5 letras, máximo por juego, anfitrión que pasa a otro si se va, chat con límite, nombre y traje (`sk`) de la cuenta si hay sesión ([[cuentas.js]]).

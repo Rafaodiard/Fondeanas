@@ -55,3 +55,7 @@ Pruebas: [[Pruebas del mapa]] y `node tools/mundo/pruebas.mjs` (alturas de la ma
 `materialesSuelo(sueloMate, aguaMate)` (2026-12-23): cambia el material de terreno, calles y río por su versión sin brillos ([[terreno.js]]), lo llama [[calidad.js]].
 
 `detalleFino(camera, alto, pixel)` (2026-12-23): por cuadro, según la distancia a la caja de cada malla de edificios, dibuja las tres tandas de [[mallas.js]], dos o una. `pixel` sale del nivel de [[calidad.js]]; si falta vale `PIXEL_FINO` = 1,6 píxeles.
+
+## Armado de a pasos (2026-12-23)
+
+`layout()` pasó a ser el generador `pasos()`: el mismo armado, con cortes cada pocos ms. El constructor lo recorre entero, así que para el navegador y las pruebas no cambia nada; con `aPoco = true` (cuarto parámetro) no lo recorre y lo hace [[islas.js]] en el servidor.

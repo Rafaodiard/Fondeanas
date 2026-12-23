@@ -16,3 +16,5 @@ Archivo: `public/js/construccion.js`. Reglas de la construcción **sin Three.js*
 Las cuentas que miran qué hay cerca usan `world.celdas` de [[world.js]] (construcciones por celda) en vez de recorrer todas.
 
 Lo prueba [[Pruebas de construcción]].
+
+`piezaCorta(s)` / `piezaLarga(c)` (2026-12-23): la pieza resumida en una lista para `structAdd`, y de vuelta. Ver [[Muchos jugadores a la vez]].

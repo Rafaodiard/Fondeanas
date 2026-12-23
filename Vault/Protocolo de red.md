@@ -2,7 +2,7 @@
 
 Volver a [[Inicio]] · [[Arquitectura]]
 
-WebSocket sobre el mismo servidor HTTP de [[server.js]]. Cada mensaje es un JSON con el tipo en el campo `t`. El servidor manda un ping cada 25 s y corta a quien no contesta ([[hosting.js]] `latido`). Por HTTP, `GET /salud` devuelve `{ ok, version, salas, conectados, uptime }`.
+WebSocket sobre el mismo servidor HTTP de [[server.js]]. Cada mensaje es un JSON con el tipo en el campo `t`. El servidor manda un ping cada 25 s y corta a quien no contesta ([[hosting.js]] `latido`). Desde 2026-12-23 las posiciones, los autos y los tiros van en binario a quien entró con `bin: 1` (ver abajo). Por HTTP, `GET /salud` devuelve `{ ok, version, salas, conectados, uptime }`.
 
 ## Cliente → servidor
 
@@ -57,3 +57,13 @@ Los procesa `handle(m)` en [[main.js]]:
 - Granadas (2026-12-23, [[Granadas]]): el cliente manda `lanzar` (`slot`, `from`, `v`). El servidor contesta a todos `granada` (`id`, `by`, `c`, `from`, `v`) y, al explotar, `boom` o `impulso` (`at`, `g`: qué granada). Al que vuela le llega `empujon`.
 - Suministros (2026-12-23, [[Suministros]]): `suministro` (`s`: `id`, `x`, `z`, `y0`, `t0`, `v`, `piso`, `globo`, `ab`; `nuevo` si recién aparece; `pum` si le rompieron el globo). El cliente manda `sumStart` y `sum` (`id`) para abrirlo, y `shoot` puede llevar hits `{ sum, n }`. El snapshot los trae en `suministros`.
 - Construcción (2026-12-23): `build` lleva `n` (número de pedido). Si la pieza no va, el servidor contesta `buildNo` `{ n }` solo al que la pidió. Si una edición no va, contesta `structEdit` con cómo está la pieza. Ver [[Construcción]].
+
+## Muchos jugadores (2026-12-23)
+
+Ver [[Muchos jugadores a la vez]].
+
+- `create`, `join` y `volver` llevan `bin: 1` si el cliente entiende los mensajes binarios. A esos, las posiciones y los `shot` les llegan en binario ([[estados.js]]), con lo que decide [[reparto.js]]: no todos los jugadores en cada mensaje. Sin `bin` sigue llegando `S` en JSON.
+- `mira` (`id`): a quién está mirando el que ya murió, para mandarle las posiciones de esa zona.
+- `structAdd` a los clientes con `bin` lleva `c`, la pieza resumida (`piezaCorta` / `piezaLarga` de [[construccion.js]]), en vez de `s`.
+- `armando`: tocaron Empezar y falta terminar de armar la isla ([[islas.js]]); enseguida llega `matchStart`.
+- Por HTTP, `GET /cdn.json` dice de dónde bajar los modelos ([[cdn.js]]).

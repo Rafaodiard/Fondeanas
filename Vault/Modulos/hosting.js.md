@@ -22,3 +22,8 @@ Archivo: `servidor/hosting.js`. Lo usa [[server.js]]. Junta lo que el servidor n
 ## Pruebas
 
 `node tools/hosting/pruebas.mjs`: PORT por variable, `/salud`, ETag y 304, gzip (y que se descomprima igual), HEAD, que no se salga de `public/`, que `/%` dé 400 sin tirar el servidor, el tope de bots por sala, el latido, [[render.yaml]] y las rutas de la portada (`/` es la portada, `/salto-final` el juego, las redirecciones de `/salto-final/` y `/?sala=…`). Más pruebas de las rutas y de la portada en el navegador: `node tools/portada/pruebas.mjs` (ver [[Portada de juegos]]). Ver [[Jugar online]].
+
+## Brotli y jsDelivr (2026-12-23)
+
+- `npm run comprimir` (`tools/hosting/comprimir.mjs`) deja en `.comprimidos/` los archivos comprimidos con brotli al máximo (unos 20 s; no va a git). Render lo corre al armar el servicio ([[render.yaml]]). `servirArchivo` los usa si el navegador acepta `br`; si no están, sigue con gzip. Exporta `COMPRIMIBLE`, `COMPRIMIDOS` y `etagDe`.
+- Los modelos y sonidos pueden salir de jsDelivr: [[cdn.js]].

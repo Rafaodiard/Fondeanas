@@ -12,6 +12,8 @@ Desde el 2026-12-02 la página principal (`/`) es una lista de juegos y Fortnine
 - `public/portada/portada.css`: estilo (fondo azul con grilla suave, fuente Anton de `public/fonts/` como en el menú de Fortnine, botón *Jugar* amarillo con brillo, tarjetas con el color del juego arriba). En 640 px o menos el destacado pone la imagen arriba y el texto abajo, y el botón ocupa todo el ancho. Con *reducir movimiento* no se anima nada.
 - `public/portada/img/salto-final.jpg`: portada de Fortnine (1280×720), sacada del juego de verdad con `node tools/portada/captura.mjs` (partida sola, calle principal de Altoplaza, sin HUD).
 
+- `public/portada/img/obstaculos.jpg`: portada de [[Gran Tropezón]], sacada con `node tools/obstaculos/captura.mjs`.
+
 ## Cómo sumar un juego
 
 1. Poner sus archivos en `public/juegos/<id>/` con su `index.html` (ruta `"/juegos/<id>/"`), o un HTML suelto en `public/` con `pagina` y una ruta sin barra final.

@@ -1,6 +1,6 @@
 # Mapa según los jugadores
 
-Volver a [[Inicio]] · código en [[zonaJuego.js]] (qué isla toca), [[world.js]] (`new World(seed, size, isla)` la arma) y [[server.js]] (`startMatch`, `mundoPara`) · pedidos en [[Mapa según la cantidad de jugadores]]
+Volver a [[Inicio]] · código en [[zonaJuego.js]] (qué isla toca), [[world.js]] (`new World(seed, size, isla)` la arma) y [[server.js]] (`startMatch`) con [[islas.js]] · pedidos en [[Mapa según la cantidad de jugadores]]
 
 El mapa se agranda o se achica según cuántos juegan la partida (personas + bots). Desde 2026-12-23 la isla es **físicamente más chica** con pocos jugadores: un pedazo redondo de la isla de siempre ([[Mapa de la isla]]) alrededor de un pueblo, con su costa y el mar alrededor. Con muchos jugadores, o uno solo explorando, se juega la isla entera, igual que antes.
 
@@ -39,7 +39,7 @@ La arma [[world.js]] con `new World(seed, size, isla)` (`isla = room.mapa.isla =
 
 ## Servidor y cliente
 
-- [[server.js]]: `startMatch` primero elige la isla con `planearPartida(islaLista(), n)` (sobre la isla entera, que se arma una vez) y después `mundoPara(room.mapa)` da el mundo de la partida: una copia de la isla entera, o una isla chica (se guardan las 2 últimas que se armaron, de 10 a 20 MB cada una, y se usa una copia). Armar una isla chica tarda unos 150 ms.
+- [[server.js]]: la isla se elige con `planearPartida(islaLista(), n)` (sobre la isla entera, que se arma una vez) mientras la sala espera, y [[islas.js]] la arma de a poco para no frenar a las demás partidas (son 150 a 250 ms de procesador). `startMatch` usa esa, o una copia de la isla entera.
 - [[main.js]]: `ensureWorld(fresh, isla)` rearma el mundo cuando la isla de la partida no es la que ya estaba (`world.clave`). La sala muestra siempre la isla entera; al empezar la partida (o al entrar a una ya empezada) se arma la isla chica.
 
 ## Probar

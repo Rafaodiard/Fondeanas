@@ -23,7 +23,9 @@ export function crearPista() {
     // el reloj del otro arrancó de nuevo (recargó la página) o estuvo mucho sin mandar: se empieza de cero
     if (c < ultC - 3000 || (l.length && c - ultC > 1500)) reiniciar();
     if (c <= ultC) return;
-    if (l.length) cada += (Math.min(250, c - ultC) - cada) * 0.1;
+    // cada cuánto llegan, mirando solo cuando se mueve (quieto, el servidor manda dos por segundo)
+    const u = l.at(-1)?.m.p;
+    if (u && (u[0] !== m.p[0] || u[1] !== m.p[1] || u[2] !== m.p[2])) cada += (Math.min(250, c - ultC) - cada) * 0.1;
     ultC = c;
     // base = la llegada más rápida vista (sube de a poco por si los relojes se corren); tarde = cuánto se atrasan las otras
     const d = llegada - c;

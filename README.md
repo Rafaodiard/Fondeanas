@@ -21,7 +21,7 @@ Para jugar solo contra bots, tocá el botón grande **Jugar**: crea una sala con
 
 ## Portada de juegos
 
-La página principal (`/`) es una lista de juegos: arriba el juego destacado grande con su botón **Jugar**, abajo *Todos los juegos* con una tarjeta por juego y al final *Más juegos en camino*. Hoy está Fortnine, que se abre en `/salto-final`; desde su menú, **← Juegos** vuelve a la portada.
+La página principal (`/`) es una lista de juegos: arriba el juego destacado grande con su botón **Jugar**, abajo *Todos los juegos* con una tarjeta por juego y al final *Más juegos en camino*. Hoy están Fortnine (`/salto-final`) y [Gran Tropezón](#gran-tropezón-carrera-de-obstáculos) (`/juegos/obstaculos/`); desde el menú de cada uno, **← Juegos** vuelve a la portada.
 
 ![Portada con la lista de juegos](docs/portada.jpg)
 
@@ -35,6 +35,28 @@ La página principal (`/`) es una lista de juegos: arriba el juego destacado gra
 
 El nombre del sitio ("Pochoclo Arcade") y el lema se cambian en `SITIO`, en el mismo archivo; en el logo la última palabra del nombre va en dorado. La portada de Fortnine se saca del juego con `node tools/portada/captura.mjs`.
 
+## Gran Tropezón (carrera de obstáculos)
+
+El segundo juego de la portada, en `/juegos/obstaculos/`. Hasta 24 corredores largan a la vez y en cada ronda quedan afuera los últimos, hasta que gana uno solo. Se puede jugar con amigos por código, con cualquiera (**Jugar**) o contra bots, con el traje que tenés puesto en tu cuenta.
+
+![Gran Tropezón: cuatro momentos de una partida](docs/obstaculos.jpg)
+
+- **Rondas:** 2, 3 o 4 según cuántos arrancan (con 24 pasan 15, 10, 6 y gana 1). Antes de cada una la cámara muestra el recorrido; después, los que quedan afuera caen por una trampa, y al final hay podio.
+- **Ocho recorridos.** Carreras: *Valle de los Molinos*, *La Puerta Equivocada*, *La Pochoclera*, *Cuesta de las Bochas*, *Noche de Neón* y la final *La Cumbre*, donde gana el primero que toca el pochoclo de oro. De aguantar: *La Calesita* y *La Merienda* (galletitas que se rompen al pisarlas), que también puede ser final. Cambian un poco en cada partida.
+- **Controles:** WASD o flechas para correr, Espacio salta, Shift, F o clic se zambulle, E o clic derecho agarra a otro, 1 a 8 gestos, Enter chat. También anda con joystick y en el celular.
+- **Calidad:** se elige sola según la compu (Mínima, Muy baja, Baja, Media o Alta) y baja o sube según los cuadros por segundo. Se puede fijar en Opciones.
+- **Cómo funciona:** los obstáculos no viajan por la red: se calculan con la hora de la ronda, así que todos los ven en el mismo lugar. Cada persona mueve a su corredor y el servidor decide quién llegó, quién cayó y quién pasa. Cada persona baja 1,3 KB/s con 8 corredores (medido) y unos 4 con 24 (calculado).
+- **Código:** `public/juegos/obstaculos/js/` (`fisica.js`, `recorridos.js` y `reglas.js` también los usa el servidor), `servidor/juegos/obstaculos.js` y `obstaculosBots.js`. Los modelos (`tropezon.glb`) salen de `tools/blender/tropezon.py`.
+
+```bash
+node tools/obstaculos/bots.mjs        # corren bots solos por cada recorrido: se puede terminar y cuánto tardan
+node tools/obstaculos/servidor.mjs    # una partida entera contra el servidor de verdad (~1 min)
+node tools/obstaculos/navegador.mjs   # dos personas en el navegador, de la sala al podio (~1 min; CAPTURAS=carpeta)
+node tools/obstaculos/captura.mjs     # rehace la imagen de la portada
+```
+
+Para probar: `SF_TROPEZON=molinos,merienda` fija los recorridos, `SF_TROPEZON_RAPIDO=0.1` acorta las esperas y `SF_TROPEZON_AGUANTE=20` pone un tope de segundos a las rondas de aguantar.
+
 ## Jugar online (Render gratis)
 
 El juego se puede subir a [Render](https://render.com) gratis y sin tarjeta: queda en una página pública (`https://salto-final.onrender.com` o parecida) a la que entra cualquiera con el link, sin correr nada en ninguna compu. Funciona por HTTPS y WebSocket seguro (WSS) en el puerto 443, que es lo que suelen dejar pasar las redes de las escuelas.
@@ -43,19 +65,20 @@ El juego se puede subir a [Render](https://render.com) gratis y sin tarjeta: que
 
 1. Entrá a https://render.com, tocá **Get Started** y registrate con **GitHub** (plan gratis, no pide tarjeta).
 2. En el panel de Render: **New → Blueprint**. Conectá GitHub si te lo pide y dale acceso al repo `Rafaodiard/Fondeanas`. Elegilo: Render lee el archivo `render.yaml` del repo y muestra el servicio `salto-final` (plan Free). Tocá **Apply** / **Deploy Blueprint**.
-   - Si en vez de eso te pide una tarjeta, cancelá y hacelo a mano con **New → Web Service**: elegí el repo, rama `main`, Language **Node**, Region **Virginia**, Build Command `npm ci`, Start Command `npm start`, Instance Type **Free**. En **Advanced** poné Health Check Path `/salud` y agregá las variables `SF_BOTS_MAX` = `4`, `SF_NAV_MS` = `2` y `NODE_VERSION` = `22`.
+   - Si en vez de eso te pide una tarjeta, cancelá y hacelo a mano con **New → Web Service**: elegí el repo, rama `main`, Language **Node**, Region **Virginia**, Build Command `npm ci && npm run comprimir`, Start Command `npm start`, Instance Type **Free**. En **Advanced** poné Health Check Path `/salud` y agregá las variables `SF_BOTS_MAX` = `4`, `SF_NAV_MS` = `2` y `NODE_VERSION` = `22`.
 3. Esperá a que el deploy diga **Live** (tarda unos minutos). Arriba a la izquierda está la dirección del juego (`https://salto-final.onrender.com` si el nombre estaba libre).
 4. Abrí la dirección (muestra la lista de juegos), tocá **Jugar** en Fortnine (o abrí `https://…onrender.com/salto-final`), poné tu nombre y tocá **Crear sala**. Pasales a tus amigos el link y el código de 5 letras (o el link `https://…onrender.com/salto-final?sala=CODIGO`, que ya entra a la sala).
 5. **Probalo una vez desde la red de la escuela** antes del día que quieran jugar: abrí `https://…onrender.com/salud`. Si ves `{"ok":true,…}`, la página pasa; después creá una sala para ver que también pase el WebSocket (si la red lo cortara, el menú dice *No se pudo conectar con el servidor*). Si la escuela bloquea `onrender.com`, avisá: hay que buscar otro hosting.
 
 Cada vez que se mergea algo a `main`, Render lo sube solo (`autoDeployTrigger: commit` en `render.yaml`). Ojo: el deploy reinicia el servidor y **corta las partidas y salas que estén abiertas**. Si molesta, en Render → el servicio → **Settings → Auto-Deploy** se puede poner en *Off* y subir a mano con **Manual Deploy** cuando no haya nadie jugando.
 
-### Límites del plan gratis (medidos el 2026-11-26)
+### Límites del plan gratis (medidos el 2026-11-26 y, con 50 jugadores, el 2026-12-23)
 
 - **Se duerme.** Sin nadie conectado 15 minutos, Render apaga el servidor. El que entra después espera ~1 minuto con una pantalla de carga de Render. Abrí la página un ratito antes de jugar. Con el servidor dormido o reiniciado se pierden las salas (viven en la memoria del servidor).
 - **750 horas por mes** para todos los servicios gratis de la cuenta: alcanza para tener uno solo prendido todo el mes. Si se acaban, Render lo suspende hasta el mes siguiente.
-- **5 GB por mes de datos que salen del servidor.** Si se pasa (sin tarjeta cargada), Render lo suspende hasta el mes siguiente. Lo que gasta el juego: la primera vez que alguien abre la página baja **6,9 MB** (con gzip; sin gzip eran 10,7 MB); al volver a entrar, casi nada (0,01 MB: el navegador ya lo tiene y el servidor contesta *no cambió*). En partida, cada jugador recibe unos **10 KB/s con 8 personas** (menos con menos gente; desde el 2026-11-28 el estado de cada jugador pesa 36 % menos, así que algo menos). Una partida de 15 minutos con 5 personas gasta unos 25 MB y con 8, unos 75 MB: da para unas 200 partidas de 5 o 65 de 8 por mes. Con 16 personas son ~300 MB por partida.
-- **0,1 CPU y 512 MB.** Para personas sobra (probado con 16 jugadores simulados con la CPU limitada a 0,1: los estados llegan sin atrasos). Los **bots** son lo que más CPU gasta (cada uno ~4 % de un núcleo; desde el 2026-11-28 algo menos, ver [Rendimiento](#rendimiento)), así que en Render las salas tienen bots hasta **4 jugadores en total** (`SF_BOTS_MAX=4`; las opciones de más quedan grisadas en la sala). Con 8 bots en 0,1 CPU los bots se mueven a tirones (6 de 10 cuadros por segundo).
+- **5 GB por mes de datos que salen del servidor.** Es lo primero que se acaba. Si se pasa (sin tarjeta cargada), Render lo suspende hasta el mes siguiente. Con 50 personas jugando salen **0,38 GB por hora** (antes, 4 GB): alcanza para unas **13 horas por mes con 50 a la vez**. Cada persona que juega gasta unos 8 MB por hora. La primera visita a la página baja 11 MB, pero solo 0,9 MB salen de Render: los modelos y sonidos vienen de jsDelivr, una copia gratis de los repos públicos (si la red lo bloquea, sale todo de Render). Al volver a entrar, casi nada.
+- **0,1 CPU y 512 MB.** Alcanza para 50 personas en 4 salas (74 % de la CPU y 260 MB como mucho) y también para 75. Con 100 está en el tope: no se corta, pero hay tirones de medio segundo. Son medidas de una simulación con los mismos límites, no de Render. Los **bots** son lo que más CPU gasta (cada uno ~4 % de un núcleo), así que en Render las salas tienen bots hasta **4 jugadores en total** (`SF_BOTS_MAX=4`; las opciones de más quedan grisadas en la sala).
+- **Si hace falta más:** con una tarjeta cargada, cada GB de más sale 0,15 dólares; el plan Starter (7 dólares por mes) da 5 veces más CPU y no se duerme, pero incluye los mismos 5 GB. Precios del 2026-12-23.
 - **El disco se borra** en cada deploy, reinicio o cuando se duerme. Nada que se quiera guardar puede ir a un archivo: por eso las cuentas van a una base Postgres gratis aparte (ver [Cuentas online](#cuentas-online-base-gratis-en-neon)).
 - Opcional: para que no se duerma durante el horario de la escuela se puede usar un servicio gratis como UptimeRobot o cron-job.org que abra `https://…onrender.com/salud` cada 10 minutos. Un solo servicio prendido todo el mes usa ~744 de las 750 horas.
 
@@ -73,11 +96,24 @@ Cada vez que se mergea algo a `main`, Render lo sube solo (`autoDeployTrigger: c
 | `SF_CONEXIONES` | Conexiones de juego abiertas a la vez desde una misma dirección de internet (120 si no está; toda una escuela suele salir por la misma). | sin poner |
 | `SF_ARMAS` | `1` arranca cada partida con 5 armas y munición, para probar (otro número: empieza por esa arma de `items.js`; `7` trae las nuevas y las granadas; `9`, también las trampas y trampolines). | sin poner |
 | `SF_TORMENTA` | Multiplica los tiempos de la tormenta, para probar el final sin esperar (`0.1` = diez veces más rápido). | sin poner |
+| `CDN` | `0` hace que los modelos y sonidos salgan siempre de este servidor y no de jsDelivr. | sin poner |
+| `SF_CDN` | Dirección de otra copia de `public/` para bajar los modelos y sonidos (afuera de Render, que ya la arma sola). | sin poner |
 | `SF_WS_COMPRIMIR` | `1` comprime los mensajes del WebSocket (permessage-deflate): gastan unas 5 veces menos datos, pero en 0,1 CPU traba la partida. Apagado si no está. | sin poner |
 
 El servidor aguanta mensajes mal armados: valida cada campo (`servidor/validar.js`), limita cuántos mensajes y tiros acepta y un error en una sala no corta las demás. Pruebas: `node tools/combate/servidor.mjs`.
 
 `GET /salud` contesta `{"ok":true,"version":…,"salas":…,"conectados":…,"uptime":…}` (lo usa Render como health check). Las pruebas de todo esto: `node tools/hosting/pruebas.mjs`.
+
+Para simular muchas personas contra el servidor de verdad con los límites de Render gratis (Linux y root):
+
+```bash
+node tools/carga/jugadores.mjs --n 50 --cpu 0.1 --mem 512               # CPU, memoria, datos por hora, atrasos y cortes
+node tools/carga/jugadores.mjs --n 50 --cpu 0.1 --mem 512 --arranques   # otra sala empieza mientras las demás juegan
+node tools/carga/jugadores.mjs --n 50 --cpu 0.1 --mem 512 --visitas 50  # 50 personas abren la página a la vez
+node tools/red/reparto.mjs                                              # posiciones en binario, quién recibe qué y jsDelivr
+node tools/red/islas.mjs                                                # la isla de cada partida, armada de a poco
+npm run comprimir                                                       # deja los archivos comprimidos con brotli (lo corre Render)
+```
 
 ### Cuentas online (base gratis en Neon)
 
@@ -539,6 +575,8 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `server.js`: servidor HTTP + WebSocket. Maneja salas por código, el tamaño del mapa según los jugadores, el recorrido del bus, la tormenta, la vida, el daño, las piezas del mapa que se rompen, los bots y quién gana.
 - `public/index.html` + `public/portada/`: la portada con la lista de juegos (`juegos.js` la lista, `portada.js` la arma, `portada.css` el estilo, `img/` las portadas). `tools/portada/pruebas.mjs`: sus pruebas y las de las rutas. `public/salto-final.html`: la página de Fortnine (`/salto-final`).
 - `servidor/hosting.js`: qué página sirve cada dirección (`rutaPagina`: portada, juegos y redirecciones de los links viejos) y lo que necesita el servidor en un hosting: archivos con ETag y gzip, `/salud`, latido de los WebSocket (un ping cada 25 s) y el tope de bots. `render.yaml`: la configuración de Render. `tools/hosting/pruebas.mjs`: sus pruebas. Ver [Jugar online](#jugar-online-render-gratis).
+- `public/js/estados.js`: las posiciones y los tiros en binario (compartido). `servidor/reparto.js`: qué recibe cada jugador y cada cuánto, según la distancia. `servidor/islas.js`: arma la isla de cada partida de a poco para no frenar a las demás salas.
+- `servidor/cdn.js` y `public/juegos/comun/cdn.js`: modelos y sonidos desde jsDelivr. `tools/hosting/comprimir.mjs`: archivos comprimidos con brotli. `tools/carga/`: simulador de muchos jugadores.
 - `servidor/juegos/`: los demás juegos online de la portada. `salas.js`: salas por código compartidas; `indice.js`: la lista de juegos con salas. `public/juegos/comun/red.js`: su conexión en el navegador (reloj sincronizado y reconexión sola). `tools/juegos/pruebas.mjs`: sus pruebas.
 - `servidor/bots.js`: los bots (solo corren en el servidor): salto del bus, caída, loot, pelea, construcción, curación y tormenta. Sus acciones pasan por el mismo `handleGame` que las de los jugadores.
 - `servidor/navegacion.js`: grillas de lugares donde se puede estar parado (terreno, pisos, escaleras, techos, agua) y rutas por ellas, para que los bots caminen por el mapa.
@@ -563,7 +601,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/audio.js`: el motor de sonido: reproduce los sonidos del banco según de dónde vienen y a qué distancia, con un volumen por canal (efectos, ambiente, interfaz, música y bailes) y un tope de sonidos a la vez para compus flojas. Los tiros, golpes y explosiones dejan un eco distinto adentro de una casa, entre edificios o a campo abierto (se apaga en calidad Mínima y Muy baja), y lo que pasa en el piso de abajo se oye apagado.
 - `public/js/sonidoJuego.js`: los sonidos que salen de lo que pasa en la partida: pasos según el piso (también los de los demás), recarga por etapas, bus, cofres cercanos, el eco del lugar y el ambiente de cada zona (pájaros, grillos, olas, ráfagas, campanitas en los pueblos). `public/js/sonidoMenu.js`: los sonidos de los botones del menú y la configuración.
 - `tools/audio/pruebas.mjs`: pruebas del sonido (`PARTE=banco` o `PARTE=partida` para correr una mitad; `WAV=carpeta` guarda los sonidos para escucharlos).
-- `public/js/musicaFondo.js`: la música de fondo (temas, arreglos y cuándo suena cada uno). `tools/audio/musica.mjs`: sus pruebas (`WAV=carpeta` guarda cada tema para escucharlo).
+- `public/js/musicaFondo.js`: la música de fondo (temas, arreglos y cuándo suena cada uno). `public/js/sintetizador.js`: los instrumentos, que también usa Gran Tropezón. `tools/audio/musica.mjs`: sus pruebas (`WAV=carpeta` guarda cada tema para escucharlo).
 - `public/js/punteria.js`: dispersión, retroceso, cadencia y cambio de arma del jugador propio. `public/js/proyectiles.js`: balas y cohetes que viajan. `public/js/lanzables.js`: cómo vuela y rebota una granada (la misma cuenta en el servidor y en el juego), `public/js/granadas.js`: el arco y las granadas en pantalla, `servidor/granadas.js`: tirarlas, explotar y empujar. `public/js/suministros.js` (dónde y cuándo caen, compartido), `public/js/suministros3d.js` (cómo se ven) y `servidor/suministros.js` (globo, abrir y qué traen): las cajas en globo. `tools/granadas/`: sus pruebas, contra el servidor (`pruebas.mjs`) y en el juego (`navegador.mjs`). `tools/combate/`: pruebas del servidor (`servidor.mjs`) y de las armas en el juego (`juego.mjs`).
 - `public/js/equipos.js`: modos de equipo y reglas del derribado (compartido). `servidor/equipos.js`: compañeros, derribar, levantar y puestos. `public/js/equipoJuego.js`: los compañeros en pantalla y el cartel de derribado. `tools/equipos/`: sus pruebas, contra el servidor (`pruebas.mjs`) y en el juego (`navegador.mjs`).
 - `public/js/puertas.js`: las puertas que se abren y se cierran, de la isla y de las construcciones (compartido con el servidor). `public/js/puertas3d.js`: su dibujo y el giro de la hoja. `tools/puertas/`: sus pruebas.
