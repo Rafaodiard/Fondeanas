@@ -19,7 +19,7 @@ try {
     x += est.v * dt; if (Math.abs(x) > 3) x = -3 * Math.sign(x);
     b.manda({ t: 'state', p: [+(lugar.x + x).toFixed(2), +(lugar.y + (est.y || 0)).toFixed(2), +(lugar.z - 6).toFixed(2)], r: Math.PI, s: 'ground', a: est.a, h: est.h || ['rifle', '#4fa3ff'], i: est.i, k: est.k });
   }, 66);
-  const leer = () => page.evaluate((id) => { const o = window.__game.others.get(id), u = o?.mesh.userData; return o && { vis: o.vis, cad: u.vida.cad, pasos: Math.max(...['TroteDer', 'CorrerDer', 'TroteIzq', 'CorrerIzq'].map((n) => u.acts[n].wp)), pitch: o.pitch, k: o.k, salto: u.acts.Salto.wp, vx: o.vx, vz: o.vz }; }, b.id);
+  const leer = () => page.evaluate((id) => { const o = window.__game.others.get(id), u = o?.mesh.userData; return o && { vis: o.vis, cad: u.vida.cad, pasos: Math.max(...['TroteDer', 'CorrerDer', 'TroteIzq', 'CorrerIzq'].map((n) => u.acts[n].wp)), pitch: o.pitch, k: o.k, salto: u.acts.Salto.wp + u.acts.SaltoIzq.wp, vx: o.vx, vz: o.vz }; }, b.id);
   await page.waitForFunction((id) => { const o = window.__game.others.get(id); return Math.abs(o?.vx || 0) > 1 && Math.abs(o.vz) < 0.5; }, b.id, { timeout: 60000 }).catch(() => {});
   await espera(1500);
   let r = await leer();
@@ -50,11 +50,11 @@ try {
   ok(lejos < 0.001, `el cuerpo no queda un cuadro atrás del arma (${lejos.toFixed(3)} m)`);
   await page.evaluate(() => window.__game.calidad().fijarAuto('minima'));
   est = { v: 0, i: -40, k: 8, a: false, y: 1 };
-  await page.waitForFunction((id) => window.__game.others.get(id).mesh.userData.acts.Salto.wp > 0.8, b.id, { timeout: 30000 }).catch(() => {});
+  await page.waitForFunction((id) => ((a) => a.Salto.wp + a.SaltoIzq.wp)(window.__game.others.get(id).mesh.userData.acts) > 0.8, b.id, { timeout: 30000 }).catch(() => {});
   r = await leer();
   ok(r.k === 8 && r.salto > 0.8, 'en el punto más alto del salto sigue en pose de salto');
   est = { v: 0, i: 0, k: 0, a: false };
-  await page.waitForFunction((id) => window.__game.others.get(id).mesh.userData.acts.Salto.wp < 0.1, b.id, { timeout: 30000 }).catch(() => {});
+  await page.waitForFunction((id) => ((a) => a.Salto.wp + a.SaltoIzq.wp)(window.__game.others.get(id).mesh.userData.acts) < 0.1, b.id, { timeout: 30000 }).catch(() => {});
   r = await leer();
   ok(r.salto < 0.1, 'y al pisar vuelve');
   // jugador propio: correr en diagonal hacia atrás
