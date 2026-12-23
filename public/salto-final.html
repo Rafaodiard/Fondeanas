@@ -181,7 +181,7 @@
 <!-- aviso de servidor desactualizado (después de un git pull hay que reiniciarlo) -->
 <div id="avisoServidor" class="hidden"></div>
 <div id="hud" class="hidden">
-  <div id="scope" class="hidden"></div>
+  <div id="scope" class="hidden"><svg viewBox="-50 -50 100 100"><circle class="lente" r="35.5"/><path class="fino" d="M-36 0H-1M1 0H36M0-36V-1M0 1V36M-3.5 3.5h7M-2.6 7h5.2M-3.5 10.5h7M-2.6 14h5.2M-6-1v2M-12-1v2M6-1v2M12-1v2"/><path class="grueso" d="M-38 0H-19M19 0H38M0 38V19"/><circle class="punto" r=".55"/></svg></div>
   <div id="crosshair" class="ch-nada"><i class="dot"></i><i class="ln t"></i><i class="ln b"></i><i class="ln l"></i><i class="ln r"></i><i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i class="c c4"></i><i class="ring"></i></div>
   <div id="hitmarker"><svg viewBox="0 0 48 48"><path d="M8 8l10 10M40 8L30 18M8 40l10-10M40 40L30 30"/><circle class="aro" cx="24" cy="24" r="21"/><path class="astillas" d="M24-6v7M24 47v7M-6 24h7M47 24h7"/></svg></div>
   <div id="avisoMira" class="hidden"></div>
@@ -239,7 +239,21 @@
   <div id="chatlog"></div>
   <input id="chatInput" class="hidden" maxlength="120" placeholder="Escribí y apretá Enter">
   <div id="damage"></div>
-  <div id="clickToPlay" class="hidden">Hacé clic para jugar<button id="btnPausaConfig" type="button">⚙ Configuración <small>Esc</small></button><button id="btnSalirPartida" type="button" data-son="volver">Salir de la partida</button></div>
+  <!-- con el mouse suelto: "Hacé clic para jugar" o, si ya se jugó, la pausa (pausa.js) -->
+  <div id="clickToPlay" class="hidden">
+    <div class="p-clic"><svg viewBox="0 0 24 34" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="31" rx="10.5"/><path class="lleno" d="M11 1.5A9.5 9.5 0 0 0 1.5 12v3H11z"/><path d="M12 2v13M2 15h20"/></svg>Hacé clic para jugar</div>
+    <div class="p-panel">
+      <div class="p-izq">
+        <h2>Pausa</h2>
+        <p>La partida sigue y te pueden eliminar.</p>
+        <button id="btnSeguir" class="primary" type="button">Seguir jugando</button>
+        <button id="btnPausaMapa" type="button">Ver el mapa</button>
+        <button id="btnPausaConfig" type="button">Configuración</button>
+        <button id="btnSalirPartida" type="button" data-son="volver">Salir de la partida</button>
+      </div>
+      <div class="p-der"><section class="p-desafios"></section><section class="p-teclas"></section></div>
+    </div>
+  </div>
   <div id="fin" class="hidden"></div>
 </div>
 

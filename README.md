@@ -319,6 +319,8 @@ Para recorrer la isla sin jugar, con el servidor levantado abrí http://localhos
 
   ![En la partida: cartel de eliminación, vida, armas, materiales y la lista de eliminaciones](docs/hud_partida.jpg)
 
+![La pausa: seguir, mapa, configuración, desafíos del día y teclas](docs/hud_pausa.jpg)
+
 - **Eliminado, victoria y tabla.** Si te eliminan ves en qué puesto quedaste, quién fue, con qué arma, a cuántos metros y cuánta vida le quedaba. Al terminar la partida aparece el ganador con una tabla de los cinco primeros (eliminaciones y daño), tu puesto, tu puntería y cuánto falta para volver a la sala.
 
   ![Eliminado: puesto, quién fue, con qué arma y tus números](docs/hud_eliminado.jpg)
@@ -378,7 +380,7 @@ Estas son las teclas de fábrica. **Todas se pueden cambiar** desde **⚙ Config
 | M | Abrir y cerrar el mapa (con el mapa abierto: clic marca, clic derecho saca la marca, rueda acerca, arrastrar mueve) |
 | Clic de la rueda o T | Marcar el lugar al que apuntás (otra vez en el mismo lugar la saca) |
 | Enter | Chat |
-| Esc | Soltar el mouse / abrir la configuración (con el mapa abierto, lo cierra) |
+| Esc | Soltar el mouse y abrir la pausa: seguir, mapa, configuración, salir, desafíos del día y teclas (la partida no se frena). Otra vez Esc abre la configuración; con el mapa abierto, lo cierra |
 
 En el auto:
 
@@ -548,6 +550,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/interpolar.js`: los demás jugadores se mueven parejo aunque la conexión salte: cada uno se dibuja un momento atrás en el tiempo, siguiendo el reloj del que mandó la posición. Pruebas de la red: `node tools/red/interpolar.mjs`, `servidor.mjs`, `juego.mjs` y `otra_partida.mjs`.
 - `public/js/movimiento.js`: moverse a pie (correr, sprint con energía, agacharse, saltar, trepar bordes y la tabla del daño por caída, que usa el servidor). Pruebas: `node tools/movimiento/pruebas.mjs` (física), `node tools/movimiento/servidor.mjs` (daño por caída) y `node tools/movimiento/juego.mjs` (con las teclas, en el navegador).
 - `public/js/main.js`: el juego en sí (cámara en tercera persona, física, disparo, red).
+- `public/js/pausa.js`: "Hacé clic para jugar" y la pausa, lo que se ve en la partida con el mouse suelto.
 - `public/js/hud.js` y `public/hud.css`: la pantalla de la partida (vida, inventario, munición, golpes, números de daño, avisos, eliminado, victoria con tabla). `tools/hud/pruebas.mjs`: sus pruebas (`PARTE=servidor` o `PARTE=pantalla`, `CAPTURAS=carpeta`).
 - `public/js/ambiente.js`: luz, cielo, nubes y tono de la imagen. `public/js/terreno.js`: materiales del terreno, las calles y el agua. `public/js/vegetacion.js`: árboles, arbustos, cactus y rocas. `public/js/pasto.js`: pasto, flores y juncos.
 - `public/js/calidad.js`: calidad gráfica según la compu, automática según los FPS, y recorte de lo que no se ve (lejos, fuera de la pantalla o tapado). `public/js/detalle.js`: detalle según la distancia de los modelos (LOD) sin que cambie lo que se ve. `public/js/rayos.js`: rayos rápidos con BVH. `public/js/fusion.js`: junta en pocas mallas los modelos de muchas piezas. `public/js/lucesLoot.js`: luces de cofres y loot en dos mallas. `tools/rendimiento/`: mediciones y pruebas del rendimiento (ver [Rendimiento](#rendimiento)).

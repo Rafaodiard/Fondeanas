@@ -32,7 +32,7 @@ Archivo: `public/js/mapaHud.js`. Minimapa, mapa grande, brújula y marcas del ju
 - `marcar()` (tecla `marcar`: clic de la rueda o T): sin el mapa, donde apunta la cámara (`castRay` de [[main.js]] + `world.rayTerrain`; mirando al mar, al agua). El mismo lugar otra vez la saca (tolerancia: 4 % de la distancia, mínimo 4 m).
 - `ponerMarca(p)` manda `marca` si la opción `compartirMarcas` está activa (ver [[Protocolo de red]]); al desactivarla manda `null`. `mensaje(m)` pone o saca la de otro. `reiniciar(snap.marcas)` al empezar la partida, `quitar(id)` cuando alguien muere o se va.
 - En el mundo: haz de luz de 260 m (`ShaderMaterial` aditivo que se desvanece arriba y cerca de la cámara, más ancho de lejos) y un aro en el piso que late. Etiqueta HTML (`#marcasMundo .marca-et`) con el nombre (las de otros) y la distancia; si queda afuera de la pantalla o atrás, va contra el borde.
-- Brújula (`#brujula`, arriba al centro): rumbos cada 15° con N, NE, E, SE, S, SO, O y NO, las marcas con su distancia y la próxima zona segura si estás afuera. Se esconde con el mapa abierto y cuando no hay a quién seguir.
+- Brújula (`#brujula`, arriba al centro): la cinta de rumbos se dibuja una vez por tamaño (`dibujarCinta`) y al girar solo se corre con transform (`moverBrujula`, 2026-12-23), para no gastar en cada cuadro. Los tamaños llegan por `ResizeObserver`. Tiene rumbos cada 15° con N, NE, E, SE, S, SO, O y NO, las marcas con su distancia y la próxima zona segura si estás afuera. Se esconde con el mapa abierto y cuando no hay a quién seguir.
 - Sonidos `sfx.marca()` y `sfx.quitarMarca()` de [[audio.js]].
 
 ## Pruebas

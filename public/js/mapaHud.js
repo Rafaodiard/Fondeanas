@@ -274,7 +274,7 @@ export function crearMapa(opts) {
   // ---------- DOM ----------
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
   const capaEt = el('div'); capaEt.id = 'marcasMundo';
-  const brujula = el('canvas'); brujula.id = 'brujula';
+  const brujula = el('div', '', '<div class="br-caja"><canvas></canvas><i class="br-zona hidden"></i></div><i class="br-aguja"></i>'); brujula.id = 'brujula';
   const raiz = el('div', 'hidden'); raiz.id = 'mapaGrande';
   raiz.setAttribute('role', 'dialog'); raiz.setAttribute('aria-label', 'Mapa de la isla');
   raiz.innerHTML = `
@@ -305,9 +305,9 @@ export function crearMapa(opts) {
   }));
   function textoAyuda() {
     const t = (id) => `<kbd>${teclaDe(id)}</kbd>`;
-    ayuda.innerHTML = `<p><kbd>Clic</kbd> poner o mover tu marca · <kbd>Clic der.</kbd> sacarla</p>
-      <p><kbd>Rueda</kbd> zoom · <kbd>Arrastrar</kbd> mover el mapa</p>
-      <p>${t('marcar')} sin el mapa: marcar donde apuntás · ${t('mapa')} cerrar</p>
+    ayuda.innerHTML = `<dl><dt><kbd>Clic</kbd></dt><dd>poner o mover tu marca</dd><dt><kbd>Clic der.</kbd></dt><dd>sacarla</dd>
+      <dt><kbd>Rueda</kbd></dt><dd>acercar o alejar</dd><dt><kbd>Arrastrar</kbd></dt><dd>mover el mapa</dd>
+      <dt>${t('marcar')}</dt><dd>marcar donde apuntás, sin abrir el mapa</dd><dt>${t('mapa')}</dt><dd>cerrar</dd></dl>
       <p class="mg-compartir">${opcion('compartirMarcas') ? 'Tu marca la ve toda la sala.' : 'Tu marca la ves solo vos.'} Se cambia en Configuración.</p>`;
   }
   textoAyuda();
@@ -454,7 +454,7 @@ export function crearMapa(opts) {
     return pie;
   }
   function dibujarMinimapa(t, dt) {
-    const css = minimapa.clientWidth || 180, W = Math.round(css * dpr());
+    const css = anchoMini || minimapa.clientWidth || 180, W = Math.round(css * dpr());
     if (minimapa.width !== W) { minimapa.width = W; minimapa.height = W; }
     const ctx = minimapa.getContext('2d');
     const p = posicionMia() || { x: 0, z: 0 };
@@ -746,61 +746,81 @@ export function crearMapa(opts) {
   }
 
   // ---------- Brújula ----------
+  // La cinta con los rumbos se dibuja una sola vez por tamaño y después solo se corre con transform; las marcas y la
+  // zona segura son elementos que también se corren. Así, girar no obliga a volver a dibujar nada.
   const PUNTOS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
-  function dibujarBrujula() {
-    const cssW = brujula.clientWidth || 420, cssH = brujula.clientHeight || 42;
-    const W = Math.round(cssW * dpr()), H = Math.round(cssH * dpr());
-    if (brujula.width !== W || brujula.height !== H) { brujula.width = W; brujula.height = H; }
-    const ctx = brujula.getContext('2d');
-    ctx.clearRect(0, 0, W, H);
-    const yo = posicionMia();
-    if (!yo || abierto) { brujula.classList.add('apagada'); return; }
-    brujula.classList.remove('apagada');
-    const cara = giroMio(), campo = Math.PI * 0.62; // grados visibles de lado a lado
-    const aX = (ang) => { let d = ang - cara; d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.abs(d) > campo / 2 ? null : W / 2 + (d / campo) * W; };
-    const g = ctx.createLinearGradient(0, 0, W, 0);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.15, 'rgba(0,0,0,.42)'); g.addColorStop(0.85, 'rgba(0,0,0,.42)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H * 0.56);
+  const CAMPO = 112; // grados que se ven de lado a lado
+  const caja = brujula.querySelector('.br-caja'), cinta = caja.querySelector('canvas'), zonaBr = brujula.querySelector('.br-zona');
+  const pines = new Map(); // id de la marca → { e, txt, x, d }
+  let anchoBr = 0, anchoMini = 0, corrida = null, apagada = null;
+  const girar = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  function dibujarCinta() {
+    const alto = caja.clientHeight, porGrado = anchoBr / CAMPO, total = (360 + CAMPO) * porGrado;
+    if (!alto) return;
+    const e = Math.min(dpr(), 4000 / total); // sin pasar de lo que aguanta una textura en cualquier placa
+    cinta.width = Math.round(total * e); cinta.height = Math.round(alto * e);
+    cinta.style.width = `${total}px`; cinta.style.height = `${alto}px`;
+    const ctx = cinta.getContext('2d');
+    ctx.scale(e, e);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    for (let gr = 0; gr < 360; gr += 5) {
-      const x = aX((gr * Math.PI) / 180);
-      if (x === null) continue;
-      const alfa = 1 - Math.abs(x - W / 2) / (W / 2);
-      if (gr % 45 === 0) {
-        ctx.font = `900 ${Math.round(13 * dpr())}px system-ui, sans-serif`;
-        ctx.fillStyle = gr === 0 ? `rgba(255,210,63,${alfa})` : `rgba(255,255,255,${alfa})`;
-        ctx.fillText(PUNTOS[gr / 45], x, H * 0.28);
-      } else if (gr % 15 === 0) {
-        ctx.font = `700 ${Math.round(9 * dpr())}px system-ui, sans-serif`;
-        ctx.fillStyle = `rgba(255,255,255,${alfa * 0.75})`;
-        ctx.fillText(String(gr), x, H * 0.28);
+    for (let gr = -60; gr <= 420; gr += 5) {
+      const x = (gr + CAMPO / 2) * porGrado, g = (gr + 360) % 360;
+      if (g % 45 === 0) {
+        ctx.font = `400 ${alto * (g % 90 ? 0.5 : 0.62)}px Anton, system-ui, sans-serif`;
+        ctx.fillStyle = g === 0 ? '#ffd23f' : '#fff';
+        ctx.fillText(PUNTOS[g / 45], x, alto * 0.55); // Anton queda alta en su caja
+      } else if (g % 15 === 0) {
+        ctx.font = `700 ${Math.max(10, alto * 0.36)}px system-ui, sans-serif`;
+        ctx.fillStyle = 'rgba(255,255,255,.8)';
+        ctx.fillText(String(g), x, alto * 0.5);
       } else {
-        ctx.fillStyle = `rgba(255,255,255,${alfa * 0.5})`;
-        ctx.fillRect(x - 0.5 * dpr(), H * 0.22, 1 * dpr(), H * 0.12);
+        ctx.fillStyle = 'rgba(255,255,255,.45)';
+        ctx.fillRect(x - 0.75, alto * 0.38, 1.5, alto * 0.24);
       }
     }
-    // marcas en la brújula, con la distancia abajo
-    for (const m of marcas.values()) {
-      const x = aX(rumbo(m.x - yo.x, m.z - yo.z));
-      if (x === null) continue;
-      pin(ctx, x, H * 0.62, 6.5 * dpr(), m.color);
-      ctx.font = `800 ${Math.round(9.5 * dpr())}px system-ui, sans-serif`; ctx.fillStyle = '#fff';
-      ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 3 * dpr(); ctx.lineJoin = 'round';
+    corrida = null;
+  }
+  // los tamaños llegan solos cuando cambian (ventana, tamaño del HUD): no se miden en cada cuadro
+  const mirarTamano = new ResizeObserver(() => {
+    anchoMini = minimapa.clientWidth || anchoMini;
+    const w = caja.clientWidth;
+    if (w && w !== anchoBr) { anchoBr = w; dibujarCinta(); }
+  });
+  mirarTamano.observe(brujula); mirarTamano.observe(minimapa);
+  document.fonts?.load('400 20px Anton').then(() => { if (anchoBr) dibujarCinta(); }).catch(() => {});
+
+  // corre un elemento de la brújula al rumbo dado (rad); los que quedan afuera se apoyan en el borde
+  function ponerEnBrujula(e, rum, cara) {
+    const lim = CAMPO / 2 - 2, gr = (girar(rum - cara) * 180) / Math.PI;
+    const x = Math.round(((Math.max(-lim, Math.min(lim, gr)) + CAMPO / 2) / CAMPO) * anchoBr);
+    if (e.x === x) return;
+    e.x = x;
+    e.style.transform = `translate(${x}px, 0)`;
+    e.classList.toggle('afuera', Math.abs(gr) > lim);
+  }
+  function moverBrujula() {
+    const yo = posicionMia(), no = !yo || abierto;
+    if (no !== apagada) { apagada = no; brujula.classList.toggle('apagada', no); }
+    if (no || !anchoBr) return;
+    const cara = giroMio(), gr = (((cara * 180) / Math.PI) % 360 + 360) % 360;
+    const x = Math.round(gr * (anchoBr / CAMPO) * 2) / 2;
+    if (x !== corrida) { corrida = x; cinta.style.transform = `translate3d(${-x}px, 0, 0)`; }
+    for (const [id, m] of marcas) {
+      let p = pines.get(id);
+      if (!p) {
+        p = el('span', 'br-pin', '<i></i><b></b>'); p.txt = p.lastChild;
+        pines.set(id, p); brujula.append(p);
+      }
+      if (p.color !== m.color) { p.color = m.color; p.style.setProperty('--c', m.color); }
+      ponerEnBrujula(p, rumbo(m.x - yo.x, m.z - yo.z), cara);
       const d = textoDistancia(Math.hypot(m.x - yo.x, m.z - yo.z));
-      ctx.strokeText(d, x, H * 0.84); ctx.fillText(d, x, H * 0.84);
+      if (p.d !== d) { p.d = d; p.txt.textContent = d; }
     }
-    // zona segura si se está afuera
-    const n = tormentaActual?.next;
-    if (n && Math.hypot(yo.x - n.x, yo.z - n.z) > n.r) {
-      const x = aX(rumbo(n.x - yo.x, n.z - yo.z));
-      if (x !== null) {
-        ctx.beginPath(); ctx.arc(x, H * 0.62 - 4 * dpr(), 4.5 * dpr(), 0, Math.PI * 2);
-        ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#8a4dff'; ctx.lineWidth = 2 * dpr(); ctx.stroke();
-      }
-    }
-    // hacia dónde se mira
-    ctx.fillStyle = '#ffd23f';
-    ctx.beginPath(); ctx.moveTo(W / 2 - 5 * dpr(), H * 0.5); ctx.lineTo(W / 2 + 5 * dpr(), H * 0.5); ctx.lineTo(W / 2, H * 0.5 - 6 * dpr()); ctx.fill();
+    for (const [id, p] of pines) if (!marcas.has(id)) { p.remove(); pines.delete(id); }
+    // hacia dónde queda la zona segura, si se está afuera
+    const n = tormentaActual?.next, fuera = !!n && Math.hypot(yo.x - n.x, yo.z - n.z) > n.r;
+    if (fuera !== zonaBr.fuera) { zonaBr.fuera = fuera; zonaBr.classList.toggle('hidden', !fuera); }
+    if (fuera) ponerEnBrujula(zonaBr, rumbo(n.x - yo.x, n.z - yo.z), cara);
   }
 
   // ---------- Haces y etiquetas en el mundo ----------
@@ -826,10 +846,12 @@ export function crearMapa(opts) {
       if (atras) { x = -x; y = -y; }
       const mg = 0.92, fuera = atras || Math.abs(x) > mg || Math.abs(y) > mg;
       if (fuera) { const f = mg / Math.max(Math.abs(x), Math.abs(y), 1e-3); x *= f; y *= f; if (atras && Math.abs(y) < 0.5) y = -0.5; }
-      m.et.style.transform = `translate(${((x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-y * 0.5 + 0.5) * h).toFixed(1)}px)`;
+      const lugar = `translate(${((x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-y * 0.5 + 0.5) * h).toFixed(1)}px)`;
+      if (lugar !== m.lugar) { m.lugar = lugar; m.et.style.transform = lugar; }
       m.et.classList.toggle('borde', fuera);
       const d = yo ? Math.hypot(m.x - yo.x, m.z - yo.z) : dCam;
-      m.et.querySelector('b').textContent = textoDistancia(d);
+      const txt = textoDistancia(d);
+      if (txt !== m.txt) { m.txt = txt; (m.etB ||= m.et.querySelector('b')).textContent = txt; }
       m.et.classList.toggle('cerca', d < 8);
     }
   }
@@ -843,7 +865,7 @@ export function crearMapa(opts) {
     acumMini += dt;
     if (abierto) dibujarGrande(t);
     else if (!hz || acumMini >= 1 / hz) { dibujarMinimapa(t, acumMini); acumMini = 0; }
-    dibujarBrujula();
+    moverBrujula();
     actualizarMundo();
   }
 
