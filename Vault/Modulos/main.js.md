@@ -38,7 +38,7 @@ Ver [[Bus, caída y paracaídas]] y [[Deslizarse]].
 
 [[world.js]] · [[caida.js]] · [[assets.js]] · [[models.js]] · [[items.js]] · [[audio.js]] · [[rig.js]] (`setRigEnv`) · [[iconos.js]] (`prepararIconos`, `iconoDe`, `iconoPico`) · [[loot.js]] (`luzLoot`, `animarLoot`, `createChest`, `abrirCofre`) · [[controles.js]] · [[configuracion.js]] · [[construir.js]]
 
-Al arrancar completa `MODEL.clone` y `MODEL.baked` de [[world.js]] con las funciones de [[assets.js]].
+Al arrancar completa `MODEL.clone` de [[world.js]] con la función de [[assets.js]].
 
 ## Autos (2026-11-26)
 

@@ -11,7 +11,7 @@ import {
   WEAPONS, CONSUMABLES, AMMO, MATERIALS, BUILD_COST, MAX_MATS, PICKAXE, PUNTO_DEBIL, SLOTS, GRID, DIRS, CHEST_HOLD, RECOGER_SOLO, seRecogeSolo,
   randomWeapon, randomConsumable, randomAmmo, randomMat, weaponDamage, danioTiro, weaponReload, porCartucho, CARTUCHO_ANTES, structKey,
 } from './public/js/items.js';
-import { TIPOS, normalizar, motivoNoEncaja, sinApoyo, vidaDe, editValida, OBRA, ALCANCE_EDICION, cajaPieza, superficie, DEBAJO } from './public/js/construccion.js';
+import { TIPOS, normalizar, motivoNoEncaja, sinApoyo, vidaDe, editValida, OBRA, ALCANCE_EDICION, cajaPieza, superficie, DEBAJO, TURBO_MS } from './public/js/construccion.js';
 import { AUTO, nuevoAuto, aplicarRed, estadoRed, autoPublico, asientoLibre, rapidez, materialChoque, impacto, claveChoque } from './public/js/autos.js';
 import { repartirLoot, acomodarLoot, trayectoLoot, LOOT_RADIO, LOOT_ALTO } from './public/js/lugarLoot.js';
 import { totalValido, dificultadValida, cuantosBots, BOT_TOTALES } from './public/js/opcionesBots.js';
@@ -337,7 +337,7 @@ function sacarBots(room) {
 
 function resetPlayer(p, room) {
   p.hp = 100; p.shield = 0; p.alive = true; p.kills = 0; p.killsP = 0; p.killsB = 0; p.premiada = 0; p.state = 'bus';
-  p.pos = [...room.bus.from]; p.gatillo = {}; p.sacaHasta = 0; p.enVuelo = new Map(); p.nTiro = 0; p.margen = null; p.tTormenta = 0; p.recarga = null; p.abriendo = null; p.lastSwing = 0; p.debil = null; p.use = null; p.auto = null; p.marca = null;
+  p.pos = [...room.bus.from]; p.gatillo = {}; p.obra = {}; p.sacaHasta = 0; p.enVuelo = new Map(); p.nTiro = 0; p.margen = null; p.tTormenta = 0; p.recarga = null; p.abriendo = null; p.lastSwing = 0; p.debil = null; p.use = null; p.auto = null; p.marca = null;
   p.danio = 0; p.tiros = 0; p.aciertos = 0; p.puesto = 0; p.tMuerte = 0; // para la tabla del final
   p.slots = Array(SLOTS).fill(null);
   p.ammo = { ligera: 0, media: 0, pesada: 0, cartuchos: 0, cohetes: 0 };
@@ -894,18 +894,22 @@ function handleGame(room, player, msg) {
       break;
     }
     case 'build': {
-      if (!player.alive || ['bus', 'falling', 'glider', 'auto'].includes(player.state) || room.phase !== 'playing') break;
+      // el cliente ya la muestra puesta: si no va, buildNo (con el número de pedido) para que la saque
+      const no = () => { if (!player.bot) send(player.ws, { t: 'buildNo', n: Number.isInteger(msg.n) ? msg.n : 0 }); };
+      if (!player.alive || ['bus', 'falling', 'glider', 'auto'].includes(player.state) || room.phase !== 'playing') { no(); break; }
       const { type, i, j, y, dir, mat } = msg;
-      if (!TIPOS.includes(type) || !Object.hasOwn(MATERIALS, mat)) break;
-      if (![i, j, y * 2, dir].every(Number.isInteger) || dir < 0 || dir > 3) break;
-      if (player.mats[mat] < BUILD_COST) break;
+      if (!TIPOS.includes(type) || !Object.hasOwn(MATERIALS, mat)) { no(); break; }
+      if (![i, j, y * 2, dir].every(Number.isInteger) || dir < 0 || dir > 3) { no(); break; }
+      if (player.mats[mat] < BUILD_COST || !gastar(player.obra, now, 1100 / TURBO_MS, 12)) { no(); break; }
       const cx = i * GRID + GRID / 2, cz = j * GRID + GRID / 2;
-      if (Math.hypot(cx - player.pos[0], cz - player.pos[2]) > GRID * 3 || Math.abs(y - player.pos[1]) > GRID * 2.5) break;
+      if (Math.hypot(cx - player.pos[0], cz - player.pos[2]) > GRID * 3 || Math.abs(y - player.pos[1]) > GRID * 2.5) { no(); break; }
       const s = normalizar({ type, i, j, y, dir, mat, e: 0 });
       s.key = structKey(s);
       // grilla de encastre (construccion.js): lugar libre, misma grilla que lo que toca y apoyada en el piso,
       // en el mapa o en el borde de otra construcción. Lo mismo que pinta de verde la vista previa.
-      if (motivoNoEncaja(room.world, s)) break;
+      if (motivoNoEncaja(room.world, s)) { no(); break; }
+      const sube = superficie(s, player.pos[0], player.pos[2]);
+      if (sube !== null && sube > player.pos[1]) darMargen(player, GRID + 1); // la pieza lo levanta
       s.born = Date.now(); s.dano = 0;
       s.owner = player.id;
       room.world.addStruct(s);
@@ -920,9 +924,10 @@ function handleGame(room, player, msg) {
       if (!player.alive || room.phase !== 'playing') break;
       const s = room.world.structs.get(msg.key);
       if (!s || s.owner !== player.id) break;
+      const como = () => send(player.ws, { t: 'structEdit', key: s.key, e: s.e, dir: s.dir }); // no va: que vuelva a verla como está
       const b = cajaPieza(s);
-      if (dist3([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2], [player.pos[0], player.pos[1] + 1, player.pos[2]]) > ALCANCE_EDICION + 2) break;
-      if (!editValida(s.type, msg.e)) break;
+      if (dist3([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2], [player.pos[0], player.pos[1] + 1, player.pos[2]]) > ALCANCE_EDICION + 2) { como(); break; }
+      if (!editValida(s.type, msg.e)) { como(); break; }
       const dir = s.type === 'rampa' && Number.isInteger(msg.dir) && msg.dir >= 0 && msg.dir <= 3 ? msg.dir : s.dir;
       room.world.editStruct(s.key, msg.e, dir);
       broadcast(room, { t: 'structEdit', key: s.key, e: s.e, dir: s.dir });
@@ -1134,10 +1139,12 @@ function explode(room, attacker, at, def, base) {
     if (target !== attacker) avisarGolpe(room, attacker, target, dmg);
     damagePlayer(room, target, target === attacker ? dmg * 0.5 : dmg, attacker, 'lanzacohetes');
   }
+  const rotas = []; // todo lo que rompe la explosión se derrumba y se avisa junto
   for (const s of [...room.world.structs.values()]) {
     const c = [s.i * GRID + GRID / 2, s.y + GRID / 2, s.j * GRID + GRID / 2];
-    if (dist3(c, at) < def.splash + GRID * 0.6) damageStruct(room, s, def.struct);
+    if (dist3(c, at) < def.splash + GRID * 0.6) damageStruct(room, s, def.struct, rotas);
   }
+  avisarRotas(room, rotas);
   // piezas del mapa dentro del radio (cada una una sola vez, con menos daño cuanto más lejos)
   const golpes = new Map();
   room.world.sol.near(at[0], at[2], def.splash, (s) => {
@@ -1384,16 +1391,22 @@ function avisarDebil(room, player, o, at, nCliente, crit, now) {
   send(player.ws, msg);
 }
 
-function damageStruct(room, s, dmg) {
+// rotas: si viene, lo que se rompe se junta ahí y después se avisa todo junto (avisarRotas).
+function damageStruct(room, s, dmg, rotas = null) {
   if (!room.world.structs.has(s.key) || !(dmg > 0)) return;
   s.dano = (s.dano || 0) + dmg;
   const hp = vidaDe(s, Date.now());
   if (hp <= 0) {
     room.world.removeStruct(s.key);
-    const cajas = [cajaPieza(s)];
-    broadcast(room, { t: 'structDel', key: s.key, caidas: derrumbar(room, cajas) });
-    acomodarItems(room, cajas);
+    if (rotas) rotas.push(s); else avisarRotas(room, [s]);
   } else broadcast(room, { t: 'structHp', key: s.key, hp: Math.ceil(hp), dano: Math.round(s.dano) });
+}
+
+function avisarRotas(room, rotas) {
+  if (!rotas.length) return;
+  const cajas = rotas.map(cajaPieza);
+  broadcast(room, { t: 'structDel', key: rotas[0].key, caidas: [...rotas.slice(1).map((s) => s.key), ...derrumbar(room, cajas)] });
+  acomodarItems(room, cajas);
 }
 
 // Saca las construcciones que quedaron sin apoyo (como en el género: lo que no llega al piso se cae). Devuelve sus claves.

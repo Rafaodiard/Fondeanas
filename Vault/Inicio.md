@@ -25,6 +25,8 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[colision.js]] | `public/js/colision.js` | Sólidos del mapa en grilla espacial: piso, techo y paredes |
 | [[ambiente.js]] | `public/js/ambiente.js` | Luz, cielo, nubes y tono de la imagen (juego y visor del mapa) |
 | [[terreno.js]] | `public/js/terreno.js` | Materiales del terreno, las calles y el agua |
+| [[vegetacion.js]] | `public/js/vegetacion.js` | Árboles de nueve especies, arbustos, cactus y rocas |
+| [[pasto.js]] | `public/js/pasto.js` | Pasto, flores y juncos alrededor de la cámara |
 | [[mallas.js]] | `public/js/mallas.js` | Junta los planos en pocas mallas y les da texturas procedurales |
 | [[items.js]] | `public/js/items.js` | Armas, rarezas, munición, consumibles, materiales, construcciones (compartido) |
 | [[assets.js]] | `public/js/assets.js` | Carga de los GLB y clonado con tintes |

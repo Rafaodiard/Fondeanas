@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { MATERIALS, MAT_ORDER, BUILD_COST } from './items.js';
 import {
   TIPOS, NOMBRES, objetivoPieza, motivoNoEncaja, MOTIVOS, superficie, rayoEdicion, marcasIniciales, resultadoEdicion, ALCANCE_EDICION, cajaPieza,
+  OBRA, HP_INICIAL, TURBO_MS,
 } from './construccion.js';
 import { makeStructMesh, pintarFantasma, grillaEdicion, pintarGrilla, liberarGrilla, liberar } from './construccion3d.js';
 import { registrarAccion, registrarOpcion, opcion, teclaDe } from './controles.js';
@@ -29,10 +30,13 @@ const ICONOS = {
   techo: '<svg viewBox="0 0 40 40"><path d="M3 29 20 9l17 20Z"/><path d="M20 9 14 29M20 9l12 20M3 29h34"/></svg>',
 };
 
-export function crearConstruccion({ scene, camera, me, getWorld, getMyId, sendMsg, ui, sfx, feed }) {
+export function crearConstruccion({ scene, camera, me, getWorld, getMyId, sendMsg, ui, sfx, feed, alPoner }) {
   let ultima = 'pared'; // pieza que vuelve a elegir Q
   let giro = 0; // vueltas extra de la rampa (R)
   let fantasma = null, fantasmaKey = '', objetivoActual = null, ultimaColocada = '', tColocada = 0, motivo = null, clicSuelto = true, avisoNo = false;
+  // Piezas puestas en la pantalla que el servidor todavía no confirmó: n (número de pedido) -> { s, t }.
+  const enViaje = new Map();
+  let nPieza = 0, clic = false;
   let edit = null; // { s, grilla, marcas, camino, pinta, hover, valida }
   const _o = new THREE.Vector3(), _d = new THREE.Vector3();
 
@@ -125,10 +129,56 @@ export function crearConstruccion({ scene, camera, me, getWorld, getMyId, sendMs
     const ahora = performance.now();
     if (!mouseDown) clicSuelto = true;
     const seguido = opcion('construirSeguido') !== false;
-    if (mouseDown && ok && (seguido || clicSuelto) && ahora - tColocada > 90 && (t.key !== ultimaColocada || ahora - tColocada > 400)) {
+    if (mouseDown && ok && (seguido || clicSuelto) && ahora - tColocada >= TURBO_MS && (t.key !== ultimaColocada || ahora - tColocada > 400)) {
       tColocada = ahora; ultimaColocada = t.key; clicSuelto = false;
-      sendMsg({ t: 'build', type: t.type, i: t.i, j: t.j, y: t.y, dir: t.dir, mat: t.mat });
+      poner(world, t);
     }
+  }
+
+  // ---------- Al instante ----------
+  // La pieza aparece y ya se pisa sin esperar al servidor, que después la confirma (structAdd) o la rechaza (buildNo).
+  function poner(world, t) {
+    const n = ++nPieza;
+    sendMsg({ t: 'build', n, type: t.type, i: t.i, j: t.j, y: t.y, dir: t.dir, mat: t.mat });
+    const max = MATERIALS[t.mat].hp;
+    const s = { key: t.key, type: t.type, i: t.i, j: t.j, y: t.y, dir: t.dir, mat: t.mat, e: 0, owner: getMyId(), hp: Math.ceil(max * HP_INICIAL), max, dano: 0, obra: OBRA[t.mat], crece: OBRA[t.mat] };
+    world.addStruct(s);
+    enViaje.set(n, { s, t: performance.now() });
+    me.mats[t.mat] -= BUILD_COST;
+    autoMaterial();
+    alAgregar(s);
+    alPoner(s);
+    me.onBuildChange?.();
+  }
+  function sacarDeViaje(n) {
+    const p = enViaje.get(n), world = getWorld();
+    enViaje.delete(n);
+    if (!p) return;
+    if (world?.structs.get(p.s.key) === p.s) world.removeStruct(p.s.key);
+    me.mats[p.s.mat] += BUILD_COST;
+    me.onBuildChange?.();
+  }
+  // structAdd: devuelve true si era una pieza propia que ya estaba puesta.
+  function confirmar(m) {
+    const s = getWorld().structs.get(m.key);
+    if (!s) return false;
+    for (const [n, p] of enViaje) {
+      if (p.s !== s) continue;
+      enViaje.delete(n);
+      if (m.owner === s.owner && m.mat === s.mat && m.dir === s.dir) { s.dano = m.dano; return true; }
+      me.mats[s.mat] += BUILD_COST; // otro la puso antes: queda la suya (el inventario que sigue trae la cuenta exacta)
+    }
+    getWorld().removeStruct(m.key);
+    return false;
+  }
+  // El inventario del servidor todavía no descuenta lo que está en viaje.
+  function descontarEnViaje() { for (const { s } of enViaje.values()) me.mats[s.mat] -= BUILD_COST; }
+  // structEdit: las ediciones propias ya se ven; solo se hace caso a la última respuesta.
+  function alEditar(m) {
+    const s = getWorld().structs.get(m.key);
+    if (!s) return;
+    if (s.ediciones > 0 && --s.ediciones > 0) return;
+    if (s.e !== m.e || s.dir !== m.dir) getWorld().editStruct(m.key, m.e, m.dir);
   }
   // Cartel corto en la ayuda de construcción cuando la pieza no encaja (por qué está roja).
   function ponerMotivo(m) {
@@ -182,6 +232,7 @@ export function crearConstruccion({ scene, camera, me, getWorld, getMyId, sendMs
     const s = edit.s;
     if (e !== (s.e || 0) || dir !== s.dir) {
       sendMsg({ t: 'edit', key: s.key, e, dir });
+      s.ediciones = (s.ediciones || 0) + 1;
       getWorld().editStruct(s.key, e, dir); // se ve al instante; el servidor confirma con structEdit
       sfx.build(s.mat);
     }
@@ -232,6 +283,10 @@ export function crearConstruccion({ scene, camera, me, getWorld, getMyId, sendMs
   function update(dt, mouseDown) {
     const world = getWorld();
     if (!world) return;
+    // un clic más corto que un cuadro también cuenta
+    if (clic) { mouseDown = true; clic = false; }
+    // sin respuesta (se cortó la red): se saca
+    for (const [n, p] of enViaje) if (performance.now() - p.t > 4000) sacarDeViaje(n);
     if (edit) actualizarEdicion(world, mouseDown);
     else actualizarFantasma(world, mouseDown);
   }
@@ -260,16 +315,18 @@ export function crearConstruccion({ scene, camera, me, getWorld, getMyId, sendMs
   function alAgregar(s) {
     s.recibido = performance.now();
     s.creceHasta = s.recibido + (s.crece || 0) * 1000;
-    // como en el género: una rampa o un piso que aparece donde estoy parado me sube arriba (no quedo adentro)
+    // como en el género: una rampa o un piso que aparece donde estoy parado me sube arriba (no quedo adentro). Si es mía,
+    // hasta la altura entera de la pieza; si es de otro, solo un poco.
     if (me.state !== 'ground' || s.type === 'pared') return;
     const top = superficie(s, me.pos.x, me.pos.z);
-    if (top !== null && top > me.pos.y && top < me.pos.y + 2.2) { me.pos.y = top; if (me.vel.y < 0) me.vel.y = 0; }
+    if (top !== null && top > me.pos.y && top < me.pos.y + (s.owner === getMyId() && s.type === 'rampa' ? 4.1 : 2.2)) { me.pos.y = top; if (me.vel.y < 0) me.vel.y = 0; }
   }
   function alCambiarVida(s, hp) { s.hp = hp; s.recibido = performance.now(); }
 
-  function cancelar() { terminarEdicion(); if (me.build) { me.build = null; limpiarFantasma(); } }
+  function cancelar() { enViaje.clear(); clic = false; terminarEdicion(); if (me.build) { me.build = null; limpiarFantasma(); } }
 
   return {
+    clic: () => { clic = true; }, confirmar, rechazar: sacarDeViaje, descontarEnViaje, alEditar,
     accion, update, hud, contexto, cancelar, salir, autoMaterial, alAgregar, alCambiarVida,
     get editando() { return !!edit; },
     get objetivo() { return objetivoActual; },

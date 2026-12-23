@@ -26,13 +26,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { World, MODEL } from './js/world.js';
-import { loadAssets, cloneAsset, bakedParts } from './js/assets.js';
+import { loadAssets, cloneAsset } from './js/assets.js';
 import { createChest, abrirCofre, luzLoot } from './js/loot.js';
 import { createAuto } from './js/models.js';
 import { crearAmbiente, prepararTono } from './js/ambiente.js';
 
 await loadAssets();
-MODEL.clone = cloneAsset; MODEL.baked = bakedParts; MODEL.cofre = createChest; MODEL.abrirCofre = abrirCofre;
+MODEL.clone = cloneAsset; MODEL.cofre = createChest; MODEL.abrirCofre = abrirCofre;
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
@@ -81,6 +81,7 @@ function frame(t) {
   camera.position.add(mv); controls.target.add(mv);
   controls.update();
   ambiente.actualizar(t / 1000, controls.target);
+  world.actualizarVista(camera.position, { arboles: 60, pasto: 60 });
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
