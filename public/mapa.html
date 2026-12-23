@@ -81,6 +81,7 @@ function frame(t) {
   camera.position.add(mv); controls.target.add(mv);
   controls.update();
   ambiente.actualizar(t / 1000, controls.target);
+  world.actualizarVista(camera.position, { arboles: 90, pasto: 70 });
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
