@@ -447,7 +447,7 @@ function alturaPodio(x) { const p = W.modelos.podio.attributes.position; let y =
 function listaPavos() {
   const l = $('pPavos'); l.textContent = '';
   const li = (a, b, c) => { const e = document.createElement('li'), s = document.createElement('span'), n = document.createElement('b'); s.textContent = a; n.textContent = b; if (c) e.className = c; e.append(s, n); l.append(e); };
-  if (ganados) { for (const [tx, n] of ganados.detalle || []) li(tx, `+${n}`); li('Pavos', `+${ganados.ganados}`, 'total'); if (ganados.tope) li('Llegaste al tope de pavos de hoy', ''); } else if (!sesion.cuenta && corroAlguna()) li('Entrá con tu cuenta para ganar pavos', '');
+  if (ganados) { for (const [tx, n] of ganados.detalle || []) li(tx, `${n > 0 ? '+' : ''}${n}`); li('Pavos', `+${ganados.ganados}`, 'total'); if (ganados.tope) li('Llegaste al tope de pavos de hoy', ''); } else if (!sesion.cuenta && corroAlguna()) li('Entrá con tu cuenta para ganar pavos', '');
 }
 const corroAlguna = () => orden.includes(yo);
 function cuadroPodio(t) {

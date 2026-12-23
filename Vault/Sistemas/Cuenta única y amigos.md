@@ -35,3 +35,4 @@ El mismo usuario, los mismos pavos y los mismos amigos en la portada y en todos 
 
 - `node tools/cuentas/amigos.mjs`: amigos, invitaciones, pavos, cuentas de antes y la API.
 - `node tools/cuentas/navegador.mjs`: portada, panel, celular, entrar a la sala del amigo y cerrar sesión en otra pestaña.
+- `node tools/cuentas/juegos.mjs`: con dos cuentas en Gran Tropezón: invitar, *Unirme*, jugar, cobrar los pavos y verlos en la portada y en Fortnine.
