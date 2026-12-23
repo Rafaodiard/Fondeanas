@@ -117,6 +117,47 @@ try {
   }
   ok(apagadosTotal > 0, `el recorte apagó cosas fuera de la pantalla o tapadas (${apagadosTotal} en total)`);
 
+  // Modelos juntados (fusion.js), luces del loot en dos llamadas (lucesLoot.js) y detalle fino de los edificios
+  console.log('Menos llamadas de dibujo');
+  const jun = await page.evaluate(async () => {
+    const g = window.__game, w = g.world, mallas = (o) => { let n = 0; o.traverse((k) => { if (k.isMesh) n++; }); return n; };
+    const armas = [...g.items.values()].map((e) => e.mesh).filter((m) => m.userData.loot?.esArma), a = g.autos.autos[0].mesh.userData;
+    const r = { auto: Math.max(...g.autos.autos.map((e) => mallas(e.mesh))), arma: Math.max(...armas.map(mallas)), armas: armas.length, ruedas: Object.values(a.ruedas).filter((o) => mallas(o) === 1).length, volante: !!a.volante && mallas(a.volante) === 1 };
+    const bus = g.scene.children.find((o) => o.userData.props); // las hélices giran solas
+    if (bus) { r.bus = mallas(bus); r.helices = bus.userData.props.filter((o) => mallas(o) === 1).length; }
+    a.frenos.emissiveIntensity = 4; r.freno = a.mat.userData.u.uFreno.value; a.frenos.emissiveIntensity = 1;
+    // cada pieza que se rompe tiene sus vértices donde está la pieza (las tandas los cambian de lugar en la malla)
+    let piezas = 0, malas = 0;
+    for (const [id, L] of w.lotePz) {
+      const c = w.piezas[id]?.aabb; if (!c || w.piezas[id].fija) continue;
+      piezas++;
+      let mal = false;
+      for (const [k, v0, v1] of L.rangos.get(id) || []) {
+        const p = L.mallas[k].geometry.attributes.position;
+        for (let i = v0; i < v1 && !mal; i++) if (p.getX(i) < c[0] - 0.3 || p.getX(i) > c[3] + 0.3 || p.getY(i) < c[1] - 0.3 || p.getY(i) > c[4] + 0.3 || p.getZ(i) < c[2] - 0.3 || p.getZ(i) > c[5] + 0.3) mal = true;
+      }
+      if (mal) malas++;
+    }
+    Object.assign(r, { piezas, malas });
+    // de lejos: con y sin el detalle fino se ve casi igual y se dibuja bastante menos
+    const R = g.renderer, gl = R.getContext(), t = R.getDrawingBufferSize(new (g.camera.position.constructor)());
+    const foto = () => { R.shadowMap.needsUpdate = true; R.info.reset(); R.render(g.scene, g.camera); const b = new Uint8Array(t.x * t.y * 4); gl.readPixels(0, 0, t.x, t.y, gl.RGBA, gl.UNSIGNED_BYTE, b); return [b, R.info.render.triangles]; };
+    w.detalleFino(g.camera, t.y);
+    const [A, ta] = foto();
+    for (const m of w.mallasFinas) m.geometry.setDrawRange(0, Infinity);
+    const [B, tb] = foto();
+    let dif = 0;
+    for (let i = 0; i < A.length; i += 4) if (Math.max(Math.abs(A[i] - B[i]), Math.abs(A[i + 1] - B[i + 1]), Math.abs(A[i + 2] - B[i + 2])) > 24) dif++;
+    return { ...r, ta, tb, dif: (100 * dif) / (t.x * t.y), luces: g.scene.children.filter((o) => /del loot$/.test(o.name)).length };
+  });
+  ok(jun.auto <= 9 && jun.ruedas === 4 && jun.volante, `un auto son ${jun.auto} mallas, con sus 4 ruedas y el volante sueltos`);
+  ok(jun.bus <= 6 && jun.helices === 2, `el bus son ${jun.bus} mallas, con las ${jun.helices} hélices sueltas`);
+  ok(jun.freno === 4, 'las luces de freno siguen prendiéndose');
+  ok(jun.armas > 0 && jun.arma <= 2, `un arma del piso son ${jun.arma} mallas (${jun.armas} armas)`);
+  ok(jun.luces === 2, 'las luces de todo el loot y los cofres son dos mallas');
+  ok(jun.piezas > 1000 && jun.malas === 0, `las ${jun.piezas} piezas rompibles tienen sus vértices en su lugar${jun.malas ? ` (${jun.malas} no)` : ''}`);
+  ok(jun.ta < jun.tb && jun.dif < 0.6, `detalle fino de lejos: ${Math.round(jun.tb / 1000)}k → ${Math.round(jun.ta / 1000)}k triángulos, cambia el ${jun.dif.toFixed(3)} % de los píxeles`);
+
   // Calidad automática: con FPS bajos baja de nivel sola, con FPS altos sube
   console.log('Calidad automática');
   const auto = await page.evaluate(() => {

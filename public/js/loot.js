@@ -7,8 +7,10 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ASSETS, cloneAsset } from './assets.js';
-import { createWeaponModel } from './models.js';
-import { RARITIES } from './items.js';
+import { createWeaponModel, createAuto, createBus } from './models.js';
+import { fundir, materialFundido, PAPEL } from './fusion.js';
+import { crearLucesLoot, MODO } from './lucesLoot.js';
+import { RARITIES, WEAPONS } from './items.js';
 import { pisoLoot, techoLoot } from './lugarLoot.js';
 
 const ALTURA = 0.5;          // altura del centro del objeto sobre el piso
@@ -62,7 +64,7 @@ function texturas() {
   c.fillStyle = g;
   c.fillRect(0, 0, 128, 128);
   const mk = (cv) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; };
-  _tex = { radial: mk(radial), haz: mk(haz), anillo: mk(anillo) };
+  _tex = { radial: mk(radial), haz: mk(haz), anillo: mk(anillo), formas: { radial, haz, anillo } };
   return _tex;
 }
 
@@ -96,6 +98,16 @@ function chispas(n, color, radio, alto, tam) {
   p.frustumCulled = false;
   p.userData = { semilla, radio, alto };
   return p;
+}
+
+// Semillas de unas chispas que se dibujan todas juntas (lucesLoot.js) y su escritura en cada cuadro.
+const semillas = (n) => Array.from({ length: n }, () => [Math.random(), Math.random() * Math.PI * 2, 0.6 + Math.random() * 0.8, 0.55 + Math.random() * 0.45]);
+function escribirChispas(luces, { semilla, radio, alto, tam }, color, s, x, y, z) {
+  const op = 0.75 + 0.25 * Math.sin(s * 3.1);
+  for (const [f, ang, vel, r] of semilla) {
+    const k = (f + s * 0.18 * vel) % 1, giro = ang + s * 0.6 * vel, rr = radio * r * (1 - k * 0.35);
+    luces.chispa(x + Math.cos(giro) * rr, y + k * alto, z + Math.sin(giro) * rr, tam, color, op);
+  }
 }
 
 function moverChispas(p, s) {
@@ -162,6 +174,27 @@ function objetoProcedural(item, color) {
   return g;
 }
 
+const _rarezas = new Map();
+function materialRareza(w, color) {
+  if (!_rarezas.has(color)) {
+    let ref = null;
+    w.traverse((o) => { if (o.isMesh) ref ||= o.material; });
+    _rarezas.set(color, materialFundido({ tinte: color, envMap: ref?.envMap || null, envMapIntensity: ref?.envMapIntensity ?? 1 }));
+  }
+  return _rarezas.get(color);
+}
+
+/** Los modelos juntados (fusion.js) armados una vez, para preparar su detalle (detalle.js) mientras se está en el menú. */
+export function modelosJuntos() {
+  const armas = ASSETS.armas ? Object.keys(WEAPONS).map((k) => juntarArma(createWeaponModel(k, '#ffffff', true), k, undefined)) : [];
+  return [createAuto('#ffffff'), createBus(), ...armas];
+}
+// En el piso no se le mueven piezas: va en dos mallas (la de la textura y la de los colores lisos) y no en siete.
+function juntarArma(w, tipo, material) {
+  if (w.userData.glb) fundir(w, `piso_${tipo}`, { papeles: { Rareza: PAPEL.TINTE }, material });
+  return w;
+}
+
 export function createItemMesh(item, color) {
   const g = new THREE.Group();
   const spin = new THREE.Group();
@@ -176,6 +209,7 @@ export function createItemMesh(item, color) {
     else {
       // centrado sobre el haz: el origen del modelo es el puño, no el medio del arma
       const b = new THREE.Box3().setFromObject(w);
+      juntarArma(w, item.w, materialRareza(w, color));
       w.position.set(-(b.min.x + b.max.x) / 2, -(b.min.y + b.max.y) / 2, -(b.min.z + b.max.z) / 2);
     }
     // un poco más grande que en la mano para leerse de lejos, y apenas inclinada
@@ -188,31 +222,15 @@ export function createItemMesh(item, color) {
     spin.add(modeloObjeto(item, color));
     spin.scale.setScalar(1.15);
   }
-  // brillo en el piso: anillo + halo
-  const piso = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: T.anillo, color, transparent: true, opacity: esArma ? 0.9 : 0.7, depthWrite: false, fog: true }));
-  piso.rotation.x = -Math.PI / 2;
-  piso.position.y = 0.04;
-  piso.scale.setScalar(esArma ? 1.25 + rareza * 0.12 : 0.95);
-  piso.renderOrder = 1;
-  g.add(piso);
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.radial, color, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending }));
-  halo.position.y = ALTURA;
-  halo.scale.setScalar(esArma ? 1.5 : 1.0);
-  g.add(halo);
-  let haz = null, motas = null;
-  if (esArma) {
-    // haz de luz que mira siempre a la cámara (gira sobre Y); más alto y más ancho cuanto más rara
-    const alto = 2.6 + rareza * 1.1;
-    haz = new THREE.Mesh(new THREE.PlaneGeometry(0.5 + rareza * 0.08, alto), aditivo(T.haz, color, 0.3 + rareza * 0.05));
-    haz.geometry.translate(0, alto / 2, 0);
-    haz.position.y = 0.05;
-    haz.renderOrder = 1;
-    g.add(haz);
-    motas = chispas(4 + rareza * 4, color, 0.55, 1.8 + rareza * 0.4, 0.07 + rareza * 0.01);
-    g.add(motas);
-  }
+  // luces (se dibujan todas juntas en lucesLoot.js): anillo en el piso y halo; las armas suman un haz que mira a la
+  // cámara (más alto y más ancho cuanto más rara) y chispas
+  const alto = esArma ? 2.6 + rareza * 1.1 : 0;
   g.userData.spin = spin;
-  g.userData.loot = { haz, motas, halo, piso, esArma, fase: Math.random() * Math.PI * 2 };
+  g.userData.loot = {
+    esArma, fase: Math.random() * Math.PI * 2, color: new THREE.Color(color),
+    anillo: esArma ? 1.25 + rareza * 0.12 : 0.95, haz: alto, anchoHaz: 0.5 + rareza * 0.08, opHaz: 0.3 + rareza * 0.05,
+    motas: esArma ? { semilla: semillas(4 + rareza * 4), radio: 0.55, alto: 1.8 + rareza * 0.4, tam: 0.07 + rareza * 0.01 } : null,
+  };
   return g;
 }
 
@@ -252,17 +270,8 @@ export function createChest() {
       brillo.emissiveIntensity = 2.5;
     }
   });
-  const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.radial, color: DORADO, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending }));
-  aura.position.y = 0.55;
-  aura.scale.setScalar(2.4);
-  g.add(aura);
-  const piso = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), aditivo(T.radial, DORADO, 0.35));
-  piso.rotation.x = -Math.PI / 2;
-  piso.position.y = 0.03;
-  g.add(piso);
-  const motas = chispas(14, DORADO, 0.85, 1.7, 0.08);
-  g.add(motas);
-  g.userData = { lid, brillo, aura, piso, motas, open: false, abriendo: 0, fase: Math.random() * Math.PI * 2 };
+  // aura, brillo del piso y chispas: lucesLoot.js
+  g.userData = { lid, brillo, motas: { semilla: semillas(14), radio: 0.85, alto: 1.7, tam: 0.08 }, open: false, abriendo: 0, fase: Math.random() * Math.PI * 2 };
   return g;
 }
 
@@ -270,7 +279,6 @@ export function createChest() {
 export function abrirCofre(g, animar) {
   const u = g.userData;
   u.open = true;
-  u.aura.visible = u.motas.visible = u.piso.visible = false;
   if (!animar) {
     if (u.lid) u.lid.rotation.x = TAPA_ABIERTA;
     if (u.brillo) u.brillo.emissiveIntensity = 0.6;
@@ -385,18 +393,7 @@ function animarCofre(g, ahora, cam) {
   const u = g.userData;
   if (!u.motas) return;
   if (u.pirata) animarPirata(g, ahora, cam);
-  const d2 = g.position.distanceToSquared(cam);
-  if (!u.open) {
-    if (d2 > LEJOS_FX * LEJOS_FX) { u.motas.visible = false; return; }
-    u.motas.visible = true;
-    const s = ahora / 1000 + u.fase;
-    const late = 0.5 + 0.5 * Math.sin(s * 2.4);
-    u.aura.material.opacity = 0.28 + 0.2 * late;
-    u.aura.scale.setScalar(2.2 + 0.25 * late);
-    u.piso.material.opacity = 0.25 + 0.15 * late;
-    moverChispas(u.motas, s);
-    return;
-  }
+  if (!u.open) return;
   if (!u.abriendo) return;
   const e = (ahora - u.abriendo) / 1000;
   if (u.lid) u.lid.rotation.x = TAPA_ABIERTA * easeOutBack(Math.min(1, e / 0.5));
@@ -470,11 +467,34 @@ export function animarLoot(items, cofres, t, camera, world = null) {
       // el server lo movió (se rompió el piso de abajo, etc.): el nuevo lugar manda
       u.destino.copy(mesh.position);
     }
-    const cerca = d2 < LEJOS_FX * LEJOS_FX;
-    if (L.haz) L.haz.rotation.y = Math.atan2(cam.x - mesh.position.x, cam.z - mesh.position.z);
-    if (L.motas) { L.motas.visible = cerca; if (cerca) moverChispas(L.motas, t / 1000 + L.fase); }
-    L.halo.material.opacity = (L.esArma ? 0.24 : 0.16) + Math.sin(t / 380 + L.fase) * 0.05;
   }
+}
+
+// Luces de lo que quedó visible en este cuadro: llamar después del recorte (calidad.js) y antes de dibujar.
+let _luces = null, _escenaLuces = null;
+export function dibujarLucesLoot(scene, items, cofres, t, camera) {
+  if (_escenaLuces !== scene) { _luces = crearLucesLoot(scene, texturas().formas); _escenaLuces = scene; }
+  const L = _luces, cam = camera.position, FX2 = LEJOS_FX * LEJOS_FX, ahora = performance.now() / 1000;
+  L.empezar();
+  if (cofres) for (const c of cofres) {
+    const u = c.userData, { x, y, z } = c.position;
+    if (!c.visible || u.open || !u.motas) continue;
+    const cerca = c.position.distanceToSquared(cam) < FX2, s = ahora + u.fase, late = cerca ? 0.5 + 0.5 * Math.sin(s * 2.4) : 0.5;
+    const r = 2.2 + 0.25 * late;
+    L.luz(MODO.PISO, 'radial', x, y + 0.03, z, 2.2, 2.2, DORADO, 0.25 + 0.15 * late);
+    L.luz(MODO.HALO, 'radial', x, y + 0.55, z, r, r, DORADO, 0.28 + 0.2 * late);
+    if (cerca) escribirChispas(L, u.motas, DORADO, s, x, y, z);
+  }
+  for (const { mesh } of items.values()) {
+    const D = mesh.userData.loot;
+    if (!D || !mesh.visible) continue;
+    const { x, y, z } = mesh.position, k = mesh.scale.x, h = (D.esArma ? 1.5 : 1) * k;
+    L.luz(MODO.PISO, 'anillo', x, y + 0.04 * k, z, D.anillo * k, D.anillo * k, D.color, D.esArma ? 0.9 : 0.7, 0);
+    L.luz(MODO.HALO, 'radial', x, y + ALTURA * k, z, h, h, D.color, (D.esArma ? 0.24 : 0.16) + Math.sin(t / 380 + D.fase) * 0.05);
+    if (D.haz) L.luz(MODO.HAZ, 'haz', x, y + 0.05 * k, z, D.anchoHaz * k, D.haz * k, D.color, D.opHaz);
+    if (D.motas && mesh.position.distanceToSquared(cam) < FX2) escribirChispas(L, D.motas, D.color, t / 1000 + D.fase, x, y, z);
+  }
+  L.terminar();
 }
 
 // Qué tan alto puede saltar el loot del cofre al destino sin tocar el techo (1,4 m si hay lugar).

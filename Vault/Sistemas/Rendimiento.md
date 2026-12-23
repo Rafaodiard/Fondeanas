@@ -2,6 +2,22 @@
 
 Volver a [[Inicio]] · pedidos en [[Optimizar el juego]] y [[Compus flojas]] · ver [[calidad.js]]
 
+## Menos llamadas de dibujo (2026-12-23)
+
+- [[fusion.js]]: autos (de ~50 mallas a 7), bus (6) y armas del piso (2).
+- [[lucesLoot.js]]: anillos, halos, haces y chispas de todo el loot y los cofres en dos mallas.
+- Detalle fino: cada malla de edificios ([[mallas.js]], `TANDAS`) guarda al final lo mediano y lo chico, y `world.detalleFino` ([[world.js]]) corta esa parte de lejos con `setDrawRange`.
+- `umbral` por nivel en [[calidad.js]]: error en píxeles que acepta [[detalle.js]] (0,5 en Alta y Media; 0,7 en Baja; 1 en Muy baja; 1,2 en Mínima).
+- Lo revisa `tools/rendimiento/recorte.mjs`, sección "Menos llamadas de dibujo".
+
+| | Antes, Alta | Ahora, Alta | Antes, Mínima | Ahora, Mínima |
+|---|---|---|---|---|
+| Llamadas de dibujo por cuadro | 396 | 259 (−34 %) | 121 | 116 |
+| Triángulos por cuadro | 1,14 millones | 0,96 millones (−16 %) | 452 mil | 313 mil (−31 %) |
+| Tiempo por cuadro con GPU simulada | 264 ms | 236 ms (−11 %) | 59 ms | 49 ms (−17 %) |
+
+Altoplaza en Alta: 752 → 351 llamadas. Se midió con `LUGARES=4` en Alta y `LUGARES=5` en Mínima.
+
 ## Compus flojas (2026-12-01)
 
 Pedido de Rafael: el juego le andaba a 0-10 FPS; "que lo que no ves no se renderice" y que ande en casi cualquier compu (ver [[Compus flojas]]). Todo en [[calidad.js]]:

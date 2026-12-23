@@ -28,7 +28,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { loadAssets } from './js/assets.js';
-import { createChest, abrirCofre, animarLoot, createItemMesh, luzLoot } from './js/loot.js';
+import { createChest, abrirCofre, animarLoot, dibujarLucesLoot, createItemMesh, luzLoot } from './js/loot.js';
 import { setRigEnv } from './js/rig.js';
 import { WEAPONS, AMMO, CONSUMABLES, MATERIALS, RARITIES, itemColor } from './js/items.js';
 
@@ -107,6 +107,7 @@ document.getElementById('cerrar').onclick = ponerCofres;
 function frame() {
   controls.update();
   animarLoot(items, cofres, performance.now(), camera);
+  dibujarLucesLoot(scene, items, cofres, performance.now(), camera);
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
