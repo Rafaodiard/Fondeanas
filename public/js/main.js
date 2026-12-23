@@ -34,6 +34,7 @@ import { crearMapa } from './mapaHud.js';
 import { crearEfectos } from './efectos.js';
 import { crearPunteria } from './punteria.js';
 import { crearGranadas } from './granadas.js';
+import { crearEliminaciones } from './eliminacion.js';
 import { crearSuministros } from './suministros3d.js';
 import { crearProyectiles } from './proyectiles.js';
 import { MOV, estadoPie, agacharse, empujar, moverPie } from './movimiento.js';
@@ -179,6 +180,10 @@ const proyectiles = crearProyectiles({
 // Granadas (granadas.js) y suministros que caen en globo (suministros3d.js).
 const granadas = crearGranadas({ scene, camera, me, getWorld: () => world, sfx, sendMsg: (m) => sendMsg(m) });
 const suministros = crearSuministros({ scene, camera, me, getWorld: () => world, now: () => now(), fx, sfx, anunciar: (a, b) => fx.anunciar(a, b, 'suministro') });
+// Eliminados (eliminacion.js): caen, y un dron se los lleva deshechos en puntitos.
+const eliminaciones = crearEliminaciones({ scene, fx });
+let mirarDespues = null;  // { t, id }: eliminado, la cámara se queda un rato con vos antes de pasar a otro
+let ganador = null;       // id del que ganó la partida (festeja hasta volver a la sala)
 // Construcción (construir.js): modo construcción, vista previa, edición y su HUD.
 const cons = crearConstruccion({ scene, camera, me, getWorld: () => world, getMyId: () => myId, sendMsg, ui, sfx, feed, alPoner: (s) => piezaPuesta(s) });
 // Daño visible (grietas y barra de vida) y punto débil del pico (golpes.js).
@@ -602,7 +607,7 @@ function onInventory(m) {
   // munición no sube y baja mientras se tira y se recibe daño a la vez.
   while (tirosEnViaje.length && tirosEnViaje[0].n <= (m.nt || 0)) tirosEnViaje.shift();
   for (const v of tirosEnViaje) { const it = me.slots[v.slot]; if (it?.kind === 'weapon' && it.w === v.w && it.mag > 0) it.mag--; }
-  if (m.picked) { sfx.pickup(m.picked); hud.recogido(m.picked); }
+  if (m.picked) { weaponAction(me.mesh, 'agarrar'); sfx.pickup(m.picked); hud.recogido(m.picked); }
   // munición y materiales que se agarraron solos al pasar cerca
   if (Array.isArray(m.auto) && m.auto.length) { sfx.pickup(m.auto[0]); for (const it of m.auto) hud.recogido(it); }
   if (m.gained) hud.recogido({ kind: 'mat', m: m.gained[0] }, m.gained[1]);
@@ -647,6 +652,7 @@ function setRoom(r) {
 function removeOther(id) {
   const o = others.get(id);
   if (!o) return;
+  eliminaciones.cortar(o.mesh);
   scene.remove(o.mesh);
   others.delete(id);
 }
@@ -699,6 +705,7 @@ function showLobby() {
   ui.hud.classList.add('hidden');
   ui.lobby.classList.remove('hidden');
   me.state = 'lobby';
+  eliminaciones.reiniciar(); mirarDespues = null; ganador = null;
   hud.reiniciar();
   // la isla de la próxima partida se rearma acá, mirando los resultados, y no cuando ya está saliendo el bus
   if (world?.usado) { const w = world; setTimeout(() => { if (world === w && room?.phase === 'lobby') ensureWorld(true); }, 700); }
@@ -752,6 +759,7 @@ function setupMatch(snap) {
   hud.reiniciar();
   cons.cancelar();
   golpes.reiniciar();
+  eliminaciones.reiniciar(); mirarDespues = null; ganador = null;
   Object.assign(me, {
     hp: 100, shield: 0, kills: 0, state: 'bus', spectate: null, sel: -1, build: null, ...estadoCaida(), ...estadoPie(),
     reloading: 0, reloadSlot: -1, use: null, slots: Array(SLOTS).fill(null), mats: { madera: 0, piedra: 0, metal: 0 }, ammo: {},
@@ -803,7 +811,7 @@ function updateSlots() {
   // Lo que tiene en la mano
   if (me.mesh) {
     const it = heldItem();
-    if (me.build) setHeld(me.mesh, null);
+    if (me.build || cons.editando) setHeld(me.mesh, 'plano');
     else if (!it) setHeld(me.mesh, 'pico');
     else if (it.kind === 'weapon') setHeld(me.mesh, it.w, RARITIES[it.rarity].color);
     else setHeld(me.mesh, it.c, CONSUMABLES[it.c].color);
@@ -821,10 +829,16 @@ function nameOf(id) {
 function onDeath(m) {
   mapa.quitar(m.id); // la marca de un eliminado se va
   {
-    // el eliminado se desarma en luz de su color
-    const o = others.get(m.id), yo = m.id === myId;
-    const pos = yo ? me.pos : o?.vis ? o.mesh.position : null;
-    if (pos && pos.distanceTo(camera.position) < 150) { fx.eliminado(pos, yo ? me.color : o.info?.color); if (!yo) sfx.elimLejos(pos); }
+    // el eliminado cae para donde iba el golpe y se lo lleva el dron, desarmado en luz de su color
+    const o = others.get(m.id), yo = m.id === myId, mesh = yo ? me.mesh : o?.vis ? o.mesh : null;
+    if (mesh && mesh.position.distanceTo(camera.position) < 150) {
+      const pos = mesh.position, quien = m.by && m.by !== m.id ? (m.by === myId ? me.pos : others.get(m.by)?.mesh.position) : null;
+      const dx = quien ? pos.x - quien.x : 0, dz = quien ? pos.z - quien.z : 0;
+      if (!mesh.visible && yo) pos.copy(me.pos);
+      mesh.rotation.set(0, mesh.rotation.y, 0); // si iba en un auto
+      if (!eliminaciones.empezar(mesh, { dx, dz, color: yo ? me.color : o.info?.color, cartel: o?.tag })) fx.eliminado(pos, yo ? me.color : o.info?.color);
+      if (!yo) sfx.elimLejos(pos);
+    }
   }
   for (const p of m.players) {
     if (p.id === myId) me.kills = p.kills;
@@ -835,15 +849,16 @@ function onDeath(m) {
   if (m.by === myId && m.id !== myId) { sfx.elim(); hud.golpe('baja'); hud.eliminaste(m); }
   if (m.id === myId) {
     me.state = 'dead'; me.hp = 0; me.shield = 0; updateHp();
-    me.mesh.visible = false; cons.cancelar(); me.auto = null; me.use = null;
+    cons.cancelar(); me.auto = null; me.use = null;
+    if (!eliminaciones.activa(me.mesh)) me.mesh.visible = false;
     showCenter('');
     hud.eliminado(m, myId);
     sfx.derrota();
-    startSpectating(m.by);
+    me.spectate = null; mirarDespues = { t: 1.9, id: m.by };
   } else {
     const o = others.get(m.id);
-    if (o) { o.state = 'dead'; o.mesh.visible = false; }
-    if (me.spectate === m.id) startSpectating(m.by);
+    if (o) o.state = 'dead'; // el cuerpo lo esconde updateOthers, y lo sigue mostrando eliminacion.js mientras cae
+    if (me.spectate === m.id) { me.pos.copy(o.mesh.position); me.spectate = null; mirarDespues = { t: 1.9, id: m.by }; }
   }
 }
 
@@ -851,10 +866,31 @@ function onMatchEnd(m) {
   for (const p of m.players) { const o = others.get(p.id); if (o) o.info = p; }
   if (m.winner === myId) sfx.victoria();
   hud.fin(m, myId);
-  if (me.state !== 'dead') me.state = 'ended';
+  ganador = m.winner;
+  if (me.state === 'dead') { if (ganador && others.get(ganador)?.vis) { mirarDespues = null; me.spectate = ganador; } return; }
+  me.state = 'ended';
+  if (me.mesh && !me.auto && ganador === myId) {
+    // el que ganó festeja mirando a la cámara, que da la vuelta hasta ponerse adelante
+    me.build = null; cons.cancelar(); me.use = null; me.dance = false;
+    updateSlots();
+    me.giroFin = Math.atan2(Math.sin(me.mesh.rotation.y + Math.PI - 0.35 - me.yaw), Math.cos(me.mesh.rotation.y + Math.PI - 0.35 - me.yaw));
+  }
+}
+
+// El que ganó, ya sin controles: baja al piso si estaba en el aire y festeja.
+function festejar(dt) {
+  if (ganador !== myId || !me.mesh || me.auto) return;
+  me.pos.y = Math.max(me.pos.y - dt * 14, world.groundHeight(me.pos.x, me.pos.z, me.pos.y), SWIM_Y);
+  me.mesh.position.copy(me.pos);
+  me.mesh.visible = true;
+  animateCharacter(me.mesh, 'ground', 0, dt, false, { victoria: true });
+  const g = me.giroFin * Math.min(1, dt * 2.5);
+  me.yaw += g; me.giroFin -= g;
+  me.pitch += (-0.08 - me.pitch) * Math.min(1, dt * 2.5);
 }
 
 function startSpectating(preferId) {
+  mirarDespues = null;
   const alive = [...others.entries()].filter(([, o]) => o.info?.alive && o.state !== 'dead').map(([id]) => id);
   if (!alive.length) { me.spectate = null; return; }
   if (preferId && alive.includes(preferId)) me.spectate = preferId;
@@ -1462,6 +1498,8 @@ function tryShoot(it, def, sigue = false) {
 // Una construcción que aparece (propia o ajena): sonido y polvo.
 function piezaPuesta(s) {
   const c = new THREE.Vector3(s.i * GRID + GRID / 2, s.y, s.j * GRID + GRID / 2);
+  const quien = s.owner === myId ? me.mesh : others.get(s.owner)?.mesh;
+  if (quien) weaponAction(quien, 'colocar');
   sfx.build(s.mat, s.owner === myId ? null : { x: c.x, y: c.y + 1, z: c.z });
   if (me.pos.distanceTo(c) < 60) fx.construir(c, MATERIALS[s.mat]?.color || '#c8a27a', GRID);
 }
@@ -1617,6 +1655,8 @@ function updateMe(dt) {
     me.reloading -= dt;
     if (me.reloading <= 0) { me.reloading = 0; updateSlots(); }
   }
+  const plano = !!(me.build || cons.editando);
+  if (plano !== me.plano) { me.plano = plano; updateSlots(); } // el plano en la mano
   punteria.update(dt, performance.now() / 1000);
   tryUseHeld();
   mouseClicked = false;
@@ -1633,7 +1673,8 @@ function updateMe(dt) {
   // velocidad en los ejes del cuerpo: las piernas van para el lado que se camina
   const cy = Math.cos(me.mesh.rotation.y), sy = Math.sin(me.mesh.rotation.y);
   animateCharacter(me.mesh, me.state, hs, dt, armado,
-    { air: !me.onGround, vy: me.vel.y, vx: me.vel.x * cy - me.vel.z * sy, vz: -me.vel.x * sy - me.vel.z * cy, pitch: me.pitch, dance: clipBaile(me.dance), caida: me.caida, giro: me.giro, freno: me.freno, desliz: !!me.desliz, agachado: me.agachado, trepando: me.trepa ? me.trepa.t / me.trepa.dur : 0, tirando: !!tira });
+    { air: !me.onGround, vy: me.vel.y, vx: me.vel.x * cy - me.vel.z * sy, vz: -me.vel.x * sy - me.vel.z * cy, pitch: me.pitch, dance: clipBaile(me.dance), caida: me.caida, giro: me.giro, freno: me.freno, desliz: !!me.desliz, agachado: me.agachado, trepando: me.trepa ? me.trepa.t / me.trepa.dur : 0, trepaAlto: me.trepa ? me.trepa.a.y - me.trepa.de.y : 0,
+      nada: nadando(), usando: me.use?.c, edita: !!cons.editando, abreCofre: !!abriendo, tirando: !!tira });
   sfx.viento(me.state === 'falling' ? Math.min(1, -me.vel.y / 70) : me.state === 'glider' ? 0.25 : 0);
   if (me.desliz) sfx.deslizar(hs / DESLIZ.MAX); else sfx.deslizar(0);
   if (me.state === 'ground' && me.mesh.userData.headG) me.mesh.userData.headG.rotation.x = me.pitch * 0.5;
@@ -1661,10 +1702,12 @@ function intentarDeslizar() {
 }
 
 // Lo que se está haciendo, en bits (campo k del mensaje 'state').
-const K_AIRE = 8, K_AGACHADO = 32, K_TREPA = 64;
+const K_USA = 1, K_EDITA = 2, K_COFRE = 4, K_AIRE = 8, K_NADA = 16, K_AGACHADO = 32, K_TREPA = 64, K_DERRIBADO = 128;
+const nadando = () => me.state === 'ground' && !me.trepa && me.pos.y <= SWIM_Y + 0.1 && world.groundHeight(me.pos.x, me.pos.z, me.pos.y) < SWIM_Y;
 function estadoBits() {
   if (me.state !== 'ground') return 0;
-  return me.trepa ? K_TREPA : (me.onGround ? 0 : K_AIRE) | (me.agachado ? K_AGACHADO : 0);
+  if (me.trepa) return K_TREPA;
+  return (me.use ? K_USA : 0) | (cons.editando ? K_EDITA : 0) | (abriendo ? K_COFRE : 0) | (me.onGround ? 0 : K_AIRE) | (nadando() ? K_NADA : 0) | (me.agachado ? K_AGACHADO : 0);
 }
 
 // Lo que está haciendo otro jugador cuando su pista llega a un estado nuevo (la posición la pone updateOthers).
@@ -1674,7 +1717,7 @@ function aplicarEstado(o, m) {
   const b = typeof m.b === 'string' ? m.b : m.b ? 'paso_basico' : false;
   if (b !== o.dance) o.danceDesde = performance.now();
   o.dance = b;
-  if (m.h) setHeld(o.mesh, m.h[0], m.h[1]);
+  if (m.h) { o.enMano = m.h[0]; setHeld(o.mesh, m.h[0] || 'plano', m.h[1]); } // sin nada: está construyendo, con el plano
   // recarga de los demás: empieza cuando aparece el tiempo restante y se corta si desaparece antes
   const rl = m.rl || 0;
   if (rl > 0 && !(o.rl > 0)) weaponAction(o.mesh, 'reload', rl);
@@ -1721,9 +1764,12 @@ function updateOthers(dt) {
     if (recortado && d2 > 15 * 15) { rigSaltear(o.mesh, o.animDt); o.animDt = 0; continue; }
     // de lejos se mueve a menos cuadros por segundo (no se nota y con 50 jugadores es lo que más pesa)
     if (o.animDt < (d2 < 30 * 30 ? 0 : d2 < 70 * 70 ? 1 / 32 : d2 < 140 * 140 ? 1 / 16 : 1 / 9)) continue;
+    const k = o.k || 0;
     // en el aire: lo dice el jugador (k); los clientes viejos no lo mandan y se adivina por lo rápido que sube o baja
     const aire = o.k !== undefined ? !!(o.k & K_AIRE) : Math.abs(o.vy) > 1.6;
-    animateCharacter(o.mesh, o.state, o.speed, o.animDt, o.aiming, { air: !x.desliz && aire, vy: o.vy, vx: o.vx, vz: o.vz, pitch: o.pitch, dance: clipBaile(o.dance), agachado: !!(o.k & K_AGACHADO), trepando: o.k & K_TREPA ? (o.tTrepa = Math.min(1, (o.tTrepa || 0) + o.animDt / 0.45)) : (o.tTrepa = 0), ...x });
+    animateCharacter(o.mesh, o.state, o.speed, o.animDt, o.aiming, { air: !x.desliz && aire, vy: o.vy, vx: o.vx, vz: o.vz, pitch: o.pitch, dance: clipBaile(o.dance), agachado: !!(k & K_AGACHADO),
+      usando: k & K_USA ? o.enMano : null, edita: !!(k & K_EDITA), abreCofre: !!(k & K_COFRE), nada: !!(k & K_NADA), derribado: !!(k & K_DERRIBADO), victoria: ganador === id,
+      trepando: k & K_TREPA ? (o.tTrepa = Math.min(1, (o.tTrepa || 0) + o.animDt / 0.45)) : (o.tTrepa = 0), ...x });
     o.animDt = 0;
   }
 }
@@ -1754,6 +1800,8 @@ function updateCamera(dt, t) {
   else if (me.state === 'dead' || me.state === 'ended') {
     const o = me.spectate && others.get(me.spectate);
     if (o && o.vis) { focus = _foco.copy(o.mesh.position).setY(o.mesh.position.y + 1.6); dist = 4.5; up = 0.3; side = 0.7; collide = true; }
+    else if (me.state === 'ended' && ganador === myId) { focus = _foco.copy(me.pos).setY(me.pos.y + 1.15); dist = 4.2; up = 0.2; side = 0.55; collide = true; } // el festejo
+    else if (mirarDespues) { focus = _foco.copy(me.pos).setY(me.pos.y + 1.7); dist = 6; up = 1; collide = true; } // tu eliminación
     else { focus = _foco.copy(me.pos).setY(me.pos.y + 2); dist = 14; up = 2; }
   } else if (me.state === 'falling') {
     focus = _foco.copy(me.pos).setY(me.pos.y + 1.2); dist = 7.5; up = 0.6; collide = true;
@@ -1885,6 +1933,9 @@ function frame() {
     else if (me.state === 'bus') { me.pos.copy(bus.position); me.mesh.visible = false; }
     autos.update(dt); // autos (el propio se simula acá) y yo sentado si voy en uno
     updateOthers(dt);
+    if (me.state === 'ended') festejar(dt);
+    eliminaciones.update(dt);
+    if (mirarDespues && (mirarDespues.t -= dt) <= 0) startSpectating(mirarDespues.id);
     updateItems(t);
     world.updateStructs();
     golpes.update(dt, me.state === 'ground' && (!!me.build || cons.editando || me.sel === -1));
@@ -1897,7 +1948,7 @@ function frame() {
     if (sendTimer <= 0 && ['falling', 'glider', 'ground', 'auto'].includes(me.state)) {
       sendTimer = Math.max(0, sendTimer + 1 / 15); // sin perder el resto: 15 por segundo parejos a cualquier FPS
       const it = heldItem();
-      const h = me.build ? [null] : !it ? ['pico'] : it.kind === 'weapon' ? [it.w, RARITIES[it.rarity].color] : [it.c, CONSUMABLES[it.c].color];
+      const h = me.build || cons.editando ? [null] : !it ? ['pico'] : it.kind === 'weapon' ? [it.w, RARITIES[it.rarity].color] : [it.c, CONSUMABLES[it.c].color];
       sendMsg({ t: 'state', c: Math.round(performance.now()), p: [+me.pos.x.toFixed(2), +me.pos.y.toFixed(2), +me.pos.z.toFixed(2)], r: +me.mesh.rotation.y.toFixed(3), s: me.state, x: paramsRed(me), a: (me.aiming || mouseDown) && it?.kind === 'weapon', h, b: me.dance || false, rl: me.reloading > 0 ? +me.reloading.toFixed(2) : 0,
         i: Math.round(me.pitch * 100), k: estadoBits() });
     }
@@ -1971,7 +2022,7 @@ window.__WEAPONS = ITEMS.WEAPONS;
 window.__game = {
   calidad: () => calidad, fijarOpcion,
   detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, fx, stormAt: (t) => (room?.storm ? stormAt(t ?? now()) : null), selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, autos, golpes, castRay, mapa, hud,
-  ruleta, empezarBaile, musica, musicaFondo, punteria, proyectiles, granadas, suministros, updateMe,
+  ruleta, empezarBaile, musica, musicaFondo, punteria, proyectiles, granadas, suministros, updateMe, eliminaciones,
   get ws() { return ws; }, get corte() { return corte; },
   get room() { return room; }, get world() { return world; }, get abriendo() { return abriendo; },
 };
