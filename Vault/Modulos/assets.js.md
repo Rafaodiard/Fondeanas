@@ -14,3 +14,7 @@ Lo usan [[main.js]], [[models.js]], [[rig.js]] y [[visor.html]].
 ## Bailes (2026-11-28)
 
 `animaciones_bailes.glb` se carga con el resto y sus clips se suman a los de `personaje` (como `animaciones_armas` y `animaciones_caida`). Ver [[Bailes]].
+
+## De dónde se bajan (2026-12-23)
+
+Antes de cargar espera a `cdnListo` ([[cdn.js]]). Si un modelo falla, lo pide otra vez al servidor con `?local`.

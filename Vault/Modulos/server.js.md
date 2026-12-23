@@ -26,7 +26,7 @@ Archivo: `server.js` (raíz del repo). Se arranca con `npm start` (`node server.
 ## Funciones principales
 
 - `makeCode`, `createRoom`, `roomInfo`, `matchSnapshot` → [[Salas y partidas]]
-- `startMatch`: elige el tamaño del mapa según personas + bots con `planearPartida` de [[zonaJuego.js]] sobre la isla entera (`room.mapa`; `SF_JUGADORES_MAPA` lo fija), arma el mundo de la partida con `mundoPara` (una copia de la isla entera, [[world.js]] `copia`, o con pocos jugadores una isla chica `new World(0, size, mapa.isla)`; guarda las 2 últimas), reparte el loot del piso con todos los cofres cerrados, arma el recorrido del bus y las fases de la tormenta, resetea jugadores y la vida de las piezas del mapa (`room.pzHp`, `room.pzRotas`).
+- `startMatch`: elige el tamaño del mapa según personas + bots con `planearPartida` de [[zonaJuego.js]] sobre la isla entera (`room.mapa`; `SF_JUGADORES_MAPA` lo fija), usa el mundo que preparó [[islas.js]] (con pocos jugadores una isla chica; si no, una copia de la isla entera, [[world.js]] `copia`), reparte el loot del piso con todos los cofres cerrados, arma el recorrido del bus y las fases de la tormenta, resetea jugadores y la vida de las piezas del mapa (`room.pzHp`, `room.pzRotas`).
 - `stormAt` → [[Tormenta]]
 - `damagePlayer` (el escudo absorbe primero), `killPlayer` (tira todo lo que tenía), `checkWinner`.
 - `recogerSolo(room, now)` (en cada `tick`) y `cabeAlgo`: munición y materiales que se agarran solos al pasar cerca, para personas y bots (2026-11-29). `case 'chestStart'` / `'chestCancel'` / `'chest'`: el cofre se abre manteniendo `CHEST_HOLD` (`player.abriendo`). Cada objeto guarda `nace` (cuándo apareció; `stripItem` lo saca). → [[Loot y rarezas]]
@@ -110,3 +110,9 @@ Archivo: `server.js` (raíz del repo). Se arranca con `npm start` (`node server.
 
 - `room.modo` y `p.eq`; las reglas están en [[equipos.js (servidor)]]. `caer` deja derribado o elimina; `eliminar` reparte puestos por equipo; `checkWinner` cuenta equipos.
 - `DERRIBADO_PUEDE`: los únicos mensajes que se aceptan de alguien en el piso. `NO_CORTA`: los que no interrumpen levantar a un compañero. `veMarca`: a quién se le pasa una marca del mapa.
+
+## Muchos jugadores (2026-12-23)
+
+- `broadcast` manda los estados, tiros y autos a [[reparto.js]]; `mandarEstados` los reparte. `player.bin` dice si el cliente entiende binario y `player.mira` a quién mira el que murió.
+- `empezar(room)`: espera a que esté la isla ([[islas.js]]) y recién ahí llama a `startMatch`. `room.empezando` evita que dos toques arranquen dos partidas.
+- `codigoViejo()` se fija en el disco como mucho una vez cada 5 s. Ver [[Muchos jugadores a la vez]].

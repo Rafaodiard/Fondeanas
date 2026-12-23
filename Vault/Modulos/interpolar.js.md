@@ -9,3 +9,5 @@ Archivo: `public/js/interpolar.js`. Movimiento parejo de los demás jugadores, s
 - Si no llega nada sigue de largo 130 ms con la última velocidad y frena. Un salto de más de 95 m/s aparece en el lugar en vez de recorrerse.
 
 Pruebas: `node tools/red/interpolar.mjs` (una corrida con paquetes que se atrasan y se pierden: la velocidad que se ve varía menos de 1,5 m/s).
+
+Desde 2026-12-23 los que están lejos llegan menos seguido ([[reparto.js]]): el intervalo entre estados se mide solo cuando la posición cambió, así alguien que estuvo quieto no arranca atrasado. Medido con los tres ritmos: corriendo a 7,5 m/s se ve entre 6,75 y 8,25.

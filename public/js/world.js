@@ -79,7 +79,8 @@ function rot2(x, z, r) {
 export class World {
   // isla: { x, z, r } arma una isla más chica (pocos jugadores, ver zonaJuego.js): solo la tierra a unos r metros de
   // (x, z), con costa y mar alrededor, y solo los pueblos que entran enteros. Sin isla, la isla entera de siempre.
-  constructor(seed, size, isla = null) {
+  // aPoco: no la arma; el que la pide recorre pasos() cuando puede (servidor/islas.js), sin frenar todo de una vez.
+  constructor(seed, size, isla = null, aPoco = false) {
     this.seed = seed;
     this.size = size;
     this.noise = makeNoise(MAP_SEED);
@@ -111,7 +112,7 @@ export class World {
     this.autoSpawns = []; // autos manejables estacionados en las calles {x, y, z, yaw, color}
     this.puertas = new Puertas(); // hojas que se abren y se cierran (puertas.js)
     this.dinamicos = []; // cosas que se mueven y chocan (autos, ver autos.js): suelo y empuje
-    this.layout();
+    if (!aPoco) for (const _ of this.pasos()); // eslint-disable-line no-unused-vars
   }
 
   // El servidor arma una sola vez la isla (tarda medio segundo, y mientras tanto se frenan todas las salas) y cada partida
@@ -211,39 +212,48 @@ export class World {
   }
 
   // ---------- Disposición del mapa (sin Three.js: la usa también el servidor) ----------
-  layout() {
+  // De a pasos cortos (unos pocos ms cada uno entre yield y yield).
+  *pasos() {
     const N = this.res + 1, half = this.size / 2;
     this.N = N;
     this.heights = new Float32Array(N * N);
     this.locked = new Uint8Array(N * N);
     this.roadDist = new Float32Array(N * N).fill(1e9);
     this.riverDist = new Float32Array(N * N).fill(1e9);
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) this.heights[j * N + i] = this.rawHeight(-half + i * this.cell, -half + j * this.cell);
+    for (let j = 0; j < N; j++) {
+      for (let i = 0; i < N; i++) this.heights[j * N + i] = this.rawHeight(-half + i * this.cell, -half + j * this.cell);
+      if (j % 10 === 9) yield;
+    }
     // isla chica: solo los pueblos que entran enteros, las rutas recortadas a la parte de adentro y menos árboles y rocas
     this.pueblos = this.isla ? PUEBLOS.filter((t) => this.adentro(t.x, t.z, t.r - 5)) : PUEBLOS;
     this.rutas = this.isla ? RUTAS.map((r) => this.recortarRuta(r)).filter(Boolean) : RUTAS;
     this.teleferico = !this.isla || TELEFERICO.every(([x, z]) => this.adentro(x, z, 12)) ? TELEFERICO : [];
     this.fraccion = this.fraccionTierra();
     // 1) pueblos: meseta plana (o pozo de la cantera)
-    for (const t of this.pueblos) this.stampTown(t);
+    yield;
+    for (const t of this.pueblos) { this.stampTown(t); yield; }
     // 2) calles y rutas
     for (const t of this.pueblos) for (const c of t.calles) {
       const pts = c.p.map(([x, z]) => [t.x + x, t.z + z]);
       const veredas = c.m === 'asfalto' && t.tema !== 'ciencia';
       if (veredas) this.ribbons.push({ pts: resample(pts, 3), w: c.w + 5, m: 'vereda', under: true });
       this.stampRoad(pts, c.w, c.m, !!c.suave, { ...c, pueblo: t.id, veredas });
+      yield;
     }
-    for (const r of this.rutas) this.stampRoad(r.p, r.w, r.m, true, r);
+    for (const r of this.rutas) { this.stampRoad(r.p, r.w, r.m, true, r); yield; }
     this.capasCalles();
+    yield;
     // 3) río (y puentes donde lo cruza una ruta)
     this.stampRiver();
+    yield;
     // 4) estructuras
     for (const t of this.pueblos) {
       this.pois.push({ name: t.name, x: t.x, z: t.z, r: t.r, id: t.id, lx: t.etiqueta?.[0], lz: t.etiqueta?.[1] });
-      for (const [name, opts, lx, lz, r, extra] of t.items) this.place(name, opts, t.x + lx, t.z + lz, r, extra || {}, t);
+      for (const [name, opts, lx, lz, r, extra] of t.items) { this.place(name, opts, t.x + lx, t.z + lz, r, extra || {}, t); yield; }
     }
-    for (const [name, opts, x, z, r, extra] of SUELTOS) this.place(name, opts, x, z, r, extra || {}, null);
+    for (const [name, opts, x, z, r, extra] of SUELTOS) { this.place(name, opts, x, z, r, extra || {}, null); yield; }
     this.suavizarCalles();
+    yield;
     // puentes: el tablero va de orilla a orilla siguiendo la ruta (inclinado), 10 cm arriba del terreno en las puntas
     for (const b of this.bridges) {
       const [ax, az] = b.rot === 1 ? [1, 0] : [0, 1];
@@ -251,7 +261,9 @@ export class World {
       b.y = (e0 + e1) / 2 + 0.1; b.dy = e1 - e0;
       this.place('puente', { L: b.L, w: b.w + 1, y: 0, dy: b.dy }, b.x, b.z, b.rot, { pad: false, y: b.y }, null);
     }
+    yield;
     this.layoutPostes();
+    yield;
     // los autos se apoyan en el piso final (después de suavizar las calles y armar los puentes)
     for (const a of this.autoSpawns) a.y = this.groundHeight(a.x, a.z, this.terrainHeight(a.x, a.z) + 1);
     // Teleférico: torres con dos cables y cabinas colgando.
@@ -264,10 +276,12 @@ export class World {
     for (let i = 0; i < torres.length - 1; i++) this.cable(torres[i], torres[i + 1], { sagK: 0.008, r: 0.035, cabina: i % 2 ? 0.62 : 0.38 });
     // 5) vegetación y rocas
     const rand = rng(MAP_SEED ^ 0x9e3779b9);
-    this.layoutTrees(rand);
-    this.layoutRocks(rand);
+    yield;
+    yield* this.layoutTrees(rand);
+    yield* this.layoutRocks(rand);
     // Loot suelto en la naturaleza (poquito).
     for (let k = 0; k < 4000 && this.lootSpots.length < this.baseLoot + Math.round(40 * this.fraccion); k++) {
+      if (k % 100 === 99) yield;
       const x = (rand() - 0.5) * this.size * 0.85, z = (rand() - 0.5) * this.size * 0.85;
       const h = this.terrainHeight(x, z);
       if (h < 2 || this.slopeAt(x, z) > 0.4 || this.nearSolid(x, z, 3) || this.inTown(x, z, 0)) continue;
@@ -275,7 +289,7 @@ export class World {
       this.lootSpots.push({ x, y: h, z });
     }
     // 6) objetos propios de cada pueblo y lugares raros: al final y sin aplanar, para no mover nada de lo anterior
-    for (const [name, opts, x, z, r, y] of DETALLES) this.place(name, opts, x, z, r, y === undefined ? { pad: false } : { pad: false, y }, null);
+    for (const [name, opts, x, z, r, y] of DETALLES) { this.place(name, opts, x, z, r, y === undefined ? { pad: false } : { pad: false, y }, null); yield; }
   }
 
   // Isla chica: la ruta queda solo en su tramo más largo adentro de la isla (null si queda muy corta). Donde se corta por
@@ -670,10 +684,11 @@ export class World {
     return arr[j * this.N + i];
   }
 
-  layoutTrees(rand) {
+  *layoutTrees(rand) {
     const half = this.size / 2;
     const f = this.fraccion;
     for (let k = 0; k < 30000 && this.trees.length < 1300 * f; k++) {
+      if (k % 500 === 499) yield;
       const x = (rand() - 0.5) * this.size, z = (rand() - 0.5) * this.size;
       const s = 0.8 + rand() * 0.7, r = rand() * Math.PI * 2, kind = rand();
       if (Math.hypot(x, z) > half) continue;
@@ -696,6 +711,7 @@ export class World {
     }
     // arbustos en los bordes de los pueblos
     for (let k = 0; k < 6000 && this.bushes.length < 1300 * f; k++) {
+      if (k % 500 === 499) yield;
       const x = (rand() - 0.5) * this.size, z = (rand() - 0.5) * this.size;
       const h = this.terrainHeight(x, z);
       if (h < 2 || this.slopeAt(x, z) > 0.5 || this.gridVal(this.roadDist, x, z) < 2 || this.nearSolid(x, z, 1.5)) continue;
@@ -706,8 +722,9 @@ export class World {
     for (const c of this.cacti) { c.circle = { x: c.x, z: c.z, r: 0.35 * c.s, bottom: c.y - 1, top: c.y + 3.2 * c.s }; this.circles.push(c.circle); }
   }
 
-  layoutRocks(rand) {
+  *layoutRocks(rand) {
     for (let k = 0; k < 6000 && this.rocks.length < 320 * this.fraccion; k++) {
+      if (k % 500 === 499) yield;
       const x = (rand() - 0.5) * this.size, z = (rand() - 0.5) * this.size;
       const s = 0.6 + rand() * 2.2, r = rand() * 6;
       const h = this.terrainHeight(x, z);

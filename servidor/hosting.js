@@ -8,10 +8,14 @@ import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
 import crypto from 'crypto';
+import { fileURLToPath } from 'url';
 import { JUEGOS } from '../public/portada/juegos.js';
 
 // Los .glb van comprimidos con meshopt, pero gzip igual les saca entre 15 % y 85 %.
-const COMPRIMIBLE = new Set(['.html', '.js', '.css', '.json', '.glb', '.svg', '.txt']);
+export const COMPRIMIBLE = new Set(['.html', '.js', '.css', '.json', '.glb', '.svg', '.txt']);
+// Versiones en brotli hechas al armar el deploy (tools/hosting/comprimir.mjs), por huella del contenido. Pueden no estar.
+export const COMPRIMIDOS = path.join(path.dirname(fileURLToPath(import.meta.url)), '../.comprimidos');
+export const etagDe = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 20);
 const cache = new Map(); // ruta → { mtime, size, data, etag, gz: Promise<Buffer> | null }
 
 function leer(file, cb) {
@@ -21,7 +25,7 @@ function leer(file, cb) {
     if (c && c.mtime === st.mtimeMs && c.size === st.size) return cb(null, c);
     fs.readFile(file, (err2, data) => {
       if (err2) return cb(err2);
-      const etag = `"${crypto.createHash('sha1').update(data).digest('base64url').slice(0, 20)}"`;
+      const etag = `"${etagDe(data)}"`;
       const e = { mtime: st.mtimeMs, size: st.size, data, etag, gz: null };
       cache.set(file, e);
       cb(null, e);
@@ -37,6 +41,11 @@ function comprimido(e) {
   return e.gz;
 }
 
+// el brotli guardado de ese contenido, o null
+function enBrotli(e) {
+  return (e.br ||= new Promise((ok) => fs.readFile(path.join(COMPRIMIDOS, `${e.etag.slice(1, -1)}.br`), (err, buf) => ok(err ? null : buf))));
+}
+
 const coincide = (h, etag) => !!h && h.split(',').some((t) => t.trim().replace(/^W\//, '') === etag);
 
 // Sin caché fija (Cache-Control: no-cache): después de un git pull o un deploy el navegador trae lo nuevo,
@@ -46,15 +55,17 @@ export function servirArchivo(req, res, file, tipo) {
     if (err) { res.writeHead(404); return res.end('No encontrado'); }
     const headers = { 'Content-Type': tipo, 'Cache-Control': 'no-cache', ETag: e.etag, Vary: 'Accept-Encoding' };
     if (coincide(req.headers['if-none-match'], e.etag)) { res.writeHead(304, headers); return res.end(); }
-    const enviar = (body, gzip) => {
-      if (gzip) headers['Content-Encoding'] = 'gzip';
+    const enviar = (body, codigo) => {
+      if (codigo) headers['Content-Encoding'] = codigo;
       headers['Content-Length'] = body.length;
       res.writeHead(200, headers);
       res.end(req.method === 'HEAD' ? undefined : body);
     };
-    const quiereGzip = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
-    if (!quiereGzip || !COMPRIMIBLE.has(path.extname(file)) || e.data.length < 1024) return enviar(e.data, false);
-    comprimido(e).then((gz) => (gz && gz.length < e.data.length ? enviar(gz, true) : enviar(e.data, false)));
+    const acepta = req.headers['accept-encoding'] || '';
+    if (!COMPRIMIBLE.has(path.extname(file)) || e.data.length < 1024) return enviar(e.data);
+    const conGzip = () => (/\bgzip\b/.test(acepta) ? comprimido(e).then((gz) => (gz && gz.length < e.data.length ? enviar(gz, 'gzip') : enviar(e.data))) : enviar(e.data));
+    if (!/\bbr\b/.test(acepta)) return conGzip();
+    enBrotli(e).then((br) => (br ? enviar(br, 'br') : conGzip()));
   });
 }
 

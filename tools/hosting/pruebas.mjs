@@ -65,9 +65,12 @@ try {
   ok(c.status === 200 && c.body.length === original.length, 'con otro ETag manda el archivo');
 
   const three = fs.readFileSync(path.join(raiz, 'node_modules/three/build/three.module.js'));
-  const g = await pedir('/vendor/three/build/three.module.js', { 'Accept-Encoding': 'gzip, deflate, br' });
+  const g = await pedir('/vendor/three/build/three.module.js', { 'Accept-Encoding': 'gzip, deflate' });
   ok(g.headers['content-encoding'] === 'gzip' && zlib.gunzipSync(g.body).equals(three), 'gzip: three.module.js llega comprimido y se descomprime igual');
   ok(g.body.length < three.length * 0.3, `gzip: three.module.js pesa ${(g.body.length / 1e6).toFixed(2)} MB en vez de ${(three.length / 1e6).toFixed(2)} MB`);
+  // el brotli lo deja hecho npm run comprimir (render.yaml); sin esa carpeta manda gzip
+  const br = await pedir('/vendor/three/build/three.module.js', { 'Accept-Encoding': 'gzip, deflate, br' });
+  ok(br.headers['content-encoding'] === 'br' ? zlib.brotliDecompressSync(br.body).equals(three) && br.body.length < g.body.length : br.headers['content-encoding'] === 'gzip', `brotli si está hecho de antes, y si no gzip (${br.headers['content-encoding']}, ${(br.body.length / 1e6).toFixed(2)} MB)`);
   const glb = fs.readFileSync(path.join(raiz, 'public/models/personaje.glb'));
   const gg = await pedir('/models/personaje.glb', { 'Accept-Encoding': 'gzip' });
   ok(zlib.gunzipSync(gg.body).equals(glb) && gg.headers['content-type'] === 'model/gltf-binary', 'gzip: los .glb también, con su tipo');

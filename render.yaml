@@ -7,7 +7,7 @@ services:
     plan: free                 # 512 MB, 0,1 CPU, se duerme a los 15 min sin nadie y tarda ~1 min en despertar
     region: virginia           # la más cerca de Argentina de las que ofrece Render
     branch: main
-    buildCommand: npm ci
+    buildCommand: npm ci && npm run comprimir # deja todo comprimido de antes (tools/hosting/comprimir.mjs)
     startCommand: npm start    # server.js escucha en el PORT que pone Render
     healthCheckPath: /salud
     autoDeployTrigger: commit  # cada merge a main se sube solo (corta las partidas que se estén jugando)
