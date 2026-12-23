@@ -236,6 +236,13 @@ body:has(#hud:not(.hidden)) .aviso-pavos { top: auto; bottom: 14vh; } /* en part
 #derribado.hidden { display: none; } #derribado strong { font: 400 max(20px, 3.4rem)/1 var(--sf-titulo); letter-spacing: .04em; text-transform: uppercase; }
 #derribado .sangre { width: 34rem; height: 1.2rem; border-radius: .6rem; overflow: hidden; background: rgba(0,0,0,.45); } #derribado .sangre i { display: block; height: 100%; background: linear-gradient(90deg, #ff7a5c, #ff3a30); transform-origin: 0 50%; }
 #derribado span { font-size: max(12px, 1.4rem); font-weight: 700; } #derribado.ayuda { border-top-color: #ffe14d; } #derribado.ayuda .sangre i { background: linear-gradient(90deg, #ffe14d, #ff9f1c); }
+#equipo .vuelve { opacity: .85; } #equipo .vuelve em { color: #7cf27c; font-variant-numeric: tabular-nums; }
+#volver { position: absolute; left: 50%; bottom: 11.5rem; transform: translateX(-50%); display: flex; align-items: center; gap: 1.6rem; padding: 1.1rem 2.4rem 1.2rem 1.4rem; border-radius: 1.2rem; background: linear-gradient(rgba(14,44,60,.9), rgba(8,18,44,.9)); border-top: 4px solid #7cf27c; white-space: nowrap; }
+#volver.hidden, #hud.termino #volver { display: none; }
+#volver .seg { min-width: 6rem; text-align: center; } #volver .seg b { font: 400 max(26px, 4.8rem)/1 var(--sf-titulo); color: #7cf27c; }
+#volver strong { display: block; font: 400 max(16px, 2.2rem)/1 var(--sf-titulo); letter-spacing: .04em; text-transform: uppercase; }
+#volver .barra { display: block; height: .7rem; margin: .6rem 0; border-radius: .35rem; overflow: hidden; background: rgba(0,0,0,.45); } #volver .barra i { display: block; height: 100%; background: #7cf27c; transform-origin: 0 50%; }
+#volver small { font-size: max(11px, 1.25rem); font-weight: 700; opacity: .9; }
 #hud.caido #bars, #hud.caido #inventario, #hud.caido #crosshair, #hud.caido #prompt, #hud.termino #equipo, #hud.termino #equipoMundo, #hud.termino #derribado { display: none; }
 #killfeed .piso { opacity: .92; } #killfeed .piso span { color: #ff9c8f; }
 #fin .fila.comp { background: rgba(255,210,63,.14); }

@@ -17,6 +17,19 @@ export const DERRIBADO = {
   queda: 30,       // vida al levantarse
 };
 
+// Volver a la partida: el eliminado cae de nuevo del cielo cerca de un compañero en pie, si la tormenta no va muy avanzada.
+export const VUELTA = {
+  espera: 30,      // s desde que lo eliminaron
+  baja: 5,         // s menos por cada eliminación de un compañero
+  minimo: 3,       // s que faltan como mínimo después de ese descuento
+  fase: 6,         // desde esta fase de la tormenta el que cae ya no vuelve
+  alto: 110,       // m sobre el piso: cae y abre el paracaídas
+  lejos: [18, 34], // m del compañero
+  arma: 'pistola', balas: 48, madera: 50, escudo: 25,
+};
+/** ¿Los que caen ahora todavía vuelven? (los que ya estaban esperando, sí) */
+export const hayVuelta = (modo, storm, now) => modoDe(modo).tam > 1 && !!storm && now < storm.start + storm.phases[VUELTA.fase].t * 1000;
+
 /** Clave del equipo de alguien: en solos, cada uno es su propio equipo. */
 export const claveEquipo = (modo, p) => (modoDe(modo).tam > 1 && p.eq ? p.eq : `j${p.id}`);
 export const mismoEquipo = (modo, a, b) => !!a && !!b && a.id !== b.id && modoDe(modo).tam > 1 && !!a.eq && a.eq === b.eq;
