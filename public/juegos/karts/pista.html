@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Kartazo · visor de pistas</title><style>body{margin:0}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }</script></head>
+<body><script type="module">
+// Recorre una pista sin jugar. ?p=costanera &u=3.5 (lugar) &d=0 &arriba=1 (vista aérea) &foto
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { pistaDe } from './js/pistas.js';
+import { Mundo } from './js/mundo.js';
+const Q = new URLSearchParams(location.search), pista = pistaDe(Q.get('p') || 'costanera');
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); document.body.append(r.domElement);
+r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
+const e = new THREE.Scene(), t0 = performance.now(), m = await new Mundo(pista).armar({ sombra: Number(Q.get('sombra') ?? 4096), decorado: 1 }); e.add(m.grupo); window.MUNDO = m; window.TARDA = performance.now() - t0;
+e.fog = new THREE.Fog(...m.tema.niebla); r.toneMappingExposure = m.tema.luz.exposicion;
+const cam = window.CAM = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.3, 1200), orb = new OrbitControls(cam, r.domElement);
+window.ver = (u, d = 0, arriba = 0) => {
+  if (arriba) { cam.position.set(0, 330 * arriba, 260 * arriba); orb.target.set(0, 0, 10); e.fog.near = 900; e.fog.far = 2000; } else { const s = pista.eje.metros(u), a = pista.eje.punto(s, d), b = pista.eje.punto(s + 14, d * 0.6); cam.position.set(a.x, a.y + 3.1, a.z); orb.target.set(b.x, b.y + 1.2, b.z); }
+  orb.update(); m.mover(0.4, cam); r.render(e, cam); return { llamadas: r.info.render.calls, tri: r.info.render.triangles };
+};
+window.INFO = window.ver(Number(Q.get('u') || 0), Number(Q.get('d') || 0), Number(Q.get('arriba') || 0)); window.LISTO = true;
+if (!Q.has('foto')) { let a = performance.now(); r.setAnimationLoop((t) => { orb.update(); m.mover((t - a) / 1000, cam); a = t; r.render(e, cam); }); }
+</script></body></html>
