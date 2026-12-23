@@ -23,6 +23,8 @@ try {
   await page.waitForFunction((id) => { const o = window.__game.others.get(id); return Math.abs(o?.vx || 0) > 1 && Math.abs(o.vz) < 0.5; }, b.id, { timeout: 60000 }).catch(() => {});
   await espera(1500);
   let r = await leer();
+  // va y viene: justo al dar la vuelta la cadera pasa por el medio, así que se miran varios momentos
+  for (let i = 0; i < 12 && !(Math.abs(r?.cad) > 0.7 && Math.abs(r.vx) > Math.abs(r.vz)); i++) { await espera(250); r = await leer(); }
   ok(r?.vis && Math.abs(r.vx) > Math.abs(r.vz), `se ve al rival caminando de costado (${JSON.stringify(r)})`);
   ok(Math.abs(r.cad) > 0.7, `las piernas van para el costado (cadera a ${(r.cad * 57.3).toFixed(0)}°)`);
   ok(Math.abs(r.pitch - 0.6) < 0.1, `se ve adónde mira (${r.pitch.toFixed(2)} rad)`);
@@ -78,9 +80,11 @@ try {
   await ver('abre un cofre', { h: ['pico'], k: 4 }, ['AbrirCofre'], 'pico');
   await ver('agachado', { h: ['pico'], k: 32 }, ['Agachado'], 'pico');
   await ver('nada', { h: ['pico'], k: 16 }, ['NadarQuieto', 'Nadar'], 'pico');
-  await ver('derribado', { h: ['pico'], k: 128 }, ['Derribado', 'DerribadoGatear'], 'pico');
+  await page.evaluate((id) => { window.__game.others.get(id).caido = true; }, b.id); // llega con la sala (equipos)
+  await ver('derribado', { h: ['pico'], k: 0 }, ['Derribado', 'DerribadoGatear'], 'pico');
+  await page.evaluate((id) => { window.__game.others.get(id).caido = false; }, b.id);
   est = { v: 0, i: 0, k: 0, a: false };
-  await page.waitForFunction((id) => window.__game.others.get(id).mesh.userData.acts.DerribadoGatear.wp < 0.05, b.id, { timeout: 30000 }).catch(() => {});
+  await page.waitForFunction((id) => window.__game.others.get(id).mesh.userData.acts.Derribado.wp < 0.05, b.id, { timeout: 30000 }).catch(() => {});
   // eliminado (el mensaje se arma acá): cae, llega el dron, se deshace y no queda nada
   const eliminar = (id, by) => page.evaluate(([id, by]) => {
     const g = window.__game, de = (p, vivo) => ({ ...p, alive: vivo });
