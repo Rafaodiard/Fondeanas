@@ -181,7 +181,7 @@ export function crear(contexto) {
   function moverBot(sala, j, t) {
     const D = sala.datos, d = j.datos, q = d.j, b = d.cerebro;
     pensar(D.M, D.R, b, q, t, SUB / (1 + Math.max(0, carga - 6) * 0.25), ent);
-    ent.lento = d.lento > Date.now() ? 0.5 : 1;
+    ent.lento = b.paso * (d.lento > Date.now() ? 0.5 : 1);
     mover(D.M, q, ent, t, SUB);
     for (let k = 0; k < q.ev.length; k++) {
       if (q.ev[k] === 'puerta') sala.todos({ t: 'puerta', i: q.ev[k + 1] });
