@@ -36,7 +36,8 @@ export const CAJAS = [
   { id: 'leyenda', nombre: 'Caja Leyenda', precio: 1200, pesos: [0, 0, 55, 33, 12], color: '#ffb02e',
     desc: 'Solo Raras, Épicas y Legendarias.', filtro: (s) => true },
 ];
-export const CAJA = Object.fromEntries(CAJAS.map((c) => [c.id, c]));
+// sin prototipo: CAJA['constructor'] tiene que ser undefined (con eso se conseguían pavos infinitos)
+export const CAJA = Object.assign(Object.create(null), Object.fromEntries(CAJAS.map((c) => [c.id, c])));
 
 // lo que puede salir en una caja (nunca las gratis)
 export function poolCaja(caja) {
@@ -155,6 +156,17 @@ export function premioPartida({ killsPersonas = 0, killsBots = 0, gano = false, 
   const kp = Math.min(killsPersonas, k), kb = k - kp;
   const detalle = { partida: PREMIOS.partida, kills: kp * PREMIOS.killPersona + kb * PREMIOS.killBot, victoria: gano ? (contraPersonas ? PREMIOS.victoria : PREMIOS.victoriaBots) : 0 };
   return { total: detalle.partida + detalle.kills + detalle.victoria, detalle };
+}
+
+// Pavos de los demás juegos de la página (karts, obstáculos…): por jugar, por cada rival que quedó atrás y por ganar. Contra
+// los bots se gana mucho menos, y entre todos esos juegos hay un tope por día para que no convenga repetir partidas solo.
+export const PREMIOS_JUEGO = { jugar: 20, persona: 12, bot: 2, maxPersonas: 10, maxBots: 10, ganar: 100, ganarBots: 25, topeDia: 1500 };
+export function premioJuego({ puesto, personas = 0, bots = 0 }) {
+  const P = PREMIOS_JUEGO, gano = puesto === 1 && personas + bots > 0;
+  const rivales = Math.min(P.maxPersonas, personas) * P.persona + Math.min(P.maxBots, bots) * P.bot;
+  const victoria = gano ? (personas ? P.ganar : P.ganarBots) : 0;
+  const detalle = [['Jugar', P.jugar], ['Rivales atrás', rivales], ['Victoria', victoria]].filter(([, n]) => n > 0);
+  return { total: P.jugar + rivales + victoria, detalle, gano };
 }
 
 export { PRECIOS };

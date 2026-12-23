@@ -7,6 +7,7 @@ Memoria secundaria del proyecto: decisiones, reglas y hechos que dijo Rafael. Un
 - [[Reglas de GitHub]]: ramas, PRs y merge directo (sin esperar revisión).
 - [[Mantenimiento del vault]]: cómo se mantiene este vault y el grafo.
 - [[Visión del juego]]: qué juego es y hasta dónde parecerse a Fortnite.
+- [[Nombre del juego]]: el juego se llama Fortnine (antes Salto Final), qué cambió y qué quedó con el nombre viejo (2026-12-23).
 - [[Calidad antes que velocidad]]: prioridad de calidad.
 - [[Herramientas descartadas]]: cosas que se decidió no usar.
 - [[README siempre al día]]: actualizar el README en cada PR.
@@ -39,9 +40,11 @@ Memoria secundaria del proyecto: decisiones, reglas y hechos que dijo Rafael. Un
 - [[Cofres con mantener y recogida automática]]: el pedido de abrir los cofres manteniendo la tecla y de agarrar solas las balas y los materiales (2026-11-29).
 - [[Mapa según la cantidad de jugadores]]: el pedido de que el mapa sea más grande o más chico según cuántos juegan, y lo que se decidió (zona de juego con la tormenta, no escalar la isla, solo = isla entera).
 - [[Lobby con estilo]]: el pedido de mejorar cómo se ve el lobby y lo que se decidió (fuente Anton guardada en el repo, personajes de la sala en 3D, sin efectos caros).
-- [[Página de juegos (pedido)]]: el pedido de que la página principal sea una lista de juegos y Salto Final quede en su propia ruta, y lo que se decidió (2026-12-02).
+- [[Página de juegos (pedido)]]: el pedido de que la página principal sea una lista de juegos y el juego quede en su propia ruta, y lo que se decidió (2026-12-02).
+- [[Cuenta única (pedido)]]: el pedido del mismo usuario, amigos y pavos en todos los juegos, y lo que se decidió (premios, tope diario, amigos con aceptación; 2026-12-23).
 - [[Tienda pirata (pedido)]]: el pedido del acceso a la tienda pirata (1 en 500, tienda gratis 14 días) y lo que se decidió (por cofre, solo con cuenta, qué entra en "gratis").
 - [[Mejora grande de personajes]]: el pedido del 2026-12-22 de mejorar muchísimo el juego, lo que encontró el análisis de personajes y animaciones y el orden de trabajo.
 - [[Mejora grande de interfaz y sonido]]: la parte de interfaz y sonido del pedido del 2026-12-22, lo que encontró el análisis y el orden de trabajo.
 - [[Mejora grande de la jugabilidad]]: el mismo pedido del 2026-12-22 en combate, construcción, movimiento, red y partida: qué encontró el análisis y el orden de trabajo.
 - [[Mejora grande del mundo]]: el mismo pedido del 2026-12-22 en el mapa: dirección de arte propia, qué se decidió y qué tiene que costar en compus flojas.
+- [[Seguridad y trampas]]: qué se revisó de trampas, cuentas y nombres, y lo que se decidió.
