@@ -27,12 +27,20 @@ class Molde {
     if (!n) { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; n = uni([u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]); }
     this.v(a, n, col, f); this.v(b, n, col, f); this.v(c, n, col, f);
   }
+  // Con índice: los vértices repetidos se mandan una sola vez (en una compu sin placa, cada vértice cuesta).
   geo() {
+    const P = [], N = [], C = [], F = [], ind = [], vistos = new Map(), r = (v) => Math.round(v * 1000);
+    for (let i = 0; i < this.f.length; i++) {
+      const p = this.p.slice(i * 3, i * 3 + 3), n = this.n.slice(i * 3, i * 3 + 3), c = this.c.slice(i * 3, i * 3 + 3), k = `${p.map(r)},${n.map(r)},${c.map(r)},${r(this.f[i])}`;
+      if (!vistos.has(k)) { vistos.set(k, F.length); P.push(...p); N.push(...n); C.push(...c); F.push(this.f[i]); }
+      ind.push(vistos.get(k));
+    }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
-    g.setAttribute('flex', new THREE.Float32BufferAttribute(this.f, 1));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    g.setAttribute('flex', new THREE.Float32BufferAttribute(F, 1));
+    g.setIndex(ind);
     g.computeBoundingSphere();
     return g;
   }
@@ -73,7 +81,7 @@ const bulto = (d, s) => Math.sin(d[0] * 3.1 + s) * Math.sin(d[1] * 2.7 + s * 1.7
 
 // Copa hecha de bollos [x, y, z, radio, aplastado]. Las normales salen mitad del bollo y mitad del centro de la copa: la
 // copa entera se sombrea como un volumen. Encima van hojas sueltas que rompen el borde.
-function copa(M, bollos, { det = 1, hojas = 0, tam = 0.5, semilla = 1, claro = 1.3, oscuro = 0.5, largo = 1.15 } = {}) {
+function copa(M, bollos, { det = 1, hojas = 0, tam = 0.5, simple = det === 0, semilla = 1, claro = 1.3, oscuro = 0.5, largo = 1.15 } = {}) {
   const rnd = azar(semilla), n = bollos.length;
   const c = [0, 1, 2].map((q) => bollos.reduce((s, b) => s + b[q], 0) / n);
   const y0 = Math.min(...bollos.map((b) => b[1] - b[3])), y1 = Math.max(...bollos.map((b) => b[1] + b[3]));
@@ -101,7 +109,7 @@ function copa(M, bollos, { det = 1, hojas = 0, tam = 0.5, semilla = 1, claro = 1
     const A = [0, 1, 2].map((q) => base[q] + lado[q] * s * 0.5), B = [0, 1, 2].map((q) => base[q] - lado[q] * s * 0.5), C = [0, 1, 2].map((q) => base[q] + punta[q] * s * largo);
     const D = [0, 1, 2].map((q) => base[q] + punta[q] * s * largo * 0.42), E = (P) => [0, 1, 2].map((q) => D[q] + (P[q] - base[q]) * 1.15);
     // rombo: se ensancha en el medio y termina en punta
-    M.tri(base, E(A), C, col, f, nor); M.tri(base, C, E(B), por(col, 0.93), f, nor);
+    M.tri(base, E(A), C, col, f, nor); M.tri(base, C, E(B), simple ? col : por(col, 0.93), f, nor);
   }
 }
 
@@ -219,7 +227,7 @@ export const ESPECIES = {
 
 // Arbustos: bollo bajo con hojas; `flor` agrega florcitas de color propio.
 function arbusto(M, lejos, semilla, flor) {
-  copa(M, [[0, 0.5, 0, 0.72, 0.8], [0.6, 0.36, 0.22, 0.52, 0.8], [-0.52, 0.38, 0.3, 0.55, 0.8], [0.02, 0.34, -0.55, 0.55, 0.8]], { det: lejos ? 0 : 1, hojas: lejos ? 8 : 54, tam: lejos ? 0.42 : 0.26, semilla, oscuro: 0.5 });
+  copa(M, [[0, 0.5, 0, 0.72, 0.8], [0.6, 0.36, 0.22, 0.52, 0.8], [-0.52, 0.38, 0.3, 0.55, 0.8], [0.02, 0.34, -0.55, 0.55, 0.8]], { det: lejos ? 0 : 1, hojas: lejos ? 8 : 150, tam: lejos ? 0.42 : 0.27, semilla, oscuro: 0.5 });
   if (!flor || lejos) return;
   const rnd = azar(semilla + 5), col = rgb(flor);
   for (let i = 0; i < 16; i++) {
@@ -298,8 +306,9 @@ const VIENTO = { value: 1 };
 const materiales = new Set();
 /** viento: hamacar las hojas (0 o 1). */
 export function calidadVegetacion(viento) { VIENTO.value = viento; }
-export function materialPlanta({ hojas = false } = {}) {
+export function materialPlanta({ hojas = false, viento = false } = {}) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: hojas ? THREE.DoubleSide : THREE.FrontSide });
+  if (viento) mat.defines = { CON_VIENTO: 1 };
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = RELOJ; sh.uniforms.uViento = VIENTO;
     sh.vertexShader = sh.vertexShader
@@ -307,7 +316,7 @@ export function materialPlanta({ hojas = false } = {}) {
       .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nif (flex < 0.0) vColor = color;\n#endif')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vNieve = flex < 0.0 ? 0.0 : nieve; vArriba = normal.y;
-        #ifdef USE_INSTANCING
+        #if defined(USE_INSTANCING) && defined(CON_VIENTO)
           vec2 lug = instanceMatrix[3].xz;
           float rafaga = 0.6 + 0.4 * sin(uTime * 0.45 + lug.x * 0.02 + lug.y * 0.013);
           vec2 mov = vec2(sin(uTime * 1.25 + lug.x * 0.35 + position.y * 0.35), cos(uTime * 1.05 + lug.y * 0.31)) * 0.075
@@ -327,7 +336,7 @@ export function materialPlanta({ hojas = false } = {}) {
           reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * (0.05 + 0.10 * pasa);
         #endif`);
   };
-  mat.customProgramCacheKey = () => `sf-planta-${hojas}`;
+  mat.customProgramCacheKey = () => `sf-planta-${hojas}-${viento}`;
   materiales.add(mat);
   return mat;
 }
@@ -336,6 +345,7 @@ export function olvidarVegetacion() { for (const m of materiales) m.dispose(); m
 const modelos = new Map(); // 'especie|lejos' -> geometría
 export function modelo(esp, lejos) {
   const k = `${esp}|${lejos}`;
+  if (!modelos.has(k) && esp.startsWith('roca')) modelos.set(k, geoRoca(+esp[4], lejos));
   if (!modelos.has(k)) {
     const M = new Molde();
     if (esp === 'arbusto' || esp === 'florido') arbusto(M, lejos, esp === 'arbusto' ? 7 : 19, esp === 'florido' ? '#fff1a8' : null);
@@ -347,11 +357,12 @@ export function modelo(esp, lejos) {
 
 // ---------- Plantas repartidas ----------
 /**
- * Plantas instanciadas con dos detalles. lista: [{ x, z, esp, matriz, color, nieve, vivo }]. Por zona van las de
+ * Plantas instanciadas con dos detalles. lista: [{ x, z, esp, matriz, color, nieve, vivo }]. hasta = campo de
+ * NIVELES (calidad.js) con la distancia máxima a la que se dibujan. Por zona van las de
  * lejos; las de cerca, en una sola malla por especie que se vuelve a llenar cuando la cámara se mueve.
  */
 export class Bosque {
-  constructor(scene, lista, { zona = 200, sombra = true, tope = 90, hasta = Infinity } = {}) {
+  constructor(scene, lista, { zona = 200, sombra = true, tope = 90, hasta = '', hojas = true } = {}) {
     this.lista = lista; this.cerca = 60; this.x = this.z = 1e9; this.r = 0;
     this.mallas = []; this.zonas = new Map(); this.deCerca = new Map();
     this.sucias = new Set();
@@ -361,16 +372,18 @@ export class Bosque {
       const zz = this.zonas.get(k);
       zz.ids.push(i); o.zona = zz;
     });
-    this.mat = materialPlanta({ hojas: true });
+    // de lejos el viento no se nota: ese shader no lo calcula
+    this.mats = [materialPlanta({ hojas, viento: hojas }), materialPlanta({ hojas })];
     const nueva = (esp, lejos, n, fija) => {
       const base = modelo(esp, lejos), geo = new THREE.BufferGeometry();
+      geo.setIndex(base.index);
       for (const a in base.attributes) geo.setAttribute(a, base.attributes[a]);
       geo.boundingSphere = base.boundingSphere;
       geo.setAttribute('nieve', new THREE.InstancedBufferAttribute(new Float32Array(n), 1));
-      const im = new THREE.InstancedMesh(geo, this.mat, n);
+      const im = new THREE.InstancedMesh(geo, this.mats[+lejos], n);
       im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3);
       im.castShadow = sombra; im.receiveShadow = true; im.count = 0;
-      if (!fija) { im.frustumCulled = false; im.userData.dinamica = true; } else if (hasta < 1e9) im.userData.hasta = hasta;
+      if (!fija) { im.frustumCulled = false; im.userData.dinamica = true; } else if (hasta) im.userData.hasta = hasta;
       im.raycast = () => {}; // el choque es otra malla
       scene.add(im); this.mallas.push(im);
       return im;

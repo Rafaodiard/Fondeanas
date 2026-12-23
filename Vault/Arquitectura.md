@@ -25,14 +25,14 @@ El servidor crea `new World(seed, ISLAND_SIZE)` y cada cliente `new World(room.s
 ## Cadena de modelos en el cliente
 
 ```
-public/models/*.glb ──► assets.js (loadAssets, cloneAsset, bakedParts)
+public/models/*.glb ──► assets.js (loadAssets, cloneAsset)
                           │
                           ├─► models.js ──► rig.js (personaje con esqueleto)
                           ├─► loot.js (objetos del piso y cofres, con efectos)
-                          └─► world.js vía MODEL.clone / MODEL.baked (árboles, rocas) y MODEL.cofre / MODEL.abrirCofre (loot.js)
+                          └─► world.js vía MODEL.clone, MODEL.cofre / MODEL.abrirCofre (loot.js)
 ```
 
-`main.js` (y [[mapa.html]]) completa `MODEL.clone = cloneAsset; MODEL.baked = bakedParts; MODEL.cofre = createChest; MODEL.abrirCofre = abrirCofre;` para que `world.js` pueda usar los GLB sin importar `assets.js` (así el servidor puede importar `world.js` sin Three cargando modelos). Si un GLB no carga, se usan los modelos procedurales de [[models.js]].
+`main.js` (y [[mapa.html]]) completa `MODEL.clone = cloneAsset; MODEL.cofre = createChest; MODEL.abrirCofre = abrirCofre;` para que `world.js` pueda usar los GLB sin importar `assets.js` (así el servidor puede importar `world.js` sin Three cargando modelos). Si un GLB no carga, se usan los modelos procedurales de [[models.js]].
 
 ## Dependencias entre módulos (imports)
 
@@ -47,7 +47,7 @@ public/models/*.glb ──► assets.js (loadAssets, cloneAsset, bakedParts)
 - [[caida.js]] → `three` (solo vectores; no toca la escena)
 - [[models.js]] → [[assets.js]], [[rig.js]]
 - [[rig.js]] → [[assets.js]], [[cuerpoVivo.js]]
-- [[world.js]] → [[items.js]], [[planos.js]], [[isla.js]], [[colision.js]], [[mallas.js]], [[terreno.js]] (→ [[ambiente.js]]), [[autos.js]]
+- [[world.js]] → [[items.js]], [[planos.js]], [[isla.js]], [[colision.js]], [[mallas.js]], [[terreno.js]] (→ [[ambiente.js]]), [[vegetacion.js]], [[pasto.js]], [[autos.js]]
 - [[mapa.html]] → [[world.js]], [[assets.js]], [[models.js]] (los autos estacionados)
 - [[visor.html]] → [[rig.js]], [[assets.js]], [[models.js]], [[items.js]]
 

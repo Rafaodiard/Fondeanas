@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { World, makeStructMesh, MODEL } from './world.js';
-import { loadAssets, cloneAsset, bakedParts, ASSETS } from './assets.js';
+import { loadAssets, cloneAsset, ASSETS } from './assets.js';
 import { createChest, abrirCofre, cofrePirata, animarLoot, luzLoot } from './loot.js';
 import { createCharacter, animateCharacter, createBus, createNameTag, createItemMesh, setHeld, weaponAction, stopWeaponAction, weaponShot, vestirPersonaje } from './models.js';
 import { avanzarAspecto } from './aspecto.js';
@@ -63,7 +63,7 @@ await loadAssets((k) => { ui.menuError.textContent = `Cargando modelos… ${Math
   window.__detalleListo = precalcularDeAPoco(['cofre', 'armas', 'objetos', 'auto', 'personaje', 'skins', 'bus'].map((n) => ASSETS[n]))
     .then(() => { window.__detalleMs = performance.now() - t0; });
 }
-MODEL.clone = cloneAsset; MODEL.baked = bakedParts; MODEL.cofre = createChest; MODEL.abrirCofre = abrirCofre; MODEL.cofrePirata = cofrePirata;
+MODEL.clone = cloneAsset; MODEL.cofre = createChest; MODEL.abrirCofre = abrirCofre; MODEL.cofrePirata = cofrePirata;
 btns.forEach((b) => { b.disabled = false; });
 ui.menuError.textContent = '';
 await iniciarMenu(); // cuentas, tienda y vitrina (menu.js)
@@ -1637,6 +1637,7 @@ function frame() {
   if (!ui.menu.classList.contains('hidden')) return;
   const enPartida = !!(world && room && room.phase !== 'lobby');
   camera.updateMatrixWorld();
+  { const q = NIVELES[calidad.nivel]; world?.actualizarVista(camera.position, { arboles: q.arboles, pasto: q.pasto, jugador: me.pos }); }
   calidad.recortar(world, enPartida ? gruposRecorte : []);
   if (world) actualizarDetalle(camera, renderer, raicesDetalle());
   calidad.antesDeDibujar(enPartida);

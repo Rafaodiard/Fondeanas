@@ -51,7 +51,7 @@ function makeNoise(seed) {
 export const SEA_LEVEL = 0;
 
 // Lo completa el cliente con los modelos de Blender (assets.js). El servidor no lo usa.
-export const MODEL = { clone: null, baked: null, cofre: null, abrirCofre: null };
+export const MODEL = { clone: null, cofre: null, abrirCofre: null };
 
 const MAP_SEED = 20261124; // el mapa es fijo: todos los partidos se juegan en la misma isla
 const ROT_DIR = {
@@ -750,15 +750,13 @@ export class World {
     return c;
   }
 
-  // Libera la memoria de la placa de lo que armó build() (partida nueva en la misma sala). Los modelos de los GLB son
-  // compartidos y se quedan.
+  // Libera la memoria de la placa de lo que armó build() (partida nueva en la misma sala). Los cofres son
+  // modelos compartidos y se quedan.
   liberar() {
-    const glb = new Set();
-    for (const n of ['pino', 'arbol', 'roca']) for (const p of MODEL.baked?.(n) || []) glb.add(p.material);
     for (const o of this.estaticos || []) {
       o.geometry.dispose();
       if (o.isInstancedMesh) o.dispose();
-      for (const m of [].concat(o.material)) if (!glb.has(m)) { m.map?.dispose(); m.dispose(); }
+      for (const m of [].concat(o.material)) { m.map?.dispose(); m.dispose(); }
     }
     this.htex?.dispose();
     this.pasto?.liberar();
@@ -1203,7 +1201,8 @@ export class World {
   // Arbustos (decorativos) y cactus del desierto.
   buildPlants(scene) {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3();
-    const lista = this.bushes.map((b) => {
+    const seco = this.bushes.filter((b) => b.y > 0.2 && this.gridVal(this.riverDist, b.x, b.z) > 6.5); // sin arbustos hundidos en el río
+    const lista = seco.map((b) => {
       const bio = this.biome(b.x, b.z, b.y), color = new THREE.Color(bio.sw > 0.3 ? '#8f9c4c' : bio.des > 0.3 ? '#a8a860' : '#5fa83e');
       color.offsetHSL(this.noise(b.x / 40, b.z / 40) * 0.04, 0, this.noise(b.z / 15, b.x / 15) * 0.07);
       const pie = Math.min(b.y, this.terrainHeight(b.x + b.s * 0.7, b.z), this.terrainHeight(b.x - b.s * 0.7, b.z), this.terrainHeight(b.x, b.z + b.s * 0.7), this.terrainHeight(b.x, b.z - b.s * 0.7));
@@ -1211,7 +1210,7 @@ export class World {
       const flor = bio.snow < 0.1 && this.noise(b.x / 55 - 8, b.z / 55 + 3) > 0.02;
       return { x: b.x, z: b.z, esp: flor ? 'florido' : 'arbusto', matriz: m.clone(), color, nieve: smoothstep(0.1, 0.5, bio.snow), vivo: true };
     });
-    this.matorral = new Bosque(scene, lista, { zona: ZONA_INST, tope: 80, sombra: false, hasta: 260 });
+    this.matorral = new Bosque(scene, lista, { zona: ZONA_INST, tope: 80, sombra: false, hasta: 'arbustos' });
     this.instancias.push(...this.matorral.mallas);
     const mat = materialPlanta();
     for (const v of [0, 1]) {
@@ -1236,25 +1235,18 @@ export class World {
 
   // Rocas talladas en tres formas. Arriba tienen nieve en la montaña y musgo en el bosque.
   buildRocks(scene) {
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3(), mat = materialPlanta(), geos = [0, 1, 2].map((v) => geoRoca(v));
-    const cols = this.rocks.map((r) => {
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3();
+    const lista = this.rocks.map((r, i) => {
       // apoyada en el punto más bajo de su base, para que en las laderas no quede un lado en el aire
       const R = r.s * 0.95, pie = Math.min(...[0, 1, 2, 3, 4, 5].map((k) => this.terrainHeight(r.x + Math.cos(k * 1.047) * R, r.z + Math.sin(k * 1.047) * R)));
       const y = Math.max(r.y - r.s * 0.75, Math.min(r.y, pie + r.s * 0.3));
       r.matrix = m.compose(p.set(r.x, y, r.z), q.setFromEuler(e.set(Math.sin(r.r * 5) * 0.16, r.r * 2, Math.cos(r.r * 3) * 0.16)), s.set(r.s, r.s, r.s)).clone();
       const bio = this.biome(r.x, r.z, r.y);
-      return new THREE.Color('#a8a6a4').lerp(new THREE.Color('#b5593a'), bio.quarry * 0.8).lerp(new THREE.Color('#d9b583'), bio.des * 0.75).offsetHSL(0, 0, this.noise(r.x / 9, r.z / 9) * 0.08);
+      const color = new THREE.Color('#a8a6a4').lerp(new THREE.Color('#b5593a'), bio.quarry * 0.8).lerp(new THREE.Color('#d9b583'), bio.des * 0.75).offsetHSL(0, 0, this.noise(r.x / 9, r.z / 9) * 0.08);
+      return { x: r.x, z: r.z, esp: `roca${i % 3}`, matriz: r.matrix, color, nieve: smoothstep(0.15, 0.6, bio.snow), vivo: true };
     });
-    for (const zona of porZona(this.rocks.map((_, i) => i), (i) => this.rocks[i])) for (const v of [0, 1, 2]) {
-      const ids = zona.filter((i) => i % 3 === v);
-      if (!ids.length) continue;
-      const g = new THREE.BufferGeometry();
-      for (const a in geos[v].attributes) g.setAttribute(a, geos[v].attributes[a]);
-      g.boundingSphere = geos[v].boundingSphere;
-      g.setAttribute('nieve', new THREE.InstancedBufferAttribute(Float32Array.from(ids, (i) => smoothstep(0.15, 0.6, this.biome(this.rocks[i].x, this.rocks[i].z, this.rocks[i].y).snow)), 1));
-      const im = this.instanciar(scene, g, mat, ids, (i) => this.rocks[i].matrix, (i) => cols[i]);
-      ids.forEach((i, k) => { this.rocks[i].inst = [im, k]; });
-    }
+    this.pedregal = new Bosque(scene, lista, { zona: ZONA_INST, tope: 60, hojas: false });
+    this.instancias.push(...this.pedregal.mallas);
     this.choques(scene, 'rock', this.rocks, (i) => i % 3, (v) => geoRoca(+v, true));
   }
 
@@ -1324,8 +1316,9 @@ export class World {
   // Cambia la matriz con la que se dibuja un árbol o una roca (choque: también la de los rayos).
   ponerRecurso(kind, idx, matriz, choque = false) {
     const r = (kind === 'tree' ? this.trees : this.rocks)[idx];
-    if (kind === 'tree') { const o = this.bosque.lista[idx]; o.matriz = matriz; o.vivo = r.alive; this.bosque.tocar(idx); }
-    for (const [mesh, k] of [kind === 'rock' && r.inst, choque && r.hit].filter(Boolean)) { mesh.setMatrixAt(k, matriz); mesh.instanceMatrix.needsUpdate = true; }
+    const B = kind === 'tree' ? this.bosque : this.pedregal, o = B.lista[idx];
+    o.matriz = matriz; o.vivo = r.alive; B.tocar(idx);
+    if (choque && r.hit) { const [mesh, k] = r.hit; mesh.setMatrixAt(k, matriz); mesh.instanceMatrix.needsUpdate = true; }
   }
 
   // Sacudón visual al pegarle con el pico: se achica y se inclina un instante.
@@ -1340,6 +1333,7 @@ export class World {
   actualizarVista(cam, { arboles = 60, pasto = 60, jugador = null } = {}) {
     this.bosque?.actualizar(cam, arboles);
     this.matorral?.actualizar(cam, arboles * 0.5);
+    this.pedregal?.actualizar(cam, arboles);
     this.pasto?.actualizar(cam, pasto, jugador);
   }
 

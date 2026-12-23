@@ -35,11 +35,11 @@ function geoFlor() {
   for (const [ox, oz, h, s] of [[0, 0, 0.95, 0.115], [0.24, 0.12, 0.7, 0.095], [-0.14, 0.22, 0.8, 0.1]]) {
     p.push(ox - 0.012, 0, oz, ox + 0.012, 0, oz, ox, h, oz); q.push(0, 0, 0);
     for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * 6.283, d = 0.5, P = (b, r, y) => [ox + Math.cos(b) * r, h + y, oz + Math.sin(b) * r];
-      const c = P(a, s * 0.2, 0), u = P(a - d, s, 0.05), v = P(a, s * 1.3, 0.03), w = P(a + d, s, 0.05);
-      p.push(...c, ...v, ...u, ...c, ...w, ...v); q.push(1, 1, 1, 1, 1, 1);
+      const a = (i / 5) * 6.283, d = 0.57, P = (b, r, y) => [ox + Math.cos(b) * r, h + y, oz + Math.sin(b) * r];
+      const c = P(a, s * 0.1, 0), u = P(a - d, s * 1.15, 0.05), w = P(a + d, s * 1.15, 0.05);
+      p.push(...c, ...w, ...u); q.push(1, 1, 1);
     }
-    for (let i = 0; i < 3; i++) { const a = i * 2.094; p.push(ox, h + 0.05, oz, ox + Math.cos(a + 2.094) * s * 0.42, h + 0.025, oz + Math.sin(a + 2.094) * s * 0.42, ox + Math.cos(a) * s * 0.42, h + 0.025, oz + Math.sin(a) * s * 0.42); q.push(2, 2, 2); }
+    for (let i = 0; i < 3; i++) { const a = i * 2.094; p.push(ox, h + 0.05, oz, ox + Math.cos(a + 2.094) * s * 0.55, h + 0.025, oz + Math.sin(a + 2.094) * s * 0.55, ox + Math.cos(a) * s * 0.55, h + 0.025, oz + Math.sin(a) * s * 0.55); q.push(2, 2, 2); }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
@@ -47,12 +47,18 @@ function geoFlor() {
   return g;
 }
 
-// tipo 0 = pasto, 1 = flores, 2 = juncos (orillas de la ciénaga y del río)
+// tipo 0 = pasto, 1 = flores, 2 = juncos (orillas de la ciénaga y del río). radio = fracción del radio pedido: cerca hay
+// matas chicas y tupidas; más allá
+// (desde), menos matas pero más anchas, de una cara por hoja. Con el radio de Alta (60 m) son
+// unos 150 mil triángulos en total (180 mil con juncos), en 4 o 5 llamadas.
 const CAPAS = [
-  { tipo: 0, geo: () => geoMata(6, 0.030, 0.26, 2), paso: 0.62, alto: 0.42, radio: 1 },
-  { tipo: 1, geo: geoFlor, paso: 1.9, alto: 0.5, radio: 0.75 },
-  { tipo: 2, geo: () => geoMata(7, 0.028, 0.16, 3), paso: 1.25, alto: 1.5, radio: 1.15 },
+  { tipo: 0, geo: () => geoMata(6, 0.026, 0.22, 2), paso: 0.58, alto: 0.36, radio: 0.27, ancho: 1 },
+  { tipo: 0, geo: () => geoMata(7, 0.04, 0.34, 1), paso: 0.95, alto: 0.36, radio: 0.55, ancho: 1.2, desde: 0.14 },
+  { tipo: 0, geo: () => geoMata(6, 0.075, 0.5, 1), paso: 1.6, alto: 0.38, radio: 1, ancho: 1.7, desde: 0.34 },
+  { tipo: 1, geo: geoFlor, paso: 1.4, alto: 0.46, radio: 0.36, ancho: 1 },
+  { tipo: 2, geo: () => geoMata(5, 0.032, 0.16, 2), paso: 1.7, alto: 1.4, radio: 0.65, ancho: 1 },
 ];
+const CELDA_JUNCO = 40; // m: grilla gruesa para no mandar los juncos donde no hay ninguno cerca
 
 export class Pasto {
   constructor(scene, world) {
@@ -60,6 +66,7 @@ export class Pasto {
     this.suelo = new THREE.DataTexture(world.heights, world.N, world.N, THREE.RedFormat, THREE.FloatType);
     this.suelo.minFilter = this.suelo.magFilter = THREE.NearestFilter; this.suelo.needsUpdate = true;
     this.mapa = mapaPasto(world);
+    this.juncos = this.mapa.userData.juncos;
     this.capas = [];
     this.r = -1;
     for (const c of CAPAS) {
@@ -90,13 +97,14 @@ export class Pasto {
           vec4 m = textureLod(uMapa, w / ${world.size.toFixed(1)} + 0.5, 0.0);
           vec4 n1 = textureLod(uRuido, w * 0.0115, 0.0), n2 = textureLod(uRuido, w * 0.093 + n1.rg * 0.05, 0.0);
           float d = distance(w, uCam.xz), lejos = 1.0 - smoothstep(uRadio * 0.62, uRadio, d);
-          ${c.tipo === 0 ? `float hay = step(r3 * 0.85 + 0.06, m.a); float esc = ${c.alto} * (0.55 + 0.75 * n2.r + 0.35 * r2) * (0.6 + 0.4 * m.a);`
-      : c.tipo === 1 ? `float mancha = textureLod(uRuido, w * 0.0063 + 0.31, 0.0).r; float hay = step(0.62, m.a) * step(r3, smoothstep(0.55, 0.72, mancha) * 0.85); float esc = ${c.alto} * (0.75 + 0.5 * r2);`
+          ${c.desde ? `lejos *= smoothstep(uRadio * ${(c.desde / c.radio * 0.8).toFixed(3)}, uRadio * ${(c.desde / c.radio * 1.4).toFixed(3)}, d); // más cerca alcanza con las matas chicas` : ''}
+          ${c.tipo === 0 ? `float hay = step(r3 * 0.85 + 0.06, m.a); float esc = ${c.alto} * (0.6 + 0.6 * n2.r + 0.3 * r2) * (0.6 + 0.4 * m.a);`
+      : c.tipo === 1 ? `float mancha = textureLod(uRuido, w * 0.0063 + 0.31, 0.0).r; float hay = step(0.62, m.a) * step(r3, smoothstep(0.5, 0.64, mancha) * 0.8); float esc = ${c.alto} * (0.75 + 0.5 * r2);`
         : `float hay = step(0.02, m.a) * (1.0 - step(0.055, m.a)) * step(r3, smoothstep(0.42, 0.58, n1.r)); float esc = ${c.alto} * (0.6 + 0.7 * r2);`}
           esc *= hay * lejos;
           float ca = cos(r1 * 6.283), sa = sin(r1 * 6.283);
           vec3 transformed = position; transformed.xz = mat2(ca, sa, -sa, ca) * transformed.xz;
-          float ab = ${c.tipo === 2 ? '0.75' : '(0.9 + 0.5 * r3)'} * step(0.001, esc);
+          float ab = ${c.tipo === 2 ? '0.75' : `(${(0.9 * c.ancho).toFixed(2)} + ${(0.4 * c.ancho).toFixed(2)} * r3)`} * step(0.001, esc);
           transformed *= vec3(ab, esc, ab);
           float t = position.y, viento = 0.6 + 0.4 * sin(uTime * 0.45 + w.x * 0.02 + w.y * 0.013);
           transformed.xz += (vec2(sin(uTime * 1.7 + w.x * 0.55 + w.y * 0.2), cos(uTime * 1.4 + w.y * 0.5)) * 0.13 + 0.06) * viento * t * t * esc * 1.4;
@@ -113,7 +121,7 @@ export class Pasto {
           .replace('#include <color_fragment>', 'diffuseColor.rgb = vCol;')
           .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal; float faceDirection = 1.0;');
       };
-      mat.customProgramCacheKey = () => `sf-pasto-${c.tipo}`;
+      mat.customProgramCacheKey = () => `sf-pasto-${c.tipo}-${c.paso}`;
       const geo = c.geo(), ig = new THREE.InstancedBufferGeometry();
       for (const a in geo.attributes) ig.setAttribute(a, geo.attributes[a]);
       const malla = new THREE.Mesh(ig, mat);
@@ -124,7 +132,7 @@ export class Pasto {
     }
   }
 
-  // Grilla de matas para un radio: solo las celdas que caen en el círculo.
+  // Grilla de matas para un radio (0 = sin pasto).
   medir(radio) {
     this.r = radio;
     for (const c of this.capas) {
@@ -144,9 +152,21 @@ export class Pasto {
   actualizar(cam, radio, jugador) {
     if (radio !== this.r) this.medir(radio);
     if (!radio) return;
-    for (const c of this.capas) c.U.uCam.value.copy(cam);
+    for (const c of this.capas) {
+      c.U.uCam.value.copy(cam);
+      if (c.tipo === 2) c.malla.visible = this.hayJuncos(cam.x, cam.z, c.U.uRadio.value);
+    }
     if (jugador) this.jugador.value.copy(jugador);
   }
+
+  hayJuncos(x, z, r) {
+    const I = (v) => Math.floor((v + LADO_MAPA / 2) / CELDA_JUNCO);
+    for (let j = I(z - r); j <= I(z + r); j++) for (let i = I(x - r); i <= I(x + r); i++) if (this.juncos.has(j * 1000 + i)) return true;
+    return false;
+  }
+
+  /** Triángulos que se mandan a la placa por cuadro. */
+  get triangulos() { return this.capas.reduce((n, c) => n + (c.malla.visible ? (c.malla.geometry.attributes.position.count / 3) * c.malla.geometry.instanceCount : 0), 0); }
 
   liberar() { this.suelo.dispose(); this.mapa.dispose(); for (const c of this.capas) { c.malla.geometry.dispose(); c.malla.material.dispose(); } }
 }
@@ -188,7 +208,10 @@ function mapaPasto(world) {
     if (s.y0 < y + 0.7 && s.y1 > y - 0.3) borrar(s.x0 - 0.3, s.z0 - 0.3, s.x1 + 0.3, s.z1 + 0.3);
   }
   for (const c of world.circles) if (c.res === 'rock') disco(c.x, c.z, c.r * 0.8);
+  const juncos = new Set();
+  for (let j = 0; j < L; j++) for (let i = 0; i < L; i++) if (px[(j * L + i) * 4 + 3] === 10) juncos.add(Math.floor((j * esc) / CELDA_JUNCO) * 1000 + Math.floor((i * esc) / CELDA_JUNCO));
   const t = new THREE.DataTexture(px, L, L, THREE.RGBAFormat);
+  t.userData = { juncos };
   t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true;
   return t;
 }
