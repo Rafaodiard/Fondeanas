@@ -63,9 +63,6 @@ button:hover { filter: brightness(1.1); }
 #chatInput { position: absolute; left: 16px; bottom: 210px; width: min(360px, 80vw); pointer-events: auto; }
 #damage { position: absolute; inset: 0; box-shadow: inset 0 0 120px 40px rgba(255,0,0,.6); opacity: 0; transition: opacity .4s; }
 #damage.show { opacity: 1; transition: none; }
-#clickToPlay { position: absolute; top: 60%; width: 100%; text-align: center; font-weight: 800; font-size: 20px; text-shadow: 0 2px 4px #000; display: flex; flex-direction: column; align-items: center; gap: 12px; }
-#clickToPlay button { pointer-events: auto; font-size: 14px; padding: 9px 16px; background: rgba(15,20,40,.8); border: 2px solid rgba(255,255,255,.25); text-shadow: none; }
-#clickToPlay button small { opacity: .6; margin-left: 6px; font-size: 11px; }
 
 #buildbar { display: flex; gap: 5px; align-items: stretch; opacity: .8; transition: opacity .15s; }
 #buildbar.on { opacity: 1; }
@@ -92,28 +89,7 @@ button:hover { filter: brightness(1.1); }
 #structhp span { min-width: 62px; font-variant-numeric: tabular-nums; }
 #structhp.crit { box-shadow: 0 0 0 2px #6fe0ff, 0 0 14px #6fe0ff; }
 #structhp.crit span { color: #9eeaff; }
-#scope { position: absolute; inset: 0; background: radial-gradient(circle at center, transparent 0 32vmin, #000 32.3vmin); }
-#scope::before, #scope::after { content: ''; position: absolute; background: #000; }
-#scope::before { left: 50%; top: 18vh; bottom: 18vh; width: 2px; }
-#scope::after { top: 50%; left: 30vw; right: 30vw; height: 2px; }
-/* HUD del auto (manejar.js): velocímetro, vida del auto y turbo, con la ayuda de teclas arriba */
-#autohud { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
-#autohud .autopanel { display: flex; align-items: center; gap: 12px; background: rgba(0,0,0,.5); border: 3px solid rgba(255,255,255,.18); border-radius: 12px; padding: 6px 14px; }
-#autohud .vel { display: flex; flex-direction: column; align-items: center; min-width: 64px; }
-#autohud .vel b { font-size: 30px; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; text-shadow: 0 2px 3px #000; }
-#autohud .vel span { font-size: 10px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; opacity: .8; }
-#autohud .barras { display: flex; flex-direction: column; gap: 5px; width: 170px; }
-#autohud .ab { position: relative; height: 14px; background: rgba(255,255,255,.12); border-radius: 4px; overflow: hidden; }
-#autohud .ab i { position: absolute; inset: 0 auto 0 0; width: 100%; transition: width .15s; }
-#autohud .ab.vida i { background: linear-gradient(#a8f08a, #4bb33a); }
-#autohud .ab.vida.baja i { background: linear-gradient(#ff8a7b, #d62828); }
-#autohud .ab.turbo i { background: linear-gradient(#9fe3ff, #2f8fe0); transition: none; }
-#autohud .ab span { position: relative; display: block; padding-left: 6px; font-size: 9px; font-weight: 900; line-height: 14px; letter-spacing: .5px; text-transform: uppercase; text-shadow: 0 1px 2px #000; }
-#autohud.pasajero .ab.turbo { display: none; }
-#autohint { display: flex; gap: 10px; font-size: 12px; font-weight: 700; text-shadow: 0 1px 2px #000; background: rgba(0,0,0,.35); padding: 4px 10px; border-radius: 7px; white-space: nowrap; }
-#autohint b { background: #fff; color: #000; padding: 0 5px; border-radius: 3px; margin-right: 3px; font-size: 11px; }
 @media (max-width: 600px) { h1 { font-size: 34px; } }
-@media (max-width: 700px) { #autohint { font-size: 10px; gap: 6px; } #autohud .barras { width: 120px; } }
 
 #fps { font-variant-numeric: tabular-nums; }
 .btn-config { background: transparent; border: 2px solid rgba(255,255,255,.2); font-size: 13px; padding: 9px 14px; opacity: .85; }
@@ -173,26 +149,6 @@ button:hover { filter: brightness(1.1); }
 
 #avisoServidor { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 50; max-width: min(92vw, 640px); background: #b3261e; color: #fff; font-weight: 800; font-size: 14px; padding: 8px 14px; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.4); text-align: center; pointer-events: none; }
 
-/* ---------- Ruleta de bailes de la partida (ruletaBailes.js) ---------- */
-#ruletaBailes { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 30; }
-#ruletaBailes.hidden { display: none; }
-.rb-rueda { position: relative; width: min(64vmin, 460px); aspect-ratio: 1; border-radius: 50%;
-  background: radial-gradient(circle, rgba(10,14,34,.0) 0 27%, rgba(10,14,34,.72) 27.5% 100%); box-shadow: 0 0 0 2px rgba(255,255,255,.12), 0 18px 50px rgba(0,0,0,.45); }
-.rb-sector { position: absolute; left: 50%; top: 50%; width: 27%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px;
-  text-align: center; color: #fff; transition: transform .12s, opacity .12s; opacity: .72; }
-.rb-sector img { width: 72%; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--r) 45%, transparent), transparent 70%); }
-/* el nombre del elegido va en el centro (en cada sector se taparía con el centro) */
-.rb-sector b { display: none; }
-.rb-sector small { font-size: 11px; opacity: .7; }
-.rb-sector.vacio { opacity: .35; }
-.rb-sector.on { opacity: 1; transform: translate(-50%, -50%) scale(1.16); }
-.rb-sector.on img { background: radial-gradient(circle, color-mix(in srgb, var(--r) 85%, transparent), transparent 72%); }
-.rb-flecha { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transition: transform .08s; }
-.rb-flecha::before { content: ''; position: absolute; left: -9px; top: calc(-1 * min(64vmin, 460px) * .5 + 10px); border: 9px solid transparent; border-bottom: 14px solid #ffd23f; }
-.rb-centro { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 36%; text-align: center; color: #fff; }
-.rb-centro b { display: block; font-size: 19px; line-height: 1.15; text-shadow: 0 2px 6px #000; }
-.rb-centro small { display: block; font-size: 12px; opacity: .75; margin-top: 4px; }
 
 /* Fuente de los títulos (public/fonts, licencia OFL) y colores que comparten el menú (menu.css), el HUD (hud.css) y la
    configuración. */
