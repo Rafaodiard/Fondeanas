@@ -767,12 +767,14 @@ def pose_lanza_sprint(f, T=32):
 def pose_pico_sprint(f, T=32):
     # el pico bajo y colgando atrás: palma hacia afuera, el mango sale hacia atrás y afuera, la cabeza cerca del piso
     r, v = ondas_arma(f / T)
-    p = cuerpo_sprint(f / T, giro=13.0)
+    p = cuerpo_sprint(f / T, giro=16.0)
     c = math.cos(W2 * (f / T - ciclo('Sprint').fase_brazo - 0.05))      # 1 = brazo derecho adelante
+    ct = math.cos(W2 * (f / T - ciclo('Sprint').fase_brazo - 0.13))     # la cabeza del pico pesa: llega tarde
     D, R3 = en_pecho(p, 0.6)
-    hombro(p, 'R', 1.5 * r, 3.0 * c - 3.0)
-    G = D @ V(-0.375 - 0.015 * c, 0.02 - 0.10 * c, 0.925 + 0.012 * r + 0.012 * c)
-    h = GIRO(4 * v) @ INCL(-4 * r + 6 * c) @ V(-0.42, 0.80, -0.34)
+    hombro(p, 'R', 1.5 * r, 7.0 * c - 3.0)
+    # el brazo bombea de verdad (adelante sube con el codo doblado, atrás se estira)
+    G = D @ V(-0.355 - 0.03 * abs(c), 0.00 - 0.20 * c, 0.955 + 0.014 * r + 0.055 * c)
+    h = GIRO(4 * v - 7 * ct) @ INCL(-4 * r + 13 * ct) @ V(-0.36, 0.84, -0.30)
     k = V(-0.10, -0.45, -1.0)
     poner_mano2(p, 'R', G, rot_agarre('R', k - h * k.dot(h) / h.length_squared, h), R3 @ V(-0.8, 0.9, 0.1))
     p.dedos('R', 78, 50)

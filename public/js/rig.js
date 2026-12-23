@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ASSETS, ANIMS } from './assets.js';
-import { rotar, quatMundo, crearVida, soltarHuesos, guardarHuesos, prepararVaiven, moverVida, vidaPiernas, vidaTorso, vidaCaida, bajarCadera, vidaGolpe, noHundirPies, sacudir, ik2 } from './cuerpoVivo.js';
+import { rotar, quatMundo, crearVida, soltarHuesos, guardarHuesos, prepararVaiven, moverVida, vidaPiernas, vidaTorso, vidaCarrera, cabezaQuieta, vidaCaida, bajarCadera, vidaGolpe, noHundirPies, sacudir, ik2 } from './cuerpoVivo.js';
 import { moverColgantes } from './colgantes.js';
 import { WEAPONS, CONSUMABLES, CARTUCHO_ANTES, CARTUCHO_DESPUES } from './items.js';
 
@@ -238,7 +238,8 @@ export function createRigCharacter(color) {
     vivos: new Set(), sprintK: 0, golpeLado: 'B', usoT: 0, usoDe: null, quietoT: 0, gesto: null, prox: ESPERA[0] + Math.random() * (ESPERA[1] - ESPERA[0]), elim: null, poseT: 0, poseDe: null,
     phase: 0, swing: 0, golpeT: 99, recoil: 0, rx: 0, rv: 0, rs: 1, vy: 0,
     prevState: null, abrirT: 99, aterrizaT: 99, paraK: 0, banco: 0, cabeceo: 0,
-    vida: crearVida(B), pasos: HUESOS_P.map(bone),
+    vida: crearVida(B), pasos: HUESOS_P.map(bone), cabezaReposo: B.head ? quatMundo(B.head, new THREE.Quaternion()).invert() : new THREE.Quaternion(),
+    hombros: new THREE.Vector3(1, 0, 0).applyQuaternion(quatMundo(B.spine2, new THREE.Quaternion()).invert()),
   };
   return root;
 }
@@ -513,7 +514,7 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
   }
   const accion = u.accion && A[u.accion.name] ? u.accion : null;
   // correr a fondo: el arma se lleva cruzada, el pico atrás. Entra de a poco con la velocidad
-  const correr = manos && libre && !agachado && !aiming && !golpe && !accion && Math.abs(V.ang) < 1.2 ? suave01(s, 7.6, 8.9) : 0;
+  const correr = manos && libre && !agachado && !aiming && !golpe && !accion && Math.abs(V.ang) < 1.2 ? (u.heldKind === 'pico' ? suave01(s, 4.2, 6.2) : suave01(s, 7.6, 8.9)) : 0;
   u.sprintK = smooth(u.sprintK, correr, 9, dt);
   const usa = manos && USAR[x.usando] && A[USAR[x.usando]] ? x.usando : null;
   if (usa !== u.usoDe) { u.usoDe = usa; u.usoT = 0; ponerObjeto(u, usa); }
@@ -670,6 +671,10 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
   vidaPiernas(u);
   // el pecho acompaña el paso aunque las manos estén ocupadas (apuntando, apenas)
   vidaTorso(u, marcha, u.phase, aiming ? 0.25 : 1.1 * (1 - corriendo));
+  // peso de la carrera: hombros contra la cadera, pisada, lo de las manos con retraso y la cabeza quieta
+  const trota = libre && !quieta && !dance ? suave01(s, 2, 6.5) : 0, dosManos = armado && !accion && !usa && u.heldKind !== 'lanzacohetes';
+  vidaCarrera(u, char, trota * (aiming ? 0.3 : agachado ? 0.5 : 1) * (1 - 0.7 * corriendo), u.phase, 0.17 - 0.075 * suave01(s, 3.5, 7), dosManos, aiming || agachado ? 0 : Math.max(0, Math.cos(V.ang)));
+  cabezaQuieta(u, char, trota * (accion || usa || golpe ? 0.4 : 1), dt, !aiming);
   const armed = !!over.Rifle || !!over.RifleApunta || !!over.Pistola || !!over.PistolaApunta || !!over.Lanzacohetes || !!over.LanzacohetesCadera ||
     (accion && accion.kind === 'fire');
   if (armed) {

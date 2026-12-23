@@ -119,6 +119,28 @@ console.log('Los giros por código no se acumulan');
   ok(a.distanceTo(b) < 0.06, `la cabeza vuelve al mismo lugar (${(a.distanceTo(b) * 100).toFixed(1)} cm)`);
 }
 
+console.log('Peso de la carrera: los hombros contra la cadera, la cabeza quieta y las manos en el arma');
+{
+  const V = () => new THREE.Vector3(), linea = (u, a, b) => { const v = u.B[b].getWorldPosition(V()).sub(u.B[a].getWorldPosition(V())); return Math.atan2(-v.z, v.x) * 57.3; };
+  const mano = (u) => u.B.arma.worldToLocal(u.B.manoL.getWorldPosition(V()));
+  for (const arma of ['pico', 'rifle', 'pistola']) {
+    const c = personaje(arma), u = c.userData, cad = [], hom = [], cab = [];
+    andar(c, 1, 'ground', 0, false, {}); c.updateMatrixWorld(true);
+    const m0 = mano(u); let suelta = 0;
+    andar(c, 2, 'ground', 7, false, { vx: 0, vz: 7 });
+    for (let i = 0; i < 38; i++) {
+      andar(c, 1 / 60, 'ground', 7, false, { vx: 0, vz: 7 }); c.updateMatrixWorld(true);
+      cad.push(linea(u, 'musloL', 'musloR')); hom.push(linea(u, 'brazoL', 'brazoR'));
+      const f = V().set(0, 0, 1).applyQuaternion(u.B.head.getWorldQuaternion(new THREE.Quaternion()).multiply(u.cabezaReposo)); cab.push(Math.atan2(f.x, f.z) * 57.3);
+      suelta = Math.max(suelta, mano(u).distanceTo(m0));
+    }
+    const mid = (a) => a.reduce((x, y) => x + y) / a.length, va = (a) => Math.max(...a) - Math.min(...a), mc = mid(cad), mh = mid(hom);
+    const r = cad.reduce((x, y, i) => x + (y - mc) * (hom[i] - mh), 0) / Math.hypot(...cad.map((y) => y - mc)) / Math.hypot(...hom.map((y) => y - mh));
+    ok(r < -0.8 && va(hom) > 20 && va(cab) < 8, `${arma}: hombros ${va(hom).toFixed(0)}° contra la cadera (relación ${r.toFixed(2)}), la cabeza se mueve ${va(cab).toFixed(0)}°`);
+    if (arma !== 'pico') ok(suelta < 0.015, `${arma}: la mano izquierda no se despega (${(suelta * 100).toFixed(1)} cm)`);
+  }
+}
+
 console.log('Golpe y caída');
 {
   const c = personaje('rifle');

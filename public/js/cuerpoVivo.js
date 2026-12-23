@@ -110,6 +110,58 @@ export function vidaTorso(u, faltan, fase, fuerza) {
   girarLocal(u.B.spine2, _s);
 }
 
+// ---------- El peso de la carrera ----------
+// Encima de los clips: los hombros van contra la cadera, el pecho se dobla en cada pisada, lo que se lleva en las manos
+// rebota tarde y la cabeza queda quieta mirando adelante. Las fases son las de heroe_movimiento.py: en FASE_GIRO la cadera
+// izquierda está más adelante y en 'apoyo' la pierna izquierda carga todo el peso (la derecha, medio ciclo después).
+const FASE_GIRO = -0.1, VUELTA = 2 * Math.PI;
+const _fre = new THREE.Vector3(), _der = new THREE.Vector3();
+// k: cuánto (0 a 1). armado: con las dos manos en el arma (el clip es fijo, todo sale de acá). suelto: el clip ya trae vaivén.
+export function vidaCarrera(u, char, k, fase, apoyo, armado, libre) {
+  const V = u.vida, B = u.B;
+  if (k < 0.01) return;
+  _der.set(1, 0, 0).applyQuaternion(char.quaternion);
+  _fre.set(0, 0, -1).applyQuaternion(char.quaternion);
+  const g = Math.cos(VUELTA * (fase - FASE_GIRO - 0.04)), a = Math.cos(VUELTA * (fase - apoyo - 0.04)), p = Math.cos(2 * VUELTA * (fase - apoyo - 0.05));
+  // tirado para adelante: el rifle a la cadera dejaba el pecho derecho como parado
+  const tira = -(armado ? 0.24 : 0.02) * k * libre, dobla = tira - 0.028 * k * p;
+  rotar(B.spine, _der, dobla * 0.4);
+  rotar(B.spine1, _der, dobla * 0.6);
+  const giro = (armado ? 0.09 : 0.06) * k * g, ladeo = -(armado ? 0.06 : 0.035) * k * a;
+  rotar(B.spine1, ARRIBA, giro * 0.4); rotar(B.spine2, ARRIBA, giro * 0.6);
+  rotar(B.spine1, _fre, ladeo * 0.5); rotar(B.spine2, _fre, ladeo * 0.5);
+  if (armado) {
+    // los dos brazos juntos sobre la línea de los hombros: las manos no se despegan del arma
+    lineaHombros(u, _der);
+    const cae = -tira * 0.85 - 0.075 * k * libre * Math.cos(2 * VUELTA * (fase - apoyo - 0.12));
+    rotar(B.brazoL, _der, cae); rotar(B.brazoR, _der, cae);
+  }
+}
+// Hacia dónde va, en el mundo, la línea del hombro izquierdo al derecho con la pose de ahora (u.hombros: la misma en los ejes
+// de Spine2 en reposo).
+export function lineaHombros(u, out) { return out.copy(u.hombros).applyQuaternion(quatMundo(u.B.spine2, _qp)); }
+// La cabeza como la de un corredor: lo que el paso la sacude se descuenta en el cuello. Mira al frente y va derecha
+// (apuntando se respeta la mejilla en la culata: ahí solo se filtra lo rápido).
+const _reposo = new THREE.Quaternion(), _inv = new THREE.Quaternion();
+export function cabezaQuieta(u, char, k, dt, alFrente) {
+  const V = u.vida, B = u.B;
+  if (k < 0.01) { V.cabeza = false; return; }
+  // giro de la cabeza respecto de su reposo, en los ejes del cuerpo, como vector
+  quatMundo(B.head, _q).premultiply(_inv.copy(char.quaternion).invert()).multiply(_reposo.copy(u.cabezaReposo));
+  if (_q.w < 0) _q.set(-_q.x, -_q.y, -_q.z, -_q.w);
+  const s = Math.hypot(_q.x, _q.y, _q.z), f = s > 1e-6 ? 2 * Math.atan2(s, _q.w) / s : 2;
+  _r.set(_q.x * f, _q.y * f, _q.z * f);
+  if (!V.cabeza) { V.cabeza = true; V.hx = _r.x; V.hy = _r.y; V.hz = _r.z; }
+  const q = 1 - Math.exp(-dt * (alFrente ? 5 : 2));
+  V.hx += ((alFrente ? -0.05 : _r.x) - V.hx) * q; V.hy += ((alFrente ? 0 : _r.y) - V.hy) * q; V.hz += ((alFrente ? 0 : _r.z) - V.hz) * q;
+  _s.set(V.hx - _r.x, V.hy - _r.y, V.hz - _r.z).multiplyScalar(0.92 * k);
+  const l = _s.length();
+  if (l < 1e-4) return;
+  _s.divideScalar(l).applyQuaternion(char.quaternion);
+  const m = Math.min(l, 0.5);
+  rotar(B.neck, _s, m * 0.45); rotar(B.head, _s, m * 0.55);
+}
+
 // ---------- Hacia dónde se camina ----------
 const RAD = Math.PI / 180;
 // Del ángulo al que se camina, las piernas hacen esta parte con sus propios clips (hasta 60°: V.rumbo) y el resto lo pone
