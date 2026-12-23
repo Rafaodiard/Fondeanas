@@ -75,7 +75,7 @@ export const PRENDAS = {
   tapado: ['chaleco', 'camiseta_atras', 'cinturon', 'funda', 'cargo', ..._MANGAS],
   tunica: ['chaleco', 'camiseta_atras', 'cinturon', 'funda', 'cargo'],          // las mangas son las del cuerpo
   recto: ['pantalon', 'cargo', 'rodilleras', 'funda'],
-  armadura: ['chaleco', 'camiseta_atras', 'cinturon', 'funda', 'cargo', 'rodilleras', 'cordones'],
+  armadura: ['chaleco', 'cinturon', 'funda', 'cargo', 'rodilleras', 'cordones'],
 };
 // Peinados de cada cuerpo (el primero es el de siempre)
 export const PEINADOS = { m: ['jopo', 'corto', 'largo'], f: ['cola', 'bob', 'trenza'] };

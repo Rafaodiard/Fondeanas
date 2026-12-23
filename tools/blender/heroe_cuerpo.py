@@ -533,7 +533,11 @@ def guardar(ma, mu, tex, dir_):
         Image.fromarray(a).save(dir_ + '/%s.png' % n)
     base_ = None
     for cual, m in (('m', ma), ('robusto', ma), ('fino', ma), ('f', mu)):
-        V = proporciones(m, cual); N = normales_pieza(m, V); m = repartir(m)
+        V = proporciones(m, cual)
+        if cual == 'f':                        # la cadera más ancha empuja el pantalón contra el cinturón: se lo separa un poco
+            i = np.unique(m['T'][np.isin(m['P'], [PZ[x] for x in ('cinturon', 'trabillas', 'hebilla_cinturon')])]); i = i[V[i, 2] > 0.90]
+            V[i, :2] += V[i, :2] / np.linalg.norm(V[i, :2], axis=1)[:, None] * (0.0022 + 0.0030 * ss(-0.02, 0.06, V[i, 1]))[:, None]
+        N = normales_pieza(m, V); m = repartir(m)
         if cual in ('m', 'f'):
             c, ini = compactar(dict(m, V=V, NE=N), ini=True); base_ = ini
         else:                                  # mismos vértices que el 'm': se toma la esquina que representa a cada uno

@@ -41,10 +41,10 @@ const SOMBREROS = new Set(['gorra', 'piluso', 'gorro_lana', 'casco_bombero', 'so
 // Retoques de los accesorios viejos para la cabeza nueva: [adelante, arriba] en metros y materiales que no van.
 const RETOQUES = { lentes: [-0.030, 0.002], corona: [0, -0.016], cuernos_diablo: [0, -0.040], halo: [0, -0.02], mascara_ninja: [0, 0, 'A'], cuello_vampiro: [0, 0, 'D'] };
 // Un sombrero aplasta el peinado: por encima de esta altura (metros desde la suela, en reposo) el pelo no se dibuja.
-const ALTO_PELO = { gorra: 1.835, piluso: 1.85, gorro_lana: 1.83, casco_bombero: 1.85, sombrero_vaquero: 1.85, casco_vikingo: 1.84, gorro_chef: 1.86, galera: 1.87, corona: 1.93, capucha: 0, casco_buzo: 0, casco_espacial: 0, yelmo: 0 };
+const ALTO_PELO = { gorra: 1.835, piluso: 1.85, gorro_lana: 1.83, casco_bombero: 1.85, sombrero_vaquero: 1.85, casco_vikingo: 1.84, gorro_chef: 1.86, galera: 1.852, corona: 1.93, capucha: 0, casco_buzo: 0, casco_espacial: 0, yelmo: 0 };
 // alturas en el espacio de la malla del héroe (Y arriba, el héroe mira a +Z): debajo de esto queda el cuello que asoma por
 // una cabeza entera (cab_*)
-const CORTE_CABEZA = 1.675;
+const CORTE_CABEZA = 1.615;
 // cuánto se agranda la cabeza de cada cuerpo (tools/blender/heroe_cuerpo.py, CUERPOS): los accesorios de la cabeza se
 // modelaron para la de antes y crecen igual, desde el hueso. espalda: metros que se corre lo que cuelga de la espalda.
 const MEDIDAS = {
