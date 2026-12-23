@@ -44,3 +44,4 @@ Memoria secundaria del proyecto: decisiones, reglas y hechos que dijo Rafael. Un
 - [[Mejora grande de personajes]]: el pedido del 2026-12-22 de mejorar muchísimo el juego, lo que encontró el análisis de personajes y animaciones y el orden de trabajo.
 - [[Mejora grande de interfaz y sonido]]: la parte de interfaz y sonido del pedido del 2026-12-22, lo que encontró el análisis y el orden de trabajo.
 - [[Mejora grande de la jugabilidad]]: el mismo pedido del 2026-12-22 en combate, construcción, movimiento, red y partida: qué encontró el análisis y el orden de trabajo.
+- [[Mejora grande del mundo]]: el mismo pedido del 2026-12-22 en el mapa: dirección de arte propia, qué se decidió y qué tiene que costar en compus flojas.
