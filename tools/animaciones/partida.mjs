@@ -11,7 +11,7 @@ const require = createRequire(import.meta.url);
 export const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function partida({ ancho = 640, alto = 400, calidad = null, otros = 1, env = {} } = {}) {
+export async function partida({ ancho = 640, alto = 400, calidad = null, otros = 1, env = {}, sala = null } = {}) {
   const PORT = 3000 + Math.floor(Math.random() * 900) + 50;
   const datos = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-anim-'));
   const server = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, SF_PRUEBAS: '1', PORT: String(PORT), SF_DATOS: datos, SF_LIMITE_LOGIN: '1000', ...env }, stdio: 'ignore' });
@@ -49,6 +49,7 @@ export async function partida({ ancho = 640, alto = 400, calidad = null, otros =
     c.id = (await llega(c, (m) => m.t === 'welcome')).id;
     rivales.push(c);
   }
+  await sala?.(page, rivales); // para probar la sala antes de empezar
   await page.evaluate(() => document.getElementById('btnStart').click());
   await page.waitForFunction(() => !document.getElementById('hud').classList.contains('hidden') && Date.now() > window.__game.room.bus.start + 500, null, { timeout: 60000 });
   const lugar = await page.evaluate(() => {

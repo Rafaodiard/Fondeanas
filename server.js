@@ -25,6 +25,8 @@ import { SKINS, EQUIPO_INICIAL, RANURAS_BAILE, baileValido } from './public/js/s
 import { servirArchivo, salud, latido, topeBots, rutaPagina } from './servidor/hosting.js';
 import * as granadas from './servidor/granadas.js';
 import * as suministros from './servidor/suministros.js';
+import * as equipos from './servidor/equipos.js';
+import { MODOS } from './public/js/equipos.js';
 import { indice, elegir, texto, numero, punto, enMano, gastar, seguro } from './servidor/validar.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -175,6 +177,7 @@ function createRoom() {
     bus: null, storm: null, mapa: null, winner: null, world: null, items: new Map(), chests: [], nextItem: 1,
     trees: [], rocks: [], autos: [],
     bots: { total: 0, dif: 'normal' }, // los bots completan la sala hasta `total` jugadores (0 = sin bots)
+    modo: MODOS[0].id, // solos, dúos o escuadrones (equipos.js)
     partida: 0,
   };
   rooms.set(room.code, room);
@@ -213,7 +216,7 @@ function broadcast(room, msg, exceptId) {
   const data = JSON.stringify(msg);
   for (const p of room.players.values()) if (p.id !== exceptId && p.ws && p.ws.readyState === 1) p.ws.send(data);
 }
-const publicPlayer = (p) => ({ id: p.id, name: p.name, color: p.color, alive: p.alive, kills: p.kills, state: p.state, sk: p.sk || EQUIPO_INICIAL, ...(p.bot ? { bot: true } : {}), ...(p.cuenta ? { cuenta: true } : {}) });
+const publicPlayer = (p) => ({ id: p.id, name: p.name, color: p.color, alive: p.alive, kills: p.kills, state: p.state, ...(p.eq ? { eq: p.eq } : {}), ...(p.caido ? { caido: true } : {}), sk: p.sk || EQUIPO_INICIAL, ...(p.bot ? { bot: true } : {}), ...(p.cuenta ? { cuenta: true } : {}) });
 
 // Los bots salen con skins al azar (son solo cosméticas)
 function skinsBot() {
@@ -229,13 +232,13 @@ const personas = (room) => [...room.players.values()].filter((p) => !p.bot);
 
 function roomInfo(room) {
   return {
-    code: room.code, seed: room.seed, phase: room.phase, hostId: room.hostId, islandSize: ISLAND_SIZE, bots: room.bots, botsMax: BOTS_MAX,
+    code: room.code, seed: room.seed, phase: room.phase, hostId: room.hostId, islandSize: ISLAND_SIZE, bots: room.bots, botsMax: BOTS_MAX, modo: room.modo,
     players: [...room.players.values()].map(publicPlayer), bus: room.bus, storm: room.storm, mapa: room.mapa || null, serverTime: Date.now(),
   };
 }
 
 // Estado completo del mapa para quien entra o empieza partida.
-function matchSnapshot(room) {
+function matchSnapshot(room, para = null) {
   return {
     items: [...room.items.values()],
     chests: room.chests.map((c, i) => (c.open ? i : -1)).filter((i) => i >= 0),
@@ -247,7 +250,7 @@ function matchSnapshot(room) {
     cofresMovidos: room.chests.flatMap((c, i) => (c.movido ? [[i, c.y]] : [])),
     autos: room.autos.map(autoPublico),
     suministros: room.suministros.map(suministros.publico),
-    marcas: [...room.players.values()].filter((p) => p.alive && p.marca).map((p) => [p.id, p.marca]), // marcas del mapa
+    marcas: [...room.players.values()].filter((p) => p.alive && p.marca && (!para || veMarca(room, para, p))).map((p) => [p.id, p.marca]), // marcas del mapa
   };
 }
 // crece: segundos que le faltan para terminar de levantarse (obra: lo que tarda en total).
@@ -260,7 +263,7 @@ function structPublic(s) {
 }
 
 function invMsg(p) {
-  return { t: 'inv', slots: p.slots, ammo: p.ammo, mats: p.mats, hp: Math.ceil(p.hp), shield: Math.ceil(p.shield), nt: p.nTiro || 0 };
+  return { t: 'inv', slots: p.slots, ammo: p.ammo, mats: p.mats, hp: Math.ceil(p.hp), shield: Math.ceil(p.shield), nt: p.nTiro || 0, ...(p.caido ? { caido: true } : {}) };
 }
 
 function spawnItem(room, item, x, y, z) {
@@ -373,7 +376,9 @@ function startMatch(room) {
   room.personasInicio = personas(room).length;
   agregarBots(room);
   room.jugadoresInicio = room.players.size;
+  equipos.repartir(room);
   for (const p of room.players.values()) resetPlayer(p, room);
+  room.equiposInicio = equipos.equiposVivos(room).size;
   prepararBots(room);
   broadcast(room, { t: 'matchStart', room: roomInfo(room), snap: matchSnapshot(room) });
   for (const p of room.players.values()) send(p.ws, invMsg(p));
@@ -398,7 +403,7 @@ function sacarBots(room) {
 
 function resetPlayer(p, room) {
   p.hp = 100; p.shield = 0; p.alive = true; p.kills = 0; p.killsP = 0; p.killsB = 0; p.premiada = 0; p.state = 'bus';
-  p.pos = [...room.bus.from]; p.gatillo = {}; p.obra = {}; p.pico = null; p.sacaHasta = 0; p.enVuelo = new Map(); p.nTiro = 0; p.margen = null; p.tTormenta = 0; p.recarga = null; p.abriendo = null; p.lastSwing = 0; p.debil = null; p.use = null; p.auto = null; p.marca = null; p.volo = 0;
+  p.pos = [...room.bus.from]; p.gatillo = {}; p.obra = {}; p.pico = null; p.sacaHasta = 0; p.enVuelo = new Map(); p.nTiro = 0; p.margen = null; p.tTormenta = 0; p.recarga = null; p.abriendo = null; p.lastSwing = 0; p.debil = null; p.use = null; p.auto = null; p.marca = null; p.volo = 0; p.caido = null; p.levanta = null; p.claveEq = '';
   p.danio = 0; p.tiros = 0; p.aciertos = 0; p.puesto = 0; p.tMuerte = 0; // para la tabla del final
   p.slots = Array(SLOTS).fill(null);
   p.ammo = { ligera: 0, media: 0, pesada: 0, cartuchos: 0, cohetes: 0 };
@@ -428,22 +433,23 @@ function stormAt(storm, now) {
 // Aviso al que pegó, antes de aplicar el daño: cuánto, si fue al escudo o a la cabeza, si le rompe el escudo (roto) y si lo
 // elimina (mato). Guarda el golpe en el que lo recibe, para contar cómo fue la eliminación.
 function avisarGolpe(room, attacker, target, dmg, head = false, rareza = undefined) {
+  if (equipos.esAliado(room, attacker, target)) return; // sin fuego amigo
   const total = target.shield + target.hp;
   attacker.danio = (attacker.danio || 0) + Math.min(dmg, total);
   target.ultimoGolpe = { de: attacker.id, head, rareza };
   send(attacker.ws, {
     t: 'hitConfirm', id: target.id, dmg: Math.round(dmg), head, shield: target.shield > 0, pos: target.pos,
-    ...(target.shield > 0 && dmg >= target.shield ? { roto: true } : {}), ...(dmg >= total ? { mato: true } : {}),
+    ...(target.shield > 0 && dmg >= target.shield ? { roto: true } : {}), ...(dmg >= total ? (equipos.quedaDerribado(room, target) ? { cayo: true } : { mato: true }) : {}), ...(target.caido ? { enPiso: true } : {}),
   });
 }
 
 // Aplica daño respetando el escudo. Devuelve true si murió.
 function damagePlayer(room, target, dmg, attacker, cause) {
-  if (!target.alive) return false;
+  if (!target.alive || (attacker && equipos.esAliado(room, attacker, target))) return false;
   const toShield = Math.min(target.shield, dmg);
   target.shield -= toShield;
   target.hp -= dmg - toShield;
-  if (target.hp <= 0) { killPlayer(room, target, attacker, cause); return true; }
+  if (target.hp <= 0) return caer(room, target, attacker, cause);
   send(target.ws, { ...invMsg(target), from: attacker ? attacker.id : null });
   // para que todos vean que se sacude: d = hacia dónde empuja (atan2(x, z)); como mucho cuatro por segundo por jugador
   const ahora = Date.now();
@@ -458,8 +464,28 @@ function damagePlayer(room, target, dmg, attacker, cause) {
 
 function dist3(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
 
+// Se quedó sin vida: si un compañero lo puede levantar queda derribado; si no, eliminado. Devuelve true si murió.
+function caer(room, p, quien, causa) {
+  if (equipos.quedaDerribado(room, p)) {
+    if (p.auto) bajarDelAuto(room, p);
+    equipos.derribar(room, p, quien, causa, Date.now(), CTX);
+    return false;
+  }
+  killPlayer(room, p, quien, causa);
+  return true;
+}
 function killPlayer(room, victim, killer, cause) {
   if (!victim.alive) return;
+  eliminar(room, victim, killer, cause);
+  checkWinner(room);
+}
+function eliminar(room, victim, killer, cause) {
+  equipos.soltar(room, victim, CTX);
+  // la eliminación es del que lo derribó, aunque lo termine otro o la tormenta
+  const c = victim.caido, derribo = c?.por && c.por !== victim.id ? room.players.get(c.por) : null;
+  if (derribo) { killer = derribo; if (cause !== 'salio') cause = c.causa; victim.ultimoGolpe = c.golpe; }
+  if (c?.ayuda) { const q = room.players.get(c.ayuda.id); if (q) equipos.soltar(room, q, CTX); }
+  victim.caido = null;
   if (victim.auto) bajarDelAuto(room, victim);
   room.estados?.delete(victim.id); // que no salga una posición vieja después de avisar que murió
   victim.alive = false; victim.hp = 0; victim.shield = 0; victim.state = 'dead';
@@ -469,42 +495,49 @@ function killPlayer(room, victim, killer, cause) {
     if (victim.bot) killer.killsB = (killer.killsB || 0) + 1; else killer.killsP = (killer.killsP || 0) + 1;
     if (killer.bot) alMatar(room, killer, Date.now());
   }
-  premiar(room, victim, false);
   // Tira todo lo que tenía.
   const drops = victim.slots.filter(Boolean);
   for (const [a, n] of Object.entries(victim.ammo)) if (n > 0) drops.push({ kind: 'ammo', a, count: n });
   for (const [m, n] of Object.entries(victim.mats)) if (n > 0) drops.push({ kind: 'mat', m, count: n });
   victim.slots = Array(SLOTS).fill(null);
   if (room.world) spawnAround(room, drops, victim.pos[0], victim.pos[1], victim.pos[2]);
-  // puesto en la tabla, cómo fue y cómo quedó el que lo eliminó
-  victim.puesto = [...room.players.values()].filter((p) => p.alive).length + 1;
   victim.tMuerte = Date.now();
+  // Puesto: el del equipo entero, cuando ya no queda nadie en pie (los que estaban derribados caen con el último).
+  const equipo = equipos.deEquipo(room, victim), quedan = equipo.filter((p) => p.alive);
+  if (quedan.length && quedan.every((p) => p.caido)) eliminar(room, quedan[0], null, quedan[0].caido.causa);
+  const sigue = equipo.filter((p) => p.alive).length;
+  if (!sigue && !victim.puesto) {
+    const puesto = equipos.equiposVivos(room).size + 1;
+    for (const p of equipo) { p.puesto = puesto; premiar(room, p, false); }
+    const antes = equipo.filter((p) => p !== victim && p.tMuerte < victim.tMuerte - 50).map((p) => p.id);
+    if (antes.length) broadcast(room, { t: 'equipoFuera', ids: antes, puesto, total: Math.max(room.equiposInicio || 1, puesto) });
+  } else if (sigue && cause === 'salio') premiar(room, victim, false); // se va: cobra ahora
+  // cómo fue y cómo quedó el que lo eliminó
   const g = killer && killer !== victim && victim.ultimoGolpe?.de === killer.id ? victim.ultimoGolpe : null;
   const como = {
-    puesto: victim.puesto, total: Math.max(room.jugadoresInicio || 1, victim.puesto), danio: Math.round(victim.danio), seg: segundosDe(room, victim),
+    ...(sigue ? { sigue } : { puesto: victim.puesto, total: Math.max(room.equiposInicio || 1, victim.puesto) }), danio: Math.round(victim.danio), seg: segundosDe(room, victim),
     ...(killer && killer !== victim ? { dist: Math.round(dist3(killer.pos, victim.pos)), porHp: Math.ceil(killer.hp), porEscudo: Math.ceil(killer.shield) } : {}),
     ...(g?.head ? { head: true } : {}), ...(g?.rareza !== undefined ? { rareza: g.rareza } : {}),
   };
   broadcast(room, { t: 'death', id: victim.id, by: killer ? killer.id : null, cause, ...como, players: [...room.players.values()].map(publicPlayer) });
-  checkWinner(room);
 }
 
 const VUELVE_MS = 9000; // de la pantalla final a la sala
 // Cuánto aguantó en la partida, en segundos (desde que salió el bus)
 const segundosDe = (room, p) => Math.max(0, Math.round(((p.tMuerte || Date.now()) - room.bus.start) / 1000));
-// Tabla del final: primero los que quedaron en pie y después por puesto
+// Tabla del final: primero el equipo que quedó en pie y después por puesto
 function tablaFinal(room) {
-  const filas = [...room.players.values()].filter((p) => p.alive || p.puesto).map((p) => ({
-    id: p.id, name: p.name, puesto: p.alive ? 1 : p.puesto, kills: p.kills, danio: Math.round(p.danio), tiros: p.tiros, aciertos: p.aciertos, seg: segundosDe(room, p),
+  const filas = [...room.players.values()].filter((p) => p.alive || p.puesto || p.tMuerte).map((p) => ({
+    id: p.id, name: p.name, ...(p.eq ? { eq: p.eq } : {}), puesto: p.puesto || 1, kills: p.kills, danio: Math.round(p.danio), tiros: p.tiros, aciertos: p.aciertos, seg: segundosDe(room, p),
   }));
-  return filas.sort((a, b) => a.puesto - b.puesto || b.kills - a.kills || b.danio - a.danio);
+  return filas.sort((a, b) => a.puesto - b.puesto || (a.eq || 0) - (b.eq || 0) || b.kills - a.kills || b.danio - a.danio);
 }
 
 function checkWinner(room) {
   if (room.phase !== 'playing' && room.phase !== 'bus') return;
   const alive = [...room.players.values()].filter((p) => p.alive);
-  // jugadoresInicio y no players.size: si los rivales se desconectan ya no están en la sala, y la partida no terminaba nunca
-  if ((room.jugadoresInicio > 1 && alive.length <= 1) || alive.length === 0) return endMatch(room, alive[0] ? alive[0].id : null);
+  // equiposInicio y no los que hay ahora: si los rivales se desconectan ya no están en la sala, y la partida no terminaba nunca
+  if ((room.equiposInicio > 1 && equipos.equiposVivos(room).size <= 1) || alive.length === 0) return endMatch(room, alive[0] ? alive[0].id : null);
   // ya no queda ninguna persona viva (solo bots): la partida termina al rato, para que se vea el cartel de eliminado
   if (!BOTS_HASTA_EL_FINAL && !alive.some((p) => !p.bot)) {
     const n = room.partida;
@@ -528,8 +561,9 @@ function premiar(room, p, gano) {
 function endMatch(room, winner, botsVivos = 0) {
   room.phase = 'ended';
   room.winner = winner;
-  for (const p of room.players.values()) if (p.alive) premiar(room, p, p.id === winner);
-  broadcast(room, { t: 'matchEnd', winner, tabla: tablaFinal(room), vuelveMs: VUELVE_MS, players: [...room.players.values()].map(publicPlayer), ...(botsVivos ? { botsVivos } : {}) });
+  const gana = winner ? equipos.deEquipo(room, room.players.get(winner)) : [];
+  for (const p of room.players.values()) if (p.alive || p.tMuerte) premiar(room, p, gana.includes(p));
+  broadcast(room, { t: 'matchEnd', winner, ...(gana.length > 1 ? { ganan: gana.map((p) => p.id) } : {}), tabla: tablaFinal(room), vuelveMs: VUELVE_MS, players: [...room.players.values()].map(publicPlayer), ...(botsVivos ? { botsVivos } : {}) });
   const n = room.partida;
   setTimeout(seguro('volver a la sala', () => {
     if (!rooms.has(room.code) || room.partida !== n) return;
@@ -538,7 +572,8 @@ function endMatch(room, winner, botsVivos = 0) {
     if (!rooms.has(room.code)) return;
     sacarBots(room);
     room.nav = null;
-    for (const p of room.players.values()) { p.state = 'lobby'; p.alive = true; p.hp = 100; }
+    for (const p of room.players.values()) { p.state = 'lobby'; p.alive = true; p.hp = 100; p.caido = null; }
+    equipos.repartir(room);
     broadcast(room, { t: 'room', room: roomInfo(room) });
   }), VUELVE_MS);
 }
@@ -564,6 +599,8 @@ const tickSala = seguro('tick', (room, now) => {
   suministros.avanzar(room, now, CTX);
   granadas.avanzar(room, now, CTX);
   if (room.phase !== 'playing') return; // una granada terminó la partida
+  equipos.avanzar(room, now, TICK_MS / 1000, CTX);
+  if (room.phase !== 'playing') return;
   const s = stormAt(room.storm, now), caen = [];
   for (const p of room.players.values()) {
     if (!p.alive || p.state === 'bus') continue;
@@ -576,7 +613,7 @@ const tickSala = seguro('tick', (room, now) => {
     }
   }
   // si la tormenta se lleva a varios a la vez, queda mejor puesto el que tenía más vida
-  for (const p of caen.sort((a, b) => a.hp - b.hp)) if (room.phase === 'playing') killPlayer(room, p, null, 'storm');
+  for (const p of caen.sort((a, b) => a.hp - b.hp)) if (room.phase === 'playing') caer(room, p, null, 'storm');
 });
 setInterval(tick, TICK_MS);
 
@@ -591,7 +628,7 @@ function cabeAlgo(p, it) {
 function recogerSolo(room, now) {
   const R = RECOGER_SOLO.radio, espera = RECOGER_SOLO.espera * 1000;
   for (const p of room.players.values()) {
-    if (!p.alive || p.state !== 'ground') continue;
+    if (!p.alive || p.caido || p.state !== 'ground') continue;
     const [px, py, pz] = p.pos;
     let del = null, add = null, tomados = null;
     for (const it of room.items.values()) {
@@ -667,7 +704,7 @@ function caida(room, p, k) {
   p.pico = null;
   if (!dmg) return;
   p.hp -= dmg;
-  if (p.hp <= 0) killPlayer(room, p, null, 'fall'); else send(p.ws, invMsg(p));
+  if (p.hp <= 0) caer(room, p, null, 'fall'); else send(p.ws, invMsg(p));
 }
 function saltarDelBus(room, p, now) {
   const b = busPos(room, now);
@@ -719,8 +756,13 @@ function stripItem(it) {
   return rest;
 }
 
+// Derribado solo se puede mover, marcar en el mapa y esperar. Y levantar a alguien se corta con cualquier otra acción.
+const DERRIBADO_PUEDE = new Set(['state', 'marca', 'sel', 'fall', 'chestCancel', 'useCancel', 'levantarNo']);
+const NO_CORTA = new Set(['state', 'marca', 'fall', 'chestCancel', 'useCancel', 'levantar', 'levantarNo']);
 function handleGame(room, player, msg) {
   const now = Date.now();
+  if (player.caido && !DERRIBADO_PUEDE.has(msg.t)) return;
+  if (player.levanta && !NO_CORTA.has(msg.t)) equipos.soltar(room, player, CTX);
   switch (msg.t) {
     case 'jump':
       if (room.phase === 'playing' && player.state === 'bus') {
@@ -815,6 +857,9 @@ function handleGame(room, player, msg) {
       spawnAround(room, suministros.abrir(room, s, CTX), s.x, s.piso, s.z);
       break;
     }
+    // Levantar a un compañero derribado: se mantiene la tecla y el servidor cuenta el tiempo (servidor/equipos.js).
+    case 'levantar': equipos.ayudar(room, player, msg.id, now, CTX); break;
+    case 'levantarNo': equipos.soltar(room, player, CTX); break;
     case 'lanzar':
       granadas.tirar(room, player, msg, now, CTX);
       if (!player.bot) send(player.ws, invMsg(player));
@@ -1165,7 +1210,7 @@ function handleGame(room, player, msg) {
         p = msg.p.map((v) => Math.round(v * 10) / 10);
       }
       player.marca = p;
-      broadcast(room, { t: 'marca', id: player.id, p }, player.id);
+      for (const q of room.players.values()) if (q !== player && veMarca(room, q, player)) send(q.ws, { t: 'marca', id: player.id, p });
       break;
     }
     case 'embestida': {
@@ -1199,13 +1244,16 @@ function handleGame(room, player, msg) {
       const dmg = numero(msg.dmg, 0, 100);
       if (player.alive && dmg > 0 && player.state === 'ground') {
         player.hp -= dmg;
-        if (player.hp <= 0) killPlayer(room, player, null, 'fall');
+        if (player.hp <= 0) caer(room, player, null, 'fall');
         else send(player.ws, invMsg(player));
       }
       break;
     }
   }
 }
+
+// En equipos, las marcas del mapa las ven solo los compañeros.
+const veMarca = (room, quien, de) => room.modo === MODOS[0].id || equipos.esAliado(room, quien, de);
 
 // Un impacto de bala: { pid | key | pz | auto, nh } con n perdigones. at: dónde pegó, si es una bala que viajó.
 // Devuelve true si le pegó a alguien.
@@ -1224,7 +1272,7 @@ function aplicarImpacto(room, player, it, h, n, at = null) {
     if (s && dist3([s.x, player.pos[1], s.z], player.pos) <= alcance) suministros.golpearGlobo(room, s, parte, Date.now(), CTX);
   } else if (h.pid) {
     const target = room.players.get(h.pid);
-    if (!target || !target.alive || target === player || target.state === 'bus') return;
+    if (!target || !target.alive || target === player || target.state === 'bus' || equipos.esAliado(room, player, target)) return;
     const dist = dist3(target.pos, player.pos);
     if (dist > alcance || (at && dist3(target.pos, at) > 8)) return;
     // solo los perdigones que dieron en la cabeza cuentan como cabeza
@@ -1241,6 +1289,9 @@ function aplicarImpacto(room, player, it, h, n, at = null) {
 const CTX = {
   broadcast: (room, m) => broadcast(room, m),
   explode: (...a) => explode(...a),
+  enviar: (p, m) => send(p.ws, m),
+  inventario: (p) => send(p.ws, invMsg(p)),
+  morir: (room, p) => killPlayer(room, p, null, p.caido.causa),
   empujar(room, p, v) {
     p.volo = Date.now();
     darMargen(p, 70); // va mucho más rápido que corriendo
@@ -1586,7 +1637,8 @@ wss.on('connection', (ws) => {
       };
       room.players.set(player.id, player);
       if (!room.hostId) room.hostId = player.id;
-      send(ws, { t: 'welcome', id: player.id, vuelta: player.vuelta, version: VERSION, viejo: codigoViejo(), room: roomInfo(room), snap: room.world && room.phase !== 'lobby' ? matchSnapshot(room) : null, ...(cu ? { cuenta: cuentas.publica(cu) } : {}) });
+      if (room.phase === 'lobby') equipos.repartir(room);
+      send(ws, { t: 'welcome', id: player.id, vuelta: player.vuelta, version: VERSION, viejo: codigoViejo(), room: roomInfo(room), snap: room.world && room.phase !== 'lobby' ? matchSnapshot(room, player) : null, ...(cu ? { cuenta: cuentas.publica(cu) } : {}) });
       broadcast(room, { t: 'room', room: roomInfo(room) }, player.id);
       return;
     }
@@ -1600,7 +1652,7 @@ wss.on('connection', (ws) => {
       const vieja = p.ws;
       p.ws = ws; p.ausente = 0; p.margen = null; p.pico = null;
       if (vieja && vieja !== ws) vieja.terminate(); // la conexión anterior seguía a medio cerrar
-      send(ws, { t: 'volviste', id: p.id, room: roomInfo(room), snap: room.world && room.phase !== 'lobby' ? matchSnapshot(room) : null, yo: { p: p.pos, s: p.state, vivo: p.alive } });
+      send(ws, { t: 'volviste', id: p.id, room: roomInfo(room), snap: room.world && room.phase !== 'lobby' ? matchSnapshot(room, p) : null, yo: { p: p.pos, s: p.state, vivo: p.alive } });
       if (room.phase !== 'lobby') send(ws, invMsg(p));
       broadcast(room, { t: 'ausente', id: p.id, si: false }, p.id);
       return;
@@ -1608,6 +1660,18 @@ wss.on('connection', (ws) => {
     if (!player || !room) return;
     if (msg.t === 'start') {
       if (player.id === room.hostId && room.phase === 'lobby') startMatch(room);
+      return;
+    }
+    if (msg.t === 'modo') {
+      // el anfitrión elige solos, dúos o escuadrones
+      if (player.id !== room.hostId || room.phase !== 'lobby' || !MODOS.some((m) => m.id === msg.modo) || msg.modo === room.modo) return;
+      room.modo = msg.modo;
+      equipos.repartir(room);
+      broadcast(room, { t: 'room', room: roomInfo(room) });
+      return;
+    }
+    if (msg.t === 'equipo') {
+      if (room.phase === 'lobby' && equipos.elegir(room, player, msg.eq)) broadcast(room, { t: 'room', room: roomInfo(room) });
       return;
     }
     if (msg.t === 'bots') {

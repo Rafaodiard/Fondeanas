@@ -31,7 +31,7 @@ const raro = { toString: 1, valueOf: 1 };
 }
 {
   const [a, b] = await partida(S.PORT, 2);
-  const T = ['state', 'pickup', 'drop', 'chestStart', 'chest', 'reload', 'shoot', 'impacto', 'sel', 'swing', 'build', 'edit', 'useStart', 'useEnd', 'subir', 'bajar', 'asiento', 'auto', 'atropello', 'choque', 'marca', 'embestida', 'fall', 'lanzar', 'sumStart', 'sum', 'chat', 'bots', 'start'];
+  const T = ['state', 'pickup', 'drop', 'chestStart', 'chest', 'reload', 'shoot', 'impacto', 'sel', 'swing', 'build', 'edit', 'useStart', 'useEnd', 'subir', 'bajar', 'asiento', 'auto', 'atropello', 'choque', 'marca', 'embestida', 'fall', 'lanzar', 'sumStart', 'sum', 'levantar', 'levantarNo', 'modo', 'equipo', 'chat', 'bots', 'start'];
   const V = [null, 'length', 'filter', -1, 1e300, raro, [null], [1e300, 1e300, 1e300], [[]], {}, '__proto__'];
   const C = ['p', 'id', 'slot', 'idx', 'hits', 'from', 'to', 'a', 'pid', 'key', 'pz', 'res', 'at', 'n', 'type', 'mat', 'e', 'dir', 'v', 'o', 'rl', 'x', 'h', 'b', 'text', 'dmg', 'total', 'dif', 'auto'];
   let n = 0;

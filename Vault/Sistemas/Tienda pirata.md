@@ -30,7 +30,7 @@ Desde 2026-11-29. Inspirada en el acceso a la tienda pirata del género: un prem
 
 ## Diferencias con el original
 
-- Sin escuadras: en este juego no hay equipos, así que no se comparte con nadie.
+- No se comparte con el equipo: el acceso es solo de quien abrió el cofre.
 - Se encuentra en cualquier cofre (no hay cofres especiales) y el cofre se pone dorado recién al abrirse.
 
 ## Pruebas

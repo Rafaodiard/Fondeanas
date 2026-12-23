@@ -250,7 +250,7 @@ if (!process.env.SIN_NAVEGADOR) {
     }, [q, yaw]);
     await pararse(lugar, c);
     await espera(2500);
-    const cartel = () => page.evaluate(() => { const p = document.getElementById('prompt'); return { visible: !p.classList.contains('hidden'), texto: p.innerText.trim(), carga: p.querySelector('.carga i')?.style.width || null }; });
+    const cartel = () => page.evaluate(() => { const p = document.getElementById('prompt'); return { visible: !p.classList.contains('hidden'), texto: p.innerText.trim(), carga: p.querySelector('.avance i')?.style.width || null }; });
     const antes = await cartel();
     ok(antes.visible && /Mantené para abrir el cofre/.test(antes.texto), `al lado del cofre el cartel dice que hay que mantener ("${antes.texto}")`);
     // soltar antes de tiempo. Con swiftshader hay ~1,5 cuadros por segundo: para ver la barra a medio llenar se pone

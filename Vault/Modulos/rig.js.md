@@ -43,3 +43,7 @@ Con `state === 'auto'`, `animateRig` llama a `animarSentado`: pose `Quieto`, pie
 ## Tirar una granada (2026-12-23)
 
 `lanzar(u, B, dt, apunta)`: con `x.tirando` el brazo derecho se carga arriba y atrás; `weaponAction(mesh, 'lanzar')` lo baja de golpe hacia adelante, con el torso acompañando. Va por código, sobre la pose que haya. Ver [[Granadas]].
+
+## Derribado y levantar (2026-12-23)
+
+`caido(u, char, dt, derribado, ayuda, vel)`: con `x.derribado` gatea (la velocidad mueve brazos y piernas) y con `x.reviviendo` se arrodilla con las manos adelante. Va por código sobre la pose quieta: `llevar` apunta cada hueso a una dirección fija del cuerpo. Ver [[Equipos y derribado]].

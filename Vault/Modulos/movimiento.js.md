@@ -21,3 +21,5 @@ Archivo: `public/js/movimiento.js`. Física del jugador a pie, sin Three.js ni t
 ## Pruebas
 
 `node tools/movimiento/pruebas.mjs` (en Node, con el mapa de verdad): salto y velocidad iguales de 24 a 240 FPS, energía, salto con margen, agacharse debajo de algo bajo, trepar, rampas y la tabla de caídas.
+
+Con `me.caido` (derribado, [[Equipos y derribado]]) la velocidad es `DERRIBADO.vel`, el cuerpo es bajo y no se salta, trepa ni corre.

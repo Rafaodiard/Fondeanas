@@ -132,8 +132,8 @@ body { font-size: 16px; }
 #prompt .txt { display: flex; flex-direction: column; gap: .2rem; min-width: 14rem; }
 #prompt small { font-size: max(11px, 1.2rem); opacity: .85; } #prompt strong { font: 400 max(14px, 2rem)/1.15 var(--sf-titulo); letter-spacing: .02em; }
 #prompt .datos { display: flex; gap: 1.4rem; font-size: max(11px, 1.2rem); font-weight: 600; opacity: .95; } #prompt .mejor b { color: #7cf27c; } #prompt .peor b { color: #ff8a7d; }
-#prompt .carga { display: block; height: .8rem; margin-top: .5rem; border-radius: .4rem; background: rgba(255,255,255,.18); overflow: hidden; }
-#prompt .carga i { display: block; height: 100%; background: linear-gradient(90deg, #ffd34d, #ff9f1c); box-shadow: none; }
+#prompt .avance { display: block; height: .8rem; margin-top: .5rem; border-radius: .4rem; background: rgba(255,255,255,.18); overflow: hidden; }
+#prompt .avance i { display: block; height: 100%; background: linear-gradient(90deg, #ffd34d, #ff9f1c); box-shadow: none; }
 
 #usebar { position: absolute; left: 50%; top: 57%; transform: translateX(-50%); width: 30rem; height: 4rem; display: flex; align-items: center; gap: 1rem; padding: 0 1.4rem 0 5.6rem; border-radius: .8rem; background: rgba(8,14,38,.82); overflow: hidden; box-sizing: border-box; }
 #usebar img { position: absolute; left: .6rem; top: .3rem; width: 4.6rem; height: 3.4rem; object-fit: contain; z-index: 1; }
@@ -201,5 +201,35 @@ body { font-size: 16px; }
 #clickToPlay { top: 36%; }
 #autohud { bottom: 9.5rem; }
 #hud.en-auto #inventario { display: none; }
-.aviso-pavos { top: auto; bottom: 14vh; }
+body:has(#hud:not(.hidden)) .aviso-pavos { top: auto; bottom: 14vh; } /* en partida va abajo (menu.css se carga después) */
 @media (prefers-reduced-motion: reduce) { #fin .rayos, #fin .papelitos i, #hud .ico { animation: none !important; } }
+
+/* ---------- Equipo (public/js/equipoJuego.js) ---------- */
+#equipo { position: absolute; left: 2rem; top: 1.6rem; display: flex; flex-direction: column; gap: .6rem; }
+#equipo.hidden { display: none; }
+#fps:not(.hidden) ~ #equipo { top: 5.4rem; }
+#equipo .comp { display: flex; align-items: center; gap: .9rem; padding: .6rem 1rem .7rem .8rem; border-radius: .8rem; background: var(--panel); }
+#equipo u { width: .6rem; align-self: stretch; border-radius: .3rem; background: var(--c); text-decoration: none; }
+#equipo .comp > div { width: 15rem; display: flex; flex-direction: column; gap: .3rem; }
+#equipo b { font-size: max(12px, 1.35rem); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000; }
+#equipo span { display: block; height: .5rem; border-radius: .25rem; overflow: hidden; background: rgba(6,10,28,.7); }
+#equipo span i { display: block; height: 100%; transform-origin: 0 50%; transition: transform .2s ease-out; }
+#equipo .vid { height: .7rem; } #equipo .v { background: #5fd34f; } #equipo .e { background: #4aa8ff; }
+#equipo em { font-style: normal; font-size: max(11px, 1.15rem); font-weight: 800; color: #ff8a7d; } #equipo em:empty { display: none; }
+#equipo .caido .v { background: #ff4a3c; } #equipo .caido.ayuda em { color: #ffe14d; }
+#equipo .muerto { opacity: .55; } #equipo .muerto em { color: #c9d2e6; }
+#equipoMundo { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.comp-et { position: absolute; left: 0; top: 0; will-change: transform; } .comp-et.hidden { display: none; }
+.comp-et > div { transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; font-weight: 800; text-shadow: 0 1px 2px #000, 0 0 4px rgba(0,0,0,.6); white-space: nowrap; }
+.comp-et > div::after { content: ''; width: 0; height: 0; margin-top: .2rem; border: .6rem solid transparent; border-top: .8rem solid var(--c); border-bottom: 0; filter: drop-shadow(0 1px 1px rgba(0,0,0,.7)); }
+.comp-et b { font-size: max(12px, 1.4rem); color: var(--c); } .comp-et small { font-size: max(11px, 1.15rem); color: #fff; }
+.comp-et i { display: none; } .comp-et.borde { opacity: .85; }
+.comp-et.caido > div { padding: .4rem .9rem .5rem; border-radius: .7rem; background: rgba(60,8,14,.78); }
+.comp-et.caido b { color: #fff; } .comp-et.caido i { display: block; width: 9rem; height: .6rem; margin-top: .3rem; border-radius: .3rem; background: #ff4a3c; transform-origin: 0 50%; } .comp-et.caido i.sube { background: #ffe14d; }
+#derribado { position: absolute; left: 50%; bottom: 4rem; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .8rem; padding: 1.4rem 3rem 1.6rem; border-radius: 1.2rem; background: linear-gradient(rgba(84,10,20,.88), rgba(24,10,32,.88)); border-top: 4px solid #ff4a3c; }
+#derribado.hidden { display: none; } #derribado strong { font: 400 max(20px, 3.4rem)/1 var(--sf-titulo); letter-spacing: .04em; text-transform: uppercase; }
+#derribado .sangre { width: 34rem; height: 1.2rem; border-radius: .6rem; overflow: hidden; background: rgba(0,0,0,.45); } #derribado .sangre i { display: block; height: 100%; background: linear-gradient(90deg, #ff7a5c, #ff3a30); transform-origin: 0 50%; }
+#derribado span { font-size: max(12px, 1.4rem); font-weight: 700; } #derribado.ayuda { border-top-color: #ffe14d; } #derribado.ayuda .sangre i { background: linear-gradient(90deg, #ffe14d, #ff9f1c); }
+#hud.caido #bars, #hud.caido #inventario, #hud.caido #crosshair, #hud.caido #prompt, #hud.termino #equipo, #hud.termino #equipoMundo, #hud.termino #derribado { display: none; }
+#killfeed .piso { opacity: .92; } #killfeed .piso span { color: #ff9c8f; }
+#fin .fila.comp { background: rgba(255,210,63,.14); }

@@ -118,3 +118,10 @@ Con la cámara a menos de 0,9 m (contra una pared) el jugador que se mira despu�
 
 - `usarGranada(it)`: apunta mientras el botón está apretado, tira al soltar y cancela con el otro botón ([[granadas.js]]).
 - Abrir un cofre y abrir un suministro usan el mismo `abriendo` (`idx` o `sum`, y `dura`). `castRay` devuelve `sum` si el tiro le pega al globo de una caja ([[suministros.js]]).
+
+## Equipos (2026-12-23)
+
+- `equipo` ([[equipoJuego.js]]) recibe `derribo`, `levantando`, `levantado` y `equipo`. `onDerribo` avisa quién cayó; `alPiso` corta todo lo que se estaba haciendo. Con `me.caido`, `hacer` solo deja mapa, marcar y chat.
+- `findInteract` ofrece levantar a un compañero antes que cualquier otra cosa. Mientras se levanta, cualquier otra acción lo corta.
+- `o.aliado` y `o.caido` en cada uno de los demás. `startSpectating` mira a los compañeros mientras quede alguno.
+- En la sala: `mostrarModo` (solos, dúos, escuadrones) y `listaEquipos` (la lista agrupada, con el botón para pasarse).
