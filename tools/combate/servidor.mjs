@@ -4,6 +4,8 @@ import net from 'node:net';
 import WebSocket from 'ws';
 import { WEAPONS, danioTiro, CARTUCHO_ANTES } from '../../public/js/items.js';
 import { levantar, cliente, partida, espera } from '../util_servidor.mjs';
+import { World } from '../../public/js/world.js';
+import { MOV } from '../../public/js/movimiento.js';
 
 let fallas = 0;
 const ok = (c, m) => { if (c) console.log('  ok ', m); else { fallas++; console.log('  MAL', m); } };
@@ -181,9 +183,10 @@ console.log('Movimiento (sin SF_PRUEBAS)');
   ok(c, 'teletransportarse desde el bus: el servidor lo devuelve');
   ok(!b.de('state').length, 'y los demás no lo ven');
   // moverse normal: picada a 72 m/s y después corriendo, 15 veces por segundo y con la red a los saltos
-  let [x, y, z] = c.p; a.limpiar();
-  for (let i = 0; i < 45; i++) { y -= 72 / 15; x += 8 / 15; if (i % 7) a.send({ t: 'state', p: [x, y, z], r: 0, s: 'falling' }); await espera(1000 / 15); }
-  for (let i = 0; i < 45; i++) { x += 17 / 15; a.send({ t: 'state', p: [x, y, z], r: 0, s: 'ground' }); await espera(1000 / 15); }
+  const mundo = new World(0, 1200), piso = () => Math.max(MOV.AGUA, mundo.groundHeight(x, z));
+  let [x, y, z] = c.p, cae = 0; a.limpiar();
+  for (; y > piso() && cae < 200; cae++) { x += 8 / 15; y = Math.max(piso(), y - 72 / 15); if (cae % 7) a.send({ t: 'state', p: [x, y, z], r: 0, s: 'falling' }); await espera(1000 / 15); }
+  for (let i = 0; i < 45; i++) { x += 17 / 15; a.send({ t: 'state', p: [x, piso(), z], r: 0, s: 'ground' }); await espera(1000 / 15); }
   ok(!a.de('corregir').length, 'caer en picada y deslizarse a fondo no se corrige');
   R.cerrar();
 }

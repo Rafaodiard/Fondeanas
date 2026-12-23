@@ -55,6 +55,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[autos.js]] | `public/js/autos.js` | Autos: medidas, asientos, física de manejo, choques y estado de red (compartido) |
 | [[mapaHud.js]] | `public/js/mapaHud.js` | Minimapa que sigue al jugador, mapa grande (M), brújula y marcas en el mapa y en el mundo |
 | [[efectos.js]] | `public/js/efectos.js` | Efectos visuales: partículas, estelas de balas, fogonazos, explosiones, indicadores en pantalla y cómo se ve y se siente la tormenta |
+| [[cajasDibujo.js]] | `public/js/cajasDibujo.js` | Dibujo SVG de cada caja |
 | [[pausa.js]] | `public/js/pausa.js` | "Hacé clic para jugar" y la pausa de la partida |
 | [[hud.js]] | `public/js/hud.js` | HUD de la partida: vida, inventario, munición, golpes, avisos, eliminado y pantalla final |
 | [[golpes.js]] | `public/js/golpes.js` | Grietas de lo dañado, barra de vida de lo que golpeás o mirás y punto débil del pico |
@@ -76,6 +77,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[pinchos.js]] | `public/js/pinchos.js`, `servidor/pinchos.js`, `public/js/pinchos3d.js` | Trampas de pinchos y trampolines: reglas, servidor y dibujo |
 | [[validar.js]] | `servidor/validar.js` | Valida lo que mandan los clientes y pone los límites (cadencia, mensajes, movimiento) |
 | [[desafios.js]] | `public/js/desafios.js`, `servidor/desafios.js` | Desafíos del día: catálogo, sorteo, cuenta y premios |
+| [[trampas.js]] | `servidor/trampas.js` | Revisa que moverse, tirar y manejar sea posible (solo servidor) |
 | [[nombres.js]] | `servidor/nombres.js` | Limpia los nombres y frena las malas palabras |
 | [[navegacion.js]] | `servidor/navegacion.js` | Grillas de lugares pisables y rutas para que los bots caminen por el mapa (solo servidor) |
 | [[skins.js]] | `public/js/skins.js` | Catálogo de las 95 skins (84 cosméticas y 11 bailes), rarezas y precios (compartido) |

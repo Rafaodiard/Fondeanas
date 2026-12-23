@@ -53,7 +53,7 @@ export function rebotar(room, p, key, now, ctx) {
   if (!s || s.tr?.c !== 'trampolin' || !p.alive || p.caido || p.state !== 'ground' || now - (p.tRebote || 0) < TRAMPOLIN.CADA) return false;
   if (Math.hypot(p.pos[0] - s.i * GRID - GRID / 2, p.pos[2] - s.j * GRID - GRID / 2) > 5 || Math.abs(p.pos[1] - s.y) > 4) return false;
   p.tRebote = now;
-  ctx.perdonar(p);
+  ctx.planear(p);
   ctx.broadcast(room, { t: 'rebote', key, id: p.id });
   return true;
 }

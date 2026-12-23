@@ -54,3 +54,9 @@ Esta nota es la parte de interfaz y sonido.
 - Esc muestra una pausa de verdad ([[pausa.js]]) en vez de dos botones sueltos. Salir pide confirmar.
 - La brújula no se redibuja al girar: es una cinta que se corre. Lo pidió el thread de optimización, que había medido 0,55 ms por cuadro.
 - Mapa grande, ruleta de bailes, mira telescópica y tablero del auto pasaron al mismo estilo y a `rem`.
+
+**2026-12-23 · Claude (segunda pasada: cajas, casillero, configuración)**
+
+- Cada caja tiene su dibujo y muestra tres skins que puede dar. Las probabilidades no cambiaron.
+- El casillero muestra también lo que falta y dónde sale, para que haya algo que buscar.
+- Arreglado: el estilo de las cajas del menú (`.caja`) se metía en las barras de vida y escudo del HUD y las dejaba iguales y más gordas de lo pensado.
