@@ -154,6 +154,7 @@ Las contraseñas se guardan con scrypt y las sesiones como hash, todo lo que cam
 ```bash
 node tools/seguridad/cuentas.mjs # malas palabras, saldos, sesiones, contraseñas a lo bruto y permisos del admin
 node tools/cuentas/pruebas.mjs   # cuentas, tienda, probabilidades de las cajas, apuestas, admin, API y pavos por partida
+node tools/desafios/pruebas.mjs  # desafíos del día: sorteo, cuenta, premio, y el aviso en una partida de verdad
 node tools/menu/pruebas.mjs      # el menú en el navegador: crear cuenta, comprar, equipar, caja, cara o cruz, admin, sala de espera en 3D y partida
 node tools/skins/pruebas.mjs     # la vitrina de skins carga sin errores, los accesorios van en su lugar y cada baile se baila
 node tools/skins/laminas.mjs trajes hoja.jpg   # fotos de los trajes para mirarlos (también cara, torso, poses) y medir: triángulos y llamadas de cada uno
@@ -185,12 +186,14 @@ node tools/bailes/pruebas_navegador.mjs   # en el navegador: la ruleta con B, el
 
 ## Menú y sala de espera
 
-- **Pantalla de carga:** barra de avance y un consejo del juego mientras bajan los modelos; si algo falla, lo dice y ofrece recargar.
-- **Menú:** fondo azul con rayos de luz que giran, logo y botones con la fuente Anton (guardada en `public/fonts/`, no se baja de otro sitio). En *Jugar* tu personaje posa grande al medio (se gira arrastrando y, si lo tocás, saluda); a la izquierda tu nombre, tu **nivel** y tus números (victorias, eliminaciones y partidas), y a la derecha la tarjeta del modo, el botón **Jugar** (contra bots), **Jugar con amigos** y unirse con un código. El nivel sale de las estadísticas de la cuenta y es solo para mostrar.
+- **Pantalla de carga:** la isla con tres personajes, el bus y los paracaídas de fondo (una imagen de 118 KB sacada del juego), barra de avance y consejos que van cambiando; si algo falla, lo dice y ofrece recargar.
+- **Menú:** la isla de fondo, logo y botones con la fuente Anton (guardada en `public/fonts/`, no se baja de otro sitio). En *Jugar* tu personaje posa grande al medio (se gira arrastrando y, si lo tocás, saluda); a la izquierda tu nombre, tu **nivel** y tus números (victorias, eliminaciones y partidas), y a la derecha la tarjeta del modo (cuántos juegan y qué tan difíciles son los bots), el botón **Jugar** (contra bots), **Jugar con amigos** en solos, dúos o escuadrones, y unirse con un código. Abajo de tu perfil, los **desafíos del día** y lo destacado de la tienda. El nivel sale de las estadísticas de la cuenta y es solo para mostrar.
+- **Desafíos del día:** tres por cuenta, uno fácil, uno intermedio y uno difícil (abrir cofres, eliminar con escopeta, ganar…). Dan 60, 90 y 150 pavos, más 100 si hacés los tres, y la misma cantidad de XP. Cambian a la misma hora que la tienda. En la partida un aviso a la izquierda dice cuánto llevás. Los sortea, cuenta y paga el servidor.
 - **Sala de espera:** de fondo la isla y, adelante, los de la sala en 3D uno al lado del otro (hasta 5, vos al medio), cada uno con sus skins, su pose y su nombre arriba (👑 el anfitrión), y el que llega saluda; los lugares libres tienen un **+ Invitar** que copia el enlace. Abajo a la izquierda, el **chat de la sala**. A la derecha el código grande (tocalo para copiarlo), **Copiar enlace para invitar**, la lista de jugadores, los bots, **Empezar** y **Salir**, que vuelve al menú sin recargar la página. En la partida, *Salir de la partida* está en la pantalla de pausa.
 - En el celular las pestañas se deslizan de costado y el personaje queda arriba del panel. Si la compu tiene activado *reducir movimiento*, el fondo y los botones no se animan.
 
-![Menú: el personaje al medio, tu nivel y el botón Jugar](docs/lobby_menu.jpg)
+![Pantalla de carga con la isla y los personajes](docs/carga.jpg)
+![Menú: el personaje al medio, los desafíos del día y el botón Jugar](docs/lobby_menu.jpg)
 ![Sala de espera con los jugadores en 3D y el chat](docs/lobby_sala.jpg)
 
 ## El mapa
@@ -558,6 +561,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/menu.js`: el menú con cuentas (tienda, casillero, cajas, apuestas, admin) y quién lleva la vitrina a la sala de espera. `public/js/vitrina.js`: el personaje del menú, los de la sala de espera en 3D (modo sala) y las fotos de las tarjetas.
 - `public/fonts/`: la fuente Anton de los títulos y botones (licencia OFL en `OFL-anton.txt`). `public/menu.css`: todo el estilo de la pantalla de carga, el menú, la tienda, las cajas y la sala. `public/style.css`: lo que queda en común (base, miras, HUD del auto, configuración y ruleta de bailes).
 - `public/js/pirata.js` y `public/pirata.css`: la tienda pirata (medalla, cartel en la partida, pantalla de reclamar, tienda gratis).
+- `public/js/desafios.js`: catálogo de los desafíos del día. `servidor/desafios.js`: los sortea, los cuenta y paga el premio.
 - `servidor/cuentas.js`: cuentas, pavos, skins, tienda (y tienda pirata), cajas, apuestas y admin. `servidor/api.js`: la API `/api/*`. `servidor/almacenPg.js`: guardar en Postgres con `DATABASE_URL`. `servidor/nombres.js`: limpia los nombres y frena las malas palabras.
 - `public/js/controles.js`: registro central de acciones y teclas (con contexto: siempre, combate, construcción o vehículo) y de las opciones del juego, guardados en `localStorage`. Cualquier control u opción nueva se agrega acá con `registrarAccion` / `registrarOpcion`.
 - `public/js/configuracion.js`: el panel de configuración (pestañas Juego, Video, Sonido y Controles).

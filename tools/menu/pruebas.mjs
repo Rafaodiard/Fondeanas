@@ -58,6 +58,20 @@ try {
   ok(await page.inputValue('#name') === 'Pepita', 'el nombre del menú es el de la cuenta');
   await espera(1500);
   await foto(page, 'jugar');
+  // desafíos del día, lo destacado de la tienda y el modo de la sala con amigos
+  ok(await page.locator('#jDesafios .j-desafio').count() === 3, 'la cuenta ve sus tres desafíos del día');
+  await page.evaluate(async () => { (await import('/js/menu.js')).avanzoDesafio({ id: window.__menu.sesion.cuenta.desafios.lista[0].id, n: 1 }); });
+  ok(/^1 de /.test(await page.textContent('#jDesafios .j-desafio small >> nth=0')), 'el avance que avisa el servidor se ve en el menú');
+  await page.click('#jModos [data-modo="duos"]');
+  ok(await page.evaluate(() => JSON.parse(localStorage.getItem('sf-opciones')).modoEquipos === 'duos' && document.querySelector('#jModos .elegido').dataset.modo === 'duos'), 'se eligen dúos para la sala con amigos');
+  await page.click('#jModos [data-modo="solos"]');
+  const cuantos = await page.inputValue('#mBotsTotal');
+  await page.click('.j-pasos button[data-paso="1"]');
+  ok(Number(await page.inputValue('#mBotsTotal')) > Number(cuantos) && (await page.textContent('#botsResumenMenu')).includes(`${await page.inputValue('#mBotsTotal')} jugadores`), 'las flechas cambian cuántos juegan');
+  await page.click('.j-pasos button[data-paso="-1"]');
+  await page.click('#jDestacada');
+  ok(await page.evaluate(() => document.getElementById('menu').classList.contains('con-ficha')), 'lo destacado de la tienda abre su ficha');
+  await page.click('.d-volver');
 
   // 2) tienda
   await page.click('[data-p="tienda"]');
