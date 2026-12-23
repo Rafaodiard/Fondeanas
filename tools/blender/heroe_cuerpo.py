@@ -9,12 +9,12 @@
 #   6. guardar()    deja las mallas y las texturas en SALIDA; cuerpo_glb.mjs las mete en los GLB del juego con el mismo
 #                   esqueleto y los mismos clips.
 #
-# Se corre con entorno.py (ver "Pipeline del héroe.md"). Requiere cuerpo_base.py.
+# Se corre con heroe_armar.sh (ver "Pipeline del héroe.md"). Requiere cuerpo_base.py.
 import re
 from scipy.ndimage import gaussian_filter1d, median_filter
 from scipy.spatial import cKDTree
 
-VIEJAS = {   # pieza suelta del GLB viejo (orden por triángulos de ropa.py) -> pieza nueva
+VIEJAS = {   # pieza suelta del GLB viejo (orden por triángulos de heroe_viejo.py) -> pieza nueva
     'cara': [0], 'brazos': [10, 11, 91, 92], 'pelo_jopo': [1, 7], 'camiseta': [4], 'dobladillos': [46, 47, 54],
     'chaleco': [2], 'ribete': [29, 41, 42], 'arnes': [5], 'hebillas': [36, 48, 49, 88, 89], 'bufanda': [6, 16, 34, 35],
     'guantes': [12, 13], 'pantalon': [3], 'cinturon': [15], 'trabillas': list(range(56, 63)), 'hebilla_cinturon': [50, 90],

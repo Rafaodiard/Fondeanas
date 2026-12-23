@@ -1,13 +1,15 @@
 # Prendas con piel del héroe (public/models/ropa.glb). Cada prenda es una cáscara de la malla del cuerpo v2, así cae y se
-# deforma igual que él, con los huesos del personaje. Hoy hay dos: 'buzo' (canguro con la capucha caída) y 'capucha'.
+# deforma igual que él, con los huesos del personaje. Hay siete: 'buzo' (canguro con la capucha caída), 'capucha' (puesta),
+# 'campera' (corta, abierta), 'tapado' (hasta media pierna), 'tunica' (con faja y falda corta), 'recto' (pantalón largo sin
+# fruncir, tapa la caña de la bota) y 'armadura' (peto, hombreras, brazales, faldar y grebas).
 #
-# Se corre con entorno.py después de armar el cuerpo (ver "Pipeline del héroe.md"):
+# Se corre con heroe_armar.sh ropa, después de armar el cuerpo (ver "Pipeline del héroe.md"):
 #     prendas(ma, mu, carpeta)      ma y mu: los cuerpos 'm' y 'f' armados (armar() de heroe_cuerpo.py)
 # y después ropa_glb.mjs junta todo en ropa.glb: nodo ropa_<nombre> y sus variantes _f, _robusto y _fino, que comparten
 # triángulos, UV y pesos (solo cambian las posiciones).
 #
 # Para sumar una prenda: una función que devuelva {V, T, P, W, U, S, ORE} en la pose de reposo SIN agrandar (el espacio de
-# m['V0']), con P en prenda_a (tela principal), prenda_b (canalé, vivos), prenda_c (cordones, detalles) o prenda_metal, y
+# m['V0']), con P en prenda_a (tela principal), prenda_b (canalé, vivos), prenda_c (cordones, detalles), prenda_metal, placa_a o placa_b (chapas), y
 # una línea en PRENDAS. Los pesos se copian de la parte del cuerpo que la prenda sigue (pesos_cerca): si no son los mismos
 # que los de abajo, al moverse la atraviesa. Lo que la prenda tapa se esconde desde PRENDAS de public/js/piezas.js.
 # Requiere cuerpo_base.py, heroe_cuerpo.py, heroe_rostro.py, heroe_pelo.py y heroe_atlas.py.
