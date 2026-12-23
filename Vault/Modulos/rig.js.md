@@ -27,9 +27,9 @@ Archivo: `public/js/rig.js`. Personaje con esqueleto y animaciones hechas en Ble
 
 ## Funciones exportadas
 
-`setRigEnv` (iluminación de entorno con `RoomEnvironment`), `hasRig`, `createRigCharacter`, `placeGlider`, `placeParachute`, `ARNES`, `animateRig`, `weaponRig`, `rigAction`, `rigStopAction`, `rigShot`, `rigGolpeado`, `rigSaltear` (cuadro que no se dibuja: el tiempo de las acciones corre igual).
+`setRigEnv` (iluminación de entorno con `RoomEnvironment`), `hasRig`, `createRigCharacter`, `placeGlider`, `placeParachute`, `ARNES`, `animateRig`, `weaponRig`, `rigAction`, `rigStopAction`, `rigShot`, `rigGolpeado`, `rigSacar`, `rigEliminar`, `rigRevivir`, `ELIMINADO`, `colgarObjeto`, `ponerPlano`, `vaciarManos`, `rigSaltear` (cuadro que no se dibuja: el tiempo de las acciones corre igual).
 
-Usa [[assets.js]] y [[cuerpoVivo.js]]. Lo usan [[models.js]], [[main.js]] y [[visor.html]].
+Usa [[assets.js]] y [[cuerpoVivo.js]]. Lo usan [[models.js]], [[main.js]], [[eliminacion.js]] y [[visor.html]].
 
 ## Sentado en un auto (2026-11-26)
 
@@ -40,10 +40,19 @@ Con `state === 'auto'`, `animateRig` llama a `animarSentado`: pose `Quieto`, pie
 - `animateRig` recibe en `x.dance` el nombre del clip del baile (lo da `clipBaile` de [[skins.js]]; `true` = `Baile`). Cuando cambia el baile, el reloj de ese clip vuelve a 0: así arranca junto con su música ([[musica.js]]).
 - `posarBaile(char, clip, k)`: deja al personaje quieto en la fracción `k` de un clip (solo ese clip con peso). Lo usa [[vitrina.js]] para las fotos de los bailes. Ver [[Bailes]].
 
-## Tirar una granada (2026-12-23)
+## Acciones (2026-12-23)
 
-`lanzar(u, B, dt, apunta)`: con `x.tirando` el brazo derecho se carga arriba y atrás; `weaponAction(mesh, 'lanzar')` lo baja de golpe hacia adelante, con el torso acompañando. Va por código, sobre la pose que haya. Ver [[Granadas]].
+Los clips nuevos vienen de `animaciones_movimiento.glb` y `animaciones_acciones.glb` ([[Pipeline del héroe]]). `animateRig` recibe en `x` lo que hace el jugador:
 
-## Derribado y levantar (2026-12-23)
+- **Cuerpo entero**, del que manda más al que manda menos: estado `eliminado`, `trepando` (0 a 1, con `trepaAlto` en metros), `derribado` (`Derribado`, y `DerribadoGatear` según la velocidad), `nada` (`NadarQuieto` / `Nadar`), `desliz`, en el aire, `dance`, `victoria`, `pose` (`Posa1`-`Posa3`, `Saludo`, `Senalar`), `abreCofre`, `reviviendo`. `agachado` cambia la locomoción (`LOCO_AGACHADO`).
+- **Torso**: `usando` (tabla `USAR`: `venda`, `botiquin`, `frasco`, `bidon`; el objeto pasa a la mano que lo usa con `ponerObjeto`), `edita` (con el plano), `tirando` (`LanzarApunta`), y los gestos de `weaponAction` (tabla `GESTOS`): `colocar` (solo con el plano en la mano), `lanzar`, `agarrar`. Al cambiar de arma, `rigSacar` pone el clip de sacarla (`SACAR`).
+- **Pico**: los golpes seguidos alternan `GolpeA` y `GolpeB` y al terminar vuelve con `GolpeFinA`/`GolpeFinB`. Pega a los 0,12 s (`GOLPE`). Parado pega con todo el cuerpo; caminando, las piernas siguen con lo suyo.
+- **Correr a fondo** (más de 7,6 m/s): el arma se lleva cruzada (`AL_CORRER`).
+- **Quieto un rato** con el pico o sin nada: un gesto suelto (`Fidget1`/`Fidget2`, tiempos en `ESPERA`).
+- `SIN_NADA`: con esos clips no se ve lo que hay en la mano. `CON_CUERDA`: clips a los que el tiempo se lo pone el código (`con`), no corren solos.
+- Los metros por ciclo de `LOCO` son los de los clips nuevos: caminar 1,535, trote 2,303, correr 4,301, sprint 4,802. El pie apoyado patina 5 % o menos para adelante, atrás y en diagonal, y cerca de 30 % de costado (antes 13 % hacia adelante).
+- Solo se recorren los clips con peso (`u.vivos`): 50 personajes cuestan cerca de 1 ms por cuadro en Node.
 
-`caido(u, char, dt, derribado, ayuda, vel)`: con `x.derribado` gatea (la velocidad mueve brazos y piernas) y con `x.reviviendo` se arrodilla con las manos adelante. Va por código sobre la pose quieta: `llevar` apunta cada hueso a una dirección fija del cuerpo. Ver [[Equipos y derribado]].
+`rigEliminar(char, dx, dz)` elige `Eliminado` o `EliminadoAtras` según hacia dónde iba el golpe y `rigRevivir(char)` lo corta. `ELIMINADO` tiene los tiempos del haz (0,46 s), cuándo sube (0,9) y cuándo termina (1,5); los usa [[eliminacion.js]].
+
+Las poses por código de tirar granadas (`lanzar`) y de derribado (`caido`) se reemplazaron por estos clips. Ver [[Granadas]] y [[Equipos y derribado]].

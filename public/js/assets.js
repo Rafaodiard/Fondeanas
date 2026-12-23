@@ -6,8 +6,10 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 export const ASSETS = {};
 export const ANIMS = {};
 // Clips del héroe en archivos aparte: recargas y bombeo (heroe_recargas.py), caída, paracaídas y deslizarse
-// (heroe_caida.py), bailes de la tienda (heroe_bailes.py) y recarga del revólver (heroe_recargas_nuevas.py).
-export const CLIPS_HEROE = ['animaciones_armas', 'animaciones_caida', 'animaciones_bailes', 'animaciones_revolver'];
+// (heroe_caida.py), bailes de la tienda (heroe_bailes.py), recarga del revólver (heroe_recargas_nuevas.py),
+// agacharse, trepar, nadar y correr con cada arma (heroe_movimiento.py) y lo que se hace con las manos, la eliminación y la
+// victoria (heroe_acciones.py).
+export const CLIPS_HEROE = ['animaciones_armas', 'animaciones_caida', 'animaciones_bailes', 'animaciones_revolver', 'animaciones_movimiento', 'animaciones_acciones'];
 // cuerpos: el cuerpo femenino y las complexiones; ropa: prendas con piel (las viste aspecto.js)
 const FILES = ['personaje', 'cuerpos', 'ropa', ...CLIPS_HEROE, 'bus', 'auto', 'paracaidas', 'cofre', 'armas', 'armas_nuevas', 'objetos', 'granadas', 'suministro', 'skins'];
 

@@ -8,7 +8,11 @@ AQUI=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$AQUI/../.." && pwd)
 export TALLER=${TALLER:-/tmp/taller_heroe} PIEZAS="$REPO/public/js/piezas.js"
 ${PYTHON:-python3} "$AQUI/entorno.py" "$AQUI/heroe_armar.py" "$@"
 # los .mjs se copian al taller porque ahí están sus paquetes
-cp "$AQUI/cuerpo_malla.mjs" "$AQUI/cuerpo_glb.mjs" "$AQUI/ropa_glb.mjs" "$TALLER/"
+cp "$AQUI/cuerpo_malla.mjs" "$AQUI/cuerpo_glb.mjs" "$AQUI/ropa_glb.mjs" "$AQUI/heroe_reemplazar_clips.mjs" "$TALLER/"
 cd "$TALLER"
-node cuerpo_glb.mjs pj_raw.glb salida/cuerpo "${DESTINO:-$REPO/public/models}"
-node ropa_glb.mjs salida/ropa pj_raw.glb "${DESTINO:-$REPO/public/models}"
+DESTINO=${DESTINO:-$REPO/public/models}
+# los clips que valen son los del personaje que está en el juego (algunos se rehicieron después): se guardan y se vuelven a poner
+cp "$REPO/public/models/personaje.glb" clips_juego.glb
+node cuerpo_glb.mjs pj_raw.glb salida/cuerpo "$DESTINO"
+node heroe_reemplazar_clips.mjs "$DESTINO/personaje.glb" clips_juego.glb pj_clips.glb && mv pj_clips.glb "$DESTINO/personaje.glb"
+node ropa_glb.mjs salida/ropa pj_raw.glb "$DESTINO"

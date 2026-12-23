@@ -22,3 +22,9 @@ El pedido se repartió en cuatro threads: personajes y animaciones (esta nota), 
 - Peso: `personaje.glb` 1,77 MB, `cuerpos.glb` 0,84 MB y `ropa.glb` 1,41 MB: 4,0 MB entre los tres.
 - Pendiente: el recluta sigue en unos 25 mil triángulos hasta los 12 m (tiene todo el equipo puesto: correas, bolsillos, rodilleras) y no baja con la distancia hasta más lejos; con los brazos muy arriba, en la espalda de la armadura se ve una rayita de la remera; revisar la ropa agachado cuando esa pose esté en el juego.
 - Cómo se rehace: [[Pipeline del héroe]].
+
+**2026-12-23 · Claude (animaciones nuevas)**
+
+- Hecho: caminar, trotar, correr, sprint, salto y espera rehechos en Blender, y 44 clips nuevos ([[Pipeline del héroe]]): agachado, trepar, nadar, derribado, levantar, golpes de pico encadenados, sacar cada arma, tomar escudos, vendarse, botiquín, plano de construcción, granada, cofre, victoria, eliminado y poses de menú. Los demás jugadores ven todo.
+- Decisión: al eliminado se lo lleva un dron, como en el juego original, con un diseño propio ([[eliminacion.js]]); el que gana festeja con la cámara adelante.
+- Pendiente: capas, colas y bufandas con movimiento, y pulir los bailes `Robot`, `Rockero` y `Campeon`.

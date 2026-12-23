@@ -67,7 +67,7 @@ uniform float uSfRef;
 uniform vec3 uSfMas;
 uniform int uSfPat; uniform vec3 uSfPA; uniform vec3 uSfPB; uniform vec3 uSfPC; uniform float uSfPE;
 uniform int uSfBri; uniform vec3 uSfBC; uniform float uSfBF; uniform float uSfBE;
-uniform vec3 uSfAC; uniform float uSfAR;
+uniform vec3 uSfAC; uniform float uSfAR; uniform float uSfDis;
 float sfH(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float sfN(vec3 x) {
   vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -193,6 +193,12 @@ vec3 sfEmis = vec3(0.0); float sfMet = 0.0;
 #ifdef SF_PIEZA
   else diffuseColor.rgb *= vSfPz.rgb;
 #endif
+  // eliminado: se deshace en puntitos de abajo para arriba, con el borde encendido (disolver)
+  if (uSfDis > 0.0) {
+    float sfD = clamp(vSfPos.y / 1.95, 0.0, 1.0) * 0.7 + sfN(vSfPos * 24.0) * 0.3 - uSfDis * 1.08;
+    if (sfD < 0.0) discard;
+    sfEmis += vec3(0.1, 0.62, 1.0) * (0.35 * uSfDis + 1.6 * (1.0 - smoothstep(0.0, 0.09, sfD)));
+  }
 }
 `;
 
@@ -202,7 +208,7 @@ function nuevosUniforms() {
     uSfRef: { value: 0.6 }, uSfDeq: { value: new THREE.Matrix4() }, uSfMas: { value: new THREE.Vector3() },
     uSfPat: { value: 0 }, uSfPA: { value: new THREE.Color() }, uSfPB: { value: new THREE.Color() }, uSfPC: { value: new THREE.Color() }, uSfPE: { value: 1 },
     uSfBri: { value: 0 }, uSfBC: { value: new THREE.Color() }, uSfBF: { value: 1 }, uSfBE: { value: 1 },
-    uSfAC: { value: new THREE.Color() }, uSfAR: { value: 0.3 },
+    uSfAC: { value: new THREE.Color() }, uSfAR: { value: 0.3 }, uSfDis: { value: 0 },
   };
 }
 
@@ -257,9 +263,35 @@ vSfPz = uSfPz[int(_pieza + 0.5)];
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 1.0, sfMet);\nroughnessFactor = mix(roughnessFactor, uSfAR, sfMet);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += sfEmis;');
   };
-  m.customProgramCacheKey = () => (o.piezas ? 'sf-skin-2p' : 'sf-skin-2');
+  m.customProgramCacheKey = () => (o.piezas ? 'sf-skin-3p' : 'sf-skin-3');
   m.userData.sf = u;
   return m;
+}
+
+// Deshacer a un personaje (eliminacion.js): sus materiales se cambian por copias con su propio uSfDis, porque los de una
+// skin los comparten todos los que la llevan. Es el mismo programa: no compila nada. Devuelve { poner(0..1), volver() }.
+export function disolver(char) {
+  const dis = { value: 0 }, antes = [], copias = new Map(), otros = [];
+  char.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = o.material;
+    if (!m?.userData?.sf) { if (o.visible) otros.push(o); return; }
+    if (!copias.has(m)) {
+      const datos = m.userData;
+      m.userData = {};                    // clone() pasaría los uniforms por JSON
+      const c = m.clone();
+      m.userData = datos;
+      c.onBeforeCompile = (sh) => { m.onBeforeCompile(sh); sh.uniforms.uSfDis = dis; };
+      c.customProgramCacheKey = m.customProgramCacheKey;
+      copias.set(m, c);
+    }
+    antes.push([o, m]);
+    o.material = copias.get(m);
+  });
+  return {
+    poner(k) { dis.value = k; for (const o of otros) o.visible = k < 0.5; },
+    volver() { for (const [o, m] of antes) o.material = m; for (const c of copias.values()) c.dispose(); for (const o of otros) o.visible = true; },
+  };
 }
 
 // Color (hex) de una zona del traje: el suyo, el que hereda de otra zona del traje, o el del héroe de siempre
