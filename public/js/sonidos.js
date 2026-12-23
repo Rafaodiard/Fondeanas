@@ -172,6 +172,10 @@ export const RECETAS = {
     K.ruido(0.05, { tipo: 'bandpass', f: 650, f2: 200, tf: 1.6, q: 0.5, vol: 0.7, a: 0.05, d: 2.1 });
     for (let i = 0; i < 14; i++) K.ruido(0.18 + K.azar() * 0.9, { tipo: 'bandpass', f: 700 + K.azar() * 2600, q: 3, vol: 0.1 * K.azar() + 0.03, d: 0.02 + K.azar() * 0.04 });
   }),
+  // la vaina de bronce y el cartucho de plástico, rebotando en el piso
+  vaina: R(0.5, 0.5, (K) => { let t = 0; for (const [v, k] of [[1, 1], [0.5, 1.04], [0.28, 0.98], [0.14, 1.07]]) { K.modos(t, [[3850, 0.5 * v, 0.07], [6120, 0.35 * v, 0.05], [8900, 0.15 * v, 0.03]], k * (0.95 + K.azar() * 0.1)); K.ruido(t, { tipo: 'highpass', f: 5000, vol: 0.25 * v, a: 0.0004, d: 0.006 }); t += 0.07 + 0.09 * v * (0.8 + K.azar() * 0.4); } }, 3),
+  vainaCartucho: R(0.4, 0.5, (K) => { let t = 0; for (const v of [1, 0.45, 0.2]) { K.ruido(t, { tipo: 'bandpass', f: 1500, q: 2, vol: 0.6 * v, a: 0.0008, d: 0.02 }); K.modos(t, [[620, 0.5 * v, 0.04], [1340, 0.35 * v, 0.03]], 0.95 + K.azar() * 0.1); t += 0.08 + 0.07 * v; } }, 2),
+  ultimas: R(0.09, 0.45, (K) => { K.modos(0, [[1720, 0.6, 0.03], [2580, 0.4, 0.045]]); K.ruido(0, { tipo: 'bandpass', f: 3200, q: 3, vol: 0.4, a: 0.0005, d: 0.01 }); }),
   vacio: R(0.09, 0.45, (K) => clic(K, 0, 2600, 0.8, 0.012)),
   sacarArma: R(0.26, 0.5, (K) => {
     K.ruido(0, { tipo: 'bandpass', f: 700, f2: 2200, tf: 0.1, q: 0.8, vol: 0.4, a: 0.05, d: 0.08 });
@@ -310,6 +314,8 @@ export const RECETAS = {
   uiEquipar: R(0.35, 0.5, (K) => { K.ruido(0, { tipo: 'bandpass', f: 800, f2: 2400, tf: 0.1, q: 1, vol: 0.4, a: 0.05, d: 0.08 }); nota(K, 0.09, 587.33, 0.4, 0.12); nota(K, 0.15, 880, 0.4, 0.2); }),
   uiCompra: R(1.1, 0.65, (K) => { clic(K, 0, 2200, 0.6, 0.02, 200); [587.33, 739.99, 880, 1174.66].forEach((f, i) => nota(K, 0.04 + i * 0.07, f, 0.36, i === 3 ? 0.8 : 0.2)); for (let i = 0; i < 8; i++) K.tono(0.3 + K.azar() * 0.4, { f: 2600 + K.azar() * 2600, vol: 0.08, d: 0.16 }); }),
   uiJugar: R(0.9, 0.7, (K) => { K.tono(0, { f: 130, f2: 50, tf: 0.1, vol: 0.9, d: 0.24 }); K.ruido(0, { tipo: 'bandpass', f: 600, f2: 4500, tf: 0.3, q: 0.9, vol: 0.4, a: 0.12, d: 0.35 }); [293.66, 440, 587.33].forEach((f, i) => nota(K, i * 0.08, f, 0.35, i === 2 ? 0.6 : 0.2, METAL, 'sine', 0.01)); }),
+  uiAbre: R(0.3, 0.4, (K) => { K.ruido(0, { tipo: 'bandpass', f: 700, f2: 3200, tf: 0.12, q: 0.9, vol: 0.6, a: 0.06, d: 0.14 }); K.tono(0.06, { onda: 'triangle', f: 440, f2: 660, tf: 0.06, vol: 0.35, d: 0.14 }); }),
+  uiCierra: R(0.26, 0.38, (K) => { K.ruido(0, { tipo: 'bandpass', f: 2600, f2: 600, tf: 0.12, q: 0.9, vol: 0.6, a: 0.02, d: 0.15 }); K.tono(0, { onda: 'triangle', f: 600, f2: 400, tf: 0.06, vol: 0.3, d: 0.1 }); }),
   uiTic: R(0.05, 0.4, (K) => K.modos(0, [[980, 0.6, 0.03], [1960, 0.3, 0.02]])),
   uiMoneda: R(0.6, 0.5, (K) => K.modos(0, [[2093, 0.5, 0.4], [3322, 0.35, 0.3], [5274, 0.18, 0.2]])),
   entraJugador: R(0.4, 0.5, (K) => { nota(K, 0, 440, 0.4, 0.14); nota(K, 0.09, 659.26, 0.4, 0.26); }),
@@ -320,6 +326,10 @@ export const RECETAS = {
   // --- ambiente
   pajaro: R(0.7, 0.4, (K) => { const f = 2600 + K.azar() * 1500, n = 2 + Math.floor(K.azar() * 4); for (let i = 0; i < n; i++) K.tono(i * 0.11 + K.azar() * 0.02, { f: f * (0.9 + K.azar() * 0.25), f2: f * (1.05 + K.azar() * 0.4), tf: 0.05, vol: 0.5, a: 0.012, d: 0.06 }); }, 4),
   gaviota: R(1, 0.4, (K) => { for (let i = 0; i < 3; i++) for (const [k, v] of [[1, 0.5], [2, 0.3], [3, 0.12]]) K.tono(i * 0.28, { f: 1150 * k, f2: 760 * k, tf: 0.2, vol: v * (1 - i * 0.22), a: 0.03, d: 0.22 }); }, 2),
+  // una ola que rompe y se retira, una ráfaga y las campanitas de una galería
+  ola: R(3, 0.45, (K) => { K.ruido(0, { f: 300, f2: 1400, tf: 0.9, vol: 0.9, a: 0.9, d: 0.9 }); K.ruido(0.7, { tipo: 'bandpass', f: 2200, f2: 700, tf: 1.6, q: 0.5, vol: 0.55, a: 0.25, d: 1.9 }); }, 2),
+  soplo: R(2.6, 0.4, (K) => { K.ruido(0, { tipo: 'bandpass', f: 260, f2: 620, tf: 1.1, q: 1.6, vol: 1, a: 1.1, d: 1.4 }); K.ruido(0.2, { tipo: 'bandpass', f: 900, f2: 1500, tf: 0.9, q: 3, vol: 0.25, a: 0.9, d: 1.2 }); }, 2),
+  campanitas: R(2, 0.35, (K) => { for (let i = 0; i < 5; i++) { const f = [1174.66, 1318.51, 1567.98, 1760, 2093][Math.floor(K.azar() * 5)]; K.modos(i * 0.16 + K.azar() * 0.09, [[f, 0.3, 0.8], [f * 2.76, 0.1, 0.3], [f * 5.4, 0.04, 0.12]]); } }, 2),
   grillo: R(0.5, 0.3, (K) => { for (let i = 0; i < 7; i++) K.tono(i * 0.05, { f: 4300, vol: 0.4, a: 0.006, d: 0.028 }); }),
 };
 function premio(K, n) {
@@ -374,11 +384,12 @@ async function rendir(nombre, v) {
   normalizar(b.getChannelData(0), pico);
   return b;
 }
-function rendirBucle(nombre) {
+async function rendirBucle(nombre) {
   const { dur, pico, hacer } = BUCLES[nombre];
   const n = Math.round(FRECUENCIA * dur), b = new AudioBuffer({ length: n, sampleRate: FRECUENCIA, numberOfChannels: 1 });
   const o = b.getChannelData(0), d = { grave: ruidoSuave(n, 0.05), medio: ruidoSuave(n, 0.22) };
-  for (let i = 0; i < n; i++) o[i] = hacer(i / FRECUENCIA, i, d);
+  // de a pedazos, para no frenar el menú en una compu lenta
+  for (let i = 0; i < n; i++) { o[i] = hacer(i / FRECUENCIA, i, d); if (i % 8000 === 7999) await new Promise((r) => setTimeout(r)); }
   normalizar(o, pico, false);
   return b;
 }
@@ -398,7 +409,7 @@ export function prepararBanco() {
       }));
       await new Promise((r) => setTimeout(r)); // que el menú siga respondiendo mientras tanto
     }
-    for (const nombre of Object.keys(BUCLES)) { listos.set(nombre, [rendirBucle(nombre)]); await new Promise((r) => setTimeout(r)); }
+    for (const nombre of Object.keys(BUCLES)) { listos.set(nombre, [await rendirBucle(nombre)]); }
     return true;
   })().catch((e) => { console.warn('No se pudieron preparar los sonidos', e); return false; });
   return preparando;

@@ -243,7 +243,7 @@ const mapa = crearMapa({
 });
 // "Hacé clic para jugar" y la pausa: lo que se ve con el mouse suelto (pausa.js).
 const pausa = crearPausa({
-  caja: ui.click, sesion, seguir: () => { sfx.unlock(); if (PLAYING.includes(me.state)) tomarMouse(); },
+  caja: ui.click, sesion, sfx, seguir: () => { sfx.unlock(); if (PLAYING.includes(me.state)) tomarMouse(); },
   config: () => abrirConfigDesdeJuego(), abrirMapa: () => mapa.abrir(),
   salir: () => { saliendo = true; location.assign(location.pathname); },
 });
@@ -942,7 +942,7 @@ function onDerribo(m) {
   hud.derribo(m, myId);
   const o = m.id === myId ? me : others.get(m.id);
   if (m.id === myId) { me.hp = DERRIBADO.vida; me.shield = 0; me.caido = false; alPiso(); updateHp(); sfx.hurt(); }
-  else if (m.by === myId) { sfx.elim(); hud.golpe('baja'); hud.eliminaste(m, 'Derribaste a'); }
+  else if (m.by === myId) { hud.golpe('baja'); sfx.elim(hud.eliminaste(m, 'Derribaste a')); }
   else if (o?.aliado) { sfx.error(); hud.aviso(`Derribaron a ${nameOf(m.id)}: levantalo`, '#ff8a7d'); }
 }
 /** Corta todo lo que se estaba haciendo. */
@@ -981,7 +981,7 @@ function onDeath(m) {
   }
   equipo.sacar(m.id);
   hud.anotar(m, myId);
-  if (m.by === myId && m.id !== myId) { sfx.elim(); hud.golpe('baja'); hud.eliminaste(m); }
+  if (m.by === myId && m.id !== myId) { hud.golpe('baja'); sfx.elim(hud.eliminaste(m)); }
   if (m.id === myId) {
     me.state = 'dead'; me.hp = 0; me.shield = 0; updateHp();
     cons.cancelar(); me.auto = null; me.use = null;
@@ -1194,7 +1194,7 @@ function hacer(a, e) {
 // ---------- Bailes: ruleta (ruletaBailes.js) y música (musica.js) ----------
 // Mantener B abre la ruleta con los 6 bailes del casillero; al soltar se baila el elegido. Un toque corto repite el
 // último (o el primero de la ruleta) y B mientras se baila lo corta. Moverse, saltar o tirar también lo cortan.
-const ruleta = crearRuleta($('ruletaBailes'), { foto: fotoSkin });
+const ruleta = crearRuleta($('ruletaBailes'), { alElegir: () => sfx.tic(), foto: fotoSkin });
 const TOQUE_BAILE = 220; // ms: más que esto con B apretada abre la ruleta
 const OIDO_BAILE = 30;   // m: hasta acá se escucha la música de otro que baila
 let bApretada = 0, ultimoBaile = null;
@@ -1738,7 +1738,7 @@ function tryShoot(it, def, sigue = false) {
     for (const e of tally.values()) { const o = objetivoDe(e); if (o) { golpes.mostrar(o); break; } }
     sendMsg({ t: 'shoot', n: nTiro, slot: me.sel, from: cm(muzzle), to: cm(mainEnd), hits: [...tally.values()] });
   }
-  sfx.shot(it.w);
+  sfx.shot(it.w, { queda: it.mag / WEAPONS[it.w].mag });
   musicaFondo.pelea();
   punteria.tiro(it.w, t, sigue);
   updateSlots();
