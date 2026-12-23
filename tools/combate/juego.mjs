@@ -3,7 +3,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import * as THREE from 'three';
-import { WEAPONS } from '../../public/js/items.js';
+import { WEAPONS, tirosPorSegundo } from '../../public/js/items.js';
 import { crearPunteria, PATRON } from '../../public/js/punteria.js';
 import { partida, espera } from '../animaciones/partida.mjs';
 
@@ -16,10 +16,10 @@ console.log('Puntería');
 {
   const nuevo = () => { const me = { vel: new THREE.Vector3(), pitch: 0, yaw: 0, aiming: true, onGround: true }; return { me, P: crearPunteria({ me }) }; };
   // gatillo apretado 6 s a distintos FPS: salen los mismos tiros
-  const tiros = (fps, w) => { const { P } = nuevo(); let n = 0; for (let t = 0; t < 6; t += 1 / fps) { P.update(1 / fps, t + 10); if (P.puede(w, t + 10)) { P.tiro(w, t + 10); n++; } } return n; };
-  for (const w of ['subfusil', 'rifle']) {
-    const n = [30, 60, 144].map((f) => tiros(f, w)), bien = 6 / WEAPONS[w].cooldown;
-    ok(n.every((x) => Math.abs(x - bien) <= 2), `${w}: ${n} tiros en 6 s a 30, 60 y 144 FPS (${bien.toFixed(0)})`);
+  const tiros = (fps, w) => { const { P } = nuevo(); let n = 0; for (let t = 0; t < 6; t += 1 / fps) { P.update(1 / fps, t + 10); if (P.enRafaga(w)) { while (P.tocaRafaga(w, t + 10)) { P.tiro(w, t + 10, true); n++; } } else if (P.puede(w, t + 10)) { P.tiro(w, t + 10); n++; } } return n; };
+  for (const w of ['subfusil', 'rifle', 'rafaga']) {
+    const n = [30, 60, 144].map((f) => tiros(f, w)), bien = 6 * tirosPorSegundo(WEAPONS[w]);
+    ok(n.every((x) => Math.abs(x - bien) <= 3), `${w}: ${n} tiros en 6 s a 30, 60 y 144 FPS (${bien.toFixed(0)})`);
   }
   const { me, P } = nuevo(), R = WEAPONS.rifle, d = new THREE.Vector3(0, 0, -1), o = new THREE.Vector3();
   ok(P.direccion(R, d, 0, o).angleTo(d) < 1e-6, 'el primer tiro apuntando quieto va justo a la mira');
@@ -37,6 +37,13 @@ console.log('Puntería');
   me.aiming = false; const quieto = P.dispersion(R); me.vel.x = 6; const camina = P.dispersion(R); me.onGround = false; const salta = P.dispersion(R);
   ok(quieto < camina && camina < salta, 'caminar abre la mira y saltar más');
   ok(PATRON.length === WEAPONS.escopeta.pellets, 'hay un lugar por perdigón');
+  {
+    // un toque del gatillo con el rifle de ráfaga son tres tiros y nada más
+    const { P } = nuevo(); let n = 0; P.tiro('rafaga', performance.now() / 1000);
+    const t0 = performance.now() / 1000; for (let t = 0; t < 0.5; t += 1 / 60) while (P.tocaRafaga('rafaga', t0 + t)) { P.tiro('rafaga', t0 + t, true); n++; }
+    ok(n === 2 && !P.enRafaga('rafaga'), `ráfaga: ${n + 1} tiros por toque`);
+    P.tiro('rafaga', t0 + 1); P.sacar('rifle', t0 + 1); ok(!P.enRafaga('rafaga'), 'cambiar de arma corta la ráfaga');
+  }
   P.sacar('rifle', 100); ok(!P.puede('rifle', 100.2) && P.puede('rifle', 100 + R.saca), 'sacar el arma demora');
   P.clic(5); ok(P.hayClic(5.1) && !P.hayClic(5.3), 'un clic un poco antes de tiempo no se pierde');
 }

@@ -10,10 +10,10 @@ globalThis.Image = class { set src(v) { this.height = 1; setTimeout(() => this.o
 export const THREE = await import('three');
 const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
 const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
-const { ASSETS, ANIMS, CLIPS_HEROE } = await import('../../public/js/assets.js');
+const { ASSETS, ANIMS, CLIPS_HEROE, juntarArmas } = await import('../../public/js/assets.js');
 export const rig = await import('../../public/js/rig.js');
 
-for (const n of ['personaje', 'armas', ...CLIPS_HEROE]) {
+for (const n of ['personaje', 'armas', 'armas_nuevas', ...CLIPS_HEROE]) {
   const l = new GLTFLoader();
   l.setMeshoptDecoder(MeshoptDecoder);
   l.register((p) => { p.loadTextureImage = () => Promise.resolve(new THREE.Texture()); return { name: 'sin_texturas' }; });
@@ -22,6 +22,7 @@ for (const n of ['personaje', 'armas', ...CLIPS_HEROE]) {
   g.scene.updateMatrixWorld(true);
   ASSETS[n] = g.scene; ANIMS[n] = g.animations;
 }
+juntarArmas();
 for (const n of CLIPS_HEROE) ANIMS.personaje.push(...ANIMS[n]);
 
 export function personaje(enMano = null) {

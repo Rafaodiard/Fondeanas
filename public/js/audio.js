@@ -261,7 +261,8 @@ const RECARGA = {
   francotirador: [[0.14, 'cargadorSaca'], [0.26, 'cerrojoAtras'], [0.57, 'cartucho'], [0.71, 'cerrojoSuelta'], [0.76, 'cargadorMete']],
   lanzacohetes: [[0.24, 'cargadorSaca'], [0.45, 'cartucho'], [0.6, 'cargadorMete']],
 };
-RECARGA.subfusil = RECARGA.rafaga = RECARGA.rifle; RECARGA.revolver = RECARGA.pistola;
+RECARGA.subfusil = RECARGA.rafaga = RECARGA.rifle; RECARGA.tactica = RECARGA.escopeta;
+RECARGA.revolver = [[0.17, 'cerrojoAtras'], [0.29, 'cargadorSaca'], [0.67, 'cargadorMete'], [0.83, 'cerrojoSuelta']];
 
 // Las que cargan de a un cartucho (items.js) suenan tantas veces como cartuchos entran en lo que dura.
 function pasosRecarga(w, dur) {
@@ -342,7 +343,7 @@ export const sfx = {
     if (!o.pos) {
       agachar(['ambiente'], 0.6, 0.12);
       tocar(nombre, { vol: base * (o.lejos ? Math.max(0.05, 1 - o.lejos / 250) : 1), prio: 9, grupo: 'mio' + nombre, max: 4, junto: 0.02 });
-      if (nombre === 'escopeta') tocar('bomba', { vol: 0.5, demora: 0.24, prio: 7, grupo: 'bombaMia', max: 1 });
+      if (nombre === 'escopeta' || nombre === 'tactica') tocar('bomba', { vol: 0.5, demora: nombre === 'tactica' ? 0.18 : 0.24, prio: 7, grupo: 'bombaMia', max: 1 });
       return;
     }
     // de lejos se funde con el tiro lejano (cola y ecos) y llega un poco después
@@ -350,7 +351,7 @@ export const sfx = {
     const lejos = Math.max(0, Math.min(1, (d - 60) / 70)), demora = d > 30 ? Math.min(0.35, d / 343) : 0;
     const prio = d < 50 ? 8 : 6;
     if (lejos < 1) tocar(nombre, { pos: o.pos, vol: base * (1 - lejos), dist: tipo, prio, demora, grupo: 'tiro' + nombre, max: 4 });
-    if (lejos > 0) tocar('tiroLejos', { pos: o.pos, vol: base * lejos * 1.6, dist: tipo, prio, demora, grupo: 'tiroLejos', max: 3, vel: nombre === 'francotirador' || nombre === 'escopeta' ? 0.85 : 1.1 });
+    if (lejos > 0) tocar('tiroLejos', { pos: o.pos, vol: base * lejos * 1.6, dist: tipo, prio, demora, grupo: 'tiroLejos', max: 3, vel: nombre === 'francotirador' || nombre === 'escopeta' || nombre === 'tactica' ? 0.85 : 1.1 });
   },
   tactica(o) { this.shot('tactica', o); },
   balaCerca(pos) { tocar('balaCerca', { pos, vol: 0.9, dist: 'obra', prio: 8, max: 2 }); },

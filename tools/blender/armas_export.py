@@ -39,7 +39,7 @@ def exportar_clips(ruta, nombres):
     arm = bpy.data.objects[ARM]
     bpy.context.scene.render.fps = FPS_CLIP
     for a in list(bpy.data.actions):
-        if a.name not in nombres and a.id_root in ('OBJECT', None) and any(
+        if a.name not in nombres and getattr(a, 'id_root', None) in ('OBJECT', None) and any(
                 'pose.bones' in fc.data_path for fc in _fcurves(a)):
             bpy.data.actions.remove(a)
     for a in bpy.data.actions:

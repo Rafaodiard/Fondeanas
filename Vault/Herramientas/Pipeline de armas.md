@@ -19,3 +19,10 @@ Orden para revisar antes de exportar: `heroe_anim.py`, `heroe_clips.py`, `heroe_
 En las recargas del rifle y de la escopeta el arma va unos 3 cm más lejos del pecho que en la primera versión (el subfusil queda donde estaba), y la cartuchera (`CARTUCHERA_L`) está 1,5 cm más adelante y afuera: así el antebrazo izquierdo no se apoya en los cargadores del chaleco. Al agarrar un cargador los dedos entran 1-1,5 cm en el bolsillo, que es lo esperable (2026-11-25).
 
 Los clips del arma se llaman igual que los del personaje (por ejemplo `RecargaRifle`, `BombeoEscopeta`), y [[rig.js]] los reproduce juntos.
+
+## Segunda tanda: táctica, revólver y ráfaga (2026-12-23)
+
+- `armas_nuevas.py`: los tres modelos. La táctica y el de ráfaga tienen los pivotes de la bomba, el cartucho, el cargador y el cerrojo en el mismo lugar que la escopeta y el rifle, así usan sus clips.
+- `heroe_recargas_nuevas.py`: `RecargaRevolver` (44 cuadros). La grúa y el tambor se abren en arco, la mano golpea el expulsor, trae el cargador rápido del cinturón y cierra con la palma. `recargas_control.py` da alcance 0,80 y salto máximo 0,15 m; `armas_choque.py`, 0 cm dentro del torso.
+- `armas_nuevas_export.py`: corre todo con el `bpy` de pip, un proceso por arma (cerca de un minuto y medio), y explica arriba cómo juntar y comprimir los GLB.
+- Toda pieza que gira o se mueve en el juego necesita una pista en algún clip del GLB: sin eso, `gltf-transform meshopt` le corre el origen al nodo y gira alrededor de otro punto.

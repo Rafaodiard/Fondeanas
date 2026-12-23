@@ -320,6 +320,9 @@ const WEAPON_SHAPES = {
   escopeta: [0.75, 0.14, 0.25, 0, false],
   francotirador: [1.1, 0.1, 0.3, 0.15, true],
   lanzacohetes: [1.0, 0.24, 0, 0, true],
+  tactica: [0.65, 0.14, 0.2, 0, false],
+  revolver: [0.4, 0.09, 0, 0, false],
+  rafaga: [0.8, 0.12, 0.25, 0.2, true],
 };
 
 // Arma orientada a lo largo de -Y (para la mano) o de -Z (para el piso), con franja del color de la rareza.
@@ -347,7 +350,7 @@ export function createWeaponModel(type, color, alongZ = false) {
     g.add(box(th * 0.7, len * 0.5, th * 0.5, accent, 0, -len * 0.3, -th * 0.8));
     if (stock) g.add(box(th * 0.9, stock, th * 1.6, std('#6b4a2f'), 0, stock / 2 + len * 0.1, 0.03));
     if (mag) g.add(box(th * 0.8, 0.1, mag, darkMetal, 0, -len * 0.15, mag / 2 + th * 0.4));
-    if (type === 'escopeta') g.add(box(th * 0.9, len * 0.35, th, std('#8b5a2b'), 0, -len * 0.45, th * 0.9));
+    if (type === 'escopeta' || type === 'tactica') g.add(box(th * 0.9, len * 0.35, th, std('#8b5a2b'), 0, -len * 0.45, th * 0.9));
   }
   if (scope) g.add(box(th * 0.7, 0.25, 0.1, std('#111'), 0, -len * 0.15, -th * 1.1));
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
@@ -401,7 +404,7 @@ export { createItemMesh } from './loot.js';
 // En el esqueleto el arma cuelga del hueso Arma.R: origen en el puño, cañón hacia -Z y arriba +Y
 // (igual que los modelos de armas.glb). El pico usa la misma convención: mango hacia +Y y la punta hacia -Z.
 // La boca del cañón sale del vacío <arma>_boca del modelo; esta tabla queda para los modelos procedurales.
-const BOCA = { pistola: 0.32, subfusil: 0.52, rifle: 0.76, escopeta: 0.8, francotirador: 1.2, lanzacohetes: 0.86 };
+const BOCA = { pistola: 0.32, subfusil: 0.52, rifle: 0.76, escopeta: 0.8, francotirador: 1.2, lanzacohetes: 0.86, tactica: 0.62, revolver: 0.27, rafaga: 0.75 };
 
 function setHeldRig(u, what, color) {
   for (const c of [...u.gun.children]) if (c !== u.muzzle) u.gun.remove(c);
