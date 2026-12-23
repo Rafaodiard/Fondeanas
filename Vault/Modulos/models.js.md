@@ -11,7 +11,7 @@ Archivo: `public/js/models.js`. Arma los objetos 3D del juego. Si el GLB corresp
 - `createGlider(color)` (material `Tela` teñido), `createNameTag(name, color)`.
 - `createBus()`: clona `bus.glb`, guarda las hélices en `userData.props`, le pone a cada material un cielo de reflejo (`cieloBus`, un cubo de degradés hecho con canvas) y hace destellar los materiales `Baliza` (1 vez por segundo) y `Destello` (doble flash) con `onBeforeRender`. Lo opaco va juntado con [[fusion.js]] (6 mallas en total). Sin el GLB arma un bus de cajas. Ver [[Pipeline del bus]].
 - `createWeaponModel(type, color)`: nodo `type` de `armas.glb`, con `Rareza` teñido; `createPickaxe()`: nodo `pico`.
-- `setHeld(char, what, color)`: lo que tiene en la mano.
+- `setHeld(char, what, color)`: lo que tiene en la mano. `'plano'` es la tabla con el lápiz de construcción (`ponerPlano` de [[rig.js]]); los consumibles y las granadas se cuelgan con `colgarObjeto`.
 - `createItemMesh(item, color)`: lo reexporta desde [[loot.js]] (ahí están los objetos del piso y sus efectos).
 - Reexporta de [[rig.js]]: `weaponAction`, `stopWeaponAction`, `weaponShot`.
 

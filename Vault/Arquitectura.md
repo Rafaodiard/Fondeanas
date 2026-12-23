@@ -48,6 +48,7 @@ public/models/*.glb ──► assets.js (loadAssets, cloneAsset)
 - [[caida.js]] → `three` (solo vectores; no toca la escena)
 - [[models.js]] → [[assets.js]], [[rig.js]]
 - [[rig.js]] → [[assets.js]], [[cuerpoVivo.js]]
+- [[eliminacion.js]] → [[models.js]], [[rig.js]], [[aspecto.js]]
 - [[world.js]] → [[items.js]], [[planos.js]], [[isla.js]], [[colision.js]], [[mallas.js]], [[terreno.js]] (→ [[ambiente.js]]), [[vegetacion.js]], [[pasto.js]], [[autos.js]]
 - [[mapa.html]] → [[world.js]], [[assets.js]], [[models.js]] (los autos estacionados)
 - [[visor.html]] → [[rig.js]], [[assets.js]], [[models.js]], [[items.js]]

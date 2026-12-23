@@ -29,3 +29,7 @@ Archivo: `public/js/aspecto.js` (2026-11-26, cuerpo por piezas 2026-12-23). Hace
 - `avanzarAspecto(dt)`, `TIEMPO`.
 
 Se revisa con [[skins.html]], `node tools/skins/pruebas.mjs` y las fotos de `node tools/skins/laminas.mjs` (trajes, cara, torso, poses).
+
+## Deshacerse (2026-12-23)
+
+`disolver(char)` devuelve `{ poner(0..1), volver() }`. Los materiales de una skin los comparten todos los que la llevan, así que mientras dura le pone al personaje copias con su propio `uSfDis`; el shader (`sf-skin-3`) descarta los píxeles de abajo para arriba con ruido y enciende el borde. Es el mismo programa que siempre, no compila nada nuevo. Las mallas sin el shader de skins se esconden en la mitad. Lo usa [[eliminacion.js]].

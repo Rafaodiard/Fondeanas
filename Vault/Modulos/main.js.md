@@ -125,3 +125,10 @@ Con la cámara a menos de 0,9 m (contra una pared) el jugador que se mira despu�
 - `findInteract` ofrece levantar a un compañero antes que cualquier otra cosa. Mientras se levanta, cualquier otra acción lo corta.
 - `o.aliado` y `o.caido` en cada uno de los demás. `startSpectating` mira a los compañeros mientras quede alguno.
 - En la sala: `mostrarModo` (solos, dúos, escuadrones) y `listaEquipos` (la lista agrupada, con el botón para pasarse).
+
+## Lo que hace cada uno, eliminados y festejo (2026-12-23)
+
+- `estadoBits()` manda en `k` si está usando un consumible, editando, abriendo un cofre, en el aire, nadando, agachado o trepando ([[Protocolo de red]]); `updateOthers` se lo pasa a `animateCharacter`. Construyendo o editando se lleva el plano (`setHeld(mesh, 'plano')`; por la red va `h: [null]`).
+- `piezaPuesta` y `inv` con `picked` disparan los gestos `colocar` y `agarrar`.
+- `onDeath` empieza la eliminación con [[eliminacion.js]] (`eliminaciones`) para el lado contrario al que la hizo. Si el eliminado es uno, la cámara se queda 1,9 s con él (`mirarDespues`) y después pasa a mirar a quien lo eliminó.
+- `onMatchEnd` guarda en `ganadores` a los que ganaron (todo el equipo): festejan con `victoria`. Si ganaste vos, `festejar` te baja al piso y la cámara gira hasta quedar adelante; el cartel del final va arriba para que se vea (`#fin.gane` en `public/hud.css`).

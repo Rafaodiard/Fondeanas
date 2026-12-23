@@ -169,7 +169,7 @@ body { font-size: 16px; }
 #mirando { position: absolute; left: 50%; bottom: 3rem; transform: translateX(-50%); display: flex; align-items: center; gap: 1.4rem; padding: 1rem 2.2rem; border-radius: 1rem; background: rgba(8,14,38,.8); white-space: nowrap; }
 #mirando small { font-size: max(11px, 1.3rem); opacity: .85; } #mirando b { font: 400 max(16px, 2.6rem)/1 var(--sf-titulo); } #mirando .bajas { display: flex; align-items: center; gap: .5rem; font: 400 max(13px, 1.9rem)/1 var(--sf-titulo); }
 #hud.muerto #bars, #hud.muerto #inventario, #hud.muerto #crosshair, #hud.muerto #avisoMira, #hud.muerto #usebar, #hud.muerto #structhp, #hud.muerto #pickupFeed, #hud.muerto #autohud,
-#hud.termino #bars, #hud.termino #inventario, #hud.termino #crosshair, #hud.termino #avisoMira, #hud.termino #usebar, #hud.termino #structhp, #hud.termino #pickupFeed, #hud.termino #autohud, #hud.termino #ladoDer, #hud.termino #brujula, #hud.termino #marcasMundo, #hud.termino #prompt, #hud.termino #clickToPlay, #hud.termino #elimCartel, #hud.termino #center-msg { display: none; }
+#hud.termino #bars, #hud.termino #inventario, #hud.termino #crosshair, #hud.termino #avisoMira, #hud.termino #usebar, #hud.termino #structhp, #hud.termino #pickupFeed, #hud.termino #autohud, #hud.termino #ladoDer, #hud.termino #brujula, #hud.termino #marcasMundo, #hud.termino #prompt, #hud.termino #clickToPlay, #hud.termino #elimCartel, #hud.termino #fxAnuncio, #hud.termino #center-msg { display: none; }
 
 /* ---------- Final de la partida ---------- */
 #fin { position: absolute; inset: 0; overflow: hidden; display: flex; justify-content: center; align-items: center; background: linear-gradient(rgba(6,10,34,.35), rgba(6,10,34,.82)); animation: hudAparece .4s ease-out; }
@@ -233,3 +233,9 @@ body:has(#hud:not(.hidden)) .aviso-pavos { top: auto; bottom: 14vh; } /* en part
 #hud.caido #bars, #hud.caido #inventario, #hud.caido #crosshair, #hud.caido #prompt, #hud.termino #equipo, #hud.termino #equipoMundo, #hud.termino #derribado { display: none; }
 #killfeed .piso { opacity: .92; } #killfeed .piso span { color: #ff9c8f; }
 #fin .fila.comp { background: rgba(255,210,63,.14); }
+/* Al ganar se ve el festejo: el cartel va arriba, la tabla al costado y el medio queda despejado */
+#fin.gane { align-items: stretch; background: linear-gradient(rgba(6,10,34,.62), rgba(6,10,34,.05) 38%, rgba(6,10,34,.05) 68%, rgba(6,10,34,.7)); }
+#fin.gane .rayos { top: 12%; opacity: .32; }
+#fin.gane .cuerpo { width: 100%; justify-content: flex-start; padding: 5rem 0 4rem; }
+#fin.gane .cuerpo .stats { margin-top: auto; }
+#fin.gane .tabla { position: absolute; right: 5rem; top: 50%; width: min(48rem, 38vw); transform: translateY(-50%); }

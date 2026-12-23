@@ -34,6 +34,16 @@ console.log('Pesos: las tres capas suman 1 siempre (si no, aparece la pose de re
   paso('paracaídas', 1.5, 'glider', 9, false, { giro: 0.5 });
   paso('aterriza', 1, 'ground', 0, false, {});
   paso('baila', 1, 'ground', 0, false, { dance: 'Cumbia' });
+  for (const x of [{ agachado: true }, { nada: true }, { derribado: true }, { reviviendo: true }, { abreCofre: true }, { usando: 'venda' }, { usando: 'bidon' }, { tirando: true }, { victoria: true }, { pose: 'Posa2' }]) {
+    paso(JSON.stringify(x), 0.5, 'ground', 0, false, x);
+    paso(`${JSON.stringify(x)} andando`, 0.4, 'ground', 3, false, x);
+  }
+  paso('trepa', 0.6, 'ground', 0, false, { trepando: 0.5, trepaAlto: 2 });
+  for (const que of ['lanzar', 'agarrar']) { rig.rigAction(c, que); paso(que, 0.8, 'ground', 5, false, {}); }
+  rig.rigEliminar(c, 0, -1);
+  paso('eliminado', 1.5, 'eliminado', 0, false, {});
+  rig.rigRevivir(c);
+  paso('de nuevo', 0.5, 'ground', 5, false, {});
   ok(peor < 1e-6, `error máximo ${peor.toExponential(1)} ${donde}`);
 }
 
@@ -113,7 +123,11 @@ console.log('Golpe y caída');
   ok(max > 0.03 && max < 0.25, `la cabeza se va ${(max * 100).toFixed(1)} cm hacia donde empuja el golpe`);
   andar(c, 1.5, 'ground', 0, false, {});
   ok(lugar(c, 'Head').distanceTo(a) < 0.05, 'y vuelve');
-  const h = lugar(c, 'Hips').y, pie = lugar(c, 'FootL');
+  // la cadera sube y baja sola al respirar: se compara con el promedio de una vuelta entera de la espera
+  const pie = lugar(c, 'FootL');
+  let h = 0, n = 0;
+  andar(c, c.userData.acts.QuietoArma.dur, 'ground', 0, false, {}, () => { h += lugar(c, 'Hips').y; n++; });
+  h /= n;
   andar(c, 0.6, 'ground', 0, false, (t) => ({ air: true, vy: 8.5 - 25 * t * 1.13 }));
   andar(c, 0.6, 'ground', 0, false, {}, () => {});
   let baja = 9, hundido = 9;
@@ -122,6 +136,31 @@ console.log('Golpe y caída');
   ok(h - baja > 0.07, `al caer la cadera baja ${((h - baja) * 100).toFixed(0)} cm`);
   ok(hundido > -0.02, `los pies no se hunden (${(hundido * 100).toFixed(1)} cm)`);
   ok(pie.y > 0, 'pie apoyado');
+}
+
+console.log('Eliminado: cae para donde iba el golpe, queda en el último cuadro y se puede volver a usar el personaje');
+{
+  const c = personaje('rifle'), A = c.userData.acts;
+  andar(c, 0.4, 'ground', 0, false, {});
+  const cae = (dx, dz) => { rig.rigEliminar(c, dx, dz); andar(c, 0.5, 'eliminado', 0, false, {}); const r = A.Eliminado.wp > A.EliminadoAtras.wp ? 'Eliminado' : 'EliminadoAtras'; andar(c, 2, 'eliminado', 0, false, {}); return r; };
+  // mira para -Z: un golpe que va para +Z lo empuja de frente
+  const deFrente = cae(0, 1), alto = lugar(c, 'Hips').y;
+  rig.rigRevivir(c); andar(c, 1, 'ground', 0, false, {});
+  ok(deFrente === 'EliminadoAtras' && cae(0, -1) === 'Eliminado', `el clip depende de dónde vino (${deFrente})`);
+  andar(c, 0.5, 'eliminado', 0, false, {});
+  ok(alto > 1.2, `el haz lo levantó (cadera a ${alto.toFixed(2)} m)`);
+  rig.rigRevivir(c); andar(c, 1, 'ground', 0, false, {});
+  ok(A.Eliminado.wp === 0 && A.EliminadoAtras.wp === 0 && A.Quieto.wp + A.QuietoArma.wp > 0.9, 'y después vuelve a estar parado');
+}
+
+console.log('Golpe de pico: pega a los 0,12 s y los golpes seguidos alternan');
+{
+  const c = personaje('pico'), u = c.userData, vistos = [];
+  andar(c, 0.5, 'ground', 0, false, {});
+  for (let i = 0; i < 4; i++) { u.swing = 1; andar(c, 0.4, 'ground', 0, false, {}); vistos.push(u.acts.GolpeA.wt > u.acts.GolpeB.wt ? 'A' : 'B'); }
+  ok(vistos.join('') === 'ABAB' || vistos.join('') === 'BABA', `cuatro golpes: ${vistos.join(' ')}`);
+  andar(c, 1.5, 'ground', 0, false, {});
+  ok(u.acts.SostenerPico.wt > 0.95, 'y vuelve a sostenerlo');
 }
 
 console.log('Costo');

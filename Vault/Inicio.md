@@ -35,6 +35,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[lugarLoot.js]] | `public/js/lugarLoot.js` | Dónde cae el loot sin atravesar paredes (compartido) |
 | [[iconos.js]] | `public/js/iconos.js` | Fotos de las armas y objetos para la barra de items, sacadas de sus modelos 3D |
 | [[rig.js]] | `public/js/rig.js` | Esqueleto y animaciones del personaje por capas, paracaídas colgado de los hombros |
+| [[eliminacion.js]] | `public/js/eliminacion.js` | El eliminado cae, llega el dron y se lo lleva deshecho en puntitos |
 | [[cuerpoVivo.js]] | `public/js/cuerpoVivo.js` | Capas por código sobre los clips: dirección de las piernas, ladeo, caída, golpes |
 | [[interpolar.js]] | `public/js/interpolar.js` | Movimiento parejo de los demás jugadores con cualquier conexión |
 | [[movimiento.js]] | `public/js/movimiento.js` | Moverse a pie: sprint con energía, agacharse, saltar, trepar, daño por caída |

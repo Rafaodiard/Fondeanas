@@ -11,5 +11,5 @@ Volver a [[Inicio]] · código en [[equipos.js]], [[equipos.js (servidor)]] y [[
 - **Fin**: gana el último equipo; los pavos por ganar los cobran todos, también los que ya habían caído. Si está toda la gente en un solo equipo y sin bots, la partida es para explorar.
 - **Mirar**: el eliminado mira a sus compañeros mientras quede alguno.
 - **Mapa**: los compañeros se ven con una flecha de su color (cruz roja si están derribados) y las marcas las ve solo el equipo ([[Mapa y marcas]]).
-- **Poses**: gatear y arrodillarse para levantar se hacen por código en `caido` de [[rig.js]].
+- **Poses**: gatear y arrodillarse para levantar son los clips `Derribado`, `DerribadoGatear` y `Reviviendo` ([[rig.js]]).
 - Red: [[Protocolo de red]]. Pruebas: `node tools/equipos/pruebas.mjs` (reglas y servidor) y `node tools/equipos/navegador.mjs` (en el juego).

@@ -29,6 +29,25 @@
     <option value="aterrizar">Aterrizar (cae con el paracaídas y toca el piso)</option>
     <option value="desliz">Deslizarse</option>
     <option value="baile">Baile</option>
+    <option value="agachado">Agachado</option>
+    <option value="nada">Nadando</option>
+    <option value="trepar">Trepar</option>
+    <option value="derribado">Derribado</option>
+    <option value="reviviendo">Levantando a otro</option>
+    <option value="cofre">Abriendo un cofre</option>
+    <option value="venda">Venda</option>
+    <option value="botiquin">Botiquín</option>
+    <option value="frasco">Escudo chico</option>
+    <option value="bidon">Escudo grande</option>
+    <option value="edita">Editando una pieza (con el plano)</option>
+    <option value="tirando">Por tirar una granada</option>
+    <option value="victoria">Victoria</option>
+    <option value="eliminado">Eliminado</option>
+    <option value="Posa1">Pose 1</option>
+    <option value="Posa2">Pose 2</option>
+    <option value="Posa3">Pose 3</option>
+    <option value="Saludo">Saludo</option>
+    <option value="Senalar">Señalar</option>
   </select>
   <label>Caída: planeo ↔ picada (<span id="ctxt">0</span>)</label>
   <input id="caida" type="range" min="-1" max="1" step="0.05" value="0">
@@ -53,7 +72,8 @@
     <option value="revolver">Revólver</option>
     <option value="rafaga">Rifle de ráfaga</option>
     <option value="item">Objeto</option>
-    <option value="">Nada (construcción)</option>
+    <option value="plano">Plano (construcción)</option>
+    <option value="">Nada</option>
   </select>
   <label><input id="apunta" type="checkbox" style="width:auto"> Apuntando</label>
   <div style="display:flex; gap:6px; margin-top:6px"><button id="recargar">Recargar (R)</button><button id="disparar">Disparar (F)</button><button id="pegar">Recibir golpe</button></div>
@@ -67,7 +87,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { setRigEnv, rigGolpeado } from './js/rig.js';
+import { setRigEnv, rigGolpeado, rigEliminar, rigRevivir } from './js/rig.js';
 import { loadAssets } from './js/assets.js';
 import { createCharacter, animateCharacter, setHeld, weaponAction, weaponShot } from './js/models.js';
 import { WEAPONS, weaponReload } from './js/items.js';
@@ -128,6 +148,7 @@ $('estado').onchange = (e) => {
   if (e.target.value === 'glider') { animateCharacter(pj, 'falling', 0, 0.016, false, {}); }
   if (e.target.value === 'aterrizar') { animateCharacter(pj, 'falling', 0, 0.016, false, {}); animateCharacter(pj, 'glider', 0, 2, false, {}); }
   S.estado = e.target.value;
+  if (S.estado === 'eliminado') rigEliminar(pj, 0, -1); else rigRevivir(pj);
 };
 for (const [id, k, t] of [['caida', 'caida', 'ctxt'], ['giro', 'giro', 'gtxt'], ['freno', 'freno', 'ftxt']]) {
   $(id).oninput = (e) => { S[k] = +e.target.value; $(t).textContent = S[k].toFixed(2); };
@@ -151,6 +172,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyF') disparar();
 });
 
+const EXTRA = new Set(['agachado', 'nada', 'trepar', 'derribado', 'reviviendo', 'cofre', 'venda', 'botiquin', 'frasco', 'bidon', 'edita', 'tirando', 'victoria', 'Posa1', 'Posa2', 'Posa3', 'Saludo', 'Senalar']);
 const clock = new THREE.Clock();
 function frame() {
   const dt = Math.min(0.05, clock.getDelta());
@@ -158,6 +180,16 @@ function frame() {
   let state = S.estado, air = false, desliz = false;
   if (state === 'desliz') { state = 'ground'; desliz = true; }
   if (state === 'aterrizar') state = S.t < 0.4 ? 'glider' : 'ground';
+  // lo que en el juego llega como estado del jugador (los nombres de x en rig.js)
+  const x = {};
+  if (EXTRA.has(state)) {
+    if (/^(Posa|Saludo|Senalar)/.test(state)) x.pose = state;
+    else if (['venda', 'botiquin', 'frasco', 'bidon'].includes(state)) x.usando = state;
+    else if (state === 'cofre') x.abreCofre = true;
+    else if (state === 'trepar') { x.trepando = Math.max(0.01, (S.t % 1.4) / 0.6); if (x.trepando > 1) x.trepando = 0; x.trepaAlto = 0; } else x[state] = true;
+    state = 'ground';
+  }
+  if (state === 'eliminado' && S.t > 2) { S.t = 0; rigEliminar(pj, 0, Math.random() < 0.5 ? 1 : -1); }
   if (state === 'salto') {
     const T = 2 * 8.5 / 25;                 // misma física que el juego
     const t = S.t % (T + 0.4);
@@ -171,7 +203,7 @@ function frame() {
   S.dx = ((S.dx || 0) - S.vel * Math.sin(rad) * dt) % 1; S.dz = ((S.dz || 0) + S.vel * Math.cos(rad) * dt) % 1;
   floor.position.x = grid.position.x = S.dx; floor.position.z = grid.position.z = S.dz;
   animateCharacter(pj, state === 'baile' ? 'ground' : state, S.vel, dt, S.apunta && !!S.mano && S.mano !== 'pico' && S.mano !== 'item',
-    { air, vy: S.vy, vx: S.vel * Math.sin(rad), vz: S.vel * Math.cos(rad), pitch: S.pitch, dance: state === 'baile', caida: S.caida, giro: S.giro, freno: S.freno, desliz });
+    { air, vy: S.vy, vx: S.vel * Math.sin(rad), vz: S.vel * Math.cos(rad), pitch: S.pitch, dance: state === 'baile', caida: S.caida, giro: S.giro, freno: S.freno, desliz, ...x });
   controls.update();
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
