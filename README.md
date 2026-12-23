@@ -105,7 +105,7 @@ Los bots completan la sala hasta un total de jugadores: si en la sala hay 3 pers
 Para mirar una partida solo de bots: `SF_BOTS_HASTA_EL_FINAL=1 npm start` sigue la partida hasta el final aunque ya no quede nadie vivo (podés mirarla como espectador), y `SF_BOTS_DEBUG=1` muestra en la consola qué hace cada bot cada 10 segundos. Las pruebas:
 
 ```bash
-node tools/bots/pruebas.mjs      # rutas, llegar caminando a los cofres, salir de pisos altos
+node tools/bots/pruebas.mjs      # rutas, llegar caminando a los cofres, salir de pisos altos, que se vea cuando se curan
 node tools/bots/partida.mjs      # una partida entera solo con bots (12 jugadores, normal; acepta total, dificultad y segundos)
 ```
 
