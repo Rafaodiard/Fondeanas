@@ -40,8 +40,8 @@ def _tabla(*filas):
 ROSTROS = {
     'm': dict(
         craneo=((0, -0.047, 1.778), (0.0890, 0.1125, 0.0890)),
-        contorno=_tabla((1.800, 0.0820, -0.1490, 2.1), (1.760, 0.0825, -0.1500, 2.15), (1.730, 0.0815, -0.1450, 2.15), (1.700, 0.0800, -0.1455, 2.12), (1.675, 0.0775, -0.1465, 2.12),
-                        (1.650, 0.0725, -0.1440, 2.12), (1.628, 0.0650, -0.1395, 2.15), (1.612, 0.0565, -0.1370, 2.2), (1.560, 0.0500, -0.1370, 2.2)),
+        contorno=_tabla((1.800, 0.0820, -0.1490, 2.1), (1.760, 0.0825, -0.1500, 2.15), (1.730, 0.0815, -0.1450, 2.15), (1.700, 0.0800, -0.1455, 2.12), (1.675, 0.0760, -0.1465, 2.12),
+                        (1.650, 0.0700, -0.1440, 2.12), (1.628, 0.0615, -0.1395, 2.15), (1.612, 0.0530, -0.1370, 2.2), (1.560, 0.0500, -0.1370, 2.2)),
         quijada=((-0.150, 1.5955), (-0.030, 1.6420), 0.022),      # línea de la mandíbula de perfil: (y, z) mentón, (y, z) ángulo
         pomulo=((0.0540, -0.1090, 1.6990), (0.0210, 0.0230, 0.0130)),
         ceja_h=((0.0130, -0.1430, 1.7560), (0.0540, -0.1230, 1.7590), 0.0075, 0.0070),
@@ -52,7 +52,7 @@ ROSTROS = {
         menton=((0, -0.1235, 1.6150), (0.0250, 0.0180, 0.0165)), menton_k=0.034, gonion=0.0035,
         cuello_r=(0.0500, 0.0550), nuez=0.0022,
         # labios: medio ancho, z de la línea, alto arriba, alto abajo, volumen arriba, volumen abajo, sonrisa, media sonrisa
-        labios=(0.0240, 1.6625, 0.0054, 0.0080, 0.0020, 0.0030, 0.0020, 0.0018), morro=0.0170,
+        labios=(0.0272, 1.6605, 0.0054, 0.0084, 0.0020, 0.0032, 0.0028, 0.0018), morro=0.0170,
         ojo=(0.0392, 1.7290), medio=(0.0236, 0.0136, 0.0100), giro_ojo=4.0, caida=0.40, prof=-0.1335,
         iris=(0.0382, 1.7302, 0.0127), linea=0.0028, ala=0.0020,
         ceja=[(0.0140, 1.7560), (0.0290, 1.7615), (0.0475, 1.7655), (0.0655, 1.7560)], ceja_alto=(0.0052, 0.0064, 0.0054, 0.0012), ceja_grosor=0.0042,
@@ -399,17 +399,17 @@ def abrir_ojos(q, m):
         partes.append(orientar(rigida(*tira(an, True), 'ojos')))
         # iris: casquete apenas por delante del globo
         ix, iz, ir = q['iris']; an = []
-        a = np.linspace(0, 2 * np.pi, 21)[:-1]
-        for r in (0.01, 0.5, 1.0):
+        a = np.linspace(0, 2 * np.pi, 19)[:-1]
+        for r in (0.01, 0.55, 1.0):
             x = s * ix + np.cos(a) * ir * r; z = iz + np.sin(a) * ir * r
-            an.append(np.c_[x, globo(q, s, x, z) - 0.00045 + 0.0002 * r, z])
+            an.append(np.c_[x, globo(q, s, x, z) - 0.0008 + 0.0002 * r, z])
         partes.append(orientar(rigida(*tira(an, True), 'iris')))
         # brillos: uno grande arriba y uno chico abajo, del mismo lado en los dos ojos
         for dx, dz, rr in ((0.36, 0.40, 0.27), (-0.38, -0.36, 0.13)):
             a = np.linspace(0, 2 * np.pi, 11)[:-1]
             x = s * ix + ir * dx + np.cos(a) * ir * rr; z = iz + ir * dz + np.sin(a) * ir * rr
             c = np.array([[s * ix + ir * dx, 0, iz + ir * dz]]); V_ = np.r_[np.c_[x, np.zeros(10), z], c]
-            V_[:, 1] = globo(q, s, V_[:, 0], V_[:, 2]) - 0.0011
+            V_[:, 1] = globo(q, s, V_[:, 0], V_[:, 2]) - 0.0015
             partes.append(orientar(rigida(V_, np.array([(10, j, (j + 1) % 10) for j in range(10)]), 'brillo_ojos')))
         # línea del párpado de arriba: gruesa en el medio y afuera, se afina hacia el lagrimal; las pestañas son puntas que
         # salen de ella hacia afuera. Baja con el párpado.
@@ -492,6 +492,12 @@ def cabeza(m0, cual='m'):
     m = dict(V=V, T=T, P=np.full(len(T), PZ['cara']), U=np.full((len(T), 3, 2), np.nan), W=np.zeros((len(V), len(HUESOS))))
     if (normales_cara(V, T, False) * (V[T].mean(1) - [0, -0.03, 1.70])).sum() < 0:
         m['T'] = m['T'][:, ::-1]
+    # la base del cuello va siempre por adentro de la remera (con remera blanca se le veían puntos de piel)
+    rem = bvh(m0['V'], m0['T'][m0['P'] == PZ['camiseta']])
+    for i in np.where(V[:, 2] < 1.56)[0]:
+        o = Vector((0, 0.005, V[i, 2])); u = Vector((V[i, 0], V[i, 1] - 0.005, 0)); l = u.length; u.normalize(); h = rem.ray_cast(o, u, 0.2)[3]
+        if h and l > h - 0.008:
+            V[i, :2] = [u.x * (h - 0.008), 0.005 + u.y * (h - 0.008)]
     # pesos del cuello: los de la malla vieja más cercana; la cabeza, rígida
     from scipy.spatial import cKDTree
     d, i = cKDTree(vieja['V']).query(V, k=6)
@@ -507,4 +513,7 @@ def cabeza(m0, cual='m'):
     r = unir(cu, oi, od)
     r['PAR'] = np.r_[par, np.zeros(len(r['V']) - len(par))]                # cuánto baja cada vértice al parpadear
     r['ORE'] = (np.arange(len(r['V'])) >= len(cu['V'])).astype(float)      # las orejas no están en la escultura
-    return r
+    # la piel que queda debajo del pelo rapado no se ve nunca (con cabezas enteras se van las dos): afuera
+    X = r['V'] - CENTRO_P; el = np.degrees(np.arcsin(np.clip(X[:, 2] / np.linalg.norm(X, axis=1), -1, 1))) - _linea(NACE_F if cual == 'f' else NACE_M)(np.arctan2(X[:, 0], -X[:, 1]))
+    tapa = (el[r['T']].min(1) > 7) & (r['P'] == PZ['cara']) & (r['ORE'][r['T']].max(1) < 0.5)
+    return recortar(r, ~tapa)

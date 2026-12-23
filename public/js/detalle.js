@@ -74,10 +74,15 @@ export function nivelesDe(geo) {
   const P = posiciones(pos);
   const I = new Uint32Array(idx.count);
   for (let i = 0; i < idx.count; i++) I[i] = idx.getX(i);
+  const uv = geo.attributes._pieza && geo.attributes.uv; let UV = null;
+  if (uv) { UV = new Float32Array(uv.count * 2); for (let i = 0; i < uv.count; i++) { UV[i * 2] = uv.getX(i); UV[i * 2 + 1] = uv.getY(i); } }
   let antes = tris;
   for (const pedido of DETALLE.ERRORES) {
     // 'Prune' saca piezas sueltas más chicas que el error (tornillos, remaches que a esa distancia no se ven)
-    const [J, err] = MeshoptSimplifier.simplify(I, P, 3, 0, pedido, ['Prune']);
+    // El cuerpo del héroe y su ropa son casi todo costura (correas, hebillas, ribetes): se deja juntar vértices aunque ahí se
+    // corte la UV ('Permissive'), midiendo cuánto se corre la textura para que no se mezclen colores.
+    const [J, err] = UV ? MeshoptSimplifier.simplifyWithAttributes(I, P, 3, UV, 2, [0.6, 0.6], null, 0, pedido, ['Prune', 'Permissive'])
+      : MeshoptSimplifier.simplify(I, P, 3, 0, pedido, ['Prune']);
     const t = J.length / 3;
     if (t === 0 || t > antes * DETALLE.GANANCIA) continue;
     const g = conIndices(geo, pos.count > 65535 ? J : Uint16Array.from(J), `${geo.name || 'malla'}_lod${L.length + 1}`);

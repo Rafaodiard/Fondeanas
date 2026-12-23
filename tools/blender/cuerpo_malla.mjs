@@ -20,16 +20,24 @@ export function leer(dir, nombre) {
 
 // Saca los triángulos que no se notan: ninguno se aparta más de 'error' metros ni tuerce el sombreado. Se decide sobre el
 // cuerpo 'm' y las complexiones usan los mismos triángulos. La cara, el pelo y las manos se cuidan más; las correas,
-// hebillas y bolsillos (chicos y con mucho bisel), menos.
+// hebillas y bolsillos (chicos y con mucho bisel) y lo que va tapado (la remera bajo el chaleco), menos.
 export const NOMBRES = Object.fromEntries([...fs.readFileSync(new URL(process.env.PIEZAS || '../../public/js/piezas.js', import.meta.url), 'utf8').split('PIEZAS = {')[1].split('};')[0].matchAll(/(\w+): (\d+)/g)].map((x) => [x[2], x[1]]));
-const FINO = /^(cara|ojos|iris|cejas|pestanas|brillo_ojos|manos|rapado)/, CHICO = /^(arnes|hebilla|bolsillos|radio|funda|correa|cargo|rodilleras|cinturon|trabillas|cordones|suelas|antiparras|lentes|ribete|bufanda|placa_b|prenda_metal)/, MECHA = /^(pelo_|barba|coletero)/, MEDIO_ = /^(botas|guantes|chaleco|panuelo|pantalon)/;
-const errorDe = (p) => { const n = NOMBRES[p] || ''; return FINO.test(n) ? 0.0009 : MECHA.test(n) ? 0.0016 : /^(arnes|correa|ribete)/.test(n) ? 0.0055 : n === 'cinturon' ? 0.0010 : n === 'bufanda' ? 0.0022 : CHICO.test(n) ? 0.0032 : MEDIO_.test(n) ? 0.0024 : 0.0012; };
-export async function aligerar(m, error = errorDe, peso = 0.004) {
+// 'Permissive' deja juntar vértices aunque ahí se corten la UV o las normales: sin eso las correas y hebillas, que son
+// todo canto, no bajaban. En la cara, las manos, el pelo y la remera no va.
+const TOPE = [                                             // error permitido (metros) por pieza: gana la primera que coincide
+  [/^(ojos|iris|brillo_ojos)/, 0.0002], [/^cara/, 0.0009], [/^(cejas|pestanas)/, 0.0009], [/^manos/, 0.0021], [/^rapado/, 0.0014], [/^(pelo_|barba|coletero)/, 0.0015],
+  [/^ribete/, 0.0042], [/^cordones/, 0.0026], [/^(correas_|arnes|bolsillos|guantes|chaleco)/, 0.0030], [/^(trabillas|hebilla|lentes|cinturon)/, 0.0013], [/^bufanda/, 0.0022], [/^(antiparras|panuelo|mangas$|dobladillos|bocamangas)/, 0.0020],
+  [/^(camiseta_atras|brazo_alto)/, 0.0055], [/^pantalon/, 0.0036], [/^(botas|cargo|funda|radio|rodilleras|suelas|placa_b|prenda_metal)/, 0.0030],
+];
+const DELICADA = /^(cara|ojos|iris|cejas|pestanas|brillo_ojos|manos|rapado|pelo_|barba|coletero|bufanda|camiseta|mangas$|brazo|hombros|prenda_a)/;
+const errorDe = (p) => TOPE.find(([r]) => r.test(NOMBRES[p] || ''))?.[1] ?? 0.0012;
+// peso, uv: metros que cuenta torcer la normal o correr la textura (en la cara la normal pesa más: ahí los planos se notan)
+export async function aligerar(m, error = errorDe, peso = 0.004, uv = 1.0) {
   await MeshoptSimplifier.ready;
   const n = m.pos.length / 3, A = new Float32Array(n * 5), P = Float32Array.from(m.pos), I = [], grupos = new Map();
   for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) A[i * 5 + k] = m.nor[i * 3 + k]; A[i * 5 + 3] = m.uv[i * 2]; A[i * 5 + 4] = m.uv[i * 2 + 1]; }
-  for (let i = 0; i < m.idx.length; i += 3) { const e = typeof error === 'function' ? error(m.pieza[m.idx[i]]) : error; if (!grupos.has(e)) grupos.set(e, []); grupos.get(e).push(m.idx[i], m.idx[i + 1], m.idx[i + 2]); }
-  for (const [e, idx] of grupos) for (const v of MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(idx), P, 3, A, 5, [peso, peso, peso, peso, peso], null, 0, e, ['ErrorAbsolute'])[0]) I.push(v);
+  for (let i = 0; i < m.idx.length; i += 3) { const p = m.pieza[m.idx[i]], e = (typeof error === 'function' ? error(p) : error) * (DELICADA.test(NOMBRES[p] || '') ? -1 : 1); if (!grupos.has(e)) grupos.set(e, []); grupos.get(e).push(m.idx[i], m.idx[i + 1], m.idx[i + 2]); }
+  for (const [e, idx] of grupos) { const pn = peso * (NOMBRES[m.pieza[idx[0]]] === 'cara' ? 3 : 1); for (const v of MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(idx), P, 3, A, 5, [pn, pn, pn, uv, uv], null, 0, Math.abs(e), e < 0 ? ['ErrorAbsolute'] : ['ErrorAbsolute', 'Permissive', 'Prune'])[0]) I.push(v); }
   console.log('triángulos', m.idx.length / 3, '->', I.length / 3);
   return { ...m, idx: Uint32Array.from(I) };
 }

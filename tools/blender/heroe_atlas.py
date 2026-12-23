@@ -300,7 +300,7 @@ def relieve(n, P, c):
     return h, np.clip(s, 0, 1), np.clip(hi, 0, 1)
 
 
-RUGOSO = dict(cara=0.62, brazos=0.64, manos=0.62, brazo_alto=0.64, hombros=0.64, ojos=0.22, iris=0.16, brillo_ojos=0.2, cejas=0.75, pestanas=0.6, rapado=0.85, camiseta=0.88, mangas=0.88, dobladillos=0.88, bocamangas=0.88, sisas=0.88, panuelo=0.86, prenda_a=0.90, prenda_b=0.92, prenda_c=0.85, prenda_metal=0.35, placa_a=0.42, placa_b=0.36, punos=0.88, mangas_largas=0.88,
+RUGOSO = dict(cara=0.62, brazos=0.64, manos=0.62, brazo_alto=0.64, hombros=0.64, ojos=0.22, iris=0.34, brillo_ojos=0.2, cejas=0.75, pestanas=0.6, rapado=0.85, camiseta=0.88, mangas=0.88, dobladillos=0.88, bocamangas=0.88, sisas=0.88, panuelo=0.86, prenda_a=0.90, prenda_b=0.92, prenda_c=0.85, prenda_metal=0.35, placa_a=0.42, placa_b=0.36, punos=0.88, mangas_largas=0.88,
               chaleco=0.62, ribete=0.66, arnes=0.62, hebillas=0.34, bufanda=0.92, guantes=0.58, pantalon=0.86, cinturon=0.52, trabillas=0.86, hebilla_cinturon=0.30, bolsillos=0.74, radio=0.45, funda=0.55,
               correas_pierna=0.7, cargo=0.86, rodilleras=0.48, correas_rodilla=0.7, botas=0.52, suelas=0.88, cordones=0.8, antiparras=0.40, lentes=0.10, correa_antiparras=0.8, coletero=0.7, coletero_trenza=0.7)
 METAL = dict(placa_a=0.55, placa_b=0.75, prenda_metal=0.8, hebillas=1.0, hebilla_cinturon=1.0, lentes=0.35)
@@ -330,10 +330,10 @@ def pintar_piel(q, n, P, c, f):
     # volumen grande: frente y pómulo claros, sienes, costado de la mandíbula y cuello más oscuros
     C = mez(C, 0.55 * campana(P, (0, -0.15, 1.790), (0.045, 0.06, 0.022)), luz)
     C = mez(C, (0.42 if g else 0.55) * campana(E, (0.050, -0.125, 1.704), (0.017, 0.05, 0.009)), luz)
-    C = mez(C, (0.18 if g else 0.34) * campana(E, (0.074, -0.075, 1.672), (0.016, 0.05, 0.022)), osc)
+    C = mez(C, (0.16 if g else 0.24) * campana(E, (0.074, -0.075, 1.672), (0.016, 0.05, 0.022)), osc)
     C = mez(C, 0.22 * campana(E, (0.080, -0.09, 1.765), (0.014, 0.05, 0.035)), osc)
     # rubor: mejillas, punta de la nariz, orejas, mentón
-    C = mez(C, (0.80 if g else 0.52) * campana(E, (0.055, -0.120, 1.690), (0.022, 0.06, 0.017)), rojo)
+    C = mez(C, (0.70 if g else 0.42) * campana(E, (0.055, -0.120, 1.690), (0.022, 0.06, 0.017)), rojo)
     C = mez(C, (0.50 if g else 0.55) * campana(P, (0, ty, tz), (0.016, 0.03, 0.010)), rojo)
     C = mez(C, 0.25 * campana(P, (0, -0.14, 1.610), (0.018, 0.03, 0.012)), rojo)
     C = mez(C, 0.75 * ore * ss(0.10, 0.08, ax) + 0.45 * ore, rojo)
