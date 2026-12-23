@@ -144,7 +144,9 @@ prueba('pared: no se atraviesa caminando; con la puerta editada sí', () => {
   };
   assert.ok(cruzar() < z0() + GRID, 'la pared frena');
   world.editStruct(s.key, (1 << 1) | (1 << 4));
-  assert.ok(cruzar() > z0() + GRID + 1, 'por la puerta se pasa');
+  assert.ok(cruzar() < z0() + GRID, 'la puerta arranca cerrada');
+  world.puertas.poner(s.key, 1);
+  assert.ok(cruzar() > z0() + GRID + 1, 'por la puerta abierta se pasa');
 });
 
 prueba('piso de construcción hace de techo: saltando abajo no se lo atraviesa', () => {
