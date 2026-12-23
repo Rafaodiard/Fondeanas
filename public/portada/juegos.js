@@ -44,4 +44,14 @@ export const JUEGOS = [
     etiquetas: ['3D', 'Online', 'Salas con código', 'Bots', '8 recorridos'],
     color: '#ff5c8a',
   },
+  {
+    id: 'karts',
+    nombre: 'Kartazo',
+    tipo: 'Carreras de karts',
+    descripcion: 'Derrapá, juntá alfajores y tirá bombuchas en cuatro pistas argentinas. Corré solo, con cualquiera o con tus amigos, hasta 12 en la misma carrera.',
+    imagen: 'portada/img/karts.jpg',
+    ruta: '/juegos/karts/',
+    etiquetas: ['3D', 'Online', 'Salas con código', 'Rivales de la compu', 'Copa'],
+    color: '#ff4b3a',
+  },
 ];

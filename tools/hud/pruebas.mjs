@@ -190,11 +190,14 @@ if (PARTE !== 'servidor') {
         const tabla = otros.map(([k, o], i) => ({ id: k, name: o.info.name, puesto: i + (gane ? 2 : 1), kills: 5 - i, danio: 520 - i * 90, tiros: 60, aciertos: 20, seg: 700 - i * 30 }));
         const yo = { id, name: g.me.name, puesto: gane ? 1 : 9, kills: 6, danio: 731, tiros: 90, aciertos: 41, seg: 742 };
         if (gane) tabla.unshift(yo); else tabla.push(yo);
+        g.hud.premio({ ganados: gane ? 185 : 60, detalle: { partida: 20, kills: 40, victoria: gane ? 125 : 0 }, antes: { nivel: 3, xp: 150, falta: 180 }, ahora: gane ? { nivel: 4, xp: 130, falta: 210 } : { nivel: 3, xp: 170, falta: 180 } });
         g.hud.fin({ winner: gane ? id : otros[0][0], tabla, vuelveMs: 9000 }, id); g.hud.update(0.01);
         return { t: document.getElementById('fin').innerText.replace(/\s+/g, ' ').trim(), filas: document.querySelectorAll('#fin .fila:not(.tit)').length };
       }, gane);
       ok((gane ? /último en pie/i : /ganó la partida/i).test(f.t) && /Volvés a la sala en \d/.test(f.t) && f.filas === (gane ? 5 : 6), `${gane ? 'victoria' : 'derrota'}: ${f.filas} filas, "${f.t.slice(0, 60)}…"`);
-      await espera(1200);
+      await espera(2600);
+      const pr = await page.evaluate(() => { window.__game.hud.update(0.01); const e = document.querySelector('#fin .premio'); return { ancho: e?.querySelector('.gan-barra i').offsetWidth, t: e?.innerText.replace(/\s+/g, ' '), x: e?.querySelector('.gan-barra i').style.transform }; });
+      ok(pr.ancho > 50 && (gane ? /\+185/.test(pr.t) && /Subiste al nivel 4/.test(pr.t) && /Victoria \+125/.test(pr.t) : /\+60/.test(pr.t) && /170 de 180 XP/.test(pr.t) && !/Victoria/.test(pr.t)), `lo ganado: "${pr.t}" (${pr.x})`);
       await captura(gane ? '5-victoria' : '6-derrota');
     }
 

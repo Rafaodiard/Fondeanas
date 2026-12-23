@@ -13,6 +13,7 @@ Desde el 2026-12-02 la página principal (`/`) es una lista de juegos y Fortnine
 - `public/portada/img/salto-final.jpg`: portada de Fortnine (1280×720), sacada del juego de verdad con `node tools/portada/captura.mjs` (partida sola, calle principal de Altoplaza, sin HUD).
 
 - `public/portada/img/obstaculos.jpg`: portada de [[Gran Tropezón]], sacada con `node tools/obstaculos/captura.mjs`.
+- `public/portada/img/karts.jpg`: portada de [[Kartazo]], sacada con `node tools/karts/capturas.mjs portada`.
 
 ## Cómo sumar un juego
 

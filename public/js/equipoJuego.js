@@ -1,24 +1,27 @@
 // El equipo en la partida: la lista de compañeros con su vida, sus nombres sobre el mundo, el cartel de derribado y
-// levantar a uno manteniendo la tecla. Las reglas están en equipos.js; el servidor lleva la vida y cuenta el tiempo.
+// levantar a uno manteniendo la tecla, y la cuenta de los eliminados que van a volver. Las reglas están en equipos.js; el servidor lleva la vida y cuenta el tiempo.
 //   crearEquipo({ me, others, camera, hud, getRoom, getMyId, nameOf, sendMsg, sfx, now })
 import * as THREE from 'three';
-import { COLORES_EQUIPO, DERRIBADO, alLado, mismoEquipo, modoDe } from './equipos.js';
+import { COLORES_EQUIPO, DERRIBADO, VUELTA, alLado, mismoEquipo, modoDe } from './equipos.js';
 
 const nodo = (tag, clase, ...hijos) => { const e = document.createElement(tag); if (clase) e.className = clase; e.append(...hijos); return e; };
 const escribir = (e, t) => { if (e.textContent !== t) e.textContent = t; };
 
-export function crearEquipo({ me, others, camera, hud, getRoom, getMyId, nameOf, sendMsg, sfx }) {
+export function crearEquipo({ me, others, camera, hud, getRoom, getMyId, nameOf, sendMsg, sfx, now }) {
   const gente = new Map();      // id → { hp, sh, caido, vivo } según el servidor
   const ayudas = new Map();     // derribado → { by, desde, dura }
   const filas = new Map();      // id → nodos de la lista
   const carteles = new Map();   // id → nodos del nombre en el mundo
+  const vueltas = new Map();    // eliminado que va a volver → cuándo (hora del servidor)
   let mantiene = null;          // a quién estoy levantando
 
   const lista = nodo('div'); lista.id = 'equipo';
   const capa = nodo('div'); capa.id = 'equipoMundo';
   const pBarra = nodo('i'), pTitulo = nodo('strong'), pTexto = nodo('span'), panel = nodo('div', 'hidden', pTitulo, nodo('div', 'sangre', pBarra), pTexto);
   panel.id = 'derribado';
-  hud.prepend(capa); hud.append(lista, panel);
+  const vSeg = nodo('b'), vBarra = nodo('i'), vTexto = nodo('small'), volver = nodo('div', 'hidden', nodo('div', 'seg', vSeg), nodo('div', '', nodo('strong', '', 'Volvés a la partida'), nodo('span', 'barra', vBarra), vTexto));
+  volver.id = 'volver';
+  hud.prepend(capa); hud.append(lista, panel, volver);
 
   const hayEquipos = () => modoDe(getRoom()?.modo).tam > 1;
   const yo = () => getRoom()?.players.find((p) => p.id === getMyId());
@@ -48,6 +51,9 @@ export function crearEquipo({ me, others, camera, hud, getRoom, getMyId, nameOf,
       else { ayudas.delete(m.id); if (mantiene === m.id) mantiene = null; }
     }
   }
+  /** Eliminado: cuándo vuelve (0 o nada = no vuelve) */
+  function vuelve(id, en) { if (en) vueltas.set(id, en); else vueltas.delete(id); }
+  const faltaVolver = (id) => (vueltas.has(id) ? Math.max(0, Math.ceil((vueltas.get(id) - now()) / 1000)) : null);
   /** Lo eliminaron o empieza otra partida. */
   const sacar = (id) => { ponerCaido(id, false); if (mantiene === id) mantiene = null; };
 
@@ -99,7 +105,9 @@ export function crearEquipo({ me, others, camera, hud, getRoom, getMyId, nameOf,
       f.vida.style.transform = `scaleX(${muerto ? 0 : Math.max(0, Math.min(1, g.hp / 100))})`;
       f.escudo.style.transform = `scaleX(${muerto || en ? 0 : Math.max(0, Math.min(1, g.sh / 100))})`;
       f.e.classList.toggle('caido', en); f.e.classList.toggle('muerto', muerto); f.e.classList.toggle('ayuda', en && ayudas.has(p.id));
-      escribir(f.estado, muerto ? 'Eliminado' : en ? (ayudas.has(p.id) ? 'Lo levantan' : 'Derribado') : '');
+      const falta = muerto ? faltaVolver(p.id) : null;
+      f.e.classList.toggle('vuelve', falta !== null);
+      escribir(f.estado, falta !== null ? `Vuelve en ${falta}` : muerto ? 'Eliminado' : en ? (ayudas.has(p.id) ? 'Lo levantan' : 'Derribado') : '');
     }
   }
 
@@ -154,24 +162,36 @@ export function crearEquipo({ me, others, camera, hud, getRoom, getMyId, nameOf,
     escribir(pTexto, a ? `${nameOf(a.by)} te está ayudando: quedate cerca` : `Arrastrate hacia un compañero para que te levante · ${Math.ceil(me.hp / DERRIBADO.sangra)} s`);
   }
 
+  // ---------- Cartel de vuelta ----------
+  function dibujarVolver() {
+    const falta = me.state === 'dead' ? faltaVolver(getMyId()) : null;
+    volver.classList.toggle('hidden', falta === null);
+    if (falta === null) return;
+    escribir(vSeg, String(falta));
+    vBarra.style.transform = `scaleX(${Math.max(0, Math.min(1, 1 - (vueltas.get(getMyId()) - now()) / 1000 / VUELTA.espera)).toFixed(3)})`;
+    const eq = miembros().filter((p) => p.id !== getMyId() && others.get(p.id)?.info?.alive !== false);
+    escribir(vTexto, `${eq.length === 1 ? `Mientras ${eq[0].name} siga en pie` : 'Mientras tu equipo siga en pie'} · cada eliminación suya la acerca ${VUELTA.baja} s`);
+  }
+
   let tLista = 0;
   function update(dt) {
     const g = miembros();
     if ((tLista -= dt) <= 0) { tLista = 0.1; dibujarLista(g); }
     dibujarMundo(g);
     dibujarPanel();
+    dibujarVolver();
   }
   function reiniciar() {
-    gente.clear(); ayudas.clear(); mantiene = null; me.caido = false;
+    gente.clear(); ayudas.clear(); vueltas.clear(); mantiene = null; me.caido = false;
     for (const o of others.values()) o.caido = !!o.info?.caido;
     for (const c of carteles.values()) c.e.remove();
     carteles.clear();
     for (const f of filas.values()) f.e.remove();
     filas.clear();
-    panel.classList.add('hidden'); hud.classList.remove('caido');
+    panel.classList.add('hidden'); volver.classList.add('hidden'); hud.classList.remove('caido');
   }
   return {
-    mensaje, sacar, cercano, empezar, cortar, mantener, avance, ayudando, update, reiniciar, miembros, esAliado, color, hayEquipos,
+    mensaje, sacar, vuelve, faltaVolver, cercano, empezar, cortar, mantener, avance, ayudando, update, reiniciar, miembros, esAliado, color, hayEquipos,
     get levantando() { return mantiene; },
     /** Para el mapa: dónde están los compañeros. */
     enMapa: () => miembros().filter((p) => p.id !== getMyId() && others.get(p.id)?.vis).map((p) => ({ x: others.get(p.id).mesh.position.x, z: others.get(p.id).mesh.position.z, r: others.get(p.id).mesh.rotation.y, color: color(p.id), caido: caido(p.id) })),
