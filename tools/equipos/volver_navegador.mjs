@@ -46,7 +46,8 @@ try {
   ok(await ev(() => window.__game.me.state === 'ground'), 'llego al piso');
   await espera(800);
   ok(await ev(() => { const g = window.__game; g.selectSlot(0); return !!g.me.slots[0] && g.me.hp === 100; }), 'con un arma y sin daño');
-  const mv = await ev(() => { const g = window.__game, a = g.me.pos.clone(); g.pulsar('KeyW'); for (let i = 0; i < 60; i++) g.updateMe(1 / 60); g.liberar('KeyW'); return a.distanceTo(g.me.pos); });
+  // hacia los cuatro lados: puede haber caído al lado de una pared
+  const mv = await ev(() => { const g = window.__game; let mejor = 0; for (let l = 0; l < 4; l++) { const a = g.me.pos.clone(); g.pulsar('KeyW'); for (let i = 0; i < 60; i++) g.updateMe(1 / 60); g.liberar('KeyW'); mejor = Math.max(mejor, a.distanceTo(g.me.pos)); g.me.yaw += Math.PI / 2; } return mejor; });
   ok(mv > 3, `y me muevo (${mv.toFixed(1)} m)`);
   // el compañero cae y vuelve
   ok(await tirar(dani, beto.id, () => beto.pos), 'eliminan a mi compañero');
