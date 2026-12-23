@@ -14,3 +14,11 @@ El pedido se repartió en cuatro threads: personajes y animaciones (esta nota), 
 - Las 38 skins tenían la misma silueta: el mismo cuerpo con otros colores y un sombrero. Hace falta ropa propia por skin y un cuerpo femenino.
 - Orden elegido: 1) moverse, 2) acciones (eliminación, curarse, pico, construir, cambio de arma), 3) proporciones y cara, 4) skins con ropa propia, 5) capas con movimiento y bailes.
 - Reparto con el thread de combate: agacharse, trepar y la energía para correr los hace combate; los clips y el dibujo, este thread.
+
+**2026-12-23 · Claude (cuerpo v2 y ropa propia)**
+
+- Hecho: cuerpo nuevo por piezas con un solo material, cuerpo femenino, complexiones robusto y fino, caras y seis peinados por código, y siete prendas con volumen repartidas en 26 de los 38 trajes (tabla en [[skins.js]]). No cambiaron los huesos, la altura, los ids, las rarezas ni los precios.
+- Medido con `node tools/skins/laminas.mjs medir -`, los 38 trajes, mínimo / mediana / máximo. Triángulos sin detalle por distancia: 13.600 / 18.900 / 28.700 (antes 55.900 / 59.900 / 69.300). A 30 m: 4.200 / 6.200 / 12.900 (antes 11.800 / 12.200 / 13.200). Llamadas de dibujo: 1 / 6 / 11 (antes 3 / 7 / 14).
+- Peso: `personaje.glb` 1,77 MB, `cuerpos.glb` 0,84 MB y `ropa.glb` 1,41 MB: 4,0 MB entre los tres.
+- Pendiente: el recluta sigue en unos 25 mil triángulos hasta los 12 m (tiene todo el equipo puesto: correas, bolsillos, rodilleras) y no baja con la distancia hasta más lejos; con los brazos muy arriba, en la espalda de la armadura se ve una rayita de la remera; revisar la ropa agachado cuando esa pose esté en el juego.
+- Cómo se rehace: [[Pipeline del héroe]].

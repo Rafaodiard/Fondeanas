@@ -2,23 +2,30 @@
 
 Volver a [[Inicio]] · sistema: [[Cuentas, tienda y skins (sistema)]] · arte: [[Pipeline de skins]]
 
-Archivo: `public/js/aspecto.js` (2026-11-26). Hace que cada skin se vea en el juego, sobre el mismo personaje de [[rig.js]] (mismo esqueleto y tamaño).
+Archivo: `public/js/aspecto.js` (2026-11-26, cuerpo por piezas 2026-12-23). Hace que cada skin se vea en el juego, sobre el mismo personaje de [[rig.js]] (mismo esqueleto y altura).
+
+## Cómo se arma el cuerpo
+
+- `armadoDe(look)` decide el cuerpo (`look.cuerpo`: `'m'` de `personaje.glb` o `'f'` de `cuerpos.glb`), la complexión (`look.complexion`: `'robusto'` o `'fino'`, otras posiciones para la misma malla), el peinado, las mangas (`'cortas'`, `'largas'`, `'sin'`) y qué piezas se esconden: las de `look.ocultar`, las que tapa cada prenda y la cabeza si el traje trae una entera.
+- `geoArmada()` saca de la lista de triángulos las piezas escondidas; los vértices se comparten. Cada combinación se arma una vez y la usan todos los que la llevan. Le avisa a [[detalle.js]] de qué malla sale (`derivadas.js`), así los niveles de detalle no se calculan de nuevo.
+- Cuerpo, ropa de base, pelo y cara son **una sola llamada de dibujo** con un solo material. Cada prenda de `ropa.glb` (`look.ropa`) suma otra, atada a los mismos huesos (`ponerPrenda`), y cada material de los accesorios, otra.
+- Las piezas y las zonas de color están en [[piezas.js]].
 
 ## Shader de skins
 
 `materialSkin(base, opciones)` clona el material y le inyecta código con `onBeforeCompile`:
 
-- **Zonas del héroe**: el atlas del héroe no tiene una textura por prenda, así que se reconocen por el color (tono, saturación y brillo): pantalón oliva, camisa/guantes oscuros, bufanda verde agua, cuero y pelo marrón oscuro, piel clara. Cada zona se repinta conservando las sombras de la textura.
+- **Zonas del héroe**: cada vértice trae en `_PIEZA` a qué pieza pertenece y una tabla de 64 lugares (`tablaPiezas`) dice por qué color se multiplica la textura (que guarda la ropa en gris) y qué efectos lleva. Los guantes con color propio no llevan el patrón de la camisa.
 - **Patrones** en el espacio de la malla: camuflaje, rayas, cuadros, manchas, escamas, vendas, circuito, pelaje, lunares, degradé y llamas.
 - **Efectos animados** (emisivos): holo, lava, galaxia, neón y pulso. El tiempo lo avanza `avanzarAspecto(dt)` desde [[main.js]].
 - **Acabados metálicos**: oro y cromo.
-- **Corte de cabeza**: con un traje de cabeza entera (`cab_*`) se descarta la cabeza del héroe; con sombrero o cabeza entera se descartan las antiparras.
+- **Corte de cabeza**: con un traje de cabeza entera (`cab_*`) se descarta la piel por encima de `CORTE_CABEZA` (1,615, el cuello lo pone el accesorio) y todo lo de la cara; con sombrero, el pelo por encima de `ALTO_PELO`.
 - El GLB del héroe viene cuantizado (posiciones de -1 a 1, la escala quedó en las inversas de los huesos): `deqDe(material)` saca esa matriz del esqueleto en reposo y el shader la usa para tener la posición en metros (`vSfPos`).
 
 ## Funciones
 
-- `vestir(personaje, sk, color)`: pone los materiales del traje (cacheados por traje), cuelga los accesorios del hueso que les toca (cabeza, columna, cadera o brazos, con la inversa de la pose de reposo), cuelga la mochila y pinta el paracaídas. La llama `createCharacter` de [[models.js]].
+- `vestir(personaje, sk, color)`: arma el cuerpo, pone los materiales del traje (cacheados por traje) y las prendas, cuelga los accesorios del hueso que les toca (cabeza, columna, cadera o brazos, con la inversa de la pose de reposo), cuelga la mochila y pinta el paracaídas. La llama `createCharacter` de [[models.js]].
 - `modeloPico(id)`, `envolver(arma, id)`, `modeloMochila(id)`: para la mano y para las fotos de [[vitrina.js]].
 - `avanzarAspecto(dt)`, `TIEMPO`.
 
-Se revisa con [[skins.html]] y `node tools/skins/pruebas.mjs`.
+Se revisa con [[skins.html]], `node tools/skins/pruebas.mjs` y las fotos de `node tools/skins/laminas.mjs` (trajes, cara, torso, poses).

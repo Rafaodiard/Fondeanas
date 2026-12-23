@@ -8,7 +8,8 @@ export const ANIMS = {};
 // Clips del héroe en archivos aparte: recargas y bombeo (heroe_recargas.py), caída, paracaídas y deslizarse
 // (heroe_caida.py), bailes de la tienda (heroe_bailes.py) y recarga del revólver (heroe_recargas_nuevas.py).
 export const CLIPS_HEROE = ['animaciones_armas', 'animaciones_caida', 'animaciones_bailes', 'animaciones_revolver'];
-const FILES = ['personaje', ...CLIPS_HEROE, 'bus', 'auto', 'paracaidas', 'cofre', 'armas', 'armas_nuevas', 'objetos', 'granadas', 'suministro', 'skins'];
+// cuerpos: el cuerpo femenino y las complexiones; ropa: prendas con piel (las viste aspecto.js)
+const FILES = ['personaje', 'cuerpos', 'ropa', ...CLIPS_HEROE, 'bus', 'auto', 'paracaidas', 'cofre', 'armas', 'armas_nuevas', 'objetos', 'granadas', 'suministro', 'skins'];
 
 // La segunda tanda de armas (armas_nuevas.py) va a la misma bolsa que la primera: el resto del juego las busca en 'armas'.
 export function juntarArmas() {
