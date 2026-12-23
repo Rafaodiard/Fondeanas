@@ -4,7 +4,8 @@
   "description": "Battle royale 3D multijugador para navegador",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "comprimir": "node tools/hosting/comprimir.mjs"
   },
   "keywords": [],
   "author": "",

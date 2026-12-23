@@ -11,13 +11,14 @@ import {
   WEAPONS, CONSUMABLES, AMMO, MATERIALS, BUILD_COST, MAX_MATS, PICKAXE, PUNTO_DEBIL, SLOTS, GRID, DIRS, CHEST_HOLD, SUMINISTRO, RECOGER_SOLO, seRecogeSolo,
   randomWeapon, randomConsumable, randomAmmo, randomMat, weaponDamage, danioTiro, weaponReload, porCartucho, tirosPorSegundo, CARTUCHO_ANTES, structKey,
 } from './public/js/items.js';
-import { TIPOS, normalizar, motivoNoEncaja, sinApoyo, vidaDe, editValida, OBRA, ALCANCE_EDICION, cajaPieza, superficie, DEBAJO, TURBO_MS } from './public/js/construccion.js';
+import { TIPOS, normalizar, motivoNoEncaja, sinApoyo, vidaDe, editValida, OBRA, ALCANCE_EDICION, cajaPieza, superficie, DEBAJO, TURBO_MS, piezaCorta } from './public/js/construccion.js';
 import { alcanza, aperturaPara, distanciaVano } from './public/js/puertas.js';
 import { MOV, danioCaida } from './public/js/movimiento.js';
 import { AUTO, nuevoAuto, aplicarRed, estadoRed, autoPublico, asientoLibre, rapidez, materialChoque, impacto, claveChoque } from './public/js/autos.js';
 import { repartirLoot, acomodarLoot, trayectoLoot, LOOT_RADIO, LOOT_ALTO } from './public/js/lugarLoot.js';
 import { totalValido, dificultadValida, cuantosBots, BOT_TOTALES } from './public/js/opcionesBots.js';
 import { planearPartida } from './public/js/zonaJuego.js';
+import { crearIslas } from './servidor/islas.js';
 import { nuevoBot, nombresBots, prepararBots, actualizarBots, alRecibirDanio, alMatar } from './servidor/bots.js';
 import { Cuentas } from './servidor/cuentas.js';
 import { almacenPostgres } from './servidor/almacenPg.js';
@@ -27,10 +28,13 @@ import { JUEGOS } from './public/portada/juegos.js';
 import { SKINS, EQUIPO_INICIAL, RANURAS_BAILE, baileValido } from './public/js/skins.js';
 import { servirArchivo, salud, latido, topeBots, ipDe, rutaPagina, encabezadosSeguros, JUEGO_CON_SALAS } from './servidor/hosting.js';
 import { nombreLimpio, nombreDeCuenta } from './servidor/nombres.js';
-import { siguienteEstado, darMargen, margenBus, revisarMovimiento, enElAire, anotarLugar, seVen, estabaAhi, bocaValida, vueloValido, autoValido } from './servidor/trampas.js';
+import { siguienteEstado, darMargen, dejarPlanear, margenBus, revisarMovimiento, enElAire, anotarLugar, seVen, estabaAhi, bocaValida, vueloValido, autoValido } from './servidor/trampas.js';
 import * as granadas from './servidor/granadas.js';
+import * as pinchos from './servidor/pinchos.js';
 import * as suministros from './servidor/suministros.js';
 import * as equipos from './servidor/equipos.js';
+import { crearCdn } from './servidor/cdn.js';
+import * as reparto from './servidor/reparto.js';
 import { MODOS } from './public/js/equipos.js';
 import { LEJOS_DESAFIO, PARTIDA_MINIMA } from './public/js/desafios.js';
 import { sumar as sumarDesafio } from './servidor/desafios.js';
@@ -145,12 +149,15 @@ function huellaCodigo() {
   return h.digest('hex').slice(0, 12);
 }
 const VERSION = huellaCodigo();
-let avisoViejo = false;
+let avisoViejo = false, revisado = { t: 0, viejo: false };
 function codigoViejo() {
+  if (Date.now() - revisado.t < 5000) return revisado.viejo; // leer todo el código por cada uno que entra trababa cuando entran muchos juntos
   const viejo = huellaCodigo() !== VERSION;
+  revisado = { t: Date.now(), viejo };
   if (viejo && !avisoViejo) { avisoViejo = true; console.warn('⚠ El código cambió desde que arrancó el servidor: cerralo (Ctrl+C) y volvé a correr npm start.'); }
   return viejo;
 }
+const cdn = crearCdn(path.join(__dirname, 'public')); // modelos y sonidos por jsDelivr, para no gastar los datos del hosting
 const ROOTS = {
   '/vendor/three/': path.join(__dirname, 'node_modules/three/'),
   '/vendor/meshoptimizer/': path.join(__dirname, 'node_modules/meshoptimizer/'),
@@ -174,6 +181,10 @@ const server = http.createServer((req, res) => {
     const suma = (k) => otros.reduce((n, [, e]) => n + e[k], 0);
     return salud(res, { version: VERSION, salas: rooms.size + suma('salas'), conectados: wss.clients.size + suma('conectados'), juegos: Object.fromEntries(otros) });
   }
+  if (url === '/cdn.json') {
+    res.writeHead(cdn.info ? 200 : 204, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end(cdn.info ? JSON.stringify(cdn.info) : undefined);
+  }
   const destino = rutaPagina(url, req.url);
   if (destino.redirigir) { res.writeHead(302, { Location: destino.redirigir, 'Cache-Control': 'no-store' }); return res.end(); }
   url = destino.url;
@@ -181,6 +192,8 @@ const server = http.createServer((req, res) => {
     if (!url.startsWith(prefix)) continue;
     const file = path.normalize(path.join(dir, url.slice(prefix.length)));
     if (!file.startsWith(dir)) break;
+    const afuera = cdn.redirigir(req, file);
+    if (afuera) { res.writeHead(302, { Location: afuera, 'Cache-Control': 'no-store', Vary: 'Cookie' }); return res.end(); }
     // sin caché fija pero con ETag y gzip (servidor/hosting.js): después de un git pull el navegador trae los
     // archivos nuevos (no mezcla código viejo con nuevo) y lo que no cambió no se vuelve a bajar
     return servirArchivo(req, res, file, MIME[path.extname(file)] || 'application/octet-stream');
@@ -192,19 +205,18 @@ const server = http.createServer((req, res) => {
 const rooms = new Map();
 let isla = null; // la isla entera, sin tocar: cada partida juega en una copia. Se arma apenas abre el servidor
 const islaLista = () => (isla ||= new World(0, ISLAND_SIZE));
-// Islas chicas (pocos jugadores, ver zonaJuego.js): se arman al empezar la partida (tardan unos 150 ms). Se guardan
-// solo las 2 últimas (cada una ocupa de 10 a 20 MB) por si vuelve a tocar la misma.
-const islasChicas = new Map();
-function mundoPara(mapa) {
-  if (!mapa.isla) return islaLista().copia();
-  const clave = `${mapa.isla.x},${mapa.isla.z},${mapa.isla.r}`;
-  let w = islasChicas.get(clave);
-  if (!w) {
-    w = new World(0, ISLAND_SIZE, mapa.isla);
-    islasChicas.set(clave, w);
-    if (islasChicas.size > 2) islasChicas.delete(islasChicas.keys().next().value);
-  }
-  return w.copia();
+// Cuántos van a jugar: personas + los bots que van a entrar. SF_JUGADORES_MAPA=n lo fija (para probar).
+const jugadoresDe = (room) => { const h = personas(room).length; return JUGADORES_MAPA || h + cuantosBots(room.bots.total, h); };
+// Las islas chicas se arman de a poco y desde el lobby, para no frenar a las demás salas (servidor/islas.js)
+const islas = crearIslas({ tam: ISLAND_SIZE, contar: jugadoresDe, planear: (room, n) => planearPartida(islaLista(), n, { altura: BUS_HEIGHT }) });
+function empezar(room) {
+  if (room.phase !== 'lobby' || room.empezando) return;
+  room.empezando = true;
+  const ya = islas.empezar(room, seguro('empezar', () => {
+    room.empezando = false;
+    if (rooms.get(room.code) === room && room.phase === 'lobby') startMatch(room);
+  }));
+  if (!ya) broadcast(room, { t: 'armando' }); // el botón muestra que está en camino
 }
 let nextId = 1;
 const COLORS = ['#ff5a5f', '#3fa7ff', '#ffd23f', '#5ad65a', '#c77dff', '#ff9f1c', '#2ec4b6', '#f15bb5',
@@ -244,24 +256,35 @@ function compactarEstado(m) {
   if (!m.x || m.x.every((v) => v === 0)) delete m.x;
   return m;
 }
-// Los estados no salen de a uno: se juntan los de toda la sala y van en un solo mensaje 'S' 20 veces por segundo (con 16
-// jugadores son 20 mensajes por segundo a cada uno en vez de 225). Solo va el último de cada jugador; el propio también
-// va (así el texto se arma una sola vez) y el cliente lo saltea.
+// Las posiciones y los tiros no salen de a uno: se juntan y van en un solo mensaje 20 veces por segundo, en binario y según
+// qué tan lejos está cada uno (servidor/reparto.js). A quien no pidió binario al entrar (las pruebas, pestañas viejas) le
+// llegan todas en JSON ('S', también la propia: el texto se arma una sola vez) y los tiros sueltos.
 const ESTADOS_MS = 50;
 const ATASCADO = 64 * 1024; // bytes sin salir: a esa conexión no se le suman más posiciones, que ya van a ser viejas
-function mandarEstados() {
+const mandarEstados = seguro('posiciones', () => {
+  const now = Date.now();
   for (const room of rooms.values()) {
+    if (enPartida(room)) reparto.repartir(room, now, busPos);
     if (!room.estados?.size) continue;
     const data = JSON.stringify({ t: 'S', l: [...room.estados.values()] });
     room.estados.clear();
-    for (const p of room.players.values()) if (p.ws && p.ws.readyState === 1 && p.ws.bufferedAmount < ATASCADO) p.ws.send(data);
+    for (const p of room.players.values()) if (!p.bin && p.ws && p.ws.readyState === 1 && p.ws.bufferedAmount < ATASCADO) p.ws.send(data);
   }
-}
+});
 setInterval(mandarEstados, ESTADOS_MS);
+const enJson = (room) => { for (const p of room.players.values()) if (p.ws && !p.bin) return true; return false; };
 function broadcast(room, msg, exceptId) {
-  if (msg.t === 'state') { const m = compactarEstado(msg); delete m.t; (room.estados ||= new Map()).set(m.id, m); return; }
-  const data = JSON.stringify(msg);
-  for (const p of room.players.values()) if (p.id !== exceptId && p.ws && p.ws.readyState === 1) p.ws.send(data);
+  if (msg.t === 'state') {
+    const p = room.players.get(msg.id);
+    if (enJson(room)) { const m = compactarEstado({ ...msg }); delete m.t; (room.estados ||= new Map()).set(m.id, m); }
+    if (p) reparto.anotar(p, msg);
+    return;
+  }
+  if (msg.t === 'auto') return reparto.anotarAuto(room, msg, exceptId);
+  if (msg.t === 'autoBoom' || msg.t === 'autoSeats') reparto.autoYa(room, msg.a);
+  if (msg.t === 'shot') reparto.anotarTiro(room, msg);
+  const data = JSON.stringify(msg), corto = msg.t === 'structAdd' ? JSON.stringify({ t: 'structAdd', c: piezaCorta(msg.s) }) : data;
+  for (const p of room.players.values()) if (p.id !== exceptId && p.ws && p.ws.readyState === 1 && !(p.bin && msg.t === 'shot')) p.ws.send(p.bin ? corto : data);
 }
 const publicPlayer = (p) => ({ id: p.id, name: p.name, color: p.color, alive: p.alive, kills: p.kills, state: p.state, ...(p.eq ? { eq: p.eq } : {}), ...(p.caido ? { caido: true } : {}), sk: p.sk || EQUIPO_INICIAL, ...(p.bot ? { bot: true } : {}), ...(p.cuenta ? { cuenta: true } : {}) });
 
@@ -307,6 +330,7 @@ function structPublic(s) {
   return {
     key: s.key, type: s.type, i: s.i, j: s.j, y: s.y, dir: s.dir, mat: s.mat, e: s.e || 0, owner: s.owner,
     hp: Math.ceil(vidaDe(s, t)), max: MATERIALS[s.mat].hp, dano: Math.round(s.dano || 0), obra: OBRA[s.mat], crece: +Math.max(0, OBRA[s.mat] - (t - s.born) / 1000).toFixed(2),
+    ...(s.tr ? { tr: s.tr } : {}),
   };
 }
 
@@ -371,7 +395,7 @@ function salir(room, player) {
   room.players.delete(player.id);
   // sin personas la sala se cierra (aunque queden bots jugando)
   const quedan = personas(room);
-  if (quedan.length === 0) { rooms.delete(room.code); return; }
+  if (quedan.length === 0) { rooms.delete(room.code); islas.olvidar(room); return; }
   if (room.hostId === player.id) room.hostId = (quedan.find((p) => p.ws) || quedan[0]).id;
   broadcast(room, { t: 'left', id: player.id });
   broadcast(room, { t: 'room', room: roomInfo(room) });
@@ -384,15 +408,13 @@ function sacarAusentes(room, now, todos = false) {
 function startMatch(room) {
   room.phase = 'bus';
   room.winner = null;
-  // Tamaño del mapa según cuántos juegan (personas + los bots que van a entrar): con pocos, una isla más chica (con su
-  // costa y el mar alrededor), el bus y la tormenta sobre ella. Ver zonaJuego.js. SF_JUGADORES_MAPA=n lo fija (para probar).
-  const humanos = personas(room).length;
-  const jugadores = JUGADORES_MAPA || humanos + cuantosBots(room.bots.total, humanos);
-  const plan = planearPartida(islaLista(), jugadores, { altura: BUS_HEIGHT });
+  // Tamaño del mapa según cuántos juegan: con pocos, una isla más chica (con su costa y el mar alrededor), el bus y la
+  // tormenta sobre ella. Ver zonaJuego.js. Ya viene planeada y armada (islas.js, empezar()).
+  const { plan, world } = islas.usar(room);
   room.mapa = plan.mapa;
   // la isla entera es siempre la misma: armarla de nuevo frenaba a todas las salas medio segundo (se usa una copia)
-  room.world = mundoPara(room.mapa);
-  room.estados?.clear();
+  room.world = world || (plan.mapa.isla ? new World(0, ISLAND_SIZE, plan.mapa.isla) : islaLista().copia());
+  room.estados?.clear(); room.tiros = null; room.autosRed = null;
   room.items = new Map();
   room.nextItem = 1;
   room.trees = room.world.trees.map(() => 150);
@@ -418,6 +440,7 @@ function startMatch(room) {
   if (TIEMPO_TORMENTA !== 1) for (const f of plan.fases) f.t *= TIEMPO_TORMENTA;
   room.storm = { phases: plan.fases, start: room.bus.start };
   room.granadas = [];
+  room.trampas = new Set(); // construcciones con trampa o trampolín (servidor/pinchos.js)
   suministros.iniciar(room);
   room.partida++;
   room.personasInicio = personas(room).length;
@@ -449,6 +472,7 @@ function sacarBots(room) {
 }
 
 function resetPlayer(p, room) {
+  reparto.olvidar(p); p.visto = p.vistoAutos = p.mira = null;
   p.hp = 100; p.shield = 0; p.alive = true; p.kills = 0; p.killsP = 0; p.killsB = 0; p.premiada = 0; p.state = 'bus';
   p.pos = [...room.bus.from]; p.gatillo = {}; p.obra = {}; p.pico = null; p.sacaHasta = 0; p.enVuelo = new Map(); p.nTiro = 0; p.margen = null; p.hist = []; p.tTormenta = 0; p.recarga = null; p.abriendo = null; p.lastSwing = 0; p.debil = null; p.use = null; p.auto = null; p.marca = null; p.volo = 0; p.caido = null; p.levanta = null; p.claveEq = '';
   p.danio = 0; p.tiros = 0; p.aciertos = 0; p.puesto = 0; p.tMuerte = 0; // para la tabla del final
@@ -457,7 +481,7 @@ function resetPlayer(p, room) {
   p.mats = { madera: MATS_INICIALES, piedra: MATS_INICIALES, metal: MATS_INICIALES };
   if (ARMAS_INICIALES && !p.bot) {
     p.slots = Object.keys(WEAPONS).slice(ARMAS_INICIALES - 1, ARMAS_INICIALES - 1 + SLOTS).map((w) => ({ kind: 'weapon', w, rarity: WEAPONS[w].rarities.at(-1), mag: WEAPONS[w].mag }));
-    for (const c of ['granada', 'impulso']) if (p.slots.length < SLOTS) p.slots.push({ kind: 'consumable', c, count: CONSUMABLES[c].stack });
+    for (const c of ['granada', 'impulso', 'trampa', 'trampolin']) if (p.slots.length < SLOTS) p.slots.push({ kind: 'consumable', c, count: CONSUMABLES[c].stack });
     while (p.slots.length < SLOTS) p.slots.push(null);
     for (const a of Object.keys(AMMO)) p.ammo[a] = Math.min(200, AMMO[a].max);
   }
@@ -535,7 +559,7 @@ function eliminar(room, victim, killer, cause) {
   if (c?.ayuda) { const q = room.players.get(c.ayuda.id); if (q) equipos.soltar(room, q, CTX); }
   victim.caido = null;
   if (victim.auto) bajarDelAuto(room, victim);
-  room.estados?.delete(victim.id); // que no salga una posición vieja después de avisar que murió
+  room.estados?.delete(victim.id); reparto.olvidar(victim); // que no salga una posición vieja después de avisar que murió
   victim.alive = false; victim.hp = 0; victim.shield = 0; victim.state = 'dead';
   victim.marca = null; // los clientes sacan su marca al recibir 'death'
   if (killer && killer !== victim) {
@@ -650,6 +674,7 @@ function tick() {
 // un error en una sala no frena a las demás
 const tickSala = seguro('tick', (room, now) => {
   sacarAusentes(room, now);
+  if (room.phase === 'lobby') return islas.esperar(room);
   if (room.phase === 'bus' && now > room.bus.start) {
     room.phase = 'playing';
     broadcast(room, { t: 'phase', phase: 'playing' });
@@ -663,7 +688,8 @@ const tickSala = seguro('tick', (room, now) => {
   recogerSolo(room, now);
   suministros.avanzar(room, now, CTX);
   granadas.avanzar(room, now, CTX);
-  if (room.phase !== 'playing') return; // una granada terminó la partida
+  if (room.phase === 'playing') pinchos.avanzar(room, now, CTX);
+  if (room.phase !== 'playing') return; // una granada o una trampa terminó la partida
   equipos.avanzar(room, now, TICK_MS / 1000, CTX);
   if (room.phase !== 'playing') return;
   const s = stormAt(room.storm, now), caen = [];
@@ -821,7 +847,7 @@ function handleGame(room, player, msg) {
       const a = player.auto && room.autos[player.auto.a];
       const p = a ? [a.x, a.y + 0.6, a.z] : punto(msg.p, LIMITE_MAPA); // en un auto está donde está el auto
       if (!p) break;
-      const estado = player.auto ? 'auto' : player.bot || PRUEBAS ? elegirEstado(msg.s, player.state) : siguienteEstado(player.state, msg.s);
+      const estado = player.auto ? 'auto' : player.bot || PRUEBAS ? elegirEstado(msg.s, player.state) : siguienteEstado(player.state, msg.s, player, now);
       const mal = player.auto || player.bot || PRUEBAS ? null : revisarMovimiento(room, player, p, estado, now);
       if (mal) {
         // no puede ser: se lo devuelve a donde estaba (a lo sumo 4 veces por segundo)
@@ -922,6 +948,8 @@ function handleGame(room, player, msg) {
       break;
     }
     // Levantar a un compañero derribado: se mantiene la tecla y el servidor cuenta el tiempo (servidor/equipos.js).
+    case 'trampa': pinchos.colocar(room, player, msg, now, CTX); break;
+    case 'rebote': pinchos.rebotar(room, player, msg.key, now, CTX); break;
     case 'levantar': equipos.ayudar(room, player, msg.id, now, CTX); break;
     case 'levantarNo': equipos.soltar(room, player, CTX); break;
     case 'lanzar':
@@ -1124,14 +1152,10 @@ function handleGame(room, player, msg) {
       // grilla de encastre (construccion.js): lugar libre, misma grilla que lo que toca y apoyada en el piso,
       // en el mapa o en el borde de otra construcción. Lo mismo que pinta de verde la vista previa.
       if (motivoNoEncaja(room.world, s)) { no(); break; }
-      s.born = Date.now(); s.dano = 0;
-      s.owner = player.id;
-      room.world.addStruct(s);
       player.mats[mat] -= BUILD_COST;
       desafio(player, 'construir');
-      broadcast(room, { t: 'structAdd', s: structPublic(s) });
+      construir(room, player, s);
       send(player.ws, invMsg(player));
-      acomodarItems(room, [cajaPieza(s)]); // el loot que quedó adentro de la pieza nueva sale para su lado
       break;
     }
     case 'edit': {
@@ -1142,7 +1166,7 @@ function handleGame(room, player, msg) {
       const como = () => send(player.ws, { t: 'structEdit', key: s.key, e: s.e, dir: s.dir }); // no va: que vuelva a verla como está
       const b = cajaPieza(s);
       if (dist3([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2], [player.pos[0], player.pos[1] + 1, player.pos[2]]) > ALCANCE_EDICION + 2) { como(); break; }
-      if (!editValida(s.type, msg.e)) { como(); break; }
+      if (!editValida(s.type, msg.e) || s.tr) { como(); break; } // con una trampa puesta no se edita
       const dir = s.type === 'rampa' && Number.isInteger(msg.dir) && msg.dir >= 0 && msg.dir <= 3 ? msg.dir : s.dir;
       room.world.editStruct(s.key, msg.e, dir);
       broadcast(room, { t: 'structEdit', key: s.key, e: s.e, dir: s.dir });
@@ -1151,7 +1175,7 @@ function handleGame(room, player, msg) {
     }
     case 'useStart': {
       const slot = indice(msg.slot, SLOTS), it = player.slots[slot];
-      if (!player.alive || !it || it.kind !== 'consumable') break;
+      if (!player.alive || !it || it.kind !== 'consumable' || CONSUMABLES[it.c].tira || CONSUMABLES[it.c].pone) break;
       player.recarga = null;
       player.use = { slot, c: it.c, start: now };
       break;
@@ -1261,6 +1285,11 @@ function handleGame(room, player, msg) {
       danarAuto(room, a, (v - 12) * 9, null);
       break;
     }
+    case 'mira': {
+      // quedó eliminado y mira a otro: las posiciones se le mandan según dónde está ese (reparto.js)
+      if (!player.alive) player.mira = numero(msg.id, 0, 1e12);
+      break;
+    }
     case 'marca': {
       // marca en el mapa (mapaHud.js): [x, y, z] o null para sacarla; se le pasa al resto de la sala
       if (!player.alive) break;
@@ -1354,13 +1383,29 @@ function aplicarImpacto(room, player, it, h, n, at = null) {
   }
 }
 
-// Lo que necesitan de acá granadas.js y suministros.js.
+// Pone una construcción ya validada y la avisa.
+function construir(room, player, s) {
+  const sube = superficie(s, player.pos[0], player.pos[2]);
+  if (sube !== null && sube > player.pos[1]) darMargen(player, GRID + 1); // la pieza lo levanta
+  s.born = Date.now(); s.dano = 0;
+  s.owner = player.id;
+  room.world.addStruct(s);
+  broadcast(room, { t: 'structAdd', s: structPublic(s) });
+  acomodarItems(room, [cajaPieza(s)]); // el loot que quedó adentro de la pieza nueva sale para su lado
+  return s;
+}
+
+// Lo que necesitan de acá granadas.js, suministros.js y pinchos.js.
 const CTX = {
   broadcast: (room, m) => broadcast(room, m),
   explode: (...a) => explode(...a),
   enviar: (p, m) => send(p.ws, m),
   inventario: (p) => send(p.ws, invMsg(p)),
   morir: (room, p) => killPlayer(room, p, null, p.caido.causa),
+  construir: (...a) => construir(...a),
+  aliado: (...a) => equipos.esAliado(...a),
+  danar(room, p, dmg, de, causa) { if (de) avisarGolpe(room, de, p, dmg); damagePlayer(room, p, dmg, de, causa); },
+  planear(p) { p.volo = Date.now(); dejarPlanear(p); }, // trampolín: va más rápido que corriendo, abre el paracaídas y al caer no se lastima
   empujar(room, p, v) {
     p.volo = Date.now();
     darMargen(p, 70); // va mucho más rápido que corriendo
@@ -1717,7 +1762,7 @@ wss.on('connection', (ws) => {
       const used = new Set([...room.players.values()].map((p) => p.color));
       player = {
         cuenta: cu ? cu.usuario.toLowerCase() : null, sk: cu ? cuentas.publica(cu).equipo : { ...EQUIPO_INICIAL },
-        id: nextId++, ws, vuelta: crypto.randomBytes(12).toString('hex'), ausente: 0, name, color: COLORS.find((c) => !used.has(c)) || COLORS[0],
+        id: nextId++, ws, bin: msg.bin === 1, vuelta: crypto.randomBytes(12).toString('hex'), ausente: 0, name, color: COLORS.find((c) => !used.has(c)) || COLORS[0],
         hp: 100, shield: 0, alive: room.phase === 'lobby', kills: 0,
         state: room.phase === 'lobby' ? 'lobby' : 'dead', pos: [0, 0, 0],
         slots: Array(SLOTS).fill(null), ammo: { ligera: 0, media: 0, pesada: 0, cartuchos: 0, cohetes: 0 }, mats: { madera: 0, piedra: 0, metal: 0 },
@@ -1737,7 +1782,7 @@ wss.on('connection', (ws) => {
       if (!p) return send(ws, { t: 'noVuelve', sala: !!sala });
       room = sala; player = p;
       const vieja = p.ws;
-      p.ws = ws; p.ausente = 0; p.pico = null;
+      p.ws = ws; p.bin = msg.bin === 1; p.visto = p.vistoAutos = null; p.ausente = 0; p.pico = null;
       if (vieja && vieja !== ws) vieja.terminate(); // la conexión anterior seguía a medio cerrar
       send(ws, { t: 'volviste', id: p.id, room: roomInfo(room), snap: room.world && room.phase !== 'lobby' ? matchSnapshot(room, p) : null, yo: { p: p.pos, s: p.state, vivo: p.alive } });
       if (room.phase !== 'lobby') send(ws, invMsg(p));
@@ -1746,7 +1791,7 @@ wss.on('connection', (ws) => {
     }
     if (!player || !room) return;
     if (msg.t === 'start') {
-      if (player.id === room.hostId && room.phase === 'lobby') startMatch(room);
+      if (player.id === room.hostId && room.phase === 'lobby') empezar(room);
       return;
     }
     if (msg.t === 'modo') {
@@ -1789,6 +1834,6 @@ server.on('error', (e) => { console.error(`No se pudo abrir el puerto ${PORT}: $
 process.on('uncaughtException', (e) => console.error('Error sin atrapar:', e));
 process.on('unhandledRejection', (e) => console.error('Promesa sin atrapar:', e));
 
-server.listen(PORT, () => { console.log(`Fortnine en http://localhost:${PORT}`); setTimeout(islaLista, 20); });
+server.listen(PORT, () => { console.log(`Fortnine en http://localhost:${PORT}`); setTimeout(islaLista, 20); if (cdn.info) setTimeout(cdn.calentar, 30000).unref(); });
 
 export { DIRS };
