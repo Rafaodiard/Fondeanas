@@ -731,7 +731,7 @@ export function crearMapa(opts) {
     minimapa.classList.add('hidden');
     sucio = true; tLado = 0;
     opts.alAbrir?.();
-    sfx.click?.();
+    (sfx.abre || sfx.click)?.();
   }
   function cerrar() {
     if (!abierto) return;
@@ -739,6 +739,7 @@ export function crearMapa(opts) {
     raton.arrastre = null; raton.dentro = false;
     raiz.classList.add('hidden');
     minimapa.classList.remove('hidden');
+    sfx.cierra?.();
     opts.alCerrar?.();
   }
 
