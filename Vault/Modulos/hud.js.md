@@ -15,3 +15,5 @@ Archivos: `public/js/hud.js` y `public/hud.css` (2026-12-23). Todo lo que se ve 
 Reglas: los nodos se crean una vez, solo se escribe lo que cambió, se anima con transform y opacity, y los textos van como texto (nunca como HTML). Medidas en `rem`: 1rem = 10 px en 1600 × 900.
 
 Pruebas: `node tools/hud/pruebas.mjs` (`PARTE=servidor` o `PARTE=pantalla`, `CAPTURAS=carpeta`, `ANCHO`, `ALTO`).
+
+Equipos (2026-12-23): `derribo(m, yo)` anota el derribo en la lista, `eliminaste(m, 'Derribaste a')`, `eliminado(m, yo, enEquipo)` muestra el puesto del equipo o cuántos siguen, `equipoFuera(m)` lo completa cuando cae el último y `fin` nombra al equipo ganador. Ver [[Equipos y derribado]].

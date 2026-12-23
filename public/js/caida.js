@@ -107,7 +107,7 @@ export function cerrarParacaidas(me) {
 
 // ---------- Deslizarse ----------
 export function puedeDeslizar(me, nadando) {
-  return me.state === 'ground' && me.onGround && !nadando && !me.desliz && !me.use && Math.hypot(me.vel.x, me.vel.z) >= DESLIZ.MIN_VEL;
+  return me.state === 'ground' && !me.caido && me.onGround && !nadando && !me.desliz && !me.use && Math.hypot(me.vel.x, me.vel.z) >= DESLIZ.MIN_VEL;
 }
 
 export function empezarDeslizar(me) {

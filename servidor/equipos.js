@@ -1,0 +1,97 @@
+// Equipos en el servidor: quién es compañero de quién, el derribado que pierde vida en el piso y levantarlo. Las reglas y
+// los tiempos están en public/js/equipos.js; server.js decide el daño, las eliminaciones y quién gana.
+import { DERRIBADO, alLado, claveEquipo, mismoEquipo, modoDe, repartirEquipos } from '../public/js/equipos.js';
+
+const LISTA_MS = 400; // cada cuánto se revisa si cambió la vida de alguien del equipo
+
+export const esAliado = (room, a, b) => mismoEquipo(room.modo, a, b);
+export const deEquipo = (room, p) => (modoDe(room.modo).tam > 1 && p.eq ? [...room.players.values()].filter((q) => q.eq === p.eq) : [p]);
+const enPie = (room, p) => deEquipo(room, p).filter((q) => q !== p && q.alive && !q.caido);
+
+/** Equipos con alguien vivo (derribado cuenta). */
+export const equiposVivos = (room) => new Set([...room.players.values()].filter((p) => p.alive).map((p) => claveEquipo(room.modo, p)));
+
+export function repartir(room) { return repartirEquipos(room.modo, [...room.players.values()].sort((a, b) => a.id - b.id)); }
+
+/** En la sala: pasarse a otro equipo (o a uno nuevo). */
+export function elegir(room, p, eq) {
+  const { tam } = modoDe(room.modo);
+  if (tam === 1 || !Number.isInteger(eq) || eq < 1 || eq > 24 || eq === p.eq) return false;
+  if ([...room.players.values()].filter((q) => q.eq === eq).length >= tam) return false;
+  p.eq = eq;
+  return true;
+}
+
+/** ¿Al quedarse sin vida queda derribado en vez de eliminado? Solo si alguien del equipo sigue en pie para levantarlo. */
+export const quedaDerribado = (room, p) => !p.caido && !p.bot && p.state !== 'bus' && enPie(room, p).length > 0;
+
+/** ctx: { broadcast, inventario(p) }. quien: el que lo derribó (o null). */
+export function derribar(room, p, quien, causa, now, ctx) {
+  const g = quien && p.ultimoGolpe?.de === quien.id ? p.ultimoGolpe : null;
+  soltar(room, p, ctx);
+  p.caido = { por: quien && quien !== p ? quien.id : null, causa, golpe: g, t: now };
+  p.hp = DERRIBADO.vida; p.shield = 0;
+  p.use = null; p.recarga = null; p.abriendo = null; p.enVuelo?.clear();
+  ctx.broadcast(room, {
+    t: 'derribo', id: p.id, by: p.caido.por, cause: causa, ...(g?.head ? { head: true } : {}), ...(g?.rareza !== undefined ? { rareza: g.rareza } : {}),
+    ...(p.caido.por ? { dist: Math.round(Math.hypot(...p.pos.map((n, i) => n - quien.pos[i]))) } : {}),
+  });
+  ctx.inventario(p);
+}
+
+/** Empieza a levantar a un compañero (se mantiene la tecla; termina solo a los DERRIBADO.levantar segundos). */
+export function ayudar(room, p, id, now, ctx) {
+  const q = room.players.get(id);
+  if (!q?.caido || !q.alive || q.caido.ayuda || p.caido || !p.alive || p.state !== 'ground' || !esAliado(room, p, q) || !alLado(p.pos, q.pos, 0.6)) return false;
+  soltar(room, p, ctx);
+  q.caido.ayuda = { id: p.id, t: now };
+  p.levanta = q.id;
+  p.use = null; p.recarga = null; p.abriendo = null;
+  ctx.broadcast(room, { t: 'levantando', id: q.id, by: p.id, dura: DERRIBADO.levantar });
+  return true;
+}
+
+/** Deja de levantar al que estaba levantando (soltó la tecla, se alejó, hizo otra cosa o cayó). */
+export function soltar(room, p, ctx) {
+  if (!p.levanta) return;
+  const q = room.players.get(p.levanta);
+  p.levanta = null;
+  if (q?.caido?.ayuda?.id !== p.id) return;
+  q.caido.ayuda = null;
+  ctx.broadcast(room, { t: 'levantando', id: q.id, by: null });
+}
+
+/** En cada tick. seg: lo que pasó desde el anterior. ctx suma `morir(room, p)`: se quedó sin vida en el piso. */
+export function avanzar(room, now, seg, ctx) {
+  if (modoDe(room.modo).tam === 1) return;
+  for (const p of room.players.values()) {
+    const c = p.caido;
+    if (!c || !p.alive) continue;
+    if (c.ayuda) {
+      const q = room.players.get(c.ayuda.id);
+      if (!q || !q.alive || q.caido || q.ausente || q.state !== 'ground' || q.levanta !== p.id || !alLado(q.pos, p.pos, 0.6)) {
+        if (q) soltar(room, q, ctx); else { c.ayuda = null; ctx.broadcast(room, { t: 'levantando', id: p.id, by: null }); }
+      } else if (now - c.ayuda.t >= DERRIBADO.levantar * 1000) {
+        p.caido = null; q.levanta = null;
+        p.hp = DERRIBADO.queda; p.pico = null;
+        ctx.broadcast(room, { t: 'levantado', id: p.id, by: q.id });
+        ctx.inventario(p);
+      }
+      continue; // mientras lo ayudan no pierde vida
+    }
+    p.hp -= DERRIBADO.sangra * seg;
+    if (p.hp <= 0) { ctx.morir(room, p); if (room.phase !== 'playing') return; continue; }
+    if (now - (c.aviso || 0) >= 480) { c.aviso = now; ctx.inventario(p); }
+  }
+  if (now - (room.tEquipos || 0) < LISTA_MS) return;
+  room.tEquipos = now;
+  // la vida de los compañeros, solo cuando cambió
+  const listas = new Map();
+  for (const p of room.players.values()) {
+    if (!p.ws || !p.eq) continue;
+    if (!listas.has(p.eq)) listas.set(p.eq, deEquipo(room, p).map((q) => [q.id, q.alive ? Math.max(1, Math.ceil(q.hp)) : 0, Math.ceil(q.shield), q.caido ? 1 : 0]));
+    const l = listas.get(p.eq), clave = JSON.stringify(l);
+    if (l.length < 2 && !p.claveEq) continue;
+    if (clave !== p.claveEq) { p.claveEq = clave; ctx.enviar(p, { t: 'equipo', l }); }
+  }
+}

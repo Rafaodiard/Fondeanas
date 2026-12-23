@@ -41,8 +41,8 @@ export function cliente(PORT) {
   });
 }
 
-/** Sala con n clientes ya en el piso, cerca de (x, z) y separados `sep` metros en x. */
-export async function partida(PORT, n, { x = 0, y = 60, z = 0, sep = 2 } = {}) {
+/** Sala con n clientes ya en el piso, cerca de (x, z) y separados `sep` metros en x. modo: 'duos' o 'escuadrones' (van de a equipos, en orden). */
+export async function partida(PORT, n, { x = 0, y = 60, z = 0, sep = 2, modo = null } = {}) {
   const cs = [];
   for (let i = 0; i < n; i++) {
     const c = await cliente(PORT);
@@ -51,6 +51,7 @@ export async function partida(PORT, n, { x = 0, y = 60, z = 0, sep = 2 } = {}) {
     c.code = w.room.code;
     cs.push(c);
   }
+  if (modo) cs[0].send({ t: 'modo', modo });
   cs[0].send({ t: 'start' });
   for (const c of cs) await c.hasta((m) => m.t === 'phase', 12000);
   cs.forEach((c, i) => { c.pos = [x + i * sep, y, z]; c.send({ t: 'jump' }); c.send({ t: 'state', p: c.pos, r: 0, s: 'ground' }); });

@@ -103,3 +103,8 @@ Archivo: `server.js` (raíz del repo). Se arranca con `npm start` (`node server.
 - `explode` pregunta `granadas.llega` antes de dañar: lo que está detrás de una pared no recibe la explosión.
 - Los que mueren en el mismo cuadro por la tormenta se ordenan por vida: gana el que más tenía.
 - `SF_TORMENTA` multiplica los tiempos de las fases y `SF_ARMAS=7` arranca con las armas nuevas y las granadas, para probar.
+
+## Equipos (2026-12-23)
+
+- `room.modo` y `p.eq`; las reglas están en [[equipos.js (servidor)]]. `caer` deja derribado o elimina; `eliminar` reparte puestos por equipo; `checkWinner` cuenta equipos.
+- `DERRIBADO_PUEDE`: los únicos mensajes que se aceptan de alguien en el piso. `NO_CORTA`: los que no interrumpen levantar a un compañero. `veMarca`: a quién se le pasa una marca del mapa.

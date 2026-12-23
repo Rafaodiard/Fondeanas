@@ -38,3 +38,5 @@ Archivo: `public/js/mapaHud.js`. Minimapa, mapa grande, brújula y marcas del ju
 ## Pruebas
 
 `node tools/mapaHud/pruebas.mjs` (Playwright; `CAPTURAS=carpeta` guarda capturas): teclas sin choques, grilla y rumbos; contra el servidor, que las marcas pasen a la sala, se validen, tengan límite y lleguen al que entra a mitad de partida; en el navegador, abrir y cerrar, poner, mover y sacar la marca con el mouse, zoom y arrastre, marcar mirando al piso, etiqueta, minimapa y brújula.
+
+La opción `equipo()` da los compañeros: flecha de su color, o cruz roja si están derribados ([[equipoJuego.js]]).
