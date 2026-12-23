@@ -100,7 +100,7 @@ body { font-size: 16px; }
 /* ---------- Derecha: mapa, datos y eliminaciones ---------- */
 #ladoDer { position: absolute; top: 1.6rem; right: 2rem; width: 21rem; display: flex; flex-direction: column; align-items: stretch; gap: .7rem; }
 #minimap { position: static; width: 21rem; height: 21rem; border: 2px solid rgba(255,255,255,.55); border-radius: 1rem; box-sizing: border-box; }
-#datos { display: flex; gap: .5rem; }
+#datos { display: flex; gap: .5rem; } @media (max-width: 1150px) { #datos { gap: .3rem; } #datos .dato { gap: .3rem; padding-inline: .5rem; } }
 .dato { display: flex; align-items: center; gap: .5rem; padding: .4rem .8rem; border-radius: .6rem; background: var(--panel); }
 .dato b { font: 400 max(13px, 1.9rem)/1.2 var(--sf-titulo); font-variant-numeric: tabular-nums; }
 .dato small { font-size: max(11px, 1.1rem); line-height: 1; opacity: .85; white-space: nowrap; }
@@ -162,7 +162,7 @@ body { font-size: 16px; }
 #eliminado h2 { margin: 0; font: 400 max(26px, 5.6rem)/1 var(--sf-titulo); letter-spacing: .04em; text-transform: uppercase; }
 #eliminado p { margin: 0; font-size: max(13px, 1.8rem); font-weight: 700; } #hud .puesto b { font: 400 max(17px, 2.6rem)/1 var(--sf-titulo); color: #ffd23f; }
 .rival { display: flex; align-items: center; gap: 1.6rem; align-self: stretch; padding: 1rem 1.6rem; border-radius: 1rem; background: rgba(0,0,0,.32); }
-.rival .cara { width: 9rem; height: 9rem; object-fit: contain; border-radius: .8rem; background: rgba(255,255,255,.09); }
+.rival .cara { width: 9rem; height: 9rem; flex: none; overflow: hidden; border-radius: .8rem; background: rgba(255,255,255,.12); } .rival .cara img { width: 100%; height: 100%; object-fit: contain; transform: scale(2.3); transform-origin: 50% 8%; } .rival .cara img:not([src]) { display: none; }
 .rival strong { display: block; font: 400 max(17px, 2.8rem)/1.15 var(--sf-titulo); } .rival small { font-size: max(11px, 1.2rem); opacity: .85; }
 .rival .como { display: flex; align-items: center; gap: .8rem; font-size: max(12px, 1.4rem); font-weight: 700; } .rival .como img { width: 4.4rem; height: 2.6rem; object-fit: contain; }
 .rival .resto { font-size: max(12px, 1.35rem); } .rival .resto b { margin-right: .8rem; } .rival .v { color: #7cf27c; } .rival .e { color: #6fd0ff; }
@@ -184,11 +184,19 @@ body { font-size: 16px; }
 @keyframes hudSello { from { opacity: 0; transform: scale(2.4); } }
 #fin .puesto { margin: 1rem 0 0; font-size: max(14px, 2rem); font-weight: 700; }
 #fin .stats span { background: rgba(8,14,38,.78); }
+/* lo ganado: pavos y barra de nivel */
+#fin .premio { display: grid; grid-template-columns: auto 30rem; align-items: center; gap: .6rem 2.4rem; padding: 1rem 2rem .9rem; border-radius: 1rem; background: rgba(8,14,38,.82); box-shadow: inset 0 0 0 2px rgba(255,210,63,.35); animation: hudAparece .4s .3s ease-out backwards; }
+.gan-pavos { display: flex; align-items: center; gap: .7rem; } .gan-pavos .pavo { width: 2.8rem; height: 2.8rem; margin: 0; } .gan-pavos b { min-width: 6.2rem; font: 400 max(20px, 3.4rem)/1 var(--sf-titulo); color: #ffd23f; font-variant-numeric: tabular-nums; } .gan-pavos small, .gan-nivel small { font-size: max(11px, 1.25rem); font-weight: 700; opacity: .9; }
+.gan-nivel { display: flex; align-items: center; gap: 1.2rem; } .gan-nivel > div { flex: 1; min-width: 0; } .gan-nivel .nivel { flex: none; display: grid; place-items: center; min-width: 4.4rem; height: 4.4rem; border-radius: .8rem; background: linear-gradient(#ffe35a, #ffae12); color: #2b1600; font: 400 max(16px, 2.5rem)/1 var(--sf-titulo); }
+.gan-barra { height: .9rem; margin-bottom: .5rem; border-radius: .5rem; overflow: hidden; background: rgba(255,255,255,.18); } .gan-barra i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #4de8ff, #ffe35a); transform-origin: 0 50%; transition: transform .7s cubic-bezier(.3,.7,.3,1); }
+#fin .premio p { grid-column: 1 / -1; margin: 0; font-size: max(11px, 1.3rem); font-weight: 600; opacity: .9; text-align: center; }
+#fin .subio .nivel { animation: hudSello .45s cubic-bezier(.2,1.4,.4,1); } #fin .subio .gan-nivel small { color: #ffd23f; opacity: 1; }
+body:has(#fin:not(.hidden)) .aviso-pavos { visibility: hidden; } /* ya lo dice el bloque de arriba */
 #fin .tabla { width: 62rem; display: flex; flex-direction: column; gap: .4rem; }
 #fin .fila { display: grid; grid-template-columns: 5rem 1fr 8rem 8rem; align-items: center; padding: .7rem 1.4rem; border-radius: .6rem; background: rgba(8,14,38,.78); font-size: max(13px, 1.7rem); font-weight: 700; animation: hudEntra .3s ease-out backwards; }
 #fin .fila span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #fin .fila span:nth-child(n+3) { text-align: right; font-variant-numeric: tabular-nums; }
 #fin .fila span:first-child { font: 400 max(14px, 2rem)/1 var(--sf-titulo); }
-#fin .tit { padding-block: 0; background: none; font-size: max(11px, 1.25rem); opacity: .85; animation: none; } #fin .tit span:first-child { font: inherit; }
+#fin .tit { padding-block: .3rem; background: rgba(8,14,38,.78); font-size: max(11px, 1.25rem); opacity: .85; animation: none; } #fin .tit span:first-child { font: inherit; }
 #fin .fila.yo { background: linear-gradient(90deg, #ffd23f, #ff9f1c); color: #2b1600; }
 #fin .vuelve { margin: 0; font-size: max(12px, 1.6rem); font-weight: 700; opacity: .9; text-shadow: 0 1px 4px #000; }
 #fin .papelitos { position: absolute; inset: 0; } #fin .papelitos i { position: absolute; top: -4%; width: 1.1rem; height: 1.7rem; background: var(--c); animation: hudPapel linear infinite; }

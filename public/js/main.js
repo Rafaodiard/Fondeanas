@@ -406,7 +406,7 @@ ui.roomCode.onclick = () => {
 let enlaceT = 0;
 $('btnEnlace').onclick = () => {
   const url = `${location.origin}${location.pathname}?sala=${room.code}`, b = $('btnEnlace');
-  const decir = (t) => { b.textContent = t; clearTimeout(enlaceT); enlaceT = setTimeout(() => { b.textContent = 'Copiar enlace para invitar'; }, 2200); };
+  const decir = (t) => { b.textContent = t; clearTimeout(enlaceT); enlaceT = setTimeout(() => { b.textContent = 'Copiar enlace'; }, 2200); };
   // sin permiso para el portapapeles (o sin https) se muestra para copiarlo a mano
   if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => decir('¡Enlace copiado!'), () => decir(url)); else decir(url);
 };
@@ -431,7 +431,7 @@ function handle(m) {
   switch (m.t) {
     case 'error': ui.menuError.textContent = m.message; sfx.error(); break;
     case 'cuenta': ponerCuenta(m.cuenta); break;
-    case 'pavos': avisoPavos(m); break;
+    case 'pavos': hud.premio(avisoPavos(m)); break;
     case 'desafio': if (m.cuenta) ponerCuenta(m.cuenta); avanzoDesafio(m); hud.desafio(m); break; // desafíos del día
     // tienda pirata: a vos te tocó el acceso (cartel grande) / alguien abrió el cofre que lo tenía (haz dorado)
     case 'pirata': ponerCuenta(m.cuenta); hallazgo(); break;
