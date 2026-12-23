@@ -29,6 +29,7 @@ export const ICONOS = {
   caida: trazo('M9 2h6v10h5l-8 10-8-10h5z'),
   salida: trazo('M3 3h11v5h-3V6H6v12h5v-2h3v5H3zM15 7l6 5-6 5v-3.5H9v-3h6z'),
   cabeza: trazo('M12 2a8 8 0 0 0-8 8c0 3 1.5 5 3 6.5V21h10v-4.5c1.5-1.5 3-3.5 3-6.5a8 8 0 0 0-8-8zM8.5 9.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4z', 'fill-rule="evenodd"'),
+  puerta: trazo('M5 2h11l3 2v18h-3V5H8v17H5zM10 7h4v15h-4z'),
   cofre: trazo('M4 5h16l2 5h-8V9h-4v1H2zM2 12h8v3h4v-3h8v8H2z'),
 };
 

@@ -11,6 +11,7 @@
 // mismo mensaje 'state' que mandan ellos.
 import { WEAPONS, CONSUMABLES, AMMO, RARITIES, GRID, PICKAXE, BUILD_COST, CHEST_HOLD, RECOGER_SOLO, seRecogeSolo, weaponReload, tirosPorSegundo } from '../public/js/items.js';
 import { cajaPieza, nivelGrilla } from '../public/js/construccion.js';
+import { alcanza, centroDe, distanciaVano } from '../public/js/puertas.js';
 import { CAIDA, PARACAIDAS } from '../public/js/caida.js';
 import { BOT_DIFICULTADES } from '../public/js/opcionesBots.js';
 import { Navegacion } from './navegacion.js';
@@ -280,6 +281,12 @@ function piso(room, p, ctx) {
   B.vel.z += (iz * vel - B.vel.z) * Math.min(1, dt * acel);
   if (B.salta && B.onGround && !nadando) { B.vel.y = SALTO; B.onGround = false; }
   B.vel.y -= GRAVEDAD * dt;
+  // una puerta cerrada en el camino: la abre (para las rutas las puertas están siempre abiertas)
+  if (dir) w.puertas.cerca(B.p.x, B.p.z, 1.2, (d) => {
+    if (d.a || !alcanza(d, B.p) || distanciaVano(d, B.p.x, B.p.z) > 0.9) return;
+    const c = centroDe(d, 0);
+    if ((c.x - B.p.x) * dir.x + (c.z - B.p.z) * dir.z > 0) ctx.handleGame(room, p, { t: 'puerta', id: d.id, a: 1 });
+  });
   w.moveBody(B.p, B.vel, dt, RADIO);
   const lim = w.size * 0.75;
   B.p.x = clamp(B.p.x, -lim, lim); B.p.z = clamp(B.p.z, -lim, lim);
@@ -349,7 +356,7 @@ function vista(room, p, a, b) {
       if (tt < corte) tapa = true;
     });
   }
-  if (tapa) return { libre: false };
+  if (tapa || w.puertas.rayo(a, d, 0, corte, true)) return { libre: false };
   // árboles y rocas
   for (const c of w.circles) {
     if (Math.abs(c.x - a.x) > L + 3 && Math.abs(c.x - b.x) > L + 3) continue;
