@@ -1,4 +1,4 @@
-// Salas por código para los juegos de la portada (los que viven en /juegos/<id>/). Salto Final tiene las suyas en
+// Salas por código para los juegos de la portada (los que viven en /juegos/<id>/). Fortnine tiene las suyas en
 // server.js. Acá está lo que se repite en todos: crear, unirse, partida rápida, anfitrión, chat, volver después de un
 // corte, bots sin conexión y límites de mensajes. Las reglas de cada juego vienen en un objeto `juego`:
 //
@@ -19,10 +19,19 @@
 //   enPartida(sala)          true mientras se juega: a quien se le corta se le guarda el lugar
 //   admite(sala)             (opcional) motivo por el que ahora no se puede entrar, o null
 //
+// Pavos: crearSalas devuelve premiar(sala, j, { partida, puesto, detras }) para llamar una vez por persona al terminar.
+//   partida  número o texto que cambia en cada partida (la misma no paga dos veces)
+//   puesto   1 = ganó
+//   detras   los jugadores (bots incluidos) que quedaron atrás
+// Lo que se gana sale de premioJuego (public/js/tienda.js); se guarda en la cuenta y le llega un 'pavos'. A un bot o a un
+// invitado no le hace nada (null).
+//
 // Mensajes del cliente: crear, unirse {codigo}, rapida, volver {codigo, vuelta}, chat {texto}, ping {c}, salir.
-// Mensajes del servidor: hola {id, vuelta, sala, foto}, sala {sala}, chat, ausente {id, si}, error, noVuelve, pong {c, s}.
+// Mensajes del servidor: hola {id, vuelta, sala, foto}, sala {sala}, chat, ausente {id, si}, error, noVuelve, pong {c, s},
+// pavos {ganados, detalle: [[texto, pavos]…], tope, pavos, cuenta}, cuenta {cuenta} (cambió: compró, equipó…).
 import crypto from 'crypto';
 import { gastar, seguro, texto } from '../validar.js';
+import { JUEGOS } from '../../public/portada/juegos.js';
 import { nombreDeCuenta, nombreLimpio } from '../nombres.js';
 
 export const COLORES = ['#ff5a5f', '#3fa7ff', '#ffd23f', '#5ad65a', '#c77dff', '#ff9f1c', '#2ec4b6', '#f15bb5',
@@ -111,6 +120,31 @@ export function crearSalas(juego, { cuentas = null } = {}) {
     j.gracia.unref?.();
   }
 
+  // ---------- cuentas ----------
+  function premiar(sala, j, { partida, puesto, detras = [] }) {
+    const u = !j.bot && j.cuenta && cuentas?.usuario(j.cuenta);
+    if (!u || j.premiada === partida) return null;
+    j.premiada = partida;
+    // otra pestaña con la misma cuenta no es un rival
+    const rivales = detras.filter((r) => r !== j && (r.bot || r.cuenta !== j.cuenta)), bots = rivales.filter((r) => r.bot).length;
+    const r = cuentas.premiarJuego(u, { juego: juego.id, nombre: JUEGOS.find((x) => x.id === juego.id)?.nombre, puesto, bots, personas: rivales.length - bots });
+    sala.a(j, { t: 'pavos', ganados: r.total, detalle: r.detalle, tope: r.tope, pavos: u.pavos, cuenta: cuentas.publica(u) });
+    return r;
+  }
+  /** Cambió una cuenta (compró, equipó…): se le avisa y, si no están jugando, los demás ven el traje nuevo. */
+  function cambioCuenta(cuenta) {
+    const u = cuentas?.usuario(cuenta);
+    if (!u) return;
+    for (const sala of salas.values()) for (const j of sala.personas) {
+      if (j.cuenta !== cuenta) continue;
+      const c = cuentas.publica(u);
+      sala.a(j, { t: 'cuenta', cuenta: c });
+      if (!juego.enPartida?.(sala) && JSON.stringify(j.sk) !== JSON.stringify(c.equipo)) { j.sk = c.equipo; sala.avisar(); }
+    }
+  }
+  /** Las cuentas que están en una sala: [cuenta, { sala, entra }] */
+  const lugares = () => [...salas.values()].flatMap((s) => { const l = { sala: s.codigo, entra: !motivoNo(s) }; return s.personas.filter((j) => j.cuenta).map((j) => [j.cuenta, l]); });
+
   function conectar(ws) {
     let sala = null, j = null;
     const mensajes = {}, chat = {}, entradas = {};
@@ -188,5 +222,5 @@ export function crearSalas(juego, { cuentas = null } = {}) {
     }));
   }
 
-  return { salas, conectar, agregarBot, sacar, estado: () => ({ salas: salas.size, conectados }) };
+  return { salas, conectar, agregarBot, sacar, premiar, cambioCuenta, lugares, estado: () => ({ salas: salas.size, conectados }) };
 }

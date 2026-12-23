@@ -1,4 +1,4 @@
-# Herramientas para modelar el personaje de Salto Final en Blender por script.
+# Herramientas para modelar el personaje de Fortnine en Blender por script.
 # Se carga con: exec(open(r"C:\Users\rafae\SaltoFinal_modelos\sf_tools.py").read())
 import bpy, bmesh, builtins, math, base64, os
 import numpy as np

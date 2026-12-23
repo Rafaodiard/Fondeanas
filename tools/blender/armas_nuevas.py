@@ -1,4 +1,4 @@
-# Segunda tanda de armas de Salto Final (diseños propios): escopeta táctica, revólver y rifle de ráfaga.
+# Segunda tanda de armas de Fortnine (diseños propios): escopeta táctica, revólver y rifle de ráfaga.
 # Requiere armas_base.py y armas_modelos.py ejecutados antes; mismas medidas y convenciones.
 # La táctica y el de ráfaga comparten los pivotes de las piezas móviles con la escopeta y el rifle: en el juego usan
 # los mismos clips de recarga y bombeo (rig.js). El revólver tiene el suyo (RecargaRevolver, heroe_recargas_nuevas.py).

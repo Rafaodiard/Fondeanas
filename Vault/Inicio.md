@@ -1,10 +1,12 @@
-# Salto Final · Inicio
+# Fortnine · Inicio
+
+> Hasta el 2026-12-23 el juego se llamaba Salto Final. La dirección `/salto-final` y los nombres internos no cambiaron: ver [[Nombre del juego]].
 
 Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas bailes con su música ([[Cuentas, tienda y skins (sistema)]], [[Bailes]]): isla fija con 10 pueblos ([[Mapa de la isla]]), autos que se manejan ([[Autos]]), bots que completan la sala ([[Bots]]), bus volador, caída libre con planeo y picada, paracaídas que se abre y se cierra, deslizarse, tormenta que se achica y salas privadas a las que se entra con un código de 5 letras.
 
 - Repo: https://github.com/Rafaodiard/Fondeanas
 - Stack: Node (`server.js` con `ws`) + Three.js 0.170 como ES modules sin bundler. `npm start` levanta todo en el puerto 3000 (`PORT` lo cambia).
-- Desde el 2026-12-02 la página principal es la [[Portada de juegos]] (lista de juegos) y Salto Final está en `/salto-final` (rama `claude/project-thread-0khy5m`).
+- Desde el 2026-12-02 la página principal es la [[Portada de juegos]] (lista de juegos) y Fortnine está en `/salto-final` (rama `claude/project-thread-0khy5m`).
 - Vault actualizado con la optimización para compus flojas (rama `claude/project-thread-bceccq`, 2026-12-01, ver [[calidad.js]] y [[Rendimiento]]), la tienda pirata (rama `claude/project-thread-wqlje4`, 2026-11-29, ver [[Tienda pirata]]), el mapa que se agranda o se achica según cuántos juegan (rama `claude/project-thread-jbe1c0`, 2026-11-29, ver [[Mapa según los jugadores]]), los bailes de la tienda (rama `claude/project-thread-kwn98o`, 2026-11-28, ver [[Bailes]]), los efectos visuales y la tormenta que se nota (rama `claude/project-thread-92r3dm`, 2026-11-29, ver [[efectos.js]]), la optimización del juego (rama `claude/project-thread-gyw9g2`, 2026-11-28, ver [[Rendimiento]]), las cuentas, la tienda y las skins (rama `claude/project-thread-aj77ft`, 2026-11-26), el hosting en Render gratis (rama `claude/project-thread-f5a861`, 2026-11-26, ver [[Jugar online]]), el mapa abrible, el minimapa con zoom, la brújula y las marcas (rama `claude/project-thread-gkrms5`, 2026-11-26), las fotos de las armas en la barra de items (rama `claude/project-thread-re7eeo`, 2026-11-26), los bots (rama `claude/project-thread-jzsanm`, 2026-11-26), el daño visible y el punto débil del pico (rama `claude/project-thread-rrpo2j`, 2026-11-26), los autos manejables, además de la construcción estilo battle royale, el cofre y los objetos del piso modelados, y la caída libre, el paracaídas y deslizarse. El grafo de graphify no se regeneró en esta tanda (ver [[Graphify de la PC de Rafael]]).
 
 ## Cómo está armado
@@ -84,6 +86,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[ruletaBailes.js]] | `public/js/ruletaBailes.js` | Ruleta de bailes de la partida (mantener B, elegir con el mouse) |
 | [[cuentas.js]] | `servidor/cuentas.js` | Cuentas, pavos, skins, tienda, cajas, apuestas y admin (solo servidor) |
 | [[api.js]] | `servidor/api.js` | API HTTP `/api/*` del menú (solo servidor) |
+| [[Cuenta única y amigos]] | `public/cuenta/`, `servidor/amigos.js` | La sesión, el botón de cuenta y los amigos, iguales en todos los juegos |
 | [[almacenPg.js]] | `servidor/almacenPg.js` | Guardar las cuentas en Postgres si hay `DATABASE_URL` (solo servidor) |
 | [[detalle.js]] | `public/js/detalle.js` | Detalle según la distancia (LOD) de loot, cofres, autos y personajes, sin que cambie lo que se ve |
 | [[derivadas.js]] | `public/js/derivadas.js` | Qué mallas de personaje salen de otra, para no calcular dos veces su detalle |
@@ -104,7 +107,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 
 ## Sistemas del juego
 
-- [[Mapa de la isla]] · [[Mapa según los jugadores]] · [[Mapa y marcas]] · [[Estructuras rompibles]] · [[Daño visible y punto débil]] · [[Salas y partidas]] · [[Equipos y derribado]] · [[Bus, caída y paracaídas]] · [[Red y cortes de conexión]] · [[Moverse a pie]] · [[Deslizarse]] · [[Tormenta]] · [[Loot y rarezas]] · [[Armas y disparo]] · [[Granadas]] · [[Suministros]] · [[Construcción]] · [[Autos]] · [[Bots]] · [[Pico y recursos]] · [[Curación y escudo]] · [[Configuración y controles]] · [[Jugar online]] · [[Cuentas, tienda y skins (sistema)]] · [[Tienda pirata]] · [[Rendimiento]] · [[Bailes]]
+- [[Mapa de la isla]] · [[Mapa según los jugadores]] · [[Mapa y marcas]] · [[Estructuras rompibles]] · [[Daño visible y punto débil]] · [[Salas y partidas]] · [[Equipos y derribado]] · [[Bus, caída y paracaídas]] · [[Red y cortes de conexión]] · [[Moverse a pie]] · [[Deslizarse]] · [[Tormenta]] · [[Loot y rarezas]] · [[Armas y disparo]] · [[Granadas]] · [[Suministros]] · [[Construcción]] · [[Autos]] · [[Bots]] · [[Pico y recursos]] · [[Curación y escudo]] · [[Configuración y controles]] · [[Jugar online]] · [[Cuentas, tienda y skins (sistema)]] · [[Cuenta única y amigos]] · [[Tienda pirata]] · [[Rendimiento]] · [[Bailes]]
 
 ## Arte y herramientas
 
