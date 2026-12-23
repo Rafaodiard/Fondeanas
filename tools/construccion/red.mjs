@@ -81,6 +81,16 @@ try {
   ok(await poner('piso', 0, -2, y0 + GRID), 'piso en el borde alto de la rampa: lo acepta');
   ok(await poner('techo', 0, 0, y0 + GRID), 'techo arriba del piso: lo acepta');
   ok(!(await poner('pared', 1, 0, y0 + GRID)), 'pared en el aire tocando solo una punta: la rechaza');
+
+  // el cliente la muestra antes de la respuesta: el servidor avisa si no va, y no deja construir más rápido que el turbo
+  a.msgs.length = 0;
+  a.send({ t: 'build', n: 77, type: 'piso', i: L.i + 3, j: L.j + 3, y: y0 + GRID, dir: 0, mat: 'madera' });
+  ok((await a.proximo((m) => m.t === 'buildNo', 500))?.n === 77, 'rechazada: avisa cuál (buildNo)');
+  await espera(700); a.msgs.length = 0;
+  for (let k = 0; k < 30; k++) a.send({ t: 'build', n: 100 + k, type: 'pared', i: L.i + (k % 5) - 2, j: L.j + 2 + (k % 3), y: y0 + GRID * Math.floor(k / 15), dir: 0, mat: 'madera' });
+  await espera(300);
+  const si = a.msgs.filter((m) => m.t === 'structAdd').length, no = a.msgs.filter((m) => m.t === 'buildNo').length;
+  ok(si + no === 30 && si <= 14, `30 piezas de golpe: entran ${si} y las otras ${no} se avisan`);
 } catch (e) {
   fallas++;
   console.log('  MAL', e.message);

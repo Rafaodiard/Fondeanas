@@ -13,3 +13,4 @@ Volver a [[Índice de memoria]] · los otros frentes del mismo pedido: [[Mejora 
 - Construcción: cada pieza espera la ida y vuelta al servidor, y pared + rampa desde el piso te deja trabado.
 - Orden elegido: 1) servidor y errores del combate, 2) armas, 3) construcción, 4) movimiento, 5) red, 6) objetos nuevos y ritmo, 7) equipos.
 - Armas (paso 2): se usaron números parecidos a los del género. El tiro del francotirador y el cohete viajan y los resuelve el que tira, porque es quien ve contra qué chocan; el servidor revisa que el tiempo de viaje cierre.
+- Construcción (paso 3, 2026-12-23): las piezas se muestran sin esperar al servidor, que las confirma o las saca. La rampa va contra la pared que se tiene adelante, como en el género, para poder subir corriendo.

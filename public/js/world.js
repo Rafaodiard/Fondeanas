@@ -6,7 +6,7 @@ import { PLANOS, Plano, piezasDe, vecinasDe, sinApoyo } from './planos.js';
 import { PUEBLOS, RUTAS, RIO, SUELTOS, TELEFERICO } from './isla.js';
 import { Solidos } from './colision.js';
 import { sueloAuto, empujarDeAuto, COLORES } from './autos.js';
-import { superficie, cajasPieza, DEBAJO } from './construccion.js';
+import { superficie, cajasPieza, DEBAJO, ESCALON_PARED } from './construccion.js';
 import { makeStructMesh, empezarObra, avanzarObra, liberar } from './construccion3d.js';
 export { makeStructMesh };
 import { Lote, materialesMapa } from './mallas.js';
@@ -84,6 +84,7 @@ export class World {
     this.camMeshes = []; // para que la cámara no atraviese paredes
     this.pois = [];
     this.structs = new Map(); // construcciones de los jugadores
+    this.celdas = new Map(); // las mismas por celda de la grilla: 'i,j' -> [construcciones]
     this.structMeshes = [];
     this.obras = new Set(); // construcciones que se están levantando (cliente)
     this.placed = []; // estructuras ubicadas {P, r, x, y, z, fp, piezas, ids}
@@ -645,25 +646,38 @@ export class World {
       const t = sueloAuto(d, x, z, y);
       if (t > h) h = t;
     }
-    for (const st of this.structs.values()) {
-      if (st.type === 'pared') continue;
+    if (this.structs.size) this.structsCerca(x, z, 0.3, (st) => {
+      if (st.type === 'pared') {
+        // el canto de arriba de una pared (o el de una ventana baja) también se pisa
+        for (const b of st.boxes) if (b.maxY > h && y >= b.maxY - ESCALON_PARED && x > b.minX - 0.12 && x < b.maxX + 0.12 && z > b.minZ - 0.12 && z < b.maxZ + 0.12) h = b.maxY;
+        return;
+      }
       const top = superficie(st, x, z);
       if (top !== null && y >= top - 1.2 && top > h) h = top;
-    }
+    });
     return h;
   }
 
   // Parte de abajo más baja de una construcción por encima de la cabeza (que arrancó en `cabeza`), o Infinity.
   techoConstruido(x, z, cabeza) {
     let c = Infinity;
-    for (const st of this.structs.values()) {
-      if (st.type === 'pared') continue;
+    this.structsCerca(x, z, 0, (st) => {
+      if (st.type === 'pared') return;
       const top = superficie(st, x, z);
-      if (top === null) continue;
+      if (top === null) return;
       const abajo = top - DEBAJO[st.type];
       if (abajo >= cabeza - 0.05 && abajo < c) c = abajo;
-    }
+    });
     return c;
+  }
+
+  // Construcciones de las celdas que toca el cuadrado de lado 2r alrededor de (x, z).
+  structsCerca(x, z, r, fn) {
+    const i1 = Math.floor((x + r) / GRID), j1 = Math.floor((z + r) / GRID);
+    for (let i = Math.floor((x - r) / GRID); i <= i1; i++) for (let j = Math.floor((z - r) / GRID); j <= j1; j++) {
+      const l = this.celdas.get(`${i},${j}`);
+      if (l) for (const s of l) fn(s);
+    }
   }
 
   ceilingHeight(x, z, feet) { return this.sol.ceiling(x, z, feet); }
@@ -1355,6 +1369,8 @@ export class World {
     s.e = s.e || 0;
     s.boxes = cajasPieza(s);
     this.structs.set(s.key, s);
+    const c = `${s.i},${s.j}`;
+    if (this.celdas.has(c)) this.celdas.get(c).push(s); else this.celdas.set(c, [s]);
     if (this.scene) this.mallaStruct(s, s.crece || 0);
   }
 
@@ -1386,6 +1402,8 @@ export class World {
     const s = this.structs.get(key);
     if (!s) return;
     this.structs.delete(key);
+    const c = `${s.i},${s.j}`, l = this.celdas.get(c);
+    if (l.length > 1) l.splice(l.indexOf(s), 1); else this.celdas.delete(c);
     this.obras.delete(s);
     if (s.mesh) {
       this.scene.remove(s.mesh);
@@ -1414,16 +1432,17 @@ export class World {
       }
     }
     this.sol.push(pos, radius, height, choque && ((s, nx, nz) => s.pz >= 0 && choque({ pz: s.pz }, nx, nz)));
-    for (const s of this.structs.values()) {
-      if (!s.boxes) continue;
+    if (this.structs.size) this.structsCerca(pos.x, pos.z, radius + 0.3, (s) => {
       for (const b of s.boxes) {
+        // casi arriba de una pared (el final de una rampa que da contra ella): se pasa por encima
+        if (!choque && s.type === 'pared' && b.maxY - pos.y <= ESCALON_PARED) continue;
         if (!choque) { pushOut(pos, b, radius, height); continue; }
         const x = pos.x, z = pos.z;
         pushOut(pos, b, radius, height);
         const dx = pos.x - x, dz = pos.z - z, d = Math.hypot(dx, dz);
         if (d > 1e-9 && choque({ key: s.key }, dx / d, dz / d)) { pos.x = x; pos.z = z; }
       }
-    }
+    });
     for (const d of this.dinamicos) if (d !== ignorar) empujarDeAuto(d, pos, radius, height);
   }
 

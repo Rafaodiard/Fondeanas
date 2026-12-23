@@ -155,7 +155,7 @@ const proyectiles = crearProyectiles({
   },
 });
 // Construcción (construir.js): modo construcción, vista previa, edición y su HUD.
-const cons = crearConstruccion({ scene, camera, me, getWorld: () => world, getMyId: () => myId, sendMsg, ui, sfx, feed });
+const cons = crearConstruccion({ scene, camera, me, getWorld: () => world, getMyId: () => myId, sendMsg, ui, sfx, feed, alPoner: (s) => piezaPuesta(s) });
 // Daño visible (grietas y barra de vida) y punto débil del pico (golpes.js).
 // HUD de la partida (hud.js)
 const hud = crearHud({
@@ -368,12 +368,13 @@ function handle(m) {
     case 'resHit': world.shakeResource(m.res, m.idx); sonarRecurso(m, false); break;
     case 'resGone': sonarRecurso(m, true); world.destroyResource(m.res, m.idx); golpes.alRomper({ tipo: m.res, id: m.idx }); break;
     case 'structAdd':
+      if (cons.confirmar(m.s)) break; // es mía y ya estaba puesta
       world.addStruct(m.s);
       cons.alAgregar(m.s);
       if (m.s.dano) golpes.vidaStruct(world.structs.get(m.s.key), m.s.dano, false);
-      sfx.build(m.s.mat, m.s.owner === myId ? null : { x: m.s.i * GRID + GRID / 2, y: m.s.y + 1, z: m.s.j * GRID + GRID / 2 });
-      if (me.pos.distanceTo(new THREE.Vector3(m.s.i * GRID, m.s.y, m.s.j * GRID)) < 60) fx.construir(new THREE.Vector3(m.s.i * GRID + GRID / 2, m.s.y, m.s.j * GRID + GRID / 2), MATERIALS[m.s.mat]?.color || '#c8a27a', GRID);
+      piezaPuesta(m.s);
       break;
+    case 'buildNo': cons.rechazar(m.n); break;
     case 'structDel': {
       // la pieza rota y las que se cayeron por quedar sin apoyo
       let suena = null; // la más cercana, para el sonido
@@ -393,11 +394,7 @@ function handle(m) {
       if (suena) sfx.structBreak(suena.mat, suena.pos);
       break;
     }
-    case 'structEdit': {
-      const s = world.structs.get(m.key);
-      if (s && (s.e !== m.e || s.dir !== m.dir)) world.editStruct(m.key, m.e, m.dir);
-      break;
-    }
+    case 'structEdit': cons.alEditar(m); break;
     case 'pzRota': {
       // piezas del mapa rotas (la primera es la que se rompió; las otras se cayeron por quedar sin apoyo)
       let suena = null;
@@ -458,6 +455,7 @@ function onInventory(m) {
   if (m.shield > me.shield + 0.5) { sfx.shield(); if (me.mesh) fx.curar(me.pos, true); }
   me.hp = m.hp; me.shield = m.shield;
   me.slots = m.slots; me.ammo = m.ammo; me.mats = m.mats;
+  cons.descontarEnViaje();
   // Tiros propios que el servidor todavía no contó (m.nt = el último que sí): se descuentan del cargador que manda, así la
   // munición no sube y baja mientras se tira y se recibe daño a la vez.
   while (tirosEnViaje.length && tirosEnViaje[0].n <= (m.nt || 0)) tirosEnViaje.shift();
@@ -817,7 +815,7 @@ function hacer(a, e) {
   const ranura = /^ranura([1-5])$/.exec(a);
   if (ranura) { selectSlot(Number(ranura[1]) - 1); return; }
   switch (a) {
-    case 'disparar': mouseDown = true; mouseClicked = true; punteria.clic(performance.now() / 1000); break;
+    case 'disparar': mouseDown = true; mouseClicked = true; punteria.clic(performance.now() / 1000); cons.clic(); break;
     case 'apuntar': rmbDown = opcion('apuntarAlternar') ? !rmbDown : true; me.aiming = rmbDown && canAim(); break;
     case 'saltar': onSpace(); break;
     case 'recargar': startReload(); break;
@@ -1237,6 +1235,13 @@ function tryShoot(it, def) {
   punteria.tiro(it.w, t);
   updateSlots();
   if (it.mag === 0) setTimeout(startReload, 150);
+}
+
+// Una construcción que aparece (propia o ajena): sonido y polvo.
+function piezaPuesta(s) {
+  const c = new THREE.Vector3(s.i * GRID + GRID / 2, s.y, s.j * GRID + GRID / 2);
+  sfx.build(s.mat, s.owner === myId ? null : { x: c.x, y: c.y + 1, z: c.z });
+  if (me.pos.distanceTo(c) < 60) fx.construir(c, MATERIALS[s.mat]?.color || '#c8a27a', GRID);
 }
 
 // De qué es lo que se golpeó: madera, piedra o metal (para el sonido).

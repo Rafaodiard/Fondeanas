@@ -277,6 +277,10 @@ prueba('vista previa: mirando adelante, arriba y abajo cae siempre en un lugar d
   assert.equal(motivo(piso), null);
   const techo = objetivoPieza(world, { ...yo, pitch: 0.5 }, 'techo');
   assert.equal(motivo(techo), null, 'techo arriba de la cabeza, sobre la pared');
+  const contra = objetivoPieza(world, yo, 'rampa');
+  assert.deepEqual([contra.i, contra.j, contra.y, contra.dir], [base.i, base.j, pared.y, 0], 'con la pared adelante, la rampa va contra ella');
+  assert.equal(motivo(contra), null);
+  world.removeStruct(pared.key);
   const rampa = objetivoPieza(world, yo, 'rampa');
   assert.deepEqual([rampa.i, rampa.j, rampa.y, rampa.dir], [base.i, base.j - 1, pared.y, 0], 'rampa adelante');
   assert.equal(motivo(rampa), null);
@@ -293,6 +297,68 @@ prueba('vista previa: mirando adelante, arriba y abajo cae siempre en un lugar d
       assert.ok(mismaGrilla(o, pared), `${t} mirando ${k} con ${p.toFixed(1)}: queda a ${(o.y - pared.y).toFixed(2)} m`);
     }
   }
+});
+
+// ---------- Pelear construyendo: subir corriendo sin quedar trabado ----------
+// Corre hacia -Z desde el medio de la celda (0, 0) poniendo las piezas de `orden` apenas encajan, como con el clic apretado.
+function correr(orden, { seg = 2.6, pitch = 0.2, giros = null } = {}) {
+  limpiar();
+  const cx = x0() + 2, me = { pos: { x: cx, y: 0, z: z0() + 2.5 }, vel: { x: 0, y: 0, z: -6 }, yaw: 0, pitch, mat: 'madera' };
+  me.pos.y = world.groundHeight(cx, me.pos.z);
+  let quieto = 0, peor = 0, piso = true;
+  const y1 = me.pos.y;
+  for (let k = 0; k < seg * 60; k++) {
+    if (k % 3 === 0) {
+      const t = objetivoPieza(world, me, orden[(k / 3) % orden.length]);
+      if (!motivoNoEncaja(world, t)) {
+        world.addStruct(t);
+        const top = superficie(t, me.pos.x, me.pos.z);
+        if (top !== null && top > me.pos.y && top < me.pos.y + 4.1) me.pos.y = top;
+      }
+    }
+    const z = me.pos.z;
+    me.vel.z = -6; me.vel.y -= 25 / 60;
+    world.moveBody(me.pos, me.vel, 1 / 60);
+    const g = world.groundHeight(me.pos.x, me.pos.z, me.pos.y);
+    piso = me.pos.y - g < 0.3; if (piso) { me.pos.y = g; me.vel.y = 0; }
+    quieto = Math.abs(me.pos.z - z) < 0.02 ? quieto + 1 : 0; peor = Math.max(peor, quieto);
+  }
+  return { sube: me.pos.y - y1, avanza: z0() + 2.5 - me.pos.z, peor };
+}
+for (const [nombre, orden] of [['rampas', ['rampa']], ['rampa y pared', ['rampa', 'pared']], ['pared y rampa', ['pared', 'rampa']], ['piso, pared y rampa', ['piso', 'pared', 'rampa']]]) {
+  prueba(`correr hacia arriba con ${nombre}: nunca se traba`, () => {
+    for (const pitch of [-0.1, 0.05, 0.2, 0.4]) {
+      const r = correr(orden, { pitch });
+      assert.ok(r.peor < 4 && r.sube > 10, `mirando ${pitch}: subió ${r.sube.toFixed(1)} m, avanzó ${r.avanza.toFixed(1)} m y estuvo ${r.peor} cuadros trabado`);
+    }
+  });
+}
+
+prueba('una rampa que termina contra una pared: se pasa por arriba, y el canto de la pared se pisa', () => {
+  limpiar();
+  poner(pieza('rampa', 0, 0, 0, 0)); const w = poner(pieza('pared', 0, 0, 0, 0));
+  const pos = { x: x0() + 2, y: base.y, z: z0() + GRID - 0.3 }, vel = { x: 0, y: 0, z: -6 };
+  let max = -Infinity;
+  for (let k = 0; k < 90; k++) { vel.z = -6; vel.y -= 25 / 60; world.moveBody(pos, vel, 1 / 60); const g = world.groundHeight(pos.x, pos.z, pos.y); if (pos.y <= g) { pos.y = g; vel.y = 0; } max = Math.max(max, pos.y); }
+  assert.ok(pos.z < z0() - 1, 'pasó del otro lado'); assert.ok(max >= w.y + GRID - 0.01, 'por arriba');
+  assert.equal(world.groundHeight(x0() + 2, z0(), w.y + GRID + 0.1), w.y + GRID, 'parado en el canto');
+  assert.ok(world.groundHeight(x0() + 2, z0(), w.y + 1) < w.y + 1, 'desde abajo no');
+});
+
+prueba('piso arriba de una rampa: manda lo que se tiene debajo de los pies', () => {
+  limpiar();
+  poner(pieza('rampa', 0, 0, 0, 0)); poner(pieza('piso', 0, 0, 1));
+  const yo = { pos: { x: x0() + 2, y: base.y + GRID, z: z0() + 2 }, yaw: 0, pitch: 0, mat: 'madera' };
+  assert.equal(objetivoPieza(world, yo, 'pared').y, base.y + GRID, 'arriba del piso');
+  assert.equal(objetivoPieza(world, { ...yo, pos: { ...yo.pos, y: base.y + 2 } }, 'rampa').y, base.y + GRID, 'en la rampa de abajo, la siguiente sube');
+});
+
+prueba('las construcciones por celda van igual que la lista', () => {
+  limpiar();
+  const l = [pieza('pared', 0, 0, 0), pieza('piso', 0, 0, 1), pieza('rampa', 1, 0, 0), pieza('pared', 1, 1, 0, 1)].map(poner);
+  assert.equal([...world.celdas.values()].flat().length, l.length);
+  for (const s of l) world.removeStruct(s.key);
+  assert.equal(world.celdas.size, 0);
 });
 
 function enganchadas2(a, b) { const s = new Set(bordes(a)); return bordes(b).some((k) => s.has(k)); }
