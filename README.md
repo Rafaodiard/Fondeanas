@@ -196,6 +196,10 @@ Entre los pueblos hay rutas con postes de luz, caminos de tierra, un río con pu
 
 **Luz, cielo y suelo (2026-12-22).** Tarde clara con sol cálido, cielo con nubes modeladas y sombras azuladas. El suelo tiene pasto con pinceladas, playas, barro, nieve y roca en capas con bordes irregulares; el asfalto tiene huellas y grietas, las veredas son de baldosas con cordón y el río sigue sus orillas. Todo se dibuja por código (`public/js/ambiente.js` y `public/js/terreno.js`), sin bajar texturas, con menos detalle en las calidades bajas. Pruebas: `node tools/mundo/pruebas.mjs`.
 
+**Vegetación (2026-12-23).** Nueve especies de árboles según el lugar (roble, pino, álamo, ceibo, jacarandá, lapacho, abedul, sauce y palmera), arbustos con flores, cactus y rocas talladas, todos modelados por código. Alrededor del jugador hay pasto que se mueve con el viento y se aplasta al pisarlo, flores y juncos en la ciénaga. Los árboles cercanos usan un modelo detallado y los lejanos uno liviano; en Mínima y Muy baja no hay pasto. El lugar, la vida y el choque de cada árbol y cada roca son los de siempre.
+
+![Bosque con pasto y flores](docs/mapa_bosque.jpg)
+
 **Caminos prolijos.** Todas las calles y rutas forman una sola red: ninguna se corta de golpe. Cada punta llega a otra calle (en los cruces la que sigue de largo queda arriba, y las puntas y las esquinas se redondean, sin huecos en forma de cuña) o termina en un remate: una rotonda, un playón, un estacionamiento o la puerta de una estructura. El terreno debajo de las calles se alisa para que el pasto no asome en los cruces.
 
 ![Villa Cardo: rotonda al final de la calle, esquinas redondeadas y el camino de tierra que sale hacia la montaña](docs/mapa_caminos.jpg)
@@ -383,7 +387,7 @@ Optimizado el 2026-11-28 sin cambiar cómo se juega ni cómo se ve:
 
 - **Detalle según la distancia** (`public/js/detalle.js`): el loot del piso, los cofres, los autos, los personajes y el bus tienen niveles simplificados (con [meshoptimizer](https://github.com/zeux/meshoptimizer), comparten los vértices con el modelo original). Cada malla usa el más simple cuyo error mide menos de medio píxel en pantalla, así que no se nota (con la mira del francotirador vuelve el detalle completo). Los niveles se preparan mientras estás en el menú.
 - **Rayos rápidos** (`public/js/rayos.js`, con [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh)): el pico, los disparos, la barra de vida de lo que mirás y la cámara que no atraviesa paredes ya no prueban triángulo por triángulo las mallas del mapa.
-- **Árboles, arbustos y rocas por zonas de 200 m**: la cámara y la sombra del sol solo dibujan las zonas que ven.
+- **Árboles, arbustos y rocas por zonas de 200 m**: la cámara y la sombra del sol solo dibujan las zonas que ven, y solo los cercanos usan el modelo completo.
 - Lo que no se mueve (mapa, loot lejano, cofres quietos lejos) no recalcula sus matrices en cada cuadro; los efectos aditivos de dos caras se dibujan en una pasada.
 - **Servidor**: las grillas de navegación de los bots (lo que más CPU gasta) se arman ~37 % más rápido con el mismo resultado, y el mensaje de estado de cada jugador (el que más se manda) pesa 36 % menos (no viajan los campos en falso o 0).
 
@@ -441,7 +445,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/punteria.js`: dispersión, retroceso, cadencia y cambio de arma del jugador propio. `public/js/proyectiles.js`: balas y cohetes que viajan. `tools/combate/`: pruebas del servidor (`servidor.mjs`) y de las armas en el juego (`juego.mjs`).
 - `public/js/efectos.js` (y `public/efectos.css`): efectos visuales del cliente: partículas (dos sistemas de puntos con tope), estelas de las balas, fogonazos, impactos, explosiones, polvo, escombros, brillos, sacudida de cámara, daño direccional, poca vida y todo lo de la tormenta (pared con shader, bruma violeta, viñeta, motas, relámpagos, sonido, aviso y anuncio). `tools/efectos/pruebas.mjs`: sus pruebas (necesitan Playwright).
 - `public/js/musica.js`: la música de cada baile, sintetizada al tempo de su animación. `public/js/ruletaBailes.js`: la ruleta de bailes de la partida. `tools/bailes/`: sus pruebas.
-- `public/models/*.glb`: modelos 3D hechos en Blender (personaje, bus volador, auto, paracaídas, armas y pico, pino, árbol, roca, cofre y objetos del piso). El color de la ropa y de las rarezas se tiñe en el juego.
+- `public/models/*.glb`: modelos 3D hechos en Blender (personaje, bus volador, auto, paracaídas, armas y pico, cofre y objetos del piso). El color de la ropa y de las rarezas se tiñe en el juego.
 - `public/js/loot.js`: objetos del piso y cofres en el juego, con sus efectos (anillo, haz y chispas por rareza, aura del cofre, apertura animada y loot que sale volando). `public/loot.html`: vitrina del loot (`/loot.html`).
 - `public/js/lugarLoot.js`: dónde cae el loot sin atravesar paredes (compartido por el servidor, el cliente y las pruebas): reparte lo que sale de un cofre o de un jugador, acomoda lo que tapa una construcción nueva y deja caer lo que quedó en el aire. `tools/loot/pruebas.mjs`: sus pruebas (`node tools/loot/pruebas.mjs`). `tools/loot/recoger.mjs`: pruebas de los cofres con mantener y de la munición y los materiales que se agarran solos.
 - `public/js/assets.js`: carga los GLB. Si alguno no carga, el juego usa los modelos procedurales de `models.js`.
@@ -454,7 +458,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/caida.js`: física de la caída libre (planeo / picada), el paracaídas (altura límite, frenos) y el deslizamiento, y los parámetros de animación que viajan por la red. Pruebas: `node tools/caida/pruebas.mjs`.
 - `public/js/main.js`: el juego en sí (cámara en tercera persona, física, disparo, red).
 - `public/js/hud.js` y `public/hud.css`: la pantalla de la partida (vida, inventario, munición, golpes, números de daño, avisos, eliminado, victoria con tabla). `tools/hud/pruebas.mjs`: sus pruebas (`PARTE=servidor` o `PARTE=pantalla`, `CAPTURAS=carpeta`).
-- `public/js/ambiente.js`: luz, cielo, nubes y tono de la imagen. `public/js/terreno.js`: materiales del terreno, las calles y el agua.
+- `public/js/ambiente.js`: luz, cielo, nubes y tono de la imagen. `public/js/terreno.js`: materiales del terreno, las calles y el agua. `public/js/vegetacion.js`: árboles, arbustos, cactus y rocas. `public/js/pasto.js`: pasto, flores y juncos.
 - `public/js/calidad.js`: calidad gráfica según la compu, automática según los FPS, y recorte de lo que no se ve (lejos, fuera de la pantalla o tapado). `public/js/detalle.js`: detalle según la distancia de los modelos (LOD) sin que cambie lo que se ve. `public/js/rayos.js`: rayos rápidos con BVH. `tools/rendimiento/`: mediciones y pruebas del rendimiento (ver [Rendimiento](#rendimiento)).
 - `public/js/mapaHud.js`: minimapa que sigue al jugador, mapa grande (M), brújula y marcas (en el mapa y en el mundo, compartidas con la sala). Pinta la isla una vez por partida con los datos del mundo (relieve, agua, río, calles, casas). Estilos en `public/mapaHud.css`. Pruebas (Node, servidor y navegador): `node tools/mapaHud/pruebas.mjs`.
 - `public/js/construccion.js`: reglas de la construcción, compartidas por el cliente y el servidor: grilla de encastre (bordes de cada pieza, qué va donde, dónde cae la vista previa), ediciones válidas, superficie que se pisa y cajas que chocan de cada pieza editada, apoyo, derrumbes, vida que crece y qué baldosa se mira al editar.

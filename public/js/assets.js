@@ -8,7 +8,7 @@ export const ANIMS = {};
 // Clips del héroe en archivos aparte: recargas y bombeo (heroe_recargas.py), caída, paracaídas y deslizarse
 // (heroe_caida.py) y bailes de la tienda (heroe_bailes.py).
 export const CLIPS_HEROE = ['animaciones_armas', 'animaciones_caida', 'animaciones_bailes'];
-const FILES = ['personaje', ...CLIPS_HEROE, 'bus', 'auto', 'paracaidas', 'cofre', 'armas', 'objetos', 'pino', 'arbol', 'roca', 'skins'];
+const FILES = ['personaje', ...CLIPS_HEROE, 'bus', 'auto', 'paracaidas', 'cofre', 'armas', 'objetos', 'skins'];
 
 export async function loadAssets(onProgress) {
   const loader = new GLTFLoader();
@@ -50,15 +50,4 @@ export function cloneAsset(name, child, tints = {}) {
     }
   });
   return obj;
-}
-
-// Geometrías "horneadas" (con la transformación del nodo aplicada) para InstancedMesh.
-export function bakedParts(name) {
-  const src = ASSETS[name];
-  if (!src) return null;
-  const parts = [];
-  src.traverse((o) => {
-    if (o.isMesh) parts.push({ name: o.name, geometry: o.geometry.clone().applyMatrix4(o.matrixWorld), material: o.material });
-  });
-  return parts;
 }
