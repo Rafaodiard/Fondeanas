@@ -1,10 +1,10 @@
-// Dibujo de las trampas de pinchos y los trampolines (trampas.js), solo en el cliente. Modelos hechos por código: dos
+// Dibujo de las trampas de pinchos y los trampolines (pinchos.js), solo en el cliente. Modelos hechos por código: dos
 // mallas cada uno (la base quieta y lo que se mueve), las mismas en el piso, en la mano, en el loot y en la barra.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GRID } from './items.js';
 import { ESPESOR } from './construccion.js';
-import { TRAMPA } from './trampas.js';
+import { TRAMPA } from './pinchos.js';
 
 const L = 3.5; // lado de la base
 const _c = new THREE.Color();

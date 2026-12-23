@@ -28,7 +28,7 @@ import { SKINS, EQUIPO_INICIAL, RANURAS_BAILE, baileValido } from './public/js/s
 import { servirArchivo, salud, latido, topeBots, rutaPagina, encabezadosSeguros, JUEGO_CON_SALAS } from './servidor/hosting.js';
 import { nombreLimpio, nombreDeCuenta } from './servidor/nombres.js';
 import * as granadas from './servidor/granadas.js';
-import * as trampas from './servidor/trampas.js';
+import * as pinchos from './servidor/pinchos.js';
 import * as suministros from './servidor/suministros.js';
 import * as equipos from './servidor/equipos.js';
 import { MODOS } from './public/js/equipos.js';
@@ -416,7 +416,7 @@ function startMatch(room) {
   if (TIEMPO_TORMENTA !== 1) for (const f of plan.fases) f.t *= TIEMPO_TORMENTA;
   room.storm = { phases: plan.fases, start: room.bus.start };
   room.granadas = [];
-  room.trampas = new Set(); // construcciones con trampa o trampolín (servidor/trampas.js)
+  room.trampas = new Set(); // construcciones con trampa o trampolín (servidor/pinchos.js)
   suministros.iniciar(room);
   room.partida++;
   room.personasInicio = personas(room).length;
@@ -661,7 +661,7 @@ const tickSala = seguro('tick', (room, now) => {
   recogerSolo(room, now);
   suministros.avanzar(room, now, CTX);
   granadas.avanzar(room, now, CTX);
-  if (room.phase === 'playing') trampas.avanzar(room, now, CTX);
+  if (room.phase === 'playing') pinchos.avanzar(room, now, CTX);
   if (room.phase !== 'playing') return; // una granada o una trampa terminó la partida
   equipos.avanzar(room, now, TICK_MS / 1000, CTX);
   if (room.phase !== 'playing') return;
@@ -934,8 +934,8 @@ function handleGame(room, player, msg) {
       break;
     }
     // Levantar a un compañero derribado: se mantiene la tecla y el servidor cuenta el tiempo (servidor/equipos.js).
-    case 'trampa': trampas.colocar(room, player, msg, now, CTX); break;
-    case 'rebote': trampas.rebotar(room, player, msg.key, now, CTX); break;
+    case 'trampa': pinchos.colocar(room, player, msg, now, CTX); break;
+    case 'rebote': pinchos.rebotar(room, player, msg.key, now, CTX); break;
     case 'levantar': equipos.ayudar(room, player, msg.id, now, CTX); break;
     case 'levantarNo': equipos.soltar(room, player, CTX); break;
     case 'lanzar':
@@ -1376,7 +1376,7 @@ function construir(room, player, s) {
   return s;
 }
 
-// Lo que necesitan de acá granadas.js, suministros.js y trampas.js.
+// Lo que necesitan de acá granadas.js, suministros.js y pinchos.js.
 const CTX = {
   broadcast: (room, m) => broadcast(room, m),
   explode: (...a) => explode(...a),

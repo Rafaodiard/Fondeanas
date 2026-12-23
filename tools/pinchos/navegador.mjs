@@ -1,5 +1,5 @@
 // Trampas y trampolines en el navegador (Playwright): la vista previa, ponerlos con el clic, los pinchos que salen y el
-// salto con el paracaídas. Uso: node tools/trampas/navegador.mjs   (CAPTURAS=dir)
+// salto con el paracaídas. Uso: node tools/pinchos/navegador.mjs   (CAPTURAS=dir)
 import { partida, espera } from '../animaciones/partida.mjs';
 
 let fallas = 0;

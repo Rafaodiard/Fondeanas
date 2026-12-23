@@ -1,8 +1,8 @@
-// Trampas de pinchos y trampolines (public/js/trampas.js, servidor/trampas.js) contra el servidor de verdad.
-//   node tools/trampas/pruebas.mjs
+// Trampas de pinchos y trampolines (public/js/pinchos.js, servidor/pinchos.js) contra el servidor de verdad.
+//   node tools/pinchos/pruebas.mjs
 import { World } from '../../public/js/world.js';
 import { GRID, structKey } from '../../public/js/items.js';
-import { TRAMPA, enZona, objetivoTrampa, puedeLlevar } from '../../public/js/trampas.js';
+import { TRAMPA, enZona, objetivoTrampa, puedeLlevar } from '../../public/js/pinchos.js';
 import { levantar, partida, espera } from '../util_servidor.mjs';
 
 let mal = 0;

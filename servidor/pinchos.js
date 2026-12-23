@@ -1,5 +1,5 @@
-// Trampas y trampolines en el servidor: ponerlos, quién las pisa y el daño. Reglas compartidas: public/js/trampas.js.
-import { ALCANCE_TRAMPA, TRAMPA, TRAMPOLIN, distPieza, enZona, puedeLlevar } from '../public/js/trampas.js';
+// Trampas y trampolines en el servidor: ponerlos, quién las pisa y el daño. Reglas compartidas: public/js/pinchos.js.
+import { ALCANCE_TRAMPA, TRAMPA, TRAMPOLIN, distPieza, enZona, puedeLlevar } from '../public/js/pinchos.js';
 import { motivoNoEncaja, normalizar } from '../public/js/construccion.js';
 import { CONSUMABLES, GRID, SLOTS, structKey } from '../public/js/items.js';
 import { gastar, indice } from './validar.js';

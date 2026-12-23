@@ -9,7 +9,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ASSETS, cloneAsset } from './assets.js';
 import { createWeaponModel, createAuto, createBus } from './models.js';
 import { fundir, materialFundido, PAPEL } from './fusion.js';
-import { objetoTrampa } from './trampas3d.js';
+import { objetoTrampa } from './pinchos3d.js';
 import { crearLucesLoot, MODO } from './lucesLoot.js';
 import { CONSUMABLES, RARITIES, WEAPONS } from './items.js';
 import { pisoLoot, techoLoot } from './lugarLoot.js';
@@ -164,7 +164,7 @@ export function modeloObjeto(item, color) {
 }
 
 function objetoProcedural(item, color) {
-  if (CONSUMABLES[item.c]?.pone) return objetoTrampa(item.c); // estos se hacen por código (trampas3d.js)
+  if (CONSUMABLES[item.c]?.pone) return objetoTrampa(item.c); // estos se hacen por código (pinchos3d.js)
   // por si objetos.glb no cargó: formas simples
   const g = new THREE.Group();
   const std = (c, extra = {}) => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.7, ...extra });

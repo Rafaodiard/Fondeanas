@@ -27,7 +27,7 @@ Pedido en [[Encastre de la construcción]].
 - Piso 2×2: cuarto sacado.
 - Rampa: 3 carriles a lo ancho (carril sacado) y la dirección `dir` en la que sube. Al editar se arrastra en la dirección nueva; lo marcado define el ancho (`resultadoEdicion`).
 - Techo 2×2: esquina levantada a la altura de la punta (las 4 = techo plano alto). Los bordes con las dos esquinas arriba frenan de costado.
-- `editValida`: no se puede sacar todo (salvo en el techo). Solo se editan las piezas propias (`s.owner`) y sin trampa ([[Trampas]]).
+- `editValida`: no se puede sacar todo (salvo en el techo). Solo se editan las piezas propias (`s.owner`) y sin trampa ([[Trampas de pinchos y trampolines]]).
 - Lo que se pisa sale de `superficie(s, x, z)` y lo que frena la cabeza desde abajo de `DEBAJO` (pisos, rampas y techos hacen de techo). [[world.js]] los usa en `groundHeight`, `techoConstruido`, `moveBody` y `collide`.
 
 ## En el juego

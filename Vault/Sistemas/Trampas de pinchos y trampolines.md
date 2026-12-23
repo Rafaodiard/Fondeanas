@@ -1,6 +1,6 @@
-# Trampas
+# Trampas de pinchos y trampolines
 
-Volver a [[Inicio]] · código en [[trampas.js]] · se ponen sobre las piezas de [[Construcción]] · salen en los cofres y el piso ([[items.js]])
+Volver a [[Inicio]] · código en [[pinchos.js]] · se ponen sobre las piezas de [[Construcción]] · salen en los cofres y el piso ([[items.js]])
 
 Dos objetos nuevos que se llevan en la barra y se ponen en una construcción (2026-12-23).
 
@@ -16,4 +16,4 @@ Dos objetos nuevos que se llevan en la barra y se ponen en una construcción (20
 - `{ t: 'trampaSalta', key }`: alguien la activó. El daño lo decide el servidor cuando salen los pinchos.
 - `{ t: 'rebote', key }`: el que pisa el trampolín salta en el momento y avisa; el servidor revisa que esté al lado y le perdona la velocidad y la caída.
 
-Pruebas: `node tools/trampas/pruebas.mjs` (reglas y servidor) y `node tools/trampas/navegador.mjs`. Para tenerlas al empezar: `SF_ARMAS=9`.
+Pruebas: `node tools/pinchos/pruebas.mjs` (reglas y servidor) y `node tools/pinchos/navegador.mjs`. Para tenerlas al empezar: `SF_ARMAS=9`.

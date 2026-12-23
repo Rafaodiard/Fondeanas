@@ -37,8 +37,8 @@ import { crearMapa } from './mapaHud.js';
 import { crearEfectos } from './efectos.js';
 import { crearPunteria } from './punteria.js';
 import { crearGranadas } from './granadas.js';
-import { TRAMPOLIN, enZona, objetivoTrampa } from './trampas.js';
-import { crearTrampas3d } from './trampas3d.js';
+import { TRAMPOLIN, enZona, objetivoTrampa } from './pinchos.js';
+import { crearTrampas3d } from './pinchos3d.js';
 import { crearEliminaciones } from './eliminacion.js';
 import { crearSuministros } from './suministros3d.js';
 import { crearEquipo } from './equipoJuego.js';
@@ -189,7 +189,7 @@ const proyectiles = crearProyectiles({
     if (o && !b.def.rocket) golpes.mostrar(o);
   },
 });
-// Trampas de pinchos y trampolines (trampas3d.js).
+// Trampas de pinchos y trampolines (pinchos3d.js).
 const trampas3d = crearTrampas3d({ scene, getWorld: () => world });
 // Granadas (granadas.js) y suministros que caen en globo (suministros3d.js).
 const granadas = crearGranadas({ scene, camera, me, getWorld: () => world, sfx, sendMsg: (m) => sendMsg(m) });

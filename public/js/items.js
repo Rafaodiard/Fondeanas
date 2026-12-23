@@ -49,7 +49,7 @@ export const CONSUMABLES = {
   // dmg y struct: daño a jugadores y a construcciones; splash: radio; empuja: m/s con que manda a volar (sin daño).
   granada: { name: 'Granada', color: '#ff9f43', stack: 6, pickup: 3, tira: { mecha: 2.6, dmg: 100, struct: 375, splash: 4 } },
   impulso: { name: 'Granada de impulso', color: '#4fd8ff', stack: 6, pickup: 2, tira: { mecha: 3, contacto: 0.3, empuja: 25, splash: 5 } },
-  // Lo que se pone sobre una construcción (trampas.js)
+  // Lo que se pone sobre una construcción (pinchos.js)
   trampa: { name: 'Trampa de pinchos', color: '#ffb21e', stack: 4, pickup: 2, pone: true },
   trampolin: { name: 'Trampolín', color: '#16c7b7', stack: 2, pickup: 1, pone: true },
 };

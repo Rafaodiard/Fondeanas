@@ -27,4 +27,4 @@ Volver a [[Índice de memoria]] · los otros frentes del mismo pedido: [[Mejora 
 **2026-12-23 · Claude (segunda vuelta)**
 
 - Puertas (parte 1): las casas arrancan cerradas y se abren con E o corriendo, como en el género. Se abren para el lado contrario al del jugador y abiertas no frenan a nadie, para que no se enganchen al pasar. Las paredes construidas con hueco de puerta también llevan hoja. Ver [[Puertas]].
-- Trampas y trampolines (parte 2): van en las construcciones y mirando al suelo traen su piso, para que sirvan sin saber construir. Los pinchos avisan con un ruido antes de salir, así se puede escapar. El trampolín lo usa cualquiera, también un rival. Ver [[Trampas]].
+- Trampas y trampolines (parte 2): van en las construcciones y mirando al suelo traen su piso, para que sirvan sin saber construir. Los pinchos avisan con un ruido antes de salir, así se puede escapar. El trampolín lo usa cualquiera, también un rival. Ver [[Trampas de pinchos y trampolines]].
