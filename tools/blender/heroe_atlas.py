@@ -245,7 +245,9 @@ def relieve(n, P, c):
         k = (N[:, 1] < 0.35) & (z < 1.03) & (z > 0.90); d = (ax - 0.108) + (z - 1.0) * -0.55; d = ax - (0.100 + 0.62 * (1.025 - z)); s += raya(d, 0.0013) * k * (N[:, 1] < 0.2); h += 0.0022 * ss(0.0, -0.004, d) * k * ss(0.55, 0.3, N[:, 1]) * 0; hi += puntadas(d + 0.006, z) * k * (N[:, 1] < 0.2)
         s += raya(z - 0.300, 0.0015) * 0.7; h += 0.003 * campana(P * [0, 0, 1], (0, 0, 0.285), (1, 1, 0.012))
     elif n == 'bufanda':
-        h += 0.0065 * arrugas(P + np.c_[0 * x, 0 * x, 0.25 * x], (7, 7, 22), 41, 1.5) + 0.0025 * arrugas(P, (14, 14, 44), 42)
+        # pliegues largos que dan la vuelta al cuello, apenas inclinados
+        a = np.arctan2(x, -y); f = z + 0.020 * np.sin(a + 0.6) + 0.007 * np.sin(3 * a) + 0.35 * np.hypot(x, y)
+        g = surcos(f, 34, 0.2, 0.8); h += 0.0034 * g + 0.0010 * surcos(f + 0.004 * np.sin(5 * a), 71, 0.6, 0.9); s += 0.34 * ss(0.45, 0.05, g)
     elif n == 'guantes':
         h += 0.0016 * arrugas(P, (30, 30, 30), 51)
         for l, sg in (('L', 1), ('R', -1)):
@@ -343,7 +345,7 @@ def pintar_piel(q, n, P, c, f):
     C = mez(C, (0.24 if g else 0.36) * fr * campana(np.c_[ax], (0.0125,), (0.0050,)) * ss(1.700, 1.715, z) * ss(1.762, 1.745, z), osc)
     C = mez(C, 0.45 * fr * campana(E, (0, ty + 0.004, az_ - rz * 1.15), (0.013, 0.02, 0.0030)) * ss(0.1, -0.5, N[:, 2]) + 0.28 * fr * campana(E, (0, ay, az_ - rz * 2.0), (0.010, 0.03, 0.0035)), osc)
     # orificios: chicos, y solo en la cara de abajo (de frente casi no se ven)
-    C = mez(C, 0.80 * fr * campana(E, (q['aleta'][0][0] * 0.62, ay - 0.003, az_ - rz * 0.95), (0.0030, 0.0070, 0.0024)) * ss(-0.35, -0.70, N[:, 2]), osc * 0.62)
+    C = mez(C, 0.80 * fr * campana(E, (q['aleta'][0][0] * 0.62, ay - 0.003, az_ - rz * 0.95), (0.0030, 0.0070, 0.0024)) * ss(-0.60, -0.92, N[:, 2]), osc * 0.62)
     # cuencas y párpados: sombra que baja de la ceja, pliegue marcado y borde rosado
     t, sn, u = parpado_uv(q, x, z); ar, ab = ss(0.05, 0.45, sn), ss(0.0, 0.5, -sn)
     C = mez(C, fr * (0.40 if g else 0.48) * ar * ss(1.9, 1.0, t) * ss(0.40, 0.55, t), osc)
@@ -361,7 +363,7 @@ def pintar_piel(q, n, P, c, f):
     R = P - np.array([0, -0.047, 1.735]); lin = np.degrees(np.arcsin(np.clip(R[:, 2] / np.linalg.norm(R, axis=1), -1, 1))) - _linea(NACE_F if g else NACE_M)(np.arctan2(R[:, 0], -R[:, 1]))
     C = mez(C, (1 - ore) * ((0.16 + (0.20 if g else 0.62) * ss(-0.09, -0.02, y)) * ss(-15.0, -0.5, lin) ** 1.5), np.array([0.40, 0.36, 0.36]))
     u, l, sl, zc = labios(q, x, z); u, l = u * fr, l * fr
-    tono = np.array([0.95, 0.72, 0.69]) if not g else np.array([0.96, 0.50, 0.52])
+    tono = np.array([0.95, 0.72, 0.69]) if not g else np.array([0.97, 0.60, 0.60])
     C = mez(C, u, tono * 0.88); C = mez(C, l, tono); C = mez(C, l * campana(np.c_[x, sl], (0, 0.42), (lb[0] * 0.42, 0.24)) * (0.95 if g else 0.6), np.array([1.10, 1.28, 1.26]))
     W_ = lb[0]; li = raya(z - zc, 0.0010) * ss(1.06, 0.92, ax / W_) * fr; com = campana(np.c_[ax, z - zc], (W_ * 1.02, 0), (0.0026, 0.0022)) * fr
     C = mez(C, np.maximum(li * 0.92, com * 0.6), osc * 0.45)

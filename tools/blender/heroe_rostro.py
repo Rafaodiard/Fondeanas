@@ -52,7 +52,7 @@ ROSTROS = {
         menton=((0, -0.1235, 1.6150), (0.0250, 0.0180, 0.0165)), menton_k=0.034, gonion=0.0035,
         cuello_r=(0.0500, 0.0550), nuez=0.0022,
         # labios: medio ancho, z de la línea, alto arriba, alto abajo, volumen arriba, volumen abajo, sonrisa, media sonrisa
-        labios=(0.0245, 1.6580, 0.0054, 0.0080, 0.0020, 0.0030, 0.0016, 0.0016), morro=0.0165,
+        labios=(0.0240, 1.6625, 0.0054, 0.0080, 0.0020, 0.0030, 0.0020, 0.0018), morro=0.0170,
         ojo=(0.0392, 1.7290), medio=(0.0236, 0.0136, 0.0100), giro_ojo=4.0, caida=0.40, prof=-0.1335,
         iris=(0.0382, 1.7302, 0.0127), linea=0.0028, ala=0.0020,
         ceja=[(0.0140, 1.7560), (0.0290, 1.7615), (0.0475, 1.7655), (0.0655, 1.7560)], ceja_alto=(0.0052, 0.0064, 0.0054, 0.0012), ceja_grosor=0.0042,
@@ -71,7 +71,7 @@ ROSTROS['f'] = dict(ROSTROS['m'],
     aleta=((0.0092, -0.1475, 1.7030), (0.0050, 0.0085, 0.0056)),
     menton=((0, -0.1160, 1.6250), (0.0190, 0.0165, 0.0145)), menton_k=0.036, gonion=0.0,
     cuello_r=(0.0400, 0.0450), nuez=0.0,
-    labios=(0.0225, 1.6635, 0.0070, 0.0096, 0.0030, 0.0042, 0.0030, 0.0008),
+    labios=(0.0215, 1.6670, 0.0070, 0.0096, 0.0030, 0.0042, 0.0030, 0.0008),
     ojo=(0.0402, 1.7265), medio=(0.0262, 0.0168, 0.0112), giro_ojo=7.0, caida=0.30, prof=-0.1310,
     iris=(0.0392, 1.7278, 0.0152), linea=0.0036, ala=0.0065,
     ceja=[(0.0150, 1.7630), (0.0300, 1.7690), (0.0480, 1.7715), (0.0650, 1.7610)], ceja_alto=(0.0034, 0.0042, 0.0034, 0.0008), ceja_grosor=0.0026,
@@ -123,7 +123,7 @@ def escultura(q, P, fino=True):
     d = fundir(d, d_elip(P, *q['menton']), q['menton_k'])
     d = d - q['gonion'] * campana(E, (0.070, -0.052, 1.652), (0.022, 0.026, 0.018))      # ángulo de la mandíbula, marcado
     lb = q['labios']
-    d = fundir(d, d_elip(P, (0, q['contorno'][4, 2] + q.get('morro', 0.016), lb[1] - 0.001), (lb[0] * 1.2, 0.0200, 0.0200)), 0.020)     # bulto de la boca
+    d = fundir(d, d_elip(P, (0, q['contorno'][4, 2] + q.get('morro', 0.016), lb[1] - 0.001), (lb[0] * 1.25, 0.0200, 0.0190)), 0.032)     # bulto de la boca
     n = fundir(d_caps(P, *q['puente']), d_elip(P, *q['punta']), 0.012)
     n = fundir(n, d_elip(E, *q['aleta']), 0.0075)
     d = fundir(d, n, 0.0105)
@@ -149,7 +149,7 @@ def escultura(q, P, fino=True):
         h = h - 0.0022 * np.exp(-((P[..., 2] - zc) / 0.0011) ** 2) * ss(1.12, 0.95, np.abs(P[..., 0]) / w)
         h = h - 0.0004 * np.exp(-(P[..., 0] / 0.0035) ** 2) * ss(0.012, 0.003, np.abs(P[..., 2] - (lb[1] + 0.0135)))      # bajo la nariz
         a = q['aleta']
-        h = h - 0.0030 * campana(E, (a[0][0] * 0.60, a[0][1] - 0.007, a[0][2] - a[1][2] * 0.95), (0.0036, 0.0060, 0.0030))
+        h = h - 0.0020 * campana(E, (a[0][0] * 0.60, a[0][1] - 0.004, a[0][2] - a[1][2] * 0.95), (0.0036, 0.0060, 0.0030))
     return d - h * ad
 
 
@@ -393,9 +393,9 @@ def abrir_ojos(q, m):
     for s in (1, -1):
         # globo: abanico de anillos
         a = np.linspace(0, 2 * np.pi, 21)[:-1]; an = []
-        for r in (0.02, 0.45, 0.8, 1.12):
+        for r in (0.02, 0.5, 0.92, 1.12):
             L = lazo_ojo(q, s, a); ce = L.mean(0); L = ce + (L - ce) * r
-            an.append(np.c_[L[:, 0], globo(q, s, L[:, 0], L[:, 1]), L[:, 1]])
+            an.append(np.c_[L[:, 0], globo(q, s, L[:, 0], L[:, 1]) + (0.0075 if r > 1 else 0.0), L[:, 1]])        # el borde se hunde: con el ojo cerrado no asoma
         partes.append(orientar(rigida(*tira(an, True), 'ojos')))
         # iris: casquete apenas por delante del globo
         ix, iz, ir = q['iris']; an = []

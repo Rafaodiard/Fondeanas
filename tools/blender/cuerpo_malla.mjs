@@ -51,11 +51,13 @@ export function ordenar(m, extras = []) {
   const idx = new Uint32Array(I.length);
   for (let i = 0; i < I.length; i++) { if (nuevo[I[i]] < 0) nuevo[I[i]] = k++; idx[i] = nuevo[I[i]]; }
   const mover = (a, c) => { const r = new a.constructor(k * c); for (let i = 0; i < n; i++) if (nuevo[i] >= 0) for (let j = 0; j < c; j++) r[nuevo[i] * c + j] = a[i * c + j]; return r; };
-  return { idx: k < 65536 ? Uint16Array.from(idx) : idx, pos: mover(m.pos, 3), nor: mover(m.nor, 3), uv: mover(m.uv, 2), joints: mover(m.joints, 4), pesos: mover(m.pesos, 4), pieza: mover(m.pieza, 1),
+  return { idx: k < 65536 ? Uint16Array.from(idx) : idx, pos: mover(m.pos, 3), nor: mover(m.nor, 3), uv: mover(m.uv, 2), joints: mover(m.joints, 4), pesos: mover(m.pesos, 4), pieza: mover(m.pieza, 1), ...(m.parpado && { parpado: mover(m.parpado, 1) }),
     extras: extras.map((e) => ({ pos: mover(e.pos, 3), nor: mover(e.nor, 3) })) };
 }
 
 const q16 = (p) => Int16Array.from(p, (v, i) => Math.round(Math.max(-1, Math.min(1, (v - CENTRO[i % 3]) / MEDIO)) * 32767));
+// _PARPADO: lo que baja cada vértice al cerrar los ojos, en 0..1 de PARPADO metros (aspecto.js usa el mismo número)
+export const PARPADO = 0.05;
 const q8 = (n) => Int8Array.from(n, (v) => Math.round(v * 127));
 function pesos8(w) {
   const r = new Uint8Array(w.length);
@@ -74,6 +76,7 @@ export function primitiva(doc, buf, m, mat, solo = false, comparte = null) {
     for (const s of ['TEXCOORD_0', 'JOINTS_0', 'WEIGHTS_0', '_PIEZA']) p.setAttribute(s, comparte.getAttribute(s));
     return p.setIndices(comparte.getIndices());
   }
+  if (m.parpado) p.setAttribute('_PARPADO', acc('SCALAR', Uint8Array.from(m.parpado, (v) => Math.round(Math.min(1, v / PARPADO) * 255)), true));
   return p.setIndices(acc('SCALAR', m.idx)).setAttribute('TEXCOORD_0', acc('VEC2', Uint16Array.from(m.uv, (v) => Math.round(Math.max(0, Math.min(1, v)) * 65535)), true))
     .setAttribute('JOINTS_0', acc('VEC4', m.joints)).setAttribute('WEIGHTS_0', acc('VEC4', pesos8(m.pesos), true)).setAttribute('_PIEZA', acc('SCALAR', m.pieza));
 }

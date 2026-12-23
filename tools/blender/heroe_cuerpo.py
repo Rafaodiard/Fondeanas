@@ -492,11 +492,68 @@ def proporciones(m, cual):
     return X
 
 
+def bufanda_nueva(m0):
+    # Tela enrollada al cuello: dos vueltas gordas con pliegues en espiral que caen adelante, un nudo y una punta corta sobre
+    # el pecho. Es una sola superficie cerrada (sin bordes rotos). S = (pliegue, 0): el atlas pinta con eso los valles.
+    NA, th = 40, np.linspace(-np.pi, np.pi, 41)[:-1]; ad = np.abs(np.degrees(th)); f = lambda *p: np.interp(ad, *zip(*p))
+    R1, Z1, A1 = f((0, .098), (40, .092), (90, .088), (180, .086)), f((0, 1.560), (45, 1.584), (90, 1.612), (180, 1.612)), f((0, .025), (90, .022), (180, .022))
+    R2, Z2, A2 = f((0, .126), (40, .116), (90, .108), (180, .101)), f((0, 1.505), (30, 1.530), (60, 1.572), (90, 1.592), (180, 1.578)), f((0, .036), (50, .030), (90, .022), (180, .025))
+    k = np.ones(5) / 5
+    R1, Z1, A1, R2, Z2, A2 = (np.convolve(np.r_[a[-2:], a, a[:2]], k, 'valid') for a in (R1, Z1, A1, R2, Z2, A2))
+    an = [(1, x) for x in np.radians([215, 170, 125, 80, 35, -5])] + [(2, x) for x in np.radians([70, 40, 8, -28, -70, -115])]
+    fila, pl = [], []
+    for i, (cual, a) in enumerate(an):
+        R, Z, A = (R1, Z1, A1) if cual == 1 else (R2, Z2, A2)
+        # el pliegue da la vuelta corriéndose de a poco hacia abajo: lomos redondos y valles cortos
+        g = np.abs(np.sin(a * 1.5 + th * (1.0 if cual == 1 else -1.5) + 0.5 * np.sin(2 * th + cual))) ** 0.7
+        r = A * (0.86 + 0.17 * g + 0.05 * np.sin(3 * th + 2 * cual) * np.cos(a))
+        rr, zz = R + np.cos(a) * r, Z + np.sin(a) * r
+        fila.append(np.stack([np.sin(th) * rr, 0.004 - np.cos(th) * rr * 1.03, zz], 1)); pl.append(np.full(NA, i + 0.0) + th * 0)
+    V = np.concatenate(fila); T = tubo(np.arange(len(V)).reshape(len(fila), NA))
+    # la vuelta de arriba y la de abajo se tocan en el valle; hacia afuera, según de qué rollo es cada anillo
+    ce = np.concatenate([np.stack([np.sin(th) * R, 0.004 - np.cos(th) * R * 1.03, Z], 1) for R, Z in [(R1, Z1) if c == 1 else (R2, Z2) for c, _ in an]])
+    T = mirar_a(V, T, V - ce); partes = [rigida(V, T, 'bufanda', 'Neck')]
+    # nudo y punta: la tela que sale del nudo se apoya en lo que haya debajo (remera, chaleco)
+    pecho = bvh(m0['V'], m0['T'][np.isin(m0['P'], [PZ[x] for x in ('camiseta', 'chaleco', 'ribete')])])
+    n = 12; t = 2 * np.pi * np.arange(n) / n; c = np.array([0.022, -0.158, 1.482]); filas = []
+    for u, s_ in ((-0.98, .30), (-0.55, .86), (0.0, 1.0), (0.55, .84), (0.98, .30)):
+        g = 1 + 0.10 * np.cos(4 * t + u * 2); filas.append(c + np.stack([u * 0.027 + 0.004 * np.sin(t), -np.cos(t) * 0.0165 * s_ * g, np.sin(t) * 0.024 * s_ * g + u * 0.008], 1))
+    K = np.concatenate(filas + [filas[0].mean(0)[None], filas[-1].mean(0)[None]]); q0, q1 = n * 5, n * 5 + 1
+    TK = np.concatenate([tubo(np.arange(n * 5).reshape(5, n)), [(q0, (j + 1) % n, j) for j in range(n)], [(q1, n * 4 + j, n * 4 + (j + 1) % n) for j in range(n)]])
+    for a_, b_ in ((0, len(TK) - 2 * n), (len(TK) - 2 * n, len(TK) - n), (len(TK) - n, len(TK))):
+        TK[a_:b_] = mirar_a(K, TK[a_:b_], K - c)
+    partes.append(rigida(K, TK, 'bufanda', 'Neck'))
+    for x0, x1, z1, w1, sal in ((0.030, 0.052, 1.372, 0.029, 0.013), (0.012, 0.004, 1.402, 0.024, 0.009)):
+        NF, us = 7, np.linspace(-1, 1, 7); G = []
+        for i in range(NF):
+            v = i / (NF - 1); w = 0.012 + (w1 - 0.012) * ss(0, 0.8, v); cx, cz = x0 + (x1 - x0) * v, 1.482 + (z1 - 1.482) * v
+            X = cx + us * w; Z = cz - 0.010 * us * v; y = []
+            for x, z in zip(X, Z):
+                h = pecho.ray_cast(Vector((x, -0.4, z)), Vector((0, 1, 0)))[0]; y.append(h.y if h else -0.14)
+            y = np.array(y); y = np.minimum(y, np.convolve(np.r_[y[0], y, y[-1]], [.3, .4, .3], 'valid')); y = np.minimum(y, y.mean() + 0.004) - sal + 0.0045 * np.cos(us * 7.5 + v) * (0.5 + 0.5 * v)
+            y = y * ss(0, 0.45, v) + (1 - ss(0, 0.45, v)) * np.minimum(y, -0.160)
+            G.append(np.stack([X, y, Z], 1))
+        G = np.array(G); D = G + [0, 0.0055, 0]; o = np.concatenate([G.reshape(-1, 3), D.reshape(-1, 3)]); m_ = NF * 7; TT = []
+        for i in range(NF - 1):
+            for j in range(6):
+                a = i * 7 + j; TT += [(a, a + 1, a + 8), (a, a + 8, a + 7)]
+        bo = [*range(0, 7), *[i * 7 + 6 for i in range(1, NF)], *[(NF - 1) * 7 + j for j in range(5, -1, -1)], *[i * 7 for i in range(NF - 2, 0, -1)]]
+        TT = mirar_a(o, np.array(TT), np.tile([0, -1.0, 0], (len(o), 1)))
+        TB = np.array([t_ for a, b in zip(bo, bo[1:] + bo[:1]) for t_ in ((a, b, b + m_), (a, b + m_, a + m_))]); TB = mirar_a(o, TB, o - o.mean(0))
+        partes.append(rigida(o, np.concatenate([TT, TB]), 'bufanda', 'Neck'))
+    r = unir(*partes); vieja = np.isin(m0['P'], [PZ['bufanda']])
+    r['W'] = pesos_cerca(m0, vieja, r['V'], 12); r['W'] = suavizar(r['V'], r['T'], 1.0, 4, 0.5, r['W']); i = np.argsort(r['W'], 1)[:, :-4]; np.put_along_axis(r['W'], i, 0, 1); r['W'] /= r['W'].sum(1, keepdims=True)
+    r['S'] = np.zeros((len(r['V']), 4))
+    return r
+
+
 def armar(m0, cual):
     # cuerpo entero ('m' o 'f') sin agrandar: ropa y brazos comunes + cabeza + rapado + peinados
-    comun = recortar(m0, ~np.isin(m0['P'], [PZ['cara'], PZ['pelo_jopo']]))
+    comun = recortar(m0, ~np.isin(m0['P'], [PZ['cara'], PZ['pelo_jopo'], PZ['bufanda'], PZ['correa_antiparras']]))
+    i = np.unique(comun['T'][np.isin(comun['P'], [PZ['antiparras'], PZ['lentes']])]); comun['V'][i] += [0, 0.009, -0.004]      # apoyadas en el pelo nuevo
+    comun = unir(comun, bufanda_nueva(m0))
     q = ROSTROS[cual]
-    ps = [comun, cabeza(m0, cual), pelo_rapado(q, cual == 'f'), *[f(q) for f in PEINADOS[cual]]]
+    ps = [comun, cabeza(m0, cual), pelo_rapado(q, cual == 'f'), correa_nueva(q), *[f(q) for f in PEINADOS[cual]]]
     S = [np.zeros((len(p['V']), 4)) for p in ps]
     for s, p in zip(S, ps):
         if 'S' in p:
@@ -543,7 +600,7 @@ def guardar(ma, mu, tex, dir_):
             V[i, :2] += V[i, :2] / np.linalg.norm(V[i, :2], axis=1)[:, None] * (0.0022 + 0.0030 * ss(-0.02, 0.06, V[i, 1]))[:, None]
         N = normales_pieza(m, V); m = repartir(m)
         if cual in ('m', 'f'):
-            c, ini = compactar(dict(m, V=V, NE=N), ini=True); base_ = ini
+            c, ini = compactar(dict(m, V=V, NE=N, PAR=m['PAR'] * CUERPOS[cual]['cabeza']), ini=True); base_ = ini
         else:                                  # mismos vértices que el 'm': se toma la esquina que representa a cada uno
             p, n = V[m['T'].ravel()[base_]], N.reshape(-1, 3)[base_]
             c = dict(pos=np.stack([p[:, 0], p[:, 2] + 0.032, -p[:, 1]], 1).astype('<f4'), nor=np.stack([n[:, 0], n[:, 2], -n[:, 1]], 1).astype('<f4'))
