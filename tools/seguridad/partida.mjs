@@ -6,7 +6,8 @@ import { estadoCaida, fisicaAire, fisicaDeslizar, empezarDeslizar, terminarDesli
 import { tapado } from '../../public/js/lanzables.js';
 import { normalizar, motivoNoEncaja } from '../../public/js/construccion.js';
 import { WEAPONS, GRID, structKey } from '../../public/js/items.js';
-import { darMargen, revisarMovimiento, siguienteEstado, seVen, vueloValido, anotarLugar, pasaBala } from '../../servidor/trampas.js';
+import { darMargen, revisarMovimiento, siguienteEstado, dejarPlanear, seVen, vueloValido, anotarLugar, pasaBala } from '../../servidor/trampas.js';
+import { TRAMPOLIN } from '../../public/js/pinchos.js';
 import { centroDe } from '../../public/js/puertas.js';
 import { premioPartida, PREMIOS, rng } from '../../public/js/tienda.js';
 import { Cuentas } from '../../servidor/cuentas.js';
@@ -27,14 +28,14 @@ console.log(`Jugar bien no se frena (semilla ${semilla})`);
 {
   // Personas de mentira con la física de verdad del juego: caen del bus, corren, saltan, trepan, se deslizan, nadan, suben
   // rampas y vuelan con granadas de impulso. La red junta y demora los mensajes.
-  let mensajes = 0, frenados = 0, enAire = 0, aterrizo = 0, primero = '';
+  let mensajes = 0, frenados = 0, enAire = 0, aterrizo = 0, planeo = 0, primero = '';
   for (let n = 0; n < 60; n++) {
     const world = n % 4 ? base : base.copia(), poi = base.pois[n % base.pois.length];
     const x = poi.x + entre(-60, 60), z = poi.z + entre(-60, 60), aire = n % 3 === 0;
     const me = { pos: new THREE.Vector3(x, 0, z), vel: new THREE.Vector3(), yaw: entre(-3, 3), pitch: entre(-1.2, 0.5), state: aire ? 'falling' : 'ground', onGround: false, minVy: 0, ...estadoPie(), ...estadoCaida() };
     me.pos.y = aire ? world.terrainHeight(x, z) + 257 : world.groundHeight(x, z) + 0.01;
     const p = jugador(n + 1, me.pos.toArray(), me.state), room = sala(world, [p]);
-    let t = 1e6, llega = t, manda = 0, corre = true, salta = 0, giro = 0, desliza = 0, imp = false;
+    let t = 1e6, llega = t, manda = 0, corre = true, salta = 0, giro = 0, desliza = 0, imp = false, tramp = 0;
     const cola = [], fps = [20, 30, 60, 144][n % 4], dt = 1 / fps;
     for (let k = 0; k < (aire ? 70 : 40) * fps; k++) {
       t += dt * 1000;
@@ -61,6 +62,9 @@ console.log(`Jugar bien no se frena (semilla ${semilla})`);
           if (!world.structs.has(s.key) && !motivoNoEncaja(world, s)) world.addStruct(s);
         }
         if (n % 5 === 1 && !imp && k > 20 * fps) { imp = true; const v = [entre(-15, 15), 20, entre(-15, 15)]; empujar(me, v); darMargen(p, 70, t); }
+        // un trampolín: para arriba y, en lo más alto, el paracaídas
+        if (n % 5 === 2 && !tramp && k > 15 * fps && me.onGround) { tramp = 1; empujar(me, [me.vel.x, TRAMPOLIN.VEL, me.vel.z]); cola.push({ en: llega = Math.max(llega, t + entre(20, 150)), rebote: true }); }
+        else if (tramp === 1 && me.vel.y <= 0) { tramp = 2; if (!me.onGround && me.pos.y - world.groundHeight(me.pos.x, me.pos.z, me.pos.y) > 5) { me.state = 'glider'; planeo++; } }
         const nada = world.groundHeight(me.pos.x, me.pos.z, me.pos.y) < MOV.AGUA;
         if (desliza > 0) { desliza -= dt; if (puedeDeslizar(me, nada)) empezarDeslizar(me); }
         const ent = { x: fwd.x, z: fwd.z, fw: 1, lat: 0, corre, tira: false, saltando: false };
@@ -78,8 +82,9 @@ console.log(`Jugar bien no se frena (semilla ${semilla})`);
       }
       while (cola.length && cola[0].en <= t) {
         const m = cola.shift();
+        if (m.rebote) { dejarPlanear(p, m.en); continue; }
         mensajes++;
-        const s = siguienteEstado(p.state, m.s), no = revisarMovimiento(room, p, m.p, s, m.en);
+        const s = siguienteEstado(p.state, m.s, p, m.en), no = revisarMovimiento(room, p, m.p, s, m.en);
         if (no) { frenados++; primero ||= `${no.por} n=${n} de ${p.pos} a ${m.p} (${p.state} → ${m.s})`; p.margen = null; }
         p.pos = m.p; p.state = s;
         if (s !== m.s) { frenados++; primero ||= `estado ${m.s} → ${s}`; }
@@ -87,7 +92,7 @@ console.log(`Jugar bien no se frena (semilla ${semilla})`);
     }
   }
   ok(!frenados, `${mensajes} posiciones de 60 personas (${aterrizo} aterrizajes, ${enAire} cuadros en el aire): ${frenados} frenadas ${primero}`);
-  ok(mensajes > 30000 && aterrizo >= 15 && enAire > 5000, 'y la prueba usa de todo');
+  ok(mensajes > 30000 && aterrizo >= 15 && enAire > 5000 && planeo >= 8, `y la prueba usa de todo (${planeo} saltos en trampolín)`);
 }
 
 console.log('Trampas al moverse');

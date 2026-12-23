@@ -21,7 +21,7 @@ Para jugar solo contra bots, tocá el botón grande **Jugar**: crea una sala con
 
 ## Portada de juegos
 
-La página principal (`/`) es una lista de juegos: arriba el juego destacado grande con su botón **Jugar**, abajo *Todos los juegos* con una tarjeta por juego y al final *Más juegos en camino*. Hoy está Fortnine, que se abre en `/salto-final`; desde su menú, **← Juegos** vuelve a la portada.
+La página principal (`/`) es una lista de juegos: arriba el juego destacado grande con su botón **Jugar**, abajo *Todos los juegos* con una tarjeta por juego y al final *Más juegos en camino*. Hoy están Fortnine (`/salto-final`), [Gran Tropezón](#gran-tropezón-carrera-de-obstáculos) (`/juegos/obstaculos/`) y [Kartazo](#kartazo-carreras-de-karts) (`/juegos/karts/`); desde el menú de cada uno, **← Juegos** vuelve a la portada.
 
 ![Portada con la lista de juegos](docs/portada.jpg)
 
@@ -34,6 +34,50 @@ La página principal (`/`) es una lista de juegos: arriba el juego destacado gra
 5. Para que use la cuenta: `montarCuenta(elemento)` de `public/cuenta/panel.js` pone el botón con usuario, pavos y amigos; y en el servidor, `premiar(sala, j, { partida, puesto, detras })` de `crearSalas` da los pavos al terminar.
 
 El nombre del sitio ("Pochoclo Arcade") y el lema se cambian en `SITIO`, en el mismo archivo; en el logo la última palabra del nombre va en dorado. La portada de Fortnine se saca del juego con `node tools/portada/captura.mjs`.
+
+## Gran Tropezón (carrera de obstáculos)
+
+El segundo juego de la portada, en `/juegos/obstaculos/`. Hasta 24 corredores largan a la vez y en cada ronda quedan afuera los últimos, hasta que gana uno solo. Se puede jugar con amigos por código, con cualquiera (**Jugar**) o contra bots, con el traje que tenés puesto en tu cuenta.
+
+![Gran Tropezón: cuatro momentos de una partida](docs/obstaculos.jpg)
+
+- **Rondas:** 2, 3 o 4 según cuántos arrancan (con 24 pasan 15, 10, 6 y gana 1). Antes de cada una la cámara muestra el recorrido; después, los que quedan afuera caen por una trampa, y al final hay podio.
+- **Ocho recorridos.** Carreras: *Valle de los Molinos*, *La Puerta Equivocada*, *La Pochoclera*, *Cuesta de las Bochas*, *Noche de Neón* y la final *La Cumbre*, donde gana el primero que toca el pochoclo de oro. De aguantar: *La Calesita* y *La Merienda* (galletitas que se rompen al pisarlas), que también puede ser final. Cambian un poco en cada partida.
+- **Controles:** WASD o flechas para correr, Espacio salta, Shift, F o clic se zambulle, E o clic derecho agarra a otro, 1 a 8 gestos, Enter chat. También anda con joystick y en el celular.
+- **Calidad:** se elige sola según la compu (Mínima, Muy baja, Baja, Media o Alta) y baja o sube según los cuadros por segundo. Se puede fijar en Opciones.
+- **Cómo funciona:** los obstáculos no viajan por la red: se calculan con la hora de la ronda, así que todos los ven en el mismo lugar. Cada persona mueve a su corredor y el servidor decide quién llegó, quién cayó y quién pasa. Cada persona baja 1,3 KB/s con 8 corredores (medido) y unos 4 con 24 (calculado).
+- **Código:** `public/juegos/obstaculos/js/` (`fisica.js`, `recorridos.js` y `reglas.js` también los usa el servidor), `servidor/juegos/obstaculos.js` y `obstaculosBots.js`. Los modelos (`tropezon.glb`) salen de `tools/blender/tropezon.py`.
+
+```bash
+node tools/obstaculos/bots.mjs        # corren bots solos por cada recorrido: se puede terminar y cuánto tardan
+node tools/obstaculos/servidor.mjs    # una partida entera contra el servidor de verdad (~1 min)
+node tools/obstaculos/navegador.mjs   # dos personas en el navegador, de la sala al podio (~1 min; CAPTURAS=carpeta)
+node tools/obstaculos/captura.mjs     # rehace la imagen de la portada
+```
+
+Para probar: `SF_TROPEZON=molinos,merienda` fija los recorridos, `SF_TROPEZON_RAPIDO=0.1` acorta las esperas y `SF_TROPEZON_AGUANTE=20` pone un tope de segundos a las rondas de aguantar.
+
+## Kartazo (carreras de karts)
+
+El juego de karts de la portada, en `/juegos/karts/`. Hasta 12 corredores entre personas y rivales de la compu. Se puede correr con cualquiera (**Correr ya**), con amigos por código (**Crear sala**) o **Contra la compu**, y usa la misma cuenta, los mismos amigos y los mismos pavos que los demás juegos.
+
+![Kartazo: las cuatro pistas](docs/karts.jpg)
+
+- **Cuatro pistas:** Costanera, Quebrada, Glaciar y Feria nocturna, todas con atajo y rampas. Se corren sueltas (se vota o la elige quien creó la sala) o las cuatro seguidas en una **copa** por puntos.
+- **Ocho pilotos y seis karts** que se combinan (carpincho, yaguareté, llama, pingüino, tatú, hornero, zorro y yacaré; clásico, choripán, colectivo, mate, buggy y fórmula). Cambian la velocidad, la aceleración, el manejo y el peso, y ninguno es mejor en todo.
+- **Manejo:** saltar mientras doblás empieza un derrape, que carga un turbo de tres niveles. También dan turbo los trucos en las rampas, las flechas del piso, salir justo en la largada y andar pegado atrás de otro. Los alfajores suben un poco la velocidad máxima (hasta diez).
+- **Diez poderes** en las cajas: nitro, triple nitro, bombucha, triple bombucha, barrilete, dulce de leche, burbuja, nieve loca, murga y bondi expreso. A los que van últimos les tocan los mejores.
+- **Controles:** flechas o WASD, Espacio salta y derrapa, E o Shift usa el poder, C mira para atrás, Escape pausa. También anda con joystick y en el celular, con botones en la pantalla.
+- **Calidad:** se elige sola según la placa (Mínima, Baja, Media o Alta) y la resolución sube y baja durante la carrera para que ande fluido. Se puede fijar en Opciones. En Mínima y Baja los karts y el decorado se simplifican al cargar.
+- **Cómo funciona:** cada persona mueve su kart con la misma física que usa el servidor para los rivales, y el servidor controla que el avance sea posible, reparte los poderes y decide la llegada. Las posiciones de todos van juntas en un mensaje binario 15 veces por segundo (21 bytes por kart: 1,9 KB/s por persona con 6 karts, medido). Si se corta la conexión, el kart sigue corriendo solo hasta que volvés.
+- **Código:** `public/juegos/karts/js/` (`pista.js`, `pistas/`, `fisica.js`, `piloto.js`, `poderes.js` y `catalogo.js` también los usa el servidor) y `servidor/juegos/karts.js`. Los modelos salen de `tools/blender/karts/`; los sonidos y la música se hacen por código.
+
+```bash
+node tools/karts/vueltas.mjs     # los rivales dan vueltas por cada pista: se puede terminar y cuánto tardan
+node tools/karts/pruebas.mjs     # poderes, red y una carrera entera contra el servidor de verdad (~1 min)
+node tools/karts/juego.mjs       # dos personas en el navegador, copa, cortes, celular y calidades (~3 min; CAPTURAS=carpeta)
+node tools/karts/capturas.mjs    # rehace las imágenes de las pistas y la de la portada
+```
 
 ## Jugar online (Render gratis)
 
@@ -71,7 +115,7 @@ Cada vez que se mergea algo a `main`, Render lo sube solo (`autoDeployTrigger: c
 | `SF_JUGADORES_MAPA` | Fija para cuántos jugadores es el mapa (ver [el mapa según los jugadores](#mecánicas)), para probar. Sin la variable se cuentan las personas y los bots de la partida. | sin poner |
 | `SF_PRUEBAS` | `1` deja mover a un jugador de golpe a cualquier lado (lo usan las pruebas y las capturas). Sin la variable el servidor revisa cada movimiento (`servidor/trampas.js`). | sin poner |
 | `SF_CONEXIONES` | Conexiones de juego abiertas a la vez desde una misma dirección de internet (120 si no está; toda una escuela suele salir por la misma). | sin poner |
-| `SF_ARMAS` | `1` arranca cada partida con 5 armas y munición, para probar (otro número: empieza por esa arma de `items.js`; `7` trae las nuevas y las granadas). | sin poner |
+| `SF_ARMAS` | `1` arranca cada partida con 5 armas y munición, para probar (otro número: empieza por esa arma de `items.js`; `7` trae las nuevas y las granadas; `9`, también las trampas y trampolines). | sin poner |
 | `SF_TORMENTA` | Multiplica los tiempos de la tormenta, para probar el final sin esperar (`0.1` = diez veces más rápido). | sin poner |
 | `SF_WS_COMPRIMIR` | `1` comprime los mensajes del WebSocket (permessage-deflate): gastan unas 5 veces menos datos, pero en 0,1 CPU traba la partida. Apagado si no está. | sin poner |
 
@@ -129,7 +173,7 @@ Al abrir el juego podés **crear una cuenta** (arrancás con **1000 pavos**, la 
 - **Skins (84):** 38 trajes (16 humanos, 10 monstruos, 8 animales, 4 robots), 14 mochilas, 11 picos, 10 planeadores y 11 envoltorios para las armas, en las mismas cinco rarezas del loot (Común a Legendaria). Los trajes tienen cuerpo de varón o de mujer, tres complexiones, seis peinados y ropa propia con volumen (buzo con capucha, campera, tapado, túnica, pantalón recto, armadura). Todas usan el mismo esqueleto, la misma altura y la misma hitbox: son solo de mirar, ninguna da ventaja. Las capas, las colas, las alas y las antenas se mueven solas con la carrera y el viento. Se ven en la partida, también en los demás jugadores y en los bots.
 - **Bailes (11):** ver [Bailes](#bailes).
 - **Tienda:** 2 destacadas y 6 del día (uno de ellos siempre es un baile), distintas para cada cuenta, que cambian a la medianoche de Buenos Aires. **Sortear otras** la vuelve a sortear: 100, 200, 400, 800 y 1600 pavos. Al tocar una skin se abre su **ficha** a pantalla completa con el personaje en 3D; para comprar hay que **mantener apretado** el botón, así nadie gasta sin querer, y al comprar aparece el festejo con *Equipar*.
-- **Casillero:** equipar lo que tenés (también con doble clic) y vender (devuelve el 40 %; pide tocar dos veces). En la sala de espera, *Cambiar skins*.
+- **Casillero:** se ordena por rareza, últimas o nombre, se filtra por rareza y con *Ver las que me faltan* muestra el resto y en qué caja sale cada una. Equipar lo que tenés (también con doble clic) y vender (devuelve el 40 %; pide tocar dos veces). En la sala de espera, *Cambiar skins*.
 - **Cajas:** ruleta como en los shooters. Recluta (300), Arsenal (400, picos y envoltorios), Salvaje (600, monstruos, animales, robots y mochilas), Fiesta (350, solo bailes) y Leyenda (1200, de Rara para arriba). El menú muestra la probabilidad de cada rareza. Si sale una repetida, devuelve la mitad de lo que vale.
 - **Apuestas:** cara o cruz (de 10 a 2000 pavos, 50 y 50) y contrato (5 skins de una rareza por 1 de la siguiente).
 - **Pavos por partida:** 20 por jugar, 25 por eliminar a una persona, 10 por un bot (hasta 20), y 150 por ganar contra personas o 60 si eran solo bots. Ganar en menos de un minuto no da los de la victoria, y las partidas dan hasta 5000 pavos por día.
@@ -312,6 +356,10 @@ Para recorrer la isla sin jugar, con el servidor levantado abrí http://localhos
 - **Puertas.** Las 177 puertas de las casas arrancan cerradas y se abren y se cierran con un toque de **E**; corriendo contra una cerrada se abre de un empujón, con más ruido. Siempre se abren para el lado contrario al tuyo. Cerradas frenan balas, granadas, explosiones y la vista, así que sirven para esconderse y curarse. Una pared construida y editada con hueco de puerta también tiene su puerta, y la puede abrir cualquiera. Los derribados pueden abrirlas. Pruebas: `node tools/puertas/pruebas.mjs` y `node tools/puertas/navegador.mjs`.
 
   ![Una puerta recién abierta](docs/puertas.jpg)
+
+- **Trampas y trampolines.** Salen en los cofres y en el piso, y se ponen con el clic en una construcción; mirando al suelo ponen también su piso, sin gastar material. La trampa de pinchos va en pisos, paredes y techos planos: cuando un rival se acerca suena, y un tercio de segundo después salen los pinchos y hacen 150 de daño. El trampolín manda a cualquiera unos 27 metros para arriba y en lo más alto se abre el paracaídas. Se rompen con la pieza donde están. Pruebas: `node tools/pinchos/pruebas.mjs` y `node tools/pinchos/navegador.mjs`.
+
+  ![Trampas de pinchos en un piso y una pared, y un trampolín](docs/trampas.jpg)
 
 - **Granadas.** La granada explota a los 2,6 segundos, rebota y hace hasta 100 de daño; lo que está detrás de una pared no lo recibe. La de impulso explota al tocar algo y manda a volar a todos los que están cerca (también al que la tiró), sin daño por la caída que viene después. Con el botón apretado se ve el arco de por dónde va a ir; al soltar se tira y con el otro botón te arrepentís.
 
@@ -552,13 +600,14 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/golpes.js`: daño visible en el cliente: grietas encima de las piezas dañadas (shader procedural), barra de vida de lo que golpeás o mirás y el punto débil del pico (círculo, crítico, número, aro y sonido). El servidor elige el punto débil y decide si un golpe fue crítico.
 - `tools/golpes/pruebas.mjs`: pruebas del punto débil y la vida de lo dañado contra el servidor de verdad (por WebSocket): `node tools/golpes/pruebas.mjs`.
 - `public/js/sonidos.js`: el banco de sonidos: más de 100 efectos hechos por código (sin archivos de audio), que se calculan una sola vez al entrar.
-- `public/js/audio.js`: el motor de sonido: reproduce los sonidos del banco según de dónde vienen y a qué distancia, con un volumen por canal (efectos, ambiente, interfaz, música y bailes) y un tope de sonidos a la vez para compus flojas.
-- `public/js/sonidoJuego.js`: los sonidos que salen de lo que pasa en la partida: pasos según el piso (también los de los demás), recarga por etapas, bus, cofres cercanos y ambiente de cada zona. `public/js/sonidoMenu.js`: los sonidos de los botones del menú y la configuración.
+- `public/js/audio.js`: el motor de sonido: reproduce los sonidos del banco según de dónde vienen y a qué distancia, con un volumen por canal (efectos, ambiente, interfaz, música y bailes) y un tope de sonidos a la vez para compus flojas. Los tiros, golpes y explosiones dejan un eco distinto adentro de una casa, entre edificios o a campo abierto (se apaga en calidad Mínima y Muy baja), y lo que pasa en el piso de abajo se oye apagado.
+- `public/js/sonidoJuego.js`: los sonidos que salen de lo que pasa en la partida: pasos según el piso (también los de los demás), recarga por etapas, bus, cofres cercanos, el eco del lugar y el ambiente de cada zona (pájaros, grillos, olas, ráfagas, campanitas en los pueblos). `public/js/sonidoMenu.js`: los sonidos de los botones del menú y la configuración.
 - `tools/audio/pruebas.mjs`: pruebas del sonido (`PARTE=banco` o `PARTE=partida` para correr una mitad; `WAV=carpeta` guarda los sonidos para escucharlos).
-- `public/js/musicaFondo.js`: la música de fondo (temas, arreglos y cuándo suena cada uno). `tools/audio/musica.mjs`: sus pruebas (`WAV=carpeta` guarda cada tema para escucharlo).
+- `public/js/musicaFondo.js`: la música de fondo (temas, arreglos y cuándo suena cada uno). `public/js/sintetizador.js`: los instrumentos, que también usa Gran Tropezón. `tools/audio/musica.mjs`: sus pruebas (`WAV=carpeta` guarda cada tema para escucharlo).
 - `public/js/punteria.js`: dispersión, retroceso, cadencia y cambio de arma del jugador propio. `public/js/proyectiles.js`: balas y cohetes que viajan. `public/js/lanzables.js`: cómo vuela y rebota una granada (la misma cuenta en el servidor y en el juego), `public/js/granadas.js`: el arco y las granadas en pantalla, `servidor/granadas.js`: tirarlas, explotar y empujar. `public/js/suministros.js` (dónde y cuándo caen, compartido), `public/js/suministros3d.js` (cómo se ven) y `servidor/suministros.js` (globo, abrir y qué traen): las cajas en globo. `tools/granadas/`: sus pruebas, contra el servidor (`pruebas.mjs`) y en el juego (`navegador.mjs`). `tools/combate/`: pruebas del servidor (`servidor.mjs`) y de las armas en el juego (`juego.mjs`).
 - `public/js/equipos.js`: modos de equipo y reglas del derribado (compartido). `servidor/equipos.js`: compañeros, derribar, levantar y puestos. `public/js/equipoJuego.js`: los compañeros en pantalla y el cartel de derribado. `tools/equipos/`: sus pruebas, contra el servidor (`pruebas.mjs`) y en el juego (`navegador.mjs`).
 - `public/js/puertas.js`: las puertas que se abren y se cierran, de la isla y de las construcciones (compartido con el servidor). `public/js/puertas3d.js`: su dibujo y el giro de la hoja. `tools/puertas/`: sus pruebas.
+- `public/js/pinchos.js`: reglas de las trampas de pinchos y los trampolines (compartido). `servidor/pinchos.js`: ponerlas, quién las pisa y el daño. `public/js/pinchos3d.js`: sus modelos, la vista previa y el movimiento. `tools/pinchos/`: sus pruebas.
 - `public/js/efectos.js` (y `public/efectos.css`): efectos visuales del cliente: partículas (dos sistemas de puntos con tope), estelas de las balas, fogonazos, impactos, explosiones, polvo, escombros, brillos, sacudida de cámara, daño direccional, poca vida y todo lo de la tormenta (pared con shader, bruma violeta, viñeta, motas, relámpagos, sonido, aviso y anuncio). `tools/efectos/pruebas.mjs`: sus pruebas (necesitan Playwright).
 - `public/js/musica.js`: la música de cada baile, sintetizada al tempo de su animación. `public/js/ruletaBailes.js`: la ruleta de bailes de la partida. `tools/bailes/`: sus pruebas.
 - `public/models/*.glb`: modelos 3D hechos en Blender (personaje, `cuerpos.glb` con el cuerpo femenino y las complexiones, `ropa.glb` con las prendas, bus volador, auto, paracaídas, armas y pico, cofre y objetos del piso). El color de la ropa y de las rarezas se tiñe en el juego.
@@ -588,6 +637,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `tools/construccion/pruebas.mjs`: pruebas de la construcción. `tools/construccion/red.mjs`: el servidor rechaza piezas que no encajan.
 - `public/js/skins.js`: catálogo de skins, rarezas y precios (cliente y servidor). `public/js/tienda.js`: reglas de la tienda, cajas, apuestas y pavos por partida (cliente y servidor).
 - `public/js/aspecto.js`: cómo se ve cada skin (cuerpo, piezas que se esconden, prendas, shader de colores, patrones y efectos, accesorios colgados de los huesos). `public/js/piezas.js`: la tabla de piezas del personaje, que también leen los scripts de Blender. `public/models/skins.glb`: los accesorios, hechos con `tools/blender/skins_base.py`, `skins.py` y `skins_export.py`. `public/skins.html`: vitrina de todas las skins.
+- `public/js/cajasDibujo.js`: el dibujo de cada caja (SVG).
 - `public/js/menu.js`: el menú con cuentas (tienda, casillero, cajas, apuestas, admin) y quién lleva la vitrina a la sala de espera. `public/js/vitrina.js`: el personaje del menú, los de la sala de espera en 3D (modo sala) y las fotos de las tarjetas.
 - `public/fonts/`: la fuente Anton de los títulos y botones (licencia OFL en `OFL-anton.txt`). `public/menu.css`: todo el estilo de la pantalla de carga, el menú, la tienda, las cajas y la sala. `public/style.css`: lo que queda en común (base, miras, HUD del auto, configuración y ruleta de bailes).
 - `public/js/pirata.js` y `public/pirata.css`: la tienda pirata (medalla, cartel en la partida, pantalla de reclamar, tienda gratis).
@@ -607,7 +657,13 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 ![Tienda pirata: ¡Acceso a la tienda pirata desbloqueado! con el botón Reclamar](docs/pirata_desbloqueado.jpg)
 ![Tienda pirata: reclamado, todo gratis por 14 días](docs/pirata_reclamado.jpg)
 ![Tienda pirata activa: precios tachados, GRATIS y cuenta regresiva](docs/pirata_tienda.jpg)
+![Casillero: orden, filtro por rareza y las que faltan](docs/menu_casillero.jpg)
+
+![Las cinco cajas, cada una con su dibujo y sus probabilidades](docs/menu_cajas.jpg)
+
 ![Abriendo una caja: la ruleta en movimiento](docs/menu_caja.jpg)
+
+![Configuración por temas](docs/menu_config.jpg)
 ![Apuestas: cara o cruz y contrato](docs/menu_apuestas.jpg)
 ![Panel admin: dar pavos y skins](docs/menu_admin.jpg)
 ![Los 38 trajes: humanos, monstruos, animales y robots, todos del mismo tamaño](docs/skins_trajes.jpg)

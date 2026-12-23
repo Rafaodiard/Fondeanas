@@ -12,7 +12,7 @@ const TECLAS = [
 ];
 
 /** caja: #clickToPlay. seguir(), config(), abrirMapa() y salir() hacen lo de cada botón; sesion.cuenta trae los desafíos. */
-export function crearPausa({ caja, sesion, seguir, config, abrirMapa, salir }) {
+export function crearPausa({ caja, sesion, sfx, seguir, config, abrirMapa, salir }) {
   const $ = (s) => caja.querySelector(s);
   const desafios = $('.p-desafios'), teclas = $('.p-teclas'), btnSalir = $('#btnSalirPartida'), textoSalir = btnSalir.textContent;
   let jugo = false, seguroT = 0;
@@ -63,7 +63,7 @@ export function crearPausa({ caja, sesion, seguir, config, abrirMapa, salir }) {
     /** Partida nueva: vuelve a "Hacé clic para jugar". */
     reiniciar() { jugo = false; },
     mostrar(si) {
-      if (si) { caja.classList.toggle('pausa', jugo); if (jugo) pintar(); } else noSalir();
+      if (si) { caja.classList.toggle('pausa', jugo); if (jugo) { pintar(); if (caja.classList.contains('hidden')) sfx.abre(); } } else noSalir();
       caja.classList.toggle('hidden', !si);
     },
   };

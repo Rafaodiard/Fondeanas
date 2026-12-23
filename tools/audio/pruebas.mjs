@@ -76,6 +76,8 @@ try {
   console.log('Motor');
   await page.mouse.click(10, 10);
   const motor = await page.evaluate(async () => {
+    const conecta = AudioNode.prototype.connect; let salida = null;
+    AudioNode.prototype.connect = function (d, ...r) { if (d instanceof AudioDestinationNode) salida = this; return conecta.call(this, d, ...r); };
     const A = await import('/js/audio.js'), S = await import('/js/sonidos.js');
     const src = await (await fetch('/js/audio.js')).text();
     const faltan = [...src.matchAll(/(?:tocar|ui)\('(\w+)'[,)]/g)].map((m) => m[1]).filter((n) => !S.RECETAS[n]);
@@ -96,7 +98,23 @@ try {
       AudioNode.prototype.connect = orig;
       return v ? { pan: pan ?? 0, vol } : null;
     };
-    return { faltan, recargas, fallan, tope, estado: ctx.state,
+    // eco: la energía que queda sonando de 0,55 a 1,2 s después de un golpe corto en cada lugar
+    const an = ctx.createAnalyser(); an.fftSize = 2048; salida.connect(an);
+    const dormir = (ms) => new Promise((r) => setTimeout(r, ms)), onda = new Float32Array(2048);
+    const cola = async (lugar, prende = true) => {
+      A.setEco(prende); A.ecoLugar(lugar); await dormir(2200);
+      const t0 = ctx.currentTime; let suma = 0, n = 0;
+      A.tocar('golpeCuerpo', { pos: { x: 3, y: 0, z: 0 }, dist: 'tiro', vol: 0.8 });
+      while (ctx.currentTime - t0 < 1.2) { await dormir(20); if (ctx.currentTime - t0 < 0.55) continue; an.getFloatTimeDomainData(onda); for (const x of onda) suma += x * x; n += onda.length; }
+      return 10 * Math.log10(suma / Math.max(1, n) + 1e-12);
+    };
+    await dormir(2500);
+    const eco = { sin: await cola({}), campo: await cola({ campo: 0.8 }), calle: await cola({ calle: 1 }), apagado: await cola({ campo: 1 }, false) };
+    A.setEco(true); A.ecoLugar({});
+    // el auto de otro: a la izquierda, y nada si está lejísimos
+    A.sfx.motor(1, 0.5, { x: -20, y: 0, z: 0 }); const auto = A.estadoAudio();
+    A.sfx.motor(1, 0.5, { x: 900, y: 0, z: 0 }); const autoLejos = A.estadoAudio().motor; A.sfx.callar();
+    return { eco, auto, autoLejos, faltan, recargas, fallan, tope, estado: ctx.state,
       izq: await izqDer({ x: -20, y: 0, z: 0 }), der: await izqDer({ x: 20, y: 0, z: 0 }), lejos: await izqDer({ x: 0, y: 0, z: -200 }), afuera: await izqDer({ x: 0, y: 0, z: -900 }) };
   });
   ok(motor.estado === 'running', 'después de un clic el sonido está prendido');
@@ -105,6 +123,10 @@ try {
   ok(motor.tope <= 24, `nunca hay más de 24 voces (${motor.tope} con todo a la vez)`);
   ok(motor.izq?.pan < -0.5 && motor.der?.pan > 0.5, `izquierda y derecha (${motor.izq?.pan.toFixed(2)} / ${motor.der?.pan.toFixed(2)})`);
   ok(motor.lejos && motor.lejos.vol < motor.izq.vol * 0.3 && !motor.afuera, 'de lejos se oye más bajo, y a 900 m nada');
+  const E = motor.eco;
+  ok(E.campo > E.sin + 6 && E.calle > E.sin + 6, `un golpe deja eco en el campo y en la calle (${E.sin.toFixed(0)} dB sin eco, ${E.campo.toFixed(0)} y ${E.calle.toFixed(0)})`);
+  ok(E.apagado < E.campo - 6, `en las calidades bajas el eco se apaga (${E.apagado.toFixed(0)} dB)`);
+  ok(motor.auto.motor > 0 && motor.auto.motorPan < -0.3 && motor.autoLejos === 0, `el auto de otro se oye del lado que está (${motor.auto.motorPan.toFixed(2)})`);
   await page.close();
   }
 
@@ -157,6 +179,21 @@ try {
   await j.evaluate(() => { window.__son.length = 0; window.__game.pulsar('KeyW'); });
   await j.waitForFunction(() => window.__son.filter((x) => x[0] === 'paso').length >= 2, null, { timeout: 40000 }).catch(() => {});
   ok(await j.evaluate(() => window.__son.filter((x) => x[0] === 'paso').length >= 2), 'caminar hace pasos');
+  // adentro de una casa y a campo abierto el eco cambia solo
+  const lugares = await j.evaluate(() => {
+    const g = window.__game, w = g.world, A = { x: 0, y: 1, z: 0 };
+    const techo = w.chestSpots.find((c) => w.sol.ray({ x: c.x, y: c.y + 1.6, z: c.z }, A, 6) < 6 && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([x, z]) => w.sol.ray({ x: c.x, y: c.y + 1.6, z: c.z }, { x, y: 0, z }, 9) < 9).length >= 3);
+    let campo = null;
+    for (let i = 0; i < 4000 && !campo; i++) { const x = Math.random() * 700 - 350, z = Math.random() * 700 - 350, y = w.groundHeight(x, z, 400); if (y > 4 && !w.inTown(x, z, 40) && w.sol.ray({ x, y: y + 1.6, z }, A, 9) >= 9) campo = { x, y, z }; }
+    g.liberar('KeyW');
+    window.__ir = (p) => { g.me.state = 'ground'; g.me.vel.set(0, 0, 0); g.me.pos.set(p.x, p.y + 0.05, p.z); };
+    return { techo: techo && { x: techo.x, y: techo.y, z: techo.z }, campo };
+  });
+  for (const [k, clave] of [['techo', 'cuarto'], ['campo', 'campo']]) {
+    await j.evaluate((p) => window.__ir(p), lugares[k]);
+    const va = await j.waitForFunction((c) => window.__A.estadoAudio().eco[c] > 0.4, clave, { timeout: 25000 }).then(() => true, () => false);
+    ok(va, `${k === 'techo' ? 'adentro de una casa' : 'a campo abierto'} el eco es el del lugar (${JSON.stringify(await j.evaluate(() => window.__A.estadoAudio().eco))})`);
+  }
   const callado = await j.evaluate(() => { window.__game.liberar('KeyW'); window.__A.sfx.viento(1); window.__A.sfx.callar(); return window.__A.estadoAudio(); });
   ok(!callado.bucles.length && !callado.motor, `callar apaga todo lo continuo (${callado.bucles})`);
   }
