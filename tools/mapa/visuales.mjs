@@ -33,16 +33,16 @@ export function pruebasVisuales({ alcances, world, fail }) {
 
 // ---------- 7) Caras al revés ----------
 function carasAlReves(fail) {
-  const L = new Lote(), I = new THREE.Matrix4();
+  const I = new THREE.Matrix4();
   let tot = 0, mal = 0;
   const porTipo = {};
   for (const [name, opts] of casos()) {
     const P = PLANOS[name](opts);
     for (const q of P.parts) {
-      for (const k of ['s', 'm', 'v', 'e']) L.b[k] = { p: [], n: [], c: [], ao: [], pat: [], tp: [] };
+      const L = new Lote();
       L.part(q, I, 0);
       const pts = [], nrm = [];
-      for (const k of ['s', 'm', 'v', 'e']) { pts.push(...L.b[k].p); nrm.push(...L.b[k].n); }
+      for (const k of ['s', 'm', 'v', 'e']) { const b = L.b[k]; for (let i = 0; i < b.n; i++) for (let e = 0; e < 3; e++) { pts.push(b.p[i * 3 + e]); nrm.push(b.nor[i * 4 + e] / 127); } }
       const nv = pts.length / 3;
       if (!nv) continue;
       let cx = 0, cy = 0, cz = 0;

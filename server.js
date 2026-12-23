@@ -21,8 +21,10 @@ import { nuevoBot, nombresBots, prepararBots, actualizarBots, alRecibirDanio, al
 import { Cuentas } from './servidor/cuentas.js';
 import { almacenPostgres } from './servidor/almacenPg.js';
 import { crearApi } from './servidor/api.js';
+import { Amigos } from './servidor/amigos.js';
+import { JUEGOS } from './public/portada/juegos.js';
 import { SKINS, EQUIPO_INICIAL, RANURAS_BAILE, baileValido } from './public/js/skins.js';
-import { servirArchivo, salud, latido, topeBots, rutaPagina, encabezadosSeguros } from './servidor/hosting.js';
+import { servirArchivo, salud, latido, topeBots, rutaPagina, encabezadosSeguros, JUEGO_CON_SALAS } from './servidor/hosting.js';
 import { nombreLimpio, nombreDeCuenta } from './servidor/nombres.js';
 import * as granadas from './servidor/granadas.js';
 import * as suministros from './servidor/suministros.js';
@@ -100,9 +102,25 @@ function alCambiarCuenta(nombre) {
       if (room.phase === 'lobby') { p.sk = cuentas.publica(u).equipo; broadcast(room, { t: 'room', room: roomInfo(room) }); }
     }
   }
+  for (const juego of juegos.values()) juego.cambioCuenta?.(nombre.toLowerCase());
 }
-const api = crearApi(cuentas, { alCambiarCuenta });
 const juegos = crearJuegos({ cuentas }); // los demás juegos de la portada, con sus propias salas (servidor/juegos/)
+// En qué sala está cada cuenta, en cualquiera de los juegos: así los amigos se ven y se unen (servidor/amigos.js)
+function lugares() {
+  const m = new Map(), principal = JUEGOS.find((j) => j.ruta === JUEGO_CON_SALAS);
+  for (const room of rooms.values()) {
+    const personas = [...room.players.values()].filter((p) => !p.bot);
+    const lugar = { juego: principal.id, nombre: principal.nombre, ruta: `${principal.ruta}?sala=${room.code}&amigo=1`, sala: room.code, entra: personas.length < MAX_PLAYERS };
+    for (const p of personas) if (p.cuenta) m.set(p.cuenta, lugar);
+  }
+  for (const [id, juego] of juegos) {
+    const j = JUEGOS.find((x) => x.id === id), ruta = j?.ruta || `/juegos/${id}/`;
+    for (const [cuenta, l] of juego.lugares?.() || []) m.set(cuenta, { juego: id, nombre: j?.nombre || id, ruta: `${ruta}?sala=${l.sala}&amigo=1`, ...l });
+  }
+  return m;
+}
+const amigos = new Amigos(cuentas, { lugares });
+const api = crearApi(cuentas, { alCambiarCuenta, amigos });
 
 // ---------- HTTP estático ----------
 const MIME = {

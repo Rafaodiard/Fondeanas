@@ -6,7 +6,7 @@ Desde el 2026-12-02 la página principal (`/`) es una lista de juegos y Fortnine
 
 ## Archivos
 
-- `public/index.html`: la portada (barra con el nombre del sitio y cuántos juegos hay, juego destacado, *Todos los juegos* y pie). Sin JavaScript muestra un link directo a Fortnine.
+- `public/index.html`: la portada (barra con el nombre del sitio y cuántos juegos hay y la cuenta con pavos y amigos ([[Cuenta única y amigos]]), juego destacado, *Todos los juegos* y pie). Sin JavaScript muestra un link directo a Fortnine.
 - `public/portada/juegos.js`: **la lista** (`JUEGOS`) y el nombre y el lema del sitio (`SITIO`, hoy "Pochoclo Arcade"; en el logo la última palabra va en dorado y con una sola palabra se agrega "Juegos"). Cada juego: `id`, `nombre`, `tipo`, `descripcion`, `imagen` (16:9, relativa a `public/`), `ruta`, `pagina` (opcional: el HTML dentro de `public/` cuando la ruta no es una carpeta), `etiquetas`, `color`, `destacado` (opcional) y `proximamente` (opcional: se ve pero no se puede entrar). La lee también el servidor ([[hosting.js]] `rutaPagina`) para saber qué HTML sirve cada ruta.
 - `public/portada/portada.js`: arma el destacado (el que tiene `destacado: true`, o el primero) y una tarjeta por juego, más la tarjeta *Más juegos en camino* al final. Escapa los textos antes de meterlos en el HTML. Deja `window.PORTADA` para las pruebas.
 - `public/portada/portada.css`: estilo (fondo azul con grilla suave, fuente Anton de `public/fonts/` como en el menú de Fortnine, botón *Jugar* amarillo con brillo, tarjetas con el color del juego arriba). En 640 px o menos el destacado pone la imagen arriba y el texto abajo, y el botón ocupa todo el ancho. Con *reducir movimiento* no se anima nada.
@@ -18,6 +18,7 @@ Desde el 2026-12-02 la página principal (`/`) es una lista de juegos y Fortnine
 2. Agregar su objeto en `JUEGOS` con una imagen en `public/portada/img/`.
 3. Correr `node tools/portada/pruebas.mjs`: revisa ids únicos, rutas, que la imagen y la página existan y que el servidor las sirva.
 4. Si tiene salas online, su servidor va en `servidor/juegos/<id>.js` y se anota en `servidor/juegos/indice.js` (ver [[Salas de los juegos]]).
+5. Montar el botón de la cuenta y los amigos (ver [[Cuenta única y amigos]]).
 
 ## Volver desde el juego
 

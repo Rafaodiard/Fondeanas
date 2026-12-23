@@ -9,7 +9,7 @@ import crypto from 'crypto';
 import { SKIN, SKINS, GRATIS, EQUIPO_INICIAL, OPCIONALES, RANURAS_BAILE, equipoValido, precio } from '../public/js/skins.js';
 import {
   PAVOS_INICIALES, TIENDA, CAJA, MONEDA, diaDe, proximoCambio, costoReroll, rotacion, hash, tirarCaja, cintaCaja,
-  contratoValido, tirarContrato, precioVenta, reintegroRepetida, premioPartida, PIRATA,
+  contratoValido, tirarContrato, precioVenta, reintegroRepetida, premioPartida, premioJuego, PREMIOS_JUEGO, PIRATA,
 } from '../public/js/tienda.js';
 import { nombreFeo } from './nombres.js';
 import { desafiosPublicos } from './desafios.js';
@@ -236,7 +236,7 @@ export class Cuentas {
     return {
       usuario: u.usuario, pavos: u.pavos, admin: !!u.admin, skins: [...GRATIS, ...u.skins], equipo: equipoValido(u.equipo, (id) => this.tiene(u, id)),
       tienda: { destacados: t.destacados, diarios: t.diarios, rerolls: t.rerolls, costoReroll: costoReroll(t.rerolls), cambia: proximoCambio(this.ahora()) },
-      stats: u.stats, historial: u.historial.slice(-15).reverse(), pirata: this.pirataPublica(u), desafios: desafiosPublicos(this, u),
+      stats: u.stats, juegos: u.juegos || {}, historial: u.historial.slice(-15).reverse(), pirata: this.pirataPublica(u), desafios: desafiosPublicos(this, u),
     };
   }
 
@@ -444,6 +444,24 @@ export class Cuentas {
     this.anotar(u, 'partida', datos.gano ? '¡Ganaste una partida!' : 'Partida jugada', p.total);
     this.guardar();
     return p;
+  }
+
+  // Lo mismo para los demás juegos de la página (lo llama servidor/juegos/salas.js). u.juegos[id] guarda sus números y
+  // u.juegosDia cuánto lleva ganado hoy entre todos, para el tope diario.
+  premiarJuego(u, { juego, nombre = juego, puesto, personas = 0, bots = 0 }) {
+    const p = premioJuego({ puesto, personas, bots }), dia = diaDe(this.ahora());
+    if (u.juegosDia?.dia !== dia) u.juegosDia = { dia, pavos: 0 };
+    const total = Math.min(p.total, Math.max(0, PREMIOS_JUEGO.topeDia - u.juegosDia.pavos)), tope = total < p.total;
+    u.juegosDia.pavos += total;
+    this.sumar(u, total);
+    u.juegos ||= {};
+    const s = (u.juegos[juego] ||= { partidas: 0, victorias: 0, ganados: 0 });
+    s.partidas++;
+    if (p.gano) s.victorias++;
+    s.ganados += total;
+    this.anotar(u, 'partida', p.gano ? `¡Ganaste en ${nombre}!` : `${nombre}: puesto ${puesto}`, total);
+    this.guardar();
+    return { total, detalle: tope ? [...p.detalle, ['Tope de hoy', total - p.total]] : p.detalle, tope };
   }
 
   // ---------- admin ----------

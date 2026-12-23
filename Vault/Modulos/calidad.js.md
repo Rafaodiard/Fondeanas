@@ -45,3 +45,11 @@ Desde el 2026-12-22 cada nivel fija también `suelo` y `agua` (detalle 0 a 2 de 
 Desde el 2026-12-23 también fija la vegetación ([[vegetacion.js]], [[pasto.js]]): `arboles` (hasta dónde van con el modelo completo: 0, 0, 25, 45 y 60 m), `arbustos` (hasta dónde se dibujan: 110 a 300 m), `pasto` (radio: 0, 0, 22, 40 y 60 m) y `viento` (apagado en Mínima y Muy baja).
 
 `umbral` (2026-12-23): cada nivel fija el error en píxeles que acepta [[detalle.js]] al simplificar; [[main.js]] lo aplica en cada cuadro.
+
+## Placas escondidas y memoria (2026-12-23)
+
+- `detectarEquipo` pide un contexto con `failIfMajorPerformanceCaveat`: si el navegador lo niega, está dibujando sin placa, aunque esconda el nombre (Brave contesta "Brave"). Si el nombre no dice nada, `medirPlaca` hace una prueba corta de dibujo. En Brave no se usan los núcleos ni la memoria, porque los inventa.
+- `clasificar` es la cuenta sola, sin navegador: la prueba `tools/rendimiento/equipo.mjs`. Saca "(TM)" y "(R)" del nombre antes de mirarlo.
+- Lo aprendido (`sf-calidad-auto`) guarda también si había placa (`sinPlaca`): al prender la aceleración se vuelve a detectar.
+- `texturasALaMitad(nivel, equipo)`: texturas chicas en Baja o menos, o con 4 GB o menos. Se decide al cargar; cambiar de nivel en la partida no las cambia.
+- `matricesDeLoVisible(scene)`: los grupos de recorte con `sinMatriz` (cofres y loot) no recalculan sus matrices mientras no se ven.

@@ -60,6 +60,7 @@
     </nav>
     <div class="m-cuenta">
       <button id="btnVolverSala" type="button" data-son="volver">← Volver a la sala</button>
+      <div id="amigosMenu"></div><!-- botón de amigos (cuenta/panel.js) -->
       <span id="mPavos" class="m-pavos hidden" title="Pavos"><i class="pavo"></i><b>0</b></span>
       <button id="btnCuenta" type="button" class="m-usuario"><i id="mNivel" class="m-nivel hidden"></i><span>Entrar</span></button>
       <button id="btnConfigMenu" class="m-config" type="button" title="Configuración" aria-label="Configuración"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(0 12 12)"/><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(45 12 12)"/><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(90 12 12)"/><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(135 12 12)"/><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(180 12 12)"/><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(225 12 12)"/><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(270 12 12)"/><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(315 12 12)"/><circle cx="12" cy="12" r="5.4" fill="none" stroke="currentColor" stroke-width="3.6"/></svg></button>
@@ -148,6 +149,7 @@
       <p class="sub">Código de la sala</p>
       <div id="roomCode" class="code" title="Clic para copiar"></div>
       <button id="btnEnlace" type="button" class="sala-enlace">Copiar enlace para invitar</button>
+      <div id="amigosSala"></div><!-- invitar amigos a la sala (cuenta/panel.js) -->
     </div>
     <div class="sala-jug"><span>Jugadores</span><i id="salaMapa" class="sala-mapa"></i><!-- tamaño del mapa según cuántos juegan (zonaJuego.js) --><b id="salaCuenta"></b></div>
     <ul id="playerList"></ul>

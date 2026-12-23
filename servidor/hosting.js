@@ -112,7 +112,7 @@ export function topeBots(totales, valor) {
 // que las rutas relativas del HTML sigan apuntando a la raíz. Un juego nuevo con su propia carpeta
 // (public/juegos/<id>/index.html) anda solo con ruta "/juegos/<id>/".
 // Antes Fortnine estaba en "/": los links de invitación viejos (/?sala=ABCDE) siguen entrando a la sala.
-const JUEGO_CON_SALAS = '/salto-final';
+export const JUEGO_CON_SALAS = '/salto-final';
 
 // url: la ruta ya decodificada y sin "?…"; crudo: req.url tal cual (para conservar el "?…" al redirigir).
 // Devuelve { url } con el archivo a servir dentro de public/, o { redirigir } con la dirección a donde mandar.

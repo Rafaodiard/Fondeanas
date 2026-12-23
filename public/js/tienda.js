@@ -158,4 +158,15 @@ export function premioPartida({ killsPersonas = 0, killsBots = 0, gano = false, 
   return { total: detalle.partida + detalle.kills + detalle.victoria, detalle };
 }
 
+// Pavos de los demás juegos de la página (karts, obstáculos…): por jugar, por cada rival que quedó atrás y por ganar. Contra
+// los bots se gana mucho menos, y entre todos esos juegos hay un tope por día para que no convenga repetir partidas solo.
+export const PREMIOS_JUEGO = { jugar: 20, persona: 12, bot: 2, maxPersonas: 10, maxBots: 10, ganar: 100, ganarBots: 25, topeDia: 1500 };
+export function premioJuego({ puesto, personas = 0, bots = 0 }) {
+  const P = PREMIOS_JUEGO, gano = puesto === 1 && personas + bots > 0;
+  const rivales = Math.min(P.maxPersonas, personas) * P.persona + Math.min(P.maxBots, bots) * P.bot;
+  const victoria = gano ? (personas ? P.ganar : P.ganarBots) : 0;
+  const detalle = [['Jugar', P.jugar], ['Rivales atrás', rivales], ['Victoria', victoria]].filter(([, n]) => n > 0);
+  return { total: P.jugar + rivales + victoria, detalle, gano };
+}
+
 export { PRECIOS };

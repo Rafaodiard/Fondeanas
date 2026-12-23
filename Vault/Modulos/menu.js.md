@@ -2,7 +2,7 @@
 
 Volver a [[Inicio]] · sistema: [[Cuentas, tienda y skins (sistema)]] · pantalla: [[salto-final.html]]
 
-Archivo: `public/js/menu.js` (2026-11-26). El menú principal con cuentas. Pide todo a la API ([[api.js]]) con el token en `Authorization: Bearer`, guardado en `localStorage` (`sf-token`).
+Archivo: `public/js/menu.js` (2026-11-26). El menú principal con cuentas. Pide todo a la API ([[api.js]]) con la sesión de `public/cuenta/sesion.js`, la misma que usan la portada y los demás juegos, y monta el botón de amigos en la barra (`#amigosMenu`) y en la sala (`#amigosSala`): [[Cuenta única y amigos]].
 
 - **Entrar / crear cuenta** (`#login`): aparece la primera vez; *Seguir como invitado* no vuelve a preguntar.
 - Barra de arriba: pestañas, pavos (`#mPavos`, cuentan hacia arriba o abajo) y el usuario (`#btnCuenta`: estadísticas, movimientos y cerrar sesión).
@@ -27,7 +27,7 @@ Archivo: `public/js/menu.js` (2026-11-26). El menú principal con cuentas. Pide 
 - `festejar` / `mostrarPremio`: pantalla del premio al comprar, abrir una caja o firmar un contrato (`#ruleta`, `#rlPremio.ver`) con *Equipar* y *Seguir*.
 - Cajas: dibujo SVG, barra de probabilidades y solo las rarezas que esa caja puede dar. La ruleta hace un tic por cada lugar que pasa y se puede saltar.
 - Cara o cruz: recuerda el lado y el monto, con montos rápidos. Contrato: 5 lugares que se van llenando.
-- El reloj de la tienda usa la hora del servidor (encabezado `Date`), no la de la compu.
+- El reloj de la tienda usa la hora del servidor (`sesion.desfase`, del encabezado `Date`), no la de la compu.
 - Doble clic en el casillero equipa; Esc cierra la capa de arriba. Los sonidos salen de [[sonidoMenu.js]] y [[audio.js]]. Estilos en `public/menu.css`.
 
 ## Desafíos y destacada (2026-12-23)

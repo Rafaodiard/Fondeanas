@@ -1,6 +1,7 @@
 // Portada de juegos: arma el juego destacado y la lista a partir de juegos.js. No hay que tocar este archivo para
 // sumar un juego: se agrega en juegos.js.
 import { JUEGOS, SITIO } from './juegos.js';
+import { montarCuenta } from '../cuenta/panel.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -75,6 +76,8 @@ destacado(JUEGOS.find((j) => j.destacado) || JUEGOS[0]);
 const lista = $('listaJuegos');
 for (const j of JUEGOS) lista.append(tarjeta(j));
 lista.append(enCamino());
+
+montarCuenta($('cuenta'));
 
 // para las pruebas (tools/portada/pruebas.mjs)
 window.PORTADA = { juegos: JUEGOS.map((j) => j.id) };
