@@ -27,6 +27,7 @@ import { nombreLimpio, nombreDeCuenta } from './servidor/nombres.js';
 import * as granadas from './servidor/granadas.js';
 import * as suministros from './servidor/suministros.js';
 import * as equipos from './servidor/equipos.js';
+import * as reparto from './servidor/reparto.js';
 import { MODOS } from './public/js/equipos.js';
 import { crearJuegos, juegoDe } from './servidor/juegos/indice.js';
 import { indice, elegir, texto, numero, punto, enMano, gastar, seguro } from './servidor/validar.js';
@@ -120,9 +121,11 @@ function huellaCodigo() {
   return h.digest('hex').slice(0, 12);
 }
 const VERSION = huellaCodigo();
-let avisoViejo = false;
+let avisoViejo = false, revisado = { t: 0, viejo: false };
 function codigoViejo() {
+  if (Date.now() - revisado.t < 5000) return revisado.viejo; // leer todo el código por cada uno que entra trababa cuando entran muchos juntos
   const viejo = huellaCodigo() !== VERSION;
+  revisado = { t: Date.now(), viejo };
   if (viejo && !avisoViejo) { avisoViejo = true; console.warn('⚠ El código cambió desde que arrancó el servidor: cerralo (Ctrl+C) y volvé a correr npm start.'); }
   return viejo;
 }
@@ -205,24 +208,35 @@ function compactarEstado(m) {
   if (!m.x || m.x.every((v) => v === 0)) delete m.x;
   return m;
 }
-// Los estados no salen de a uno: se juntan los de toda la sala y van en un solo mensaje 'S' 20 veces por segundo (con 16
-// jugadores son 20 mensajes por segundo a cada uno en vez de 225). Solo va el último de cada jugador; el propio también
-// va (así el texto se arma una sola vez) y el cliente lo saltea.
+// Las posiciones y los tiros no salen de a uno: se juntan y van en un solo mensaje 20 veces por segundo, en binario y según
+// qué tan lejos está cada uno (servidor/reparto.js). A quien no pidió binario al entrar (las pruebas, pestañas viejas) le
+// llegan todas en JSON ('S', también la propia: el texto se arma una sola vez) y los tiros sueltos.
 const ESTADOS_MS = 50;
 const ATASCADO = 64 * 1024; // bytes sin salir: a esa conexión no se le suman más posiciones, que ya van a ser viejas
-function mandarEstados() {
+const mandarEstados = seguro('posiciones', () => {
+  const now = Date.now();
   for (const room of rooms.values()) {
+    if (enPartida(room)) reparto.repartir(room, now, busPos);
     if (!room.estados?.size) continue;
     const data = JSON.stringify({ t: 'S', l: [...room.estados.values()] });
     room.estados.clear();
-    for (const p of room.players.values()) if (p.ws && p.ws.readyState === 1 && p.ws.bufferedAmount < ATASCADO) p.ws.send(data);
+    for (const p of room.players.values()) if (!p.bin && p.ws && p.ws.readyState === 1 && p.ws.bufferedAmount < ATASCADO) p.ws.send(data);
   }
-}
+});
 setInterval(mandarEstados, ESTADOS_MS);
+const enJson = (room) => { for (const p of room.players.values()) if (p.ws && !p.bin) return true; return false; };
 function broadcast(room, msg, exceptId) {
-  if (msg.t === 'state') { const m = compactarEstado(msg); delete m.t; (room.estados ||= new Map()).set(m.id, m); return; }
+  if (msg.t === 'state') {
+    const p = room.players.get(msg.id);
+    if (enJson(room)) { const m = compactarEstado({ ...msg }); delete m.t; (room.estados ||= new Map()).set(m.id, m); }
+    if (p) reparto.anotar(p, msg);
+    return;
+  }
+  if (msg.t === 'auto') return reparto.anotarAuto(room, msg, exceptId);
+  if (msg.t === 'autoBoom' || msg.t === 'autoSeats') reparto.autoYa(room, msg.a);
+  if (msg.t === 'shot') reparto.anotarTiro(room, msg);
   const data = JSON.stringify(msg);
-  for (const p of room.players.values()) if (p.id !== exceptId && p.ws && p.ws.readyState === 1) p.ws.send(data);
+  for (const p of room.players.values()) if (p.id !== exceptId && p.ws && p.ws.readyState === 1 && !(p.bin && msg.t === 'shot')) p.ws.send(data);
 }
 const publicPlayer = (p) => ({ id: p.id, name: p.name, color: p.color, alive: p.alive, kills: p.kills, state: p.state, ...(p.eq ? { eq: p.eq } : {}), ...(p.caido ? { caido: true } : {}), sk: p.sk || EQUIPO_INICIAL, ...(p.bot ? { bot: true } : {}), ...(p.cuenta ? { cuenta: true } : {}) });
 
@@ -345,7 +359,7 @@ function startMatch(room) {
   room.phase = 'bus';
   room.winner = null;
   room.world = islaLista().copia(); // la isla es siempre la misma: armarla de nuevo frenaba a todas las salas medio segundo
-  room.estados?.clear();
+  room.estados?.clear(); room.tiros = null; room.autosRed = null;
   room.items = new Map();
   room.nextItem = 1;
   room.trees = room.world.trees.map(() => 150);
@@ -410,6 +424,7 @@ function sacarBots(room) {
 }
 
 function resetPlayer(p, room) {
+  reparto.olvidar(p); p.visto = p.vistoAutos = p.mira = null;
   p.hp = 100; p.shield = 0; p.alive = true; p.kills = 0; p.killsP = 0; p.killsB = 0; p.premiada = 0; p.state = 'bus';
   p.pos = [...room.bus.from]; p.gatillo = {}; p.obra = {}; p.pico = null; p.sacaHasta = 0; p.enVuelo = new Map(); p.nTiro = 0; p.margen = null; p.tTormenta = 0; p.recarga = null; p.abriendo = null; p.lastSwing = 0; p.debil = null; p.use = null; p.auto = null; p.marca = null; p.volo = 0; p.caido = null; p.levanta = null; p.claveEq = '';
   p.danio = 0; p.tiros = 0; p.aciertos = 0; p.puesto = 0; p.tMuerte = 0; // para la tabla del final
@@ -495,7 +510,7 @@ function eliminar(room, victim, killer, cause) {
   if (c?.ayuda) { const q = room.players.get(c.ayuda.id); if (q) equipos.soltar(room, q, CTX); }
   victim.caido = null;
   if (victim.auto) bajarDelAuto(room, victim);
-  room.estados?.delete(victim.id); // que no salga una posición vieja después de avisar que murió
+  room.estados?.delete(victim.id); reparto.olvidar(victim); // que no salga una posición vieja después de avisar que murió
   victim.alive = false; victim.hp = 0; victim.shield = 0; victim.state = 'dead';
   victim.marca = null; // los clientes sacan su marca al recibir 'death'
   if (killer && killer !== victim) {
@@ -1202,6 +1217,11 @@ function handleGame(room, player, msg) {
       danarAuto(room, a, (v - 12) * 9, null);
       break;
     }
+    case 'mira': {
+      // quedó eliminado y mira a otro: las posiciones se le mandan según dónde está ese (reparto.js)
+      if (!player.alive) player.mira = numero(msg.id, 0, 1e12);
+      break;
+    }
     case 'marca': {
       // marca en el mapa (mapaHud.js): [x, y, z] o null para sacarla; se le pasa al resto de la sala
       if (!player.alive) break;
@@ -1648,7 +1668,7 @@ wss.on('connection', (ws) => {
       const used = new Set([...room.players.values()].map((p) => p.color));
       player = {
         cuenta: cu ? cu.usuario.toLowerCase() : null, sk: cu ? cuentas.publica(cu).equipo : { ...EQUIPO_INICIAL },
-        id: nextId++, ws, vuelta: crypto.randomBytes(12).toString('hex'), ausente: 0, name, color: COLORS.find((c) => !used.has(c)) || COLORS[0],
+        id: nextId++, ws, bin: msg.bin === 1, vuelta: crypto.randomBytes(12).toString('hex'), ausente: 0, name, color: COLORS.find((c) => !used.has(c)) || COLORS[0],
         hp: 100, shield: 0, alive: room.phase === 'lobby', kills: 0,
         state: room.phase === 'lobby' ? 'lobby' : 'dead', pos: [0, 0, 0],
         slots: Array(SLOTS).fill(null), ammo: { ligera: 0, media: 0, pesada: 0, cartuchos: 0, cohetes: 0 }, mats: { madera: 0, piedra: 0, metal: 0 },
@@ -1668,7 +1688,7 @@ wss.on('connection', (ws) => {
       if (!p) return send(ws, { t: 'noVuelve', sala: !!sala });
       room = sala; player = p;
       const vieja = p.ws;
-      p.ws = ws; p.ausente = 0; p.margen = null; p.pico = null;
+      p.ws = ws; p.bin = msg.bin === 1; p.visto = p.vistoAutos = null; p.ausente = 0; p.margen = null; p.pico = null;
       if (vieja && vieja !== ws) vieja.terminate(); // la conexión anterior seguía a medio cerrar
       send(ws, { t: 'volviste', id: p.id, room: roomInfo(room), snap: room.world && room.phase !== 'lobby' ? matchSnapshot(room, p) : null, yo: { p: p.pos, s: p.state, vivo: p.alive } });
       if (room.phase !== 'lobby') send(ws, invMsg(p));
