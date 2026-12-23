@@ -49,12 +49,23 @@ def _disco(F):
     return len(np.unique(F)) - len(e) + len(F) == 1
 
 
-def _juntar(V, F, lab, uv0):
+def _juntar(V, F, lab, uv0, entera=None):
     # une las islas chicas que deja xatlas con su vecina de borde más largo mientras el parche se pueda aplanar bien
     N = normales_cara(V, F, False); lab = lab.copy()
     e = np.sort(F[:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2), axis=1); cl = e[:, 0] * len(V) + e[:, 1]; o = np.argsort(cl, kind='stable'); c = np.repeat(np.arange(len(F)), 3)
     ig = np.where(cl[o][1:] == cl[o][:-1])[0]; pa = np.stack([c[o][ig], c[o][ig + 1]], 1); la = np.linalg.norm(V[e[o][ig][:, 0]] - V[e[o][ig][:, 1]], axis=1)
     UV = {}; no = set()
+    if entera is not None and entera.any():       # estas caras van sí o sí en una sola isla (la cara: que no la cruce ninguna costura)
+        s = np.where(entera)[0]; u, inv = np.unique(F[s], return_inverse=True); f = inv.reshape(-1, 3); r = _lscm(V[u], f)
+        print('isla de la cara', len(s), 'caras', 'NO se pudo' if r is None else 'ok')
+        if r is not None:
+            k = lab.max() + 1; lab[s] = k; UV[k] = (s, r[f])
+            # lo que quedó suelto de cada isla partida pasa a ser una isla aparte
+            for j in np.unique(lab):
+                q = np.where(lab == j)[0]
+                if j != k and len(q):
+                    g = sp.csgraph.connected_components(vecinos(np.unique(F[q], return_inverse=True)[1].reshape(-1, 3), len(np.unique(F[q]))))[1][np.unique(F[q], return_inverse=True)[1].reshape(-1, 3)[:, 0]]
+                    lab[q[g > 0]] = lab.max() + g[g > 0]
 
     def aplanar(s):
         u, inv = np.unique(F[s], return_inverse=True); f = inv.reshape(-1, 3)
@@ -106,7 +117,11 @@ def abrir_uv(ms):
             co = xatlas.ChartOptions(); co.max_cost = 16.0; co.max_iterations = 4; co.normal_deviation_weight = 0.9; co.roundness_weight = 0.01; co.straightness_weight = 2.0; co.normal_seam_weight = 0.4
             at.generate(co, xatlas.PackOptions()); vm, idx, uv = at.get_mesh(0)
             lab = sp.csgraph.connected_components(vecinos(idx.astype(int), len(vm)))[1][idx[:, 0].astype(int)]; lab = np.unique(lab, return_inverse=True)[1]
-            lab, U = _juntar(V, F, lab, uv[idx].astype(float) * [at.width, at.height])
+            ent = None
+            if nom[p] == 'cara':
+                c = V[F].mean(1); ent = (c[:, 1] < -0.030) & (c[:, 2] > 1.612) & ((normales_cara(V, F)[:, 2] > -0.30) | (c[:, 2] > 1.645)) & (m['ORE'][u][F].max(1) < 0.5)
+                g = sp.csgraph.connected_components(vecinos(F[ent], len(V)))[1]; g = g[F[:, 0]]; ent &= g == np.bincount(g[ent]).argmax()
+            lab, U = _juntar(V, F, lab, uv[idx].astype(float) * [at.width, at.height], ent)
             for i in np.unique(lab):
                 f = np.where(lab == i)[0]; ref.append((k, s[f], U[f] * e)); islas += 1
     print('islas', islas)
@@ -251,7 +266,7 @@ def relieve(n, P, c):
         for i in range(5):
             s += ss(0.0034, 0.0024, np.hypot(x - 0.045 - 0.018 * i, z - 1.012 + 0.0015 * i)) * (y < 0)
     elif n in ('arnes', 'correas_pierna', 'correas_rodilla', 'correa_antiparras', 'trabillas'):
-        hi += puntadas(db - 0.0042, x + y + z, 0.0008, 0.0065); h += 0.0004 * np.sin((x + z) * 2400) * np.sin((y - z) * 2400) * (n != 'trabillas')
+        hi += puntadas(db - 0.0042, x + y + z, 0.0008, 0.0065)
     elif n in ('bolsillos', 'cargo', 'funda', 'rodilleras'):
         h += 0.0016 * arrugas(P, (22, 22, 30), 81)
         s += raya(db - 0.003, 0.0010) * 0.6
@@ -259,8 +274,8 @@ def relieve(n, P, c):
             f = np.abs((z / 0.018) % 1 - 0.5); h += 0.0028 * ss(0.10, 0.20, f) * (N[:, 1] < -0.35); s += ss(0.12, 0.06, f) * 0.8 * (N[:, 1] < -0.35)
         if n == 'cargo':
             s += raya(z - 0.622, 0.0013) * 0.9; hi += puntadas(z - 0.629, y)
-    elif n in ('dobladillos', 'bocamangas'):
-        h += 0.0010 * np.sin(np.arctan2(y - 0.01, x) * 190) if n == 'dobladillos' else 0.0008 * arrugas(P, 40, 91)
+    elif n in ('dobladillos', 'bocamangas', 'sisas'):
+        h += 0.0008 * np.sin(np.arctan2(y - 0.01, x) * 120) if n == 'dobladillos' else 0.0008 * arrugas(P, 40, 91)
     elif n == 'ribete':
         hi += 0
     elif n.startswith('pelo_') or n == 'rapado':
@@ -269,12 +284,13 @@ def relieve(n, P, c):
             h += 0.0008 * ruido(P, 900, 5)
         else:
             q = a + 0.010 * (ruido(P, 30, 7) - 0.5)
-            h += 0.0016 * surcos(q, 61, 0.2, 0.7) + 0.0011 * surcos(q, 143, 0.7, 0.8)
-            s += 0.55 * (1 - surcos(q, 61, 0.2, 0.5)) + 0.25 * (1 - surcos(q, 143, 0.7, 0.6))
+            m = ss(0.06, 0.22, np.minimum(b, 1 - b)) if n in ('pelo_cola', 'pelo_trenza', 'pelo_jopo', 'pelo_corto') else 1.0        # cerca del polo las hebras se juntan
+            h += m * 0.0016 * surcos(q, 47, 0.2, 0.7)
+            s += m * (0.50 * (1 - surcos(q, 47, 0.2, 0.5)) + 0.16 * (1 - surcos(q, 101, 0.7, 0.6)))
     return h, np.clip(s, 0, 1), np.clip(hi, 0, 1)
 
 
-RUGOSO = dict(cara=0.62, brazos=0.64, manos=0.62, hombros=0.64, ojos=0.22, iris=0.16, brillo_ojos=0.2, cejas=0.75, pestanas=0.6, rapado=0.85, camiseta=0.88, mangas=0.88, dobladillos=0.88, bocamangas=0.88,
+RUGOSO = dict(cara=0.62, brazos=0.64, manos=0.62, hombros=0.64, ojos=0.22, iris=0.16, brillo_ojos=0.2, cejas=0.75, pestanas=0.6, rapado=0.85, camiseta=0.88, mangas=0.88, dobladillos=0.88, bocamangas=0.88, sisas=0.88,
               chaleco=0.62, ribete=0.66, arnes=0.62, hebillas=0.34, bufanda=0.92, guantes=0.58, pantalon=0.86, cinturon=0.52, trabillas=0.86, hebilla_cinturon=0.30, bolsillos=0.74, radio=0.45, funda=0.55,
               correas_pierna=0.7, cargo=0.86, rodilleras=0.48, correas_rodilla=0.7, botas=0.52, suelas=0.88, cordones=0.8, antiparras=0.40, lentes=0.10, correa_antiparras=0.8, coletero=0.7, coletero_trenza=0.7)
 METAL = dict(hebillas=1.0, hebilla_cinturon=1.0, lentes=0.35)
@@ -302,9 +318,9 @@ def pintar_piel(q, n, P, c, f):
     lb = q['labios']; cx, cz = q['ojo']; w, up, lo = q['medio']
     fr = ss(-0.08, -0.12, y)
     # planos de la cara: frente clara, cuencas y abajo de la mandíbula más oscuros, cachetes y nariz rosados
-    C = mez(C, 0.85 * campana(E, (0.050, -0.120, 1.690), (0.024, 0.05, 0.018)) + 0.55 * campana(P, q['punta'][0], (0.013, 0.02, 0.010)) + 0.6 * campana(E, (0.095, -0.03, 1.712), (0.02, 0.05, 0.035)), rojo)
+    C = mez(C, (0.60 if f == 'm' else 0.75) * campana(E, (0.052, -0.120, 1.694), (0.024, 0.05, 0.018)) + 0.55 * campana(P, q['punta'][0], (0.013, 0.02, 0.010)) + 0.6 * campana(E, (0.095, -0.03, 1.712), (0.02, 0.05, 0.035)), rojo)
     C = mez(C, 0.60 * ss(-0.25, -0.75, N[:, 2]) * ss(1.70, 1.64, z) + 0.45 * ss(1.60, 1.56, z) + 0.45 * campana(E, (0.072, -0.085, 1.665), (0.016, 0.05, 0.022)), osc)
-    d = np.hypot((ax - cx) / (w * 1.55), (z - cz) / (up * 2.0)); C = mez(C, fr * 0.50 * ss(1.25, 0.60, d), osc)
+    d = np.hypot((ax - cx) / (w * 1.55), (z - cz) / (up * 2.0)); C = mez(C, fr * (0.42 * ss(1.25, 0.60, d) if f == 'm' else 0.30 * ss(1.2, 0.60, d) * ss(-0.003, 0.004, z - cz)), osc)
     C = mez(C, fr * 0.42 * raya(z - (cz + up * 1.75 + 0.10 * (ax - cx) - 7.0 * (ax - cx) ** 2), 0.0013) * ss(1.25, 0.9, np.abs(ax - cx) / w), osc)      # pliegue del párpado
     C = mez(C, fr * 0.45 * campana(E, (q['aleta'][0][0] * 1.0, q['aleta'][0][1], q['aleta'][0][2] - q['aleta'][1][2] * 1.1), (0.012, 0.03, 0.0035)), osc)     # abajo de la nariz
     C = mez(C, fr * 0.95 * campana(E, (q['aleta'][0][0] * 0.62, q['aleta'][0][1] - 0.004, q['aleta'][0][2] - q['aleta'][1][2] * 0.92), (0.0042, 0.012, 0.0030)), osc * 0.62)
@@ -314,7 +330,7 @@ def pintar_piel(q, n, P, c, f):
     if f == 'm':
         C = mez(C, 0.20 * ss(1.672, 1.640, z) * ss(1.585, 1.605, z) * ss(-0.03, -0.09, y) * (0.8 + 0.4 * ruido(P, 700, 9)), np.array([0.80, 0.80, 0.86]))
     u, l, sl, zc = labios(q, x, z); u, l = u * fr, l * fr
-    tono = np.array([0.90, 0.64, 0.60]) if f == 'm' else np.array([0.93, 0.47, 0.50])
+    tono = np.array([0.93, 0.74, 0.70]) if f == 'm' else np.array([0.94, 0.56, 0.56])
     C = mez(C, u, tono * 0.90); C = mez(C, l, tono); C = mez(C, l * campana(np.c_[x, sl], (0, 0.45), (0.010, 0.22)) * 0.7, np.array([1.10, 1.16, 1.16]))
     W_ = lb[0]; li = raya(z - zc, 0.0010) * ss(1.10, 0.98, ax / W_) * fr; com = campana(np.c_[ax, z - zc], (W_ * 1.03, 0), (0.0030, 0.0026)) * fr
     C = mez(C, np.maximum(li * 0.95, com * 0.7), osc * 0.42)

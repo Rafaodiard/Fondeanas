@@ -18,9 +18,9 @@ export const PIEZAS = {
   // peinados (se ve uno solo por traje)
   pelo_jopo: 34, pelo_corto: 35, pelo_largo: 36, pelo_cola: 37, pelo_bob: 38, pelo_trenza: 39, pelo_rodetes: 40,
   coletero: 41,
-  // agregadas en v2: hombro desnudo (musculosas), ruedo de las mangas y manos (los dedos; van aparte del brazo para poder
+  // agregadas en v2: hombro desnudo y sisas (musculosas), ruedo de las mangas y manos (los dedos; van aparte del brazo para poder
   // pintar mangas largas)
-  hombros: 42, bocamangas: 43, manos: 44, coletero_trenza: 45, brillo_ojos: 46,
+  hombros: 42, bocamangas: 43, manos: 44, coletero_trenza: 45, brillo_ojos: 46, sisas: 47,
   // prendas de ropa.glb: tela principal, tela secundaria, detalles, herrajes
   prenda_a: 48, prenda_b: 49, prenda_c: 50, prenda_metal: 51,
 };
@@ -33,7 +33,7 @@ export const PIEL = '#e0a07a';
 export const ZONAS = {
   piel: ['cara', 'manos'], brazos: ['brazos'], hombros: ['hombros'],
   pelo: ['pelo_jopo', 'pelo_corto', 'pelo_largo', 'pelo_cola', 'pelo_bob', 'pelo_trenza', 'pelo_rodetes', 'rapado', 'cejas'], pestanas: ['pestanas'], ojos: ['iris'],
-  camisa: ['camiseta', 'mangas'], ruedos: ['dobladillos', 'bocamangas'], chaleco: ['chaleco'], ribete: ['ribete'], bufanda: ['bufanda'],
+  camisa: ['camiseta', 'mangas'], ruedos: ['dobladillos', 'bocamangas', 'sisas'], chaleco: ['chaleco'], ribete: ['ribete'], bufanda: ['bufanda'],
   pantalon: ['pantalon', 'trabillas'], cargo: ['cargo'], guantes: ['guantes'], botas: ['botas'], cordones: ['cordones'], suelas: ['suelas'],
   correas: ['arnes', 'correas_pierna', 'correas_rodilla', 'correa_antiparras'], cinturon: ['cinturon'], bolsillos: ['bolsillos', 'radio', 'funda'], rodilleras: ['rodilleras'],
   metal: ['hebillas', 'hebilla_cinturon'], antiparras: ['antiparras'], lentes: ['lentes'], coletero: ['coletero', 'coletero_trenza'],
@@ -45,7 +45,7 @@ export const COLORES = {
   botas: '#5c3f2a', cordones: '#c9b48c', suelas: '#25262a', correas: '#5a3f2b', bolsillos: '#3a3f3a', rodilleras: '#2f3338', metal: '#b9bec6', antiparras: '#2a2d32', lentes: '#e0a63a', coletero: '#d8423a',
 };
 export const HEREDA = {
-  brazos: ['piel', 1], hombros: ['piel', 1], ruedos: ['camisa', 0.86], ribete: ['correas', 1], cargo: ['pantalon', 0.94], cinturon: ['correas', 1], pelo: ['cuero', 0.8], botas: ['cuero', 1], correas: ['cuero', 1],
+  brazos: ['piel', 1], hombros: ['brazos', 1], ruedos: ['camisa', 0.86], ribete: ['correas', 1], cargo: ['pantalon', 0.94], cinturon: ['correas', 1], pelo: ['cuero', 0.8], botas: ['cuero', 1], correas: ['cuero', 1],
   guantes: ['camisa', 0.9], rodilleras: ['camisa', 0.9], bolsillos: ['correas', 0.85], coletero: ['bufanda', 1],
 };
 // Qué zonas toca un patrón, brillo o acabado que dice en: ['cuero'] (o camisa, piel...)

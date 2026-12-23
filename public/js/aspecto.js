@@ -47,7 +47,7 @@ const CORTE_CABEZA = 1.632;
 // modelaron para la de antes y crecen igual, desde el hueso. espalda: metros que se corre lo que cuelga de la espalda.
 const MEDIDAS = {
   m: { cabeza: 1.135, brazo: 1.0, espalda: 0.004 }, robusto: { cabeza: 1.115, brazo: 1.2, espalda: -0.022 },
-  fino: { cabeza: 1.145, brazo: 0.88, espalda: 0.014 }, f: { cabeza: 1.135, brazo: 0.80, espalda: 0.018 },
+  fino: { cabeza: 1.145, brazo: 0.88, espalda: 0.014 }, f: { cabeza: 1.155, brazo: 0.80, espalda: 0.018 },
 };
 const PATRONES = { camo: 1, rayas: 2, cuadros: 3, manchas: 4, escamas: 5, vendas: 6, circuito: 7, pelaje: 8, lunares: 9, degrade: 10, llamas: 11 };
 const BRILLOS = { holo: 1, lava: 2, galaxia: 3, neon: 4, pulso: 5 };
@@ -267,6 +267,7 @@ function colorZona(look, z, vueltas = 0) {
   if (h && vueltas < 4 && (h[0] in COLORES || h[0] in HEREDA || h[0] === 'cuero')) {
     if (h[0] === 'cuero' ? look.cuero : tieneZona(look, h[0])) return colorZona(look, h[0], vueltas + 1).multiplyScalar(h[1] * h[1]);
   }
+  if (!COLORES[z] && h && !COLORES[h[0]] && HEREDA[h[0]]) return colorZona(look, h[0], vueltas + 1);
   return new THREE.Color(COLORES[z] || (h && (COLORES[h[0]] ? COLORES[h[0]] : look.cuero || COLORES.correas)) || '#888888');
 }
 const tieneZona = (look, z) => !!look[z] || (!!HEREDA[z] && (HEREDA[z][0] === 'cuero' ? !!look.cuero : tieneZona(look, HEREDA[z][0])));
@@ -281,7 +282,7 @@ function tablaPiezas(look) {
   const mascara = (ef, bit) => {
     if (!ef) return;
     const zs = new Set(ef.en ? ef.en.flatMap((z) => GRUPOS[z] || (ZONAS[z] ? [z] : [])) : Object.keys(ZONAS).filter((z) => z !== 'ojos'));
-    if (look.brazos && ef.en && !ef.en.includes('brazos')) { if (ef.en.includes('camisa')) zs.add('brazos'); else zs.delete('brazos'); }
+    if (look.brazos && ef.en && !ef.en.includes('brazos')) { if (ef.en.includes('camisa')) zs.add('brazos').add('hombros'); else { zs.delete('brazos'); zs.delete('hombros'); } }
     for (const z of zs) for (const p of ZONAS[z]) T[PIEZAS[p] * 4 + 3] += bit;
   };
   mascara(look.patron, 1); mascara(look.brillo, 2); mascara(look.acabado, 4);
@@ -405,7 +406,7 @@ export function armadoDe(look = {}) {
   if (sombrero || cabeza || cuerpo === 'f') { if (!(look.mostrar || []).includes('antiparras')) saca('antiparras'); }
   if (cabeza) CABEZA.forEach(saca);
   // mangas: cortas (como viene), 'largas' (el brazo se pinta de look.brazos) o 'sin' (musculosa)
-  if (look.mangas === 'sin') { saca('mangas'); saca('bocamangas'); } else saca('hombros');
+  if (look.mangas === 'sin') { saca('mangas'); saca('bocamangas'); } else { saca('hombros'); saca('sisas'); }
   if (look.mangas === 'largas') saca('bocamangas');
   return { cuerpo, cual, fuera, corte: cabeza ? CORTE_CABEZA : 0, cortePelo: pelo && alto ? alto : null, medidas: MEDIDAS[cual] };
 }

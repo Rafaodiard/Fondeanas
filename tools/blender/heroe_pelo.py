@@ -106,7 +106,7 @@ def pelo_jopo(q):
     # costados: mechones que van para atrás por encima de la sien
     for s in (1, -1):
         for i, (z, y0) in enumerate([(1.822, -0.110), (1.842, -0.095)]):
-            out.append(mecha(q, [(s * 0.070, y0, z - 0.006), (s * 0.088, y0 + 0.045, z + 0.006), (s * 0.086, y0 + 0.095, z + 0.002), (s * 0.066, y0 + 0.140, z - 0.012)], 0.0125, 0.0080, 'pelo_jopo', seg=7, punta=0.10, s0=0.2 + 0.3 * i))
+            out.append(mecha(q, [(s * 0.068, y0, z - 0.006), (s * 0.084, y0 + 0.045, z + 0.004), (s * 0.079, y0 + 0.095, z + 0.002), (s * 0.052, y0 + 0.140, z - 0.004)], 0.0125, 0.0070, 'pelo_jopo', seg=7, punta=0.10, s0=0.2 + 0.3 * i))
     out.append(mecha(q, [(0.026, -0.130, 1.824), (0.034, -0.160, 1.834), (0.043, -0.170, 1.812), (0.044, -0.165, 1.788)], 0.0065, 0.0048, 'pelo_jopo', seg=6, punta=0.05, s0=0.7))
     return unir_s(out)
 
@@ -192,7 +192,8 @@ def pelo_largo(q):
 def flequillo(q, pieza, puntos, ancho=0.013, grosor=0.0065, seg=7):
     out = []
     for i, p in enumerate(puntos):
-        out.append(mecha(q, p, ancho, grosor, pieza, seg=seg, punta=0.08, raiz=0.75, s0=0.31 * i))
+        p = np.array(p, float); d = p[0] - [0, -0.047, 1.735]; p[0] -= d / np.linalg.norm(d) * 0.010        # la raíz nace adentro del casco
+        out.append(mecha(q, p, ancho, grosor, pieza, seg=seg, punta=0.08, raiz=0.45, s0=0.31 * i))
     return out
 
 
@@ -206,7 +207,7 @@ def pelo_cola(q):
     nudo = en_craneo(q, 180, 42, 0.012)
     base = casquete(q, _linea(NACE_F), lambda a, k: 0.0125 + 0.004 * ss(0.8, 0.2, k), 'pelo_cola', 76, 15, polo=(0, 0.80, 0.75), mechas=15, hondo=0.34, borde=0.16, revuelto=0.2, semilla=2)
     cola = [mecha(q, [nudo, nudo + [dx * 0.3, 0.030, 0.026], nudo + [dx * 0.9, 0.070, 0.006], nudo + [dx * 1.2, 0.092, -0.080], nudo + [dx, 0.080, -0.170], nudo + [dx * 0.4, 0.062 + 0.02 * k, -0.255 + 0.03 * k]],
-                  a, g, 'pelo_cola', afuera=np.array([0, 1.0, 0.25]), seg=12, lados=8, punta=0.05, raiz=0.42, filo=0.3, s0=0.2 * k)
+                  a, g, 'pelo_cola', afuera=np.array([0, 1.0, 0.25]), seg=14, lados=10, punta=0.03, raiz=0.40, filo=0.06, s0=0.2 * k)
             for k, (dx, a, g) in enumerate([(0.0, 0.038, 0.034), (0.026, 0.026, 0.026), (-0.026, 0.026, 0.026)])]
     goma = toro_simple(nudo + [0, 0.007, 0.006], (0, 0.75, 0.66), 0.0180, 0.0075, 'coletero')
     fl = flequillo(q, 'pelo_cola', [[(-0.012, -0.120, 1.838), (0.012, -0.156, 1.826), (0.040, -0.158, 1.792), (0.062, -0.136, 1.762)],

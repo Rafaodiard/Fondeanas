@@ -251,7 +251,7 @@ def mechon(eje, afuera, ancho, grosor, seg=8, lados=6, filo=0.35, giro=0.0, punt
         r = perfil[k]
         s_, c_ = np.sin(a), np.cos(a)
         cresta = 1 + filo * np.maximum(s_, 0) ** 6
-        V.append(C[k] + np.outer(c_ * ancho * r, lado[k]) + np.outer(np.where(s_ > 0, s_ * cresta, s_ * 0.55) * grosor * (0.4 + 0.6 * r), up[k]))
+        V.append(C[k] + np.outer(c_ * ancho * r, lado[k]) + np.outer(np.where(s_ > 0, s_ * cresta, s_ * 0.55) * grosor * (0.12 + 0.88 * r), up[k]))
     V = np.concatenate(V)
     T, U = [], []
     u0, v0, u1, v1 = uv
