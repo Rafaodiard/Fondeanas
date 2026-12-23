@@ -428,6 +428,11 @@ export const sfx = {
   // --- autos
   bocina(distance = 0, pos = null) { tocar('bocina', { pos, vol: 0.55 * (pos ? 1.4 : Math.max(0.05, 1 - distance / 120)), dist: 'auto', prio: 6, max: 2 }); },
   choque(fuerza = 1, distance = 0, pos = null) { tocar('choque', { pos, vol: Math.min(1, 0.25 + fuerza * 0.06) * (pos ? 1 : Math.max(0.05, 1 - distance / 120)), dist: 'auto', prio: 7, max: 2, junto: 0.12 }); },
+  /** Puerta de una casa o de una construcción. fuerte: abierta de un empujón, corriendo. */
+  puertaCasa(abre, fuerte = false, mat = 'madera', pos = null) {
+    tocar(abre ? 'puertaAbre' : 'puertaCierra', { pos, vol: fuerte ? 1 : 0.75, vel: mat === 'metal' ? 1.25 : mat === 'piedra' ? 0.85 : 1, dist: 'cofre', prio: 7, max: 3 });
+    if (fuerte) tocar('poner' + (MAT[mat] || 'Madera'), { pos, vol: 0.7, dist: 'obra', prio: 6 });
+  },
   puerta() { tocar('puertaAuto', { vol: 0.7 }); },
   turbo() { tocar('turbo', { vol: 0.7 }); },
 
@@ -455,6 +460,7 @@ export const sfx = {
   jugar() { ui('uiJugar', 0.9); },
   tic() { ui('uiTic', 0.7, 0.025); },
   moneda() { ui('uiMoneda', 0.8); },
+  desafio() { ui('premio2', 0.75); },
   premio(rareza = 1) { ui('premio' + Math.max(1, Math.min(4, rareza)), 1); },
   entraJugador() { ui('entraJugador', 0.8); },
   saleJugador() { ui('saleJugador', 0.7); },

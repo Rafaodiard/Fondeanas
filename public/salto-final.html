@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fortnine</title>
 <link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="portada/img/isla.webp" as="image" type="image/webp">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="hud.css">
 <link rel="stylesheet" href="menu.css">
@@ -21,9 +22,11 @@
 <!-- Pantalla de carga: se va cuando están los modelos y el menú (main.js). Si algo falla antes, lo dice acá. -->
 <div id="carga" class="carga">
   <div class="c-logo"><span>FORT</span><b>NINE</b></div>
-  <div class="c-barra"><i id="cargaBarra"></i></div>
-  <p id="cargaTxt" class="c-txt" role="status">Cargando…</p>
-  <p id="cargaDato" class="c-dato"></p>
+  <div class="c-pie">
+    <p id="cargaDato" class="c-dato"></p>
+    <p id="cargaTxt" class="c-txt" role="status">Cargando…</p>
+    <div class="c-barra"><i id="cargaBarra"></i></div>
+  </div>
 </div>
 <script>
   // Sin módulos: tiene que andar aunque el juego no llegue a arrancar
@@ -73,6 +76,9 @@
             <label class="j-nombre"><span>Tu nombre</span><input id="name" maxlength="16" placeholder="Jugador" autocomplete="off" spellcheck="false"></label>
           </div>
           <div id="jCuenta"></div>
+          <!-- desafíos del día y lo destacado de la tienda (menu.js, solo con cuenta) -->
+          <section id="jDesafios" class="j-panel hidden" aria-label="Desafíos del día"></section>
+          <button id="jDestacada" type="button" class="j-destacada hidden"></button>
         </div>
         <!-- a qué jugás -->
         <div class="j-jugar">
@@ -80,13 +86,17 @@
             <small>Modo de juego</small><b>Batalla en la isla</b>
             <p>Saltá del bus, sobreviví a la tormenta y quedá último en pie.</p>
             <div class="j-opciones">
-              <label>Jugadores<select id="mBotsTotal"></select></label>
-              <label>Bots<select id="mBotsDif"></select></label>
+              <label>Jugadores<span class="j-pasos"><button type="button" data-paso="-1" aria-label="Menos jugadores">‹</button><select id="mBotsTotal"></select><button type="button" data-paso="1" aria-label="Más jugadores">›</button></span></label>
+              <label>Bots<span class="j-pasos"><button type="button" data-paso="-1" aria-label="Bots más fáciles">‹</button><select id="mBotsDif"></select><button type="button" data-paso="1" aria-label="Bots más difíciles">›</button></span></label>
             </div>
           </div>
           <p id="menuError" class="error" role="alert"></p>
           <button id="btnBots" data-son="jugar" class="j-boton" type="button"><b>Jugar</b><small id="botsResumenMenu"></small></button>
-          <button id="btnCreate" data-son="jugar" class="j-amigos" type="button"><b>Jugar con amigos</b><small>Creás una sala y les pasás el código</small></button>
+          <div class="j-grupo">
+            <!-- solos, dúos o escuadrones para la sala con amigos (main.js) -->
+            <div id="jModos" class="j-modos" role="group" aria-label="Cómo jugar con amigos"></div>
+            <button id="btnCreate" data-son="jugar" class="j-amigos" type="button"><b>Jugar con amigos</b><small>Creás una sala y les pasás el código</small></button>
+          </div>
           <div class="j-codigo">
             <label for="code">¿Te pasaron un código?</label>
             <div class="row"><input id="code" maxlength="5" placeholder="CÓDIGO" autocomplete="off" spellcheck="false"><button id="btnJoin" data-son="jugar" type="button">Unirse</button></div>
@@ -193,6 +203,7 @@
   <div id="prompt" class="hidden"></div>
   <div id="usebar" class="hidden"><div id="usefill"></div><span id="usetext"></span></div>
   <div id="pickupFeed"></div>
+  <div id="desafioHud" class="hidden" role="status"></div>
   <div id="avisoHud" class="hidden"></div>
   <div id="bars">
     <div id="energia" class="lista"><i></i></div>

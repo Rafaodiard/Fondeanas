@@ -166,6 +166,12 @@ export function pasaBala(world, a, b, antes = Infinity) {
       if (s.up && t.every((q) => p[1] + d[1] * q > Solidos.topAt(s, p[0] + d[0] * q, p[2] + d[2] * q) - 0.02)) return;
       libre = false;
     });
+    // una puerta cerrada también la frena, si no se cerró recién (el que tira pudo verla abierta)
+    world.puertas.cerca(mx, mz, medio + 0.1, (h) => {
+      if (h.a || h.cambio > antes) return;
+      const c = h.cajas[0];
+      if (tramo(p, d, c.minX, c.minY, c.minZ, c.maxX, c.maxY, c.maxZ, 0.01)) libre = false;
+    });
     if (!libre) return false;
     if (!world.structs.size) continue;
     const vistas = new Set();

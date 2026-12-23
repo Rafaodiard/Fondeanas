@@ -162,8 +162,8 @@ export function crearGolpes({ scene, camera, me, getWorld, ui, sfx, cons, rayo, 
       if (k !== 's' && k !== 'm') continue; // ni vidrios ni luces
       const m = L.mallas[k];
       if (!m) continue;
-      const P = m.geometry.attributes.position.array, N = m.geometry.attributes.normal.array;
-      for (let i = v0 * 3; i < v1 * 3; i++) { pos.push(P[i]); nor.push(N[i]); }
+      const { position: P, normal: N } = m.geometry.attributes, I = m.geometry.index;
+      for (let i = v0; i < v1; i++) { const j = I.getX(i); pos.push(P.getX(j), P.getY(j), P.getZ(j)); nor.push(N.getX(j), N.getY(j), N.getZ(j)); }
     }
     if (!pos.length) return null;
     const g = new THREE.BufferGeometry();

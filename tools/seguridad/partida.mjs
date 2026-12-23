@@ -6,7 +6,8 @@ import { estadoCaida, fisicaAire, fisicaDeslizar, empezarDeslizar, terminarDesli
 import { tapado } from '../../public/js/lanzables.js';
 import { normalizar, motivoNoEncaja } from '../../public/js/construccion.js';
 import { WEAPONS, GRID, structKey } from '../../public/js/items.js';
-import { darMargen, revisarMovimiento, siguienteEstado, seVen, vueloValido, anotarLugar } from '../../servidor/trampas.js';
+import { darMargen, revisarMovimiento, siguienteEstado, seVen, vueloValido, anotarLugar, pasaBala } from '../../servidor/trampas.js';
+import { centroDe } from '../../public/js/puertas.js';
 import { premioPartida, PREMIOS, rng } from '../../public/js/tienda.js';
 import { Cuentas } from '../../servidor/cuentas.js';
 import { levantar, cliente, partida, espera } from '../util_servidor.mjs';
@@ -146,6 +147,17 @@ console.log('Tirar a través de paredes');
   ok(seVen(room, a, b, 5000), 'si hace un instante estaba a la vista, vale (demora de la red)');
   ok(!seVen(room, a, b, 9000), 'pero no si pasó hace rato');
 
+  // una puerta: cerrada tapa, abierta o recién cerrada no
+  {
+    const mundo = base.copia(), libre = (h, antes) => { const m = centroDe(h, 0), [nx, nz] = h.n; return pasaBala(mundo, [m.x - nx * 0.6, m.y, m.z - nz * 0.6], [m.x + nx * 0.6, m.y, m.z + nz * 0.6], antes); };
+    const todas = [...mundo.puertas.porId.values()], cerradas = todas.filter((h) => !libre(h, 5000)).length;
+    for (const h of todas) { mundo.puertas.poner(h.id, 1); h.cambio = 4000; }
+    const abiertas = todas.filter((h) => libre(h, 5000)).length;
+    for (const h of todas) { mundo.puertas.poner(h.id, 0); h.cambio = 4900; }
+    const recien = todas.filter((h) => libre(h, 4400)).length;
+    ok(todas.length > 100 && cerradas === todas.length && abiertas === todas.length && recien === todas.length, `las ${todas.length} puertas: ${cerradas} cerradas tapan, ${abiertas} abiertas y ${recien} recién cerradas dejan pasar`);
+  }
+
   // comparar con una cuenta aparte, más lenta: si algún rayo del que tira está libre, el servidor lo acepta
   let libres = 0, tapadas = 0, mal = 0, ej = '';
   const pt = (q, h, l = 0, d = [0, 0]) => ({ x: q[0] - d[1] * l, y: q[1] + h, z: q[2] + d[0] * l });
@@ -154,7 +166,7 @@ console.log('Tirar a través de paredes');
     const A = jugador(1, sitio()), B = jugador(2, sitio()), D = Math.hypot(B.pos[0] - A.pos[0], B.pos[2] - A.pos[2]) || 1, d = [(B.pos[0] - A.pos[0]) / D, (B.pos[2] - A.pos[2]) / D];
     // la cámara: a la altura de la cabeza y corrida al costado, si ahí no hay pared
     const cabeza = pt(A.pos, 1.65), ojo = pt(A.pos, 1.9, 0.8, d), sale = tapado({ ...base, circles: [], terrainHeight: (x, z) => base.terrainHeight(x, z), structsCerca() {}, structs: base.structs, sol: base.sol }, cabeza, ojo) ? cabeza : ojo;
-    const W = { circles: [], terrainHeight: (x, z) => base.terrainHeight(x, z), structs: new Map(), sol: base.sol };
+    const W = { circles: [], terrainHeight: (x, z) => base.terrainHeight(x, z), structs: new Map(), sol: base.sol, puertas: base.puertas };
     const ve = [[1.95, 0], [1, 0], [1.3, 0.3], [1.3, -0.3]].some(([h, l]) => !tapado(W, sale, pt(B.pos, h, l, d)));
     const sv = seVen(sala(base), A, B, 0);
     if (ve) { libres++; if (!sv) { mal++; ej ||= JSON.stringify([A.pos, B.pos]); } } else if (!sv) tapadas++;
