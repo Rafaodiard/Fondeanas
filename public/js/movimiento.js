@@ -23,7 +23,7 @@ export const TREPAR = {
   LUGAR: 1.8,                     // alto libre arriba del borde
 };
 
-export const estadoPie = () => ({ energia: ENERGIA.MAX, cansado: false, tEnergia: 0, sprint: false, agachado: false, tSalto: 0, tAire: 0, salto: false, trepa: null, suaviza: 0, tTrepa: 0 });
+export const estadoPie = () => ({ empujado: false, energia: ENERGIA.MAX, cansado: false, tEnergia: 0, sprint: false, agachado: false, tSalto: 0, tAire: 0, salto: false, trepa: null, suaviza: 0, tTrepa: 0 });
 
 /** Alto del cuerpo para chocar la cabeza. */
 export const altoDe = (me) => (me.agachado || me.desliz ? MOV.ALTO_AGACHADO : MOV.ALTO);
@@ -80,6 +80,13 @@ function pasoTrepar(me, h) {
   me.trepa = null; me.tTrepa = 0.15;
   me.onGround = true; me.salto = false; me.tAire = 0;
   me.vel.x = m.dx * m.v; me.vel.z = m.dz * m.v; me.vel.y = 0;
+}
+
+/** Algo lo manda a volar a `v` ([x, y, z] en m/s): sale del piso y conserva el envión hasta tocar algo. */
+export function empujar(me, v) {
+  me.vel.x = v[0]; me.vel.y = v[1]; me.vel.z = v[2];
+  me.trepa = null; me.desliz = null; me.agachado = false;
+  me.onGround = false; me.salto = true; me.empujado = true; me.tSalto = 0; me.minVy = 0;
 }
 
 /** Velocidad que se busca según lo que se está haciendo. fw, lat: -1 a 1 (adelante y derecha del cuerpo). */
@@ -142,8 +149,9 @@ export function moverPie(world, me, ent, dt, desliza = null) {
         me.vel.x += (ent.x * v - me.vel.x) * a; me.vel.z += (ent.z * v - me.vel.z) * a;
       } else {
         // en el aire se conserva el envión: se puede doblar, y sin tocar nada casi no frena
-        const va = Math.max(v, Math.min(MOV.SPRINT, Math.hypot(me.vel.x, me.vel.z)));
-        const a = 1 - Math.exp(-(hay ? MOV.RESP_AIRE : 0.4) * h);
+        // (volando por una granada de impulso no hay tope, y se dobla menos)
+        const lleva = Math.hypot(me.vel.x, me.vel.z), va = me.empujado ? Math.max(v, lleva) : Math.max(v, Math.min(MOV.SPRINT, lleva));
+        const a = 1 - Math.exp(-(me.empujado ? (hay ? 1.2 : 0.1) : hay ? MOV.RESP_AIRE : 0.4) * h);
         me.vel.x += (ent.x * va - me.vel.x) * a; me.vel.z += (ent.z * va - me.vel.z) * a;
       }
     }
@@ -159,7 +167,7 @@ export function moverPie(world, me, ent, dt, desliza = null) {
       if (!sobrePiso) ev.cayo = Math.min(ev.cayo, me.minVy);
       me.pos.y = g;
       if (me.vel.y < 0) me.vel.y = 0;
-      me.onGround = true; me.salto = false; me.minVy = 0;
+      me.onGround = true; me.salto = false; me.empujado = false; me.minVy = 0;
       // escalones, rampas y bordes: el cuerpo y la cámara los suben de a poco
       if (sobrePiso && Math.abs(g - y0) > 0.12) me.suaviza = Math.max(-1.2, Math.min(1.2, me.suaviza - (g - y0)));
     } else me.onGround = false;

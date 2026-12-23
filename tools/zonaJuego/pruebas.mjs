@@ -40,6 +40,27 @@ function aRecta(p, a, b) {
   return Math.abs((p.x - a[0]) * dz - (p.z - a[2]) * dx) / L;
 }
 
+// Cada círculo adentro del anterior, en tierra al final, y la zona final corriéndose sin parar.
+let torcidos = 0, armadas = 0;
+function circulos(fases, tag) {
+  for (let i = 1; i < fases.length; i++) {
+    const a = fases[i - 1], b = fases[i], corre = Math.hypot(b.x - a.x, b.z - a.z);
+    ok(b.t > a.t, `${tag}: fase ${i} no avanza en el tiempo`);
+    ok(b.r <= a.r, `${tag}: fase ${i} crece`);
+    // el anteúltimo se corre hasta su propio borde: ahí hay que moverse
+    if (i === fases.length - 2) ok(corre <= a.r + 0.2, `${tag}: la zona final se corre ${corre.toFixed(0)} m con un radio de ${a.r}`);
+    else ok(corre + b.r <= a.r + 0.2, `${tag}: el círculo ${i} se sale del anterior`);
+    ok(b.dps >= a.dps, `${tag}: el daño baja en la fase ${i}`);
+  }
+  const f = fases.at(-1), [p0, p1, p2, p3] = [1, 3, 5, 7].map((i) => fases[i]);
+  ok(tierra(f.x, f.z), `${tag}: el último círculo cae en el agua (${f.x.toFixed(0)}, ${f.z.toFixed(0)})`);
+  ok(fases.at(-2).r === 8 && fases.at(-3).r !== fases.at(-2).r, `${tag}: la zona final no termina en 8 m moviéndose`);
+  // que no se adivine: el segundo círculo no queda siempre en la recta que va del primero al último
+  armadas++;
+  const L = Math.hypot(p3.x - p0.x, p3.z - p0.z) || 1;
+  if (Math.abs((p1.x - p0.x) * (p3.z - p0.z) - (p1.z - p0.z) * (p3.x - p0.x)) / L > 3 && p2) torcidos++;
+}
+
 let anterior = 0;
 for (let n = 1; n <= 24; n++) {
   const r = radioZona(n);
@@ -55,8 +76,9 @@ for (let n = 1; n <= 24; n++) {
     if (r === null) {
       // isla entera: lo de siempre
       ok(mapa.entera && fases[0].r === 900 && fases[0].x === 0 && fases[0].z === 0, `${tag}: la isla entera empieza con radio 900 en el centro`);
-      ok(fases.map((f) => f.t).join() === '0,80,130,190,230,275,305,340,370', `${tag}: tiempos de la isla entera cambiados (${fases.map((f) => f.t)})`);
-      ok(fases.map((f) => f.r).join() === '900,900,330,330,140,140,45,45,0', `${tag}: radios de la isla entera cambiados`);
+      ok(fases.map((f) => f.t).join() === '0,130,185,245,290,335,370,400,430,455,480', `${tag}: tiempos de la isla entera cambiados (${fases.map((f) => f.t)})`);
+      ok(fases.map((f) => f.r).join() === '900,900,330,330,140,140,45,45,20,8,0', `${tag}: radios de la isla entera cambiados`);
+      circulos(fases, tag);
       ok(bus.duration === 22000 && Math.abs(Math.hypot(bus.from[0] - bus.to[0], bus.from[2] - bus.to[2]) - 1440) < 380, `${tag}: el bus de la isla entera cambió`);
       continue;
     }
@@ -80,27 +102,20 @@ for (let n = 1; n <= 24; n++) {
     peor.dur = Math.min(peor.dur, bus.duration / 1000);
     // tormenta
     ok(fases[0].r === r && fases[0].x === c.x && fases[0].z === c.z, `${tag}: el primer círculo no es la zona`);
-    for (let i = 1; i < fases.length; i++) {
-      const a = fases[i - 1], b = fases[i];
-      ok(b.t > a.t, `${tag}: fase ${i} no avanza en el tiempo`);
-      ok(b.r <= a.r, `${tag}: fase ${i} crece`);
-      ok(Math.hypot(b.x - a.x, b.z - a.z) + b.r <= a.r + 0.01, `${tag}: el círculo ${i} se sale del anterior`);
-      ok(b.dps >= a.dps, `${tag}: el daño baja en la fase ${i}`);
-    }
-    const f = fases[fases.length - 1];
-    ok(tierra(f.x, f.z), `${tag}: el último círculo cae en el agua (${f.x.toFixed(0)}, ${f.z.toFixed(0)})`);
+    circulos(fases, tag);
     const primera = fases[1].t - bus.duration / 1000;
     peor.primera = Math.min(peor.primera, primera);
     ok(primera >= 34, `${tag}: después del bus quedan ${primera.toFixed(0)} s antes de que se cierre`);
-    ok(fases[fases.length - 1].t <= 370, `${tag}: la partida dura más que en la isla entera`);
+    ok(fases[fases.length - 1].t <= 480, `${tag}: la partida dura más que en la isla entera`);
   }
   if (r !== null) {
     console.log(`  n=${String(n).padStart(2)} ${tam.nombre.padEnd(13)} r ${String(r).padStart(3)} m: tierra ≥ ${(peor.tierra * 100).toFixed(0)} %, cofres ≥ ${peor.cofres}, loot ≥ ${peor.loot}, bus ${peor.dur.toFixed(1)} s, ` +
-      `${peor.primera.toFixed(0)} s para caer y lootear, cierre total a los ${planearPartida(world, n, { rand }).fases[8].t} s`);
+      `${peor.primera.toFixed(0)} s para caer y lootear, cierre total a los ${planearPartida(world, n, { rand }).fases.at(-1).t} s`);
   } else console.log(`  n=${String(n).padStart(2)} isla entera`);
 }
 ok(radioZona(1) === null && radioZona(24) === null, 'solo (explorar) y la sala llena tienen que ser la isla entera');
 ok(radioZona(2) < ISLA_RADIO * 0.4, 'con 2 jugadores la zona tiene que ser bastante más chica que la isla');
+ok(torcidos > armadas * 0.7, `los círculos del medio se adivinan (${torcidos} de ${armadas} fuera de la recta)`);
 console.log('  totales del menú de bots: ' + BOT_TOTALES.filter(Boolean).map((t) => `${t} → ${tamanoMapa(t).nombre}`).join(', '));
 
 // ---------- 2) servidor de verdad ----------

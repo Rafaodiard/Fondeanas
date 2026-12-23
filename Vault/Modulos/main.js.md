@@ -113,3 +113,8 @@ Lo que se ve en la pantalla de la partida lo dibuja [[hud.js]] (`hud`). `updateS
 ## Mirar a otro y final (2026-12-23)
 
 Con la cámara a menos de 0,9 m (contra una pared) el jugador que se mira después de morir se oculta, igual que el propio, para no verlo por dentro. Al terminar la partida se esconden los nombres sobre las cabezas, que tapaban el resultado.
+
+## Granadas y suministros (2026-12-23)
+
+- `usarGranada(it)`: apunta mientras el botón está apretado, tira al soltar y cancela con el otro botón ([[granadas.js]]).
+- Abrir un cofre y abrir un suministro usan el mismo `abriendo` (`idx` o `sum`, y `dura`). `castRay` devuelve `sum` si el tiro le pega al globo de una caja ([[suministros.js]]).

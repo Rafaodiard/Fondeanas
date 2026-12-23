@@ -413,11 +413,16 @@ export function setHeld(char, what, color = '#b8bcc4') {
 // Objeto tirado en el piso: modelo + haz de luz del color de la rareza.
 // Los objetos del piso (y sus efectos) están en loot.js.
 export { createItemMesh } from './loot.js';
+import { modeloObjeto } from './loot.js';
+import { CONSUMABLES } from './items.js';
 
 // En el esqueleto el arma cuelga del hueso Arma.R: origen en el puño, cañón hacia -Z y arriba +Y
 // (igual que los modelos de armas.glb). El pico usa la misma convención: mango hacia +Y y la punta hacia -Z.
 // La boca del cañón sale del vacío <arma>_boca del modelo; esta tabla queda para los modelos procedurales.
 const BOCA = { pistola: 0.32, subfusil: 0.52, rifle: 0.76, escopeta: 0.8, francotirador: 1.2, lanzacohetes: 0.86, tactica: 0.62, revolver: 0.27, rafaga: 0.75 };
+
+// Objetos en la mano: [escala, x, y, z] en el marco del arma (adelante es -Z).
+const EN_MANO = { venda: [0.62, 0, 0.02, -0.05], botiquin: [0.62, 0, -0.1, -0.04], frasco: [0.72, 0, 0.03, -0.06], bidon: [0.66, 0, 0.03, -0.08], granada: [0.85, 0, 0.02, -0.05], impulso: [0.8, 0, 0.02, -0.05] };
 
 function setHeldRig(u, what, color) {
   for (const c of [...u.gun.children]) if (c !== u.muzzle) u.gun.remove(c);
@@ -441,8 +446,13 @@ function setHeldRig(u, what, color) {
     if (glb) u.weapon = weaponRig(glb, what);
   } else if (what) {
     u.heldKind = 'item';
-    const it = box(0.16, 0.16, 0.16, std(color, { emissive: color, emissiveIntensity: 0.3 }), 0, 0.02, -0.06);
-    u.gun.add(it);
+    if (CONSUMABLES[what]) {
+      // vendas, frascos, granadas…: el mismo modelo que en el piso, a la medida de la mano
+      const it = modeloObjeto({ kind: 'consumable', c: what }, color), [k, x, y, z] = EN_MANO[what] || [0.7, 0, 0.03, -0.05];
+      it.scale.setScalar(k);
+      it.position.set(x, y, z);
+      u.gun.add(it);
+    } else u.gun.add(box(0.16, 0.16, 0.16, std(color, { emissive: color, emissiveIntensity: 0.3 }), 0, 0.02, -0.06));
   }
   u.gun.traverse((o) => { if (o.isMesh) o.castShadow = true; });
 }

@@ -39,3 +39,7 @@ Con `state === 'auto'`, `animateRig` llama a `animarSentado`: pose `Quieto`, pie
 
 - `animateRig` recibe en `x.dance` el nombre del clip del baile (lo da `clipBaile` de [[skins.js]]; `true` = `Baile`). Cuando cambia el baile, el reloj de ese clip vuelve a 0: así arranca junto con su música ([[musica.js]]).
 - `posarBaile(char, clip, k)`: deja al personaje quieto en la fracción `k` de un clip (solo ese clip con peso). Lo usa [[vitrina.js]] para las fotos de los bailes. Ver [[Bailes]].
+
+## Tirar una granada (2026-12-23)
+
+`lanzar(u, B, dt, apunta)`: con `x.tirando` el brazo derecho se carga arriba y atrás; `weaponAction(mesh, 'lanzar')` lo baja de golpe hacia adelante, con el torso acompañando. Va por código, sobre la pose que haya. Ver [[Granadas]].

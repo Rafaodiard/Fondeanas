@@ -1,5 +1,5 @@
 // Partida de prueba con bots: levanta el servidor, entra como espectador, pone bots y mira qué hacen.
-// Uso: node tools/bots/partida.mjs [total=12] [dificultad=normal] [segundos=420]
+// Uso: node tools/bots/partida.mjs [total=12] [dificultad=normal] [segundos=540]
 // Revisa que salten del bus, caigan, junten loot, abran cofres, se peleen, construyan, que ninguno se quede trabado
 // y que la partida termine con un ganador. Los bots festejan con bailes de su ruleta (tienen que ser de la ruleta).
 import { spawn } from 'child_process';
@@ -10,7 +10,7 @@ import { abrir } from '../util_servidor.mjs';
 import { BOT_TOTALES, BOT_DIFICULTADES, totalValido, dificultadValida } from '../../public/js/opcionesBots.js';
 
 const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const total = Number(process.argv[2]) || 12, dif = process.argv[3] || 'normal', maxSeg = Number(process.argv[4]) || 420;
+const total = Number(process.argv[2]) || 12, dif = process.argv[3] || 'normal', maxSeg = Number(process.argv[4]) || 540;
 if (!totalValido(total) || total === 0 || !dificultadValida(dif)) {
   console.error(`total tiene que ser uno de ${BOT_TOTALES.filter(Boolean).join(', ')} y la dificultad una de ${Object.keys(BOT_DIFICULTADES).join(', ')}`);
   process.exit(1);

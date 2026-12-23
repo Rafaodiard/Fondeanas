@@ -72,7 +72,7 @@ try {
   async function auto(x, y, z, v) {
     for (;;) {
       const d = Math.hypot(x - car.x, z - car.z), paso = Math.min(1, 50 / Math.max(d, 1e-6));
-      if (d > 6) await espera(1000); // a toda velocidad se recorren ~60 m por segundo
+      if (d > 3) await espera(d > 6 ? 1000 : 200); // a toda velocidad se recorren ~60 m por segundo
       car.x += (x - car.x) * paso; car.y += (y - car.y) * paso; car.z += (z - car.z) * paso;
       A.send({ t: 'auto', a: 0, p: [car.x, car.y, car.z], q: [-Math.PI / 2, 0, 0], v: [paso < 1 ? 0 : v, 0, 0], g: 0, f: 4 });
       if (paso >= 1) { await espera(80); return; }

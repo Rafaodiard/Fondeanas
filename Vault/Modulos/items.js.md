@@ -9,7 +9,8 @@ Archivo: `public/js/items.js`. Definiciones compartidas entre cliente y servidor
 - `RARITIES`: común, poco común, rara, épica, legendaria (acortan la recarga; el daño de cada una está en `dmg` de cada arma). Ver [[Loot y rarezas]].
 - `AMMO`: ligera, media, pesada, cartuchos, cohetes.
 - `WEAPONS`: pistola, subfusil, rifle, escopeta, francotirador (con mira), lanzacohetes (cohete con daño en área), escopeta táctica, revólver y rifle de ráfaga. Ver [[Armas y disparo]].
-- `CONSUMABLES`: venda, botiquín, frasco azul, bidón azul. Ver [[Curación y escudo]].
+- `CONSUMABLES`: venda, botiquín, frasco azul, bidón azul ([[Curación y escudo]]), y las que se tiran (`tira`): granada y granada de impulso ([[Granadas]]).
+- `SUMINISTRO` y `lootSuministro`: las cajas en globo ([[Suministros]]).
 - `MATERIALS`: madera (150 de vida), piedra (300), metal (450). `MAT_ORDER`, `BUILD_COST = 10`, `MAX_MATS = 500`, `GRID = 4`.
 - `PICKAXE`: daño, daño a estructuras, cooldown, alcance y cuánto material da cada recurso. Ver [[Pico y recursos]].
 - `PUNTO_DEBIL`: daño del crítico (×2), tolerancia, radio del círculo, duración y distancia del siguiente. Ver [[Daño visible y punto débil]].

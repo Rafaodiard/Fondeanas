@@ -362,6 +362,7 @@ export function crearHud({ camera, me, nameOf, infoDe, foto, teclaDe, anunciar }
   /** foto del arma (con su rareza) o el dibujo de la causa */
   function dibujoCausa(causa, rareza) {
     const def = WEAPONS[causa];
+    if (CONSUMABLES[causa]) { const e = h('img'); e.src = iconoDe({ kind: 'consumable', c: causa }); e.alt = CONSUMABLES[causa].name; return e; }
     const url = causa === 'pico' ? iconoPico() : def ? iconoDe({ kind: 'weapon', w: causa, rarity: def.rarities.includes(rareza) ? rareza : def.rarities[0] }) : '';
     if (url) { const e = h('img'); e.src = url; e.alt = def?.name || 'Pico'; return e; }
     return icono((ENTORNO[causa] || ['baja'])[0]);
@@ -387,7 +388,7 @@ export function crearHud({ camera, me, nameOf, infoDe, foto, teclaDe, anunciar }
     racha = t - ultimaBaja < 12000 ? racha + 1 : 1;
     ultimaBaja = t;
     const def = WEAPONS[m.cause];
-    const detalle = [def?.name || (m.cause === 'pico' ? 'Pico' : m.cause === 'auto' ? 'Auto' : ''), m.dist >= 3 ? `${Math.round(m.dist)} m` : '', m.head ? 'a la cabeza' : ''].filter(Boolean).join(' · ');
+    const detalle = [def?.name || CONSUMABLES[m.cause]?.name || (m.cause === 'pico' ? 'Pico' : m.cause === 'auto' ? 'Auto' : ''), m.dist >= 3 ? `${Math.round(m.dist)} m` : '', m.head ? 'a la cabeza' : ''].filter(Boolean).join(' · ');
     const e = h('div', '', '', h('small', '', racha > 1 ? `${RACHAS[racha] || `Racha de ${racha}`} · eliminaste a` : 'Eliminaste a'), h('strong', '', nameOf(m.id)), detalle ? h('span', '', '', dibujoCausa(m.cause, m.rareza), h('em', '', detalle)) : null);
     carteles.append(e);
     while (carteles.children.length > 3) carteles.firstChild.remove();
@@ -410,7 +411,7 @@ export function crearHud({ camera, me, nameOf, infoDe, foto, teclaDe, anunciar }
       const info = infoDe(m.by), img = h('img', 'cara'); img.alt = '';
       if (info?.sk?.personaje) foto(info.sk.personaje).then((u) => { if (u) img.src = u; }).catch(() => {});
       const def = WEAPONS[m.cause];
-      const como = [def?.name || (m.cause === 'pico' ? 'Pico' : 'Auto'), m.dist >= 3 ? `${Math.round(m.dist)} m` : '', m.head ? 'a la cabeza' : ''].filter(Boolean).join(' · ');
+      const como = [def?.name || CONSUMABLES[m.cause]?.name || (m.cause === 'pico' ? 'Pico' : 'Auto'), m.dist >= 3 ? `${Math.round(m.dist)} m` : '', m.head ? 'a la cabeza' : ''].filter(Boolean).join(' · ');
       const resto = m.porHp !== undefined ? h('div', 'resto', 'Le quedaba ', h('b', 'v', `${m.porHp} de vida`), m.porEscudo ? h('b', 'e', `${m.porEscudo} de escudo`) : null) : null;
       partes.push(h('div', 'rival', '', img, h('div', '', '', h('small', '', 'Te eliminó'), h('strong', '', nameOf(m.by)), h('div', 'como', '', dibujoCausa(m.cause, m.rareza), h('span', '', como)), resto)));
     }

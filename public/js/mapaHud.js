@@ -208,6 +208,17 @@ function iconoBus(ctx, x, y, s, giro) {
   ctx.fillStyle = '#2b2100'; ctx.beginPath(); ctx.moveTo(0, -s * 0.85); ctx.lineTo(s * 0.25, -s * 0.45); ctx.lineTo(-s * 0.25, -s * 0.45); ctx.fill();
   ctx.restore();
 }
+// caja de suministro: cajita celeste con la banda naranja, colgada de un globo
+function iconoSuministro(ctx, x, y, s) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = '#0b1a33'; ctx.lineWidth = Math.max(1, s * 0.16);
+  ctx.beginPath(); ctx.moveTo(-s * 0.45, -s * 0.9); ctx.lineTo(-s * 0.35, 0); ctx.moveTo(s * 0.45, -s * 0.9); ctx.lineTo(s * 0.35, 0); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -s * 1.1, s * 0.62, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#3f9bff'; ctx.fillRect(-s * 0.6, -s * 0.1, s * 1.2, s * 0.85); ctx.strokeRect(-s * 0.6, -s * 0.1, s * 1.2, s * 0.85);
+  ctx.fillStyle = '#ff8a1f'; ctx.fillRect(-s * 0.16, -s * 0.1, s * 0.32, s * 0.85);
+  ctx.restore();
+}
 // borde de la tormenta: todo lo de afuera del círculo, teñido de violeta
 function tormenta(ctx, s, k, conOjo) {
   if (!s) return;
@@ -251,7 +262,7 @@ function materialAro(color) {
 }
 
 /**
- * opts: { scene, camera, me, hud, minimapa (canvas), getWorld, getRoom, getBus, getMyId, others, autos, sendMsg, sfx, now, rayo(origen, dir, alcance) → distancia, alAbrir, alCerrar }
+ * opts: { scene, camera, me, hud, minimapa (canvas), getWorld, getRoom, getBus, getMyId, others, autos, sendMsg, sfx, now, suministros() → [{ x, z, ab }], rayo(origen, dir, alcance) → distancia, alAbrir, alCerrar }
  */
 export function crearMapa(opts) {
   const { scene, camera, me, hud, minimapa, getWorld, getRoom, getBus, getMyId, others, autos, sendMsg, sfx } = opts;
@@ -505,6 +516,7 @@ export function crearMapa(opts) {
       if (bus?.visible && me.state !== 'bus') iconoBus(ctx, bus.position.x * k, bus.position.z * k, (grande ? 8 : 6) * dpr(), giroBus());
     }
     autos?.minimapa?.(ctx, (v) => v * k, k);
+    for (const s of opts.suministros?.() || []) if (!s.ab) iconoSuministro(ctx, s.x * k, s.z * k, (grande ? 9 : 7) * dpr());
     // afuera de la próxima zona: línea punteada hasta el borde más cercano (como guía para llegar)
     const yo = posicionMia();
     if (s?.next && yo && me.state !== 'bus') {

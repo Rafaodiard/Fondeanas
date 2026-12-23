@@ -466,7 +466,7 @@ function mejorLoot(room, p, zona) {
     } else if (it.kind === 'consumable') {
       const def = CONSUMABLES[it.c];
       const lugar = libres > 0 || p.slots.some((s) => s?.kind === 'consumable' && s.c === it.c && s.count < def.stack);
-      if (lugar) v = def.shield ? (p.shield < def.max ? 5 : 2) : p.hp < def.max ? 5 : 1.5;
+      if (lugar && !def.tira) v = def.shield ? (p.shield < def.max ? 5 : 2) : p.hp < def.max ? 5 : 1.5;
     } else if (it.kind === 'mat') {
       if (p.mats[it.m] < 300) v = 2;
     }
@@ -914,7 +914,7 @@ export function alMatar(room, p, now) {
 function avisarEstado(room, p, ctx) {
   const B = p.bot, now = ctx.now;
   const it = B.usando ? p.slots[B.usando.slot] : p.slots[B.sel];
-  const h = !it ? ['pico'] : it.kind === 'weapon' ? [it.w, RARITIES[it.rarity].color] : ['item', CONSUMABLES[it.c].color];
+  const h = !it ? ['pico'] : it.kind === 'weapon' ? [it.w, RARITIES[it.rarity].color] : [it.c, CONSUMABLES[it.c].color];
   const rl = B.recarga > now ? +((B.recarga - now) / 1000).toFixed(2) : 0;
   const peleando = B.enemigo && now - B.enemigo.visto < 1500 && it?.kind === 'weapon';
   // mira de arriba a abajo hacia el enemigo (los demás ven a dónde apunta) y si está en el aire
