@@ -515,6 +515,17 @@ def atlas(ma, mu):
     return hornear([(ma, np.ones(len(ma['T']), bool), 'm'), (mu, ~mu['comun'], 'f')])
 
 
+def repartir(m):
+    # lo último antes de exportar: separa en piezas propias lo que puede quedar tapado, para poder esconderlo y que no asome
+    # al moverse. El brazo desde la muñeca para arriba pasa a 'brazo_alto' (lo tapan las mangas largas) y la remera deja en
+    # 'camiseta' solo lo que se ve por la abertura de una campera; el resto es 'camiseta_atras'.
+    c = m['V0'][m['T']].mean(1); P = m['P'].copy(); x, y, z = np.abs(c[:, 0]), c[:, 1], c[:, 2]
+    P[(P == PZ['brazos']) & (z > 1.022)] = PZ['brazo_alto']
+    seve = ((y < 0) & (x < 0.050 + 0.040 * ss(1.10, 1.50, z))) | ((z > 1.44) & (np.hypot(x / 0.118, (y - 0.004) / 0.104) < 1))
+    P[(P == PZ['camiseta']) & ~seve] = PZ['camiseta_atras']
+    return dict(m, P=P)
+
+
 def guardar(ma, mu, tex, dir_):
     # deja en dir_ lo que necesita cuerpo_glb.mjs
     os.makedirs(dir_, exist_ok=True)
@@ -522,7 +533,7 @@ def guardar(ma, mu, tex, dir_):
         Image.fromarray(a).save(dir_ + '/%s.png' % n)
     base_ = None
     for cual, m in (('m', ma), ('robusto', ma), ('fino', ma), ('f', mu)):
-        V = proporciones(m, cual); N = normales_pieza(m, V)
+        V = proporciones(m, cual); N = normales_pieza(m, V); m = repartir(m)
         if cual in ('m', 'f'):
             c, ini = compactar(dict(m, V=V, NE=N), ini=True); base_ = ini
         else:                                  # mismos vértices que el 'm': se toma la esquina que representa a cada uno

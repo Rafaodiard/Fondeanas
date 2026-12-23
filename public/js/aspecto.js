@@ -284,6 +284,7 @@ function tablaPiezas(look) {
   const mascara = (ef, bit) => {
     if (!ef) return;
     const zs = new Set(ef.en ? ef.en.flatMap((z) => GRUPOS[z] || (ZONAS[z] ? [z] : [])) : Object.keys(ZONAS).filter((z) => z !== 'ojos'));
+    if (bit === 1 && look.guantes) zs.delete('guantes');                    // los guantes con color propio no llevan el estampado de la camisa
     for (const z of zs) for (const p of ZONAS[z]) T[PIEZAS[p] * 4 + 3] += bit;
   };
   mascara(look.patron, 1); mascara(look.brillo, 2); mascara(look.acabado, 4);

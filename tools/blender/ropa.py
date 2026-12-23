@@ -168,21 +168,25 @@ def buzo(m, q):
     vuelo = lambda V: 0.0052 + ss(0.0, 0.045, np.where(V[:, 2] > 1.27, -SISA(V), 1)) * (0.0035 + 0.0095 * ss(1.40, 1.12, V[:, 2]) + 0.004 * campana(V, (0, -0.14, 1.12), (0.12, 0.08, 0.10))) + 0.010 * ss(1.11, 1.04, V[:, 2])
     torso = cascara(m, 'camiseta', vuelo, 'prenda_a', 3)
     # la tela pasa el cinturón: el borde de abajo se estira hasta la cadera y termina en un canalé
-    V, T = torso['V'], torso['T']; b = max((l for l in lazos(T) if V[l, 2].max() < 1.02), key=len); o = b[np.argsort(np.arctan2(V[b, 0], -V[b, 1]))]
+    torso = cortar_prenda(torso, lambda V: 1.030 - V[:, 2]); torso['P'][:] = PZ['prenda_a']          # sin el dobladillo de la remera, que da la vuelta hacia adentro
+    V, T = torso['V'], torso['T']; b = max((l for l in lazos(T) if V[l, 2].max() < 1.04), key=len); o = b[np.argsort(np.arctan2(V[b, 0], -V[b, 1]))]
     a = np.arctan2(V[o, 0], -V[o, 1] - 0.0); bajo = bvh(m['V'], m['T'][np.isin(m['P'], [PZ['pantalon'], PZ['cinturon'], PZ['trabillas'], PZ['hebilla_cinturon']])])
-    filas, ant = [], None; D = np.c_[np.sin(a), -np.cos(a), 0 * a]
-    for z, x in ((0.985, 0.017), (0.965, 0.017), (0.945, 0.015), (0.930, 0.010)):
-        r = np.array([bajo.ray_cast(Vector((0, 0, z)) + Vector(d) * 0.4, Vector(-d), 0.4)[3] or np.nan for d in D]); r = completar(0.4 - r[None])[0]
-        filas.append((np.array([0, 0, z]) + D * (gaussian_filter1d(np.maximum(r, gaussian_filter1d(r, 2, mode='wrap')), 1.5, mode='wrap') + x)[:, None]))
-    V[o, 2] = np.minimum(V[o, 2], 1.000); V[o, :2] = filas[0][:, :2] * 1.01
+    # el radio se mide en ángulos parejos y se lee en los del borde: la malla cortada tiene vértices muy juntos
+    filas = []; D = np.c_[np.sin(a), -np.cos(a), 0 * a]; au = np.linspace(-np.pi, np.pi, 96, endpoint=False); Du = np.c_[np.sin(au), -np.cos(au), 0 * au]; leer_ = lambda r: np.interp(a, au, r, period=2 * np.pi)[:, None]
+    for z, x in ((0.985, 0.019), (0.965, 0.021), (0.945, 0.020), (0.930, 0.014)):
+        r = np.array([bajo.ray_cast(Vector((0, 0, z)) + Vector(d) * 0.4, Vector(-d), 0.4)[3] or np.nan for d in Du]); r = completar(0.4 - r[None])[0]
+        filas.append(np.array([0, 0, z]) + D * leer_(gaussian_filter1d(np.maximum(r, gaussian_filter1d(r, 2, mode='wrap')), 1.5, mode='wrap') + x))
+    r0 = gaussian_filter1d(np.interp(au, a, np.linalg.norm(V[o, :2], axis=1), period=2 * np.pi), 1.5, mode='wrap')
+    V[o] = np.array([0, 0, 1.022]) + D * (0.45 * leer_(r0) + 0.55 * np.linalg.norm(filas[0][:, :2], axis=1)[:, None])
+    fijo = np.ones(len(V)); fijo[o] = 0; torso['V'] = V = suavizar(V, T, fijo * ss(1.10, 1.06, V[:, 2]), 8)          # que la tela llegue al canalé sin quebrarse
     X = np.concatenate([V[o], *filas]); f = np.arange(len(X)).reshape(-1, len(o)); pel = np.isin(m['P'], [PZ['pantalon'], PZ['camiseta']])
     falda = _pieza(X, mirar_a(X, tubo(f), np.tile(D, (len(f), 1))), 'prenda_a', pesos_cerca(m, pel, X, 10))
-    s = np.linspace(0, len(o), 60, endpoint=False).astype(int); perfil = [(0.0010, 0.030), (0.0060, 0.027), (0.0072, 0.010), (0.0064, -0.010), (0.0010, -0.0160), (-0.0060, -0.010)]
+    s = np.searchsorted(a, np.linspace(-np.pi, np.pi, 60, endpoint=False)) % len(o); perfil = [(-0.0060, 0.026), (0.0060, 0.032), (0.0105, 0.026), (0.0110, 0.010), (0.0090, -0.010), (0.0025, -0.0170), (-0.0060, -0.010)]
     C, Tc = cinta(filas[-1][s], D[s], np.array([0, 0, 1.0]), perfil); ruedo = _pieza(C, Tc, 'prenda_b', pesos_cerca(m, pel, C, 10))
     mangas = cascara(m, 'mangas_largas', lambda V: 0.0058 + 0.0030 * campana(V * [0, 0, 1], (0, 0, 1.02), (1, 1, 0.05)), 'prenda_a')
     punos = cascara(m, 'punos', 0.0040, 'prenda_b')
     # ---- bolsillo canguro
-    nx, nz = 15, 7; u, v = np.meshgrid(np.linspace(-1, 1, nx), np.linspace(0, 1, nz)); z = 1.012 + 0.108 * v; an = 0.100 - 0.034 * ss(0.35, 1.0, v)
+    nx, nz = 15, 7; u, v = np.meshgrid(np.linspace(-1, 1, nx), np.linspace(0, 1, nz)); z = 1.034 + 0.096 * v; an = 0.100 - 0.034 * ss(0.35, 1.0, v)
     tela = bvh(torso['V'], torso['T']); x = u * an; Y = np.array([[tela.ray_cast(Vector((a_, -0.4, b_)), Vector((0, 1, 0)), 0.6)[0] or Vector((a_, -0.14, b_)) for a_, b_ in zip(r1, r2)] for r1, r2 in zip(x, z)], float)
     borde = np.minimum(np.minimum(1 - np.abs(u), v), 1 - v); X = Y + np.array([0, -1.0, 0]) * (0.0010 + 0.0065 * ss(0.0, 0.12, borde))[..., None]
     F = np.arange(nx * nz).reshape(nz, nx); Tb = np.concatenate([np.stack([F[:-1, :-1], F[:-1, 1:], F[1:, 1:]], -1).reshape(-1, 3), np.stack([F[:-1, :-1], F[1:, 1:], F[1:, :-1]], -1).reshape(-1, 3)])
@@ -274,7 +278,7 @@ def campera(m, q):
     c = contorno(m, ('pantalon', 'cinturon'), 0.985, a); filas = [V[o]] + [D * np.maximum(r, c + 0.004)[:, None] + [0, 0, z] for r, z in ((r0 + 0.004, 0.994), (r0 - 0.001, 0.982))]
     X, T = grilla(np.array(filas), D[None]); falda = con_pesos(X, T, 'prenda_a', pesos_cerca(m, np.isin(m['P'], [PZ['pantalon'], PZ['camiseta']]), X, 10))
     E = parejo(filas[-1], 56); d = np.c_[E[:, :2] / np.linalg.norm(E[:, :2], axis=1)[:, None], 0 * E[:, 0]]; pel = np.isin(m['P'], [PZ['pantalon'], PZ['camiseta']])
-    X, T = banda(E, d, np.array([0, 0, 1.0]), [(-0.004, 0.012), (0.0050, 0.010), (0.0060, -0.010), (0.0040, -0.030), (-0.0010, -0.037), (-0.0080, -0.034)]); cint = con_pesos(X, T, 'prenda_b', pesos_cerca(m, pel, X, 10))
+    X, T = banda(E, d, np.array([0, 0, 1.0]), [(-0.012, 0.0125), (0.0015, 0.0185), (0.0075, 0.0140), (0.0090, -0.008), (0.0065, -0.028), (0.0005, -0.037), (-0.0080, -0.034)]); cint = con_pesos(X, T, 'prenda_b', pesos_cerca(m, pel, X, 10))
     tela = bvh(torso['V'], torso['T']); ps = [torso, falda, cint, *_mangas(m, 0.0100, 0.0050, 'prenda_c', 'prenda_b')]
     # vista del cierre a cada lado, de punta a punta
     for s in (1, -1):
