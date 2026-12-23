@@ -340,10 +340,10 @@ export function crearMundoVisual({ renderer, modelos, calidad }) {
   const BLANCO = [new THREE.Color('#ffffff'), new THREE.Color('#f1f6ff')], ESTRELLA = [new THREE.Color('#ffe14d'), new THREE.Color('#ffffff')];
   function polvo(x, y, z, fuerza = 0.5) { for (let i = 0; i < 4 + fuerza * 8 * calidad.nivel.efectos; i++) { const a = Math.random() * Math.PI * 2, r = 1.4 + fuerza * 2.6; uno({ x, y: y + 0.1, z, vx: Math.cos(a) * r, vy: 0.8 + Math.random(), vz: Math.sin(a) * r, c: BLANCO[i % 2], s: 0.13 + fuerza * 0.12, t: 0, dura: 0.45 + Math.random() * 0.2, g: 1, roce: 5, w: 3, bola: true }); } }
   function chispas(x, y, z) { for (let i = 0; i < 14 * calidad.nivel.efectos + 4; i++) { const a = Math.random() * Math.PI * 2, r = 3 + Math.random() * 5; uno({ x, y, z, vx: Math.cos(a) * r, vy: 2 + Math.random() * 5, vz: Math.sin(a) * r, c: ESTRELLA[i % 2], s: 0.16, t: 0, dura: 0.5, g: 8, roce: 2, w: 14 }); } }
-  function moverPapel(dt) {
+  function moverPapel(dt, ojo) {
     let n = 0;
     for (let i = vivos.length - 1; i >= 0; i--) { const q = vivos[i]; q.t += dt; if (q.t >= q.dura) { vivos.splice(i, 1); continue; } const f = Math.exp(-q.roce * dt); q.vx *= f; q.vz *= f; q.vy = q.vy * f - q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; }
-    for (const q of vivos) { const k = Math.min(1, (q.dura - q.t) * 3), s = q.s * k, a = q.t * q.w; papel.setMatrixAt(n, _m.compose(_p.set(q.x, q.y, q.z), _q.setFromEuler(_e.set(a, a * 0.7, a * 0.4)), q.bola ? _s.set(s, s * 7, s * 1.4) : _s.setScalar(s))); papel.setColorAt(n, q.c); n++; }
+    for (const q of vivos) { const k = Math.min(1, (q.dura - q.t) * 3), s = q.s * k * Math.min(1, Math.hypot(q.x - ojo.x, q.y - ojo.y, q.z - ojo.z) / 7), a = q.t * q.w; papel.setMatrixAt(n, _m.compose(_p.set(q.x, q.y, q.z), _q.setFromEuler(_e.set(a, a * 0.7, a * 0.4)), q.bola ? _s.set(s, s * 7, s * 1.4) : _s.setScalar(s))); papel.setColorAt(n, q.c); n++; }
     papel.count = n; papel.instanceMatrix.needsUpdate = true; papel.instanceColor.needsUpdate = true;
   }
 
@@ -382,7 +382,7 @@ export function crearMundoVisual({ renderer, modelos, calidad }) {
     for (const f of flotan) { if (f.flota) f.o.position.y = f.y + Math.sin(U.uT.value * 0.5 + f.f) * 0.9; if (f.gira) f.o.rotation.y += f.gira * dt; if (f.giraZ) f.o.rotation.z += f.giraZ * dt; }
     if (corona) { corona.rotation.y += dt * 1.4; corona.position.y = R.meta.p[1] + 3 + Math.sin(U.uT.value * 2) * 0.3; }
     moverAire(U.uT.value, camara);
-    moverPapel(dt);
+    moverPapel(dt, camara.position);
     fondo.position.x = camara.position.x; fondo.position.z = camara.position.z;
     if (calidad.nivel.sombra && foco) {
       // la luz sigue al corredor de a saltos del tamaño de un punto de la sombra, así no tiembla

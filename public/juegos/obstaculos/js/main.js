@@ -58,7 +58,7 @@ const jugador = (id) => sala?.jugadores.find((q) => q.id === id);
 // ---------- pantallas ----------
 function pantalla(p) {
   for (const id of ['menu', 'sala', 'hud', 'resultados', 'podio']) hud.ver(id, id === p);
-  hud.ver('pausa', p !== 'menu' && p !== 'sala');
+  hud.ver('pausa', p !== 'menu' && p !== 'sala'); $('pausa').classList.toggle('arribaDer', p === 'podio' || p === 'resultados'); hud.ver('gestos', p === 'podio');
   $('nombres').textContent = ''; if (p !== 'hud') hud.limpiarAvisos();
   if (p !== 'hud' && document.pointerLockElement) document.exitPointerLock();
   corrimiento = p === 'menu' ? 0.17 : p === 'sala' ? 0.13 : 0; medidas();
@@ -132,7 +132,7 @@ async function empezarRonda(r, foto = null) {
   await new Promise((s) => setTimeout(s, 560));
   if (turno !== armando) return;
   pantalla('hud'); hud.poner('hNombre', RECORRIDOS[r.id].nombre); hud.poner('hRonda', r.final ? 'Final' : `Ronda ${r.n + 1} de ${r.de}`);
-  hud.ver('espectar', false); hud.ver('gestos', false);
+  hud.ver('espectar', false);
   R = crearRecorrido(r.id, r.semilla); M = crearMundo(R); plazaLista = false;
   for (const [i, t] of R.caidas) M.caidas.set(i, t);
   for (const i of foto?.rotas || []) M.rotas.add(i);
@@ -407,20 +407,20 @@ function verResultados() {
   // mezclados en la grilla, así hay suspenso; el orden es el mismo para todos
   const m = l.map((g) => [((g.id * 7919) % 104729) / 104729, g]).sort((a, b) => a[0] - b[0]).map((q) => q[1]), C = m.length > 16 ? 8 : m.length > 8 ? 6 : Math.min(5, m.length), filas = Math.ceil(m.length / C);
   const cuerpos = [{ p: [0, 0, 0], partes: [] }];
-  m.forEach((g, i) => { const fi = Math.floor(i / C), en = fi === filas - 1 ? m.length - fi * C : C, x = ((i % C) - (en - 1) / 2) * 2.5, z = -fi * 2.7; cuerpos.push({ p: [x, fi * 0.75, z], cae: true, partes: [{ f: 'caja', p: [0, -0.3, 0], d: [2.2, 0.6, 2.2], c: i % 2 ? 'acento' : 'acento2', pat: 'marco', c2: 'blanco', b: 0.14 }] }); g.lugar = [x, fi * 0.75, z]; g.pasa = f.pasan.includes(g.id); g.trampa = i + 1; });
+  m.forEach((g, i) => { const fi = Math.floor(i / C), en = fi === filas - 1 ? m.length - fi * C : C, x = ((i % C) - (en - 1) / 2) * 2.5, z = -fi * 2.6; cuerpos.push({ p: [x, fi * 1.25, z], cae: true, partes: [{ f: 'caja', p: [0, -0.3, 0], d: [2.2, 0.6, 2.2], c: i % 2 ? 'acento' : 'acento2', pat: 'marco', c2: 'blanco', b: 0.14 }] }); g.lugar = [x, fi * 1.25, z]; g.pasa = f.pasan.includes(g.id); g.trampa = i + 1; });
   R = escenario(tema, cuerpos); M = crearMundo(R); plazaLista = false; W.nuevaRonda(); W.armar(R, M);
   m.forEach((g, i) => { g.cayo = false; g.sono = false; if (!g.pasa) M.caidas.set(g.trampa, 2.9 + (i % 5) * 0.13); g.v.visible = true; g.v.poner(...g.lugar, Math.PI); Object.assign(g.v, { modo: PIE, aire: false, vel: 0, vy: 0, tumbo: 0, gira: 0, pose: 'Posa' + (1 + (g.id % 3)), gesto: null }); });
   sonido.poner('menu', { vol: 0.5 });
 }
 function cuadroResultados(t) {
-  const n = R.cuerpos.length - 1, filas = Math.ceil(n / 6);
+  const n = R.cuerpos.length - 1, filas = Math.ceil(n / (n > 16 ? 8 : n > 8 ? 6 : 5));
   for (const g of gente.values()) {
     if (!g.trampa || !g.lugar) continue; const h = M.caidas.get(g.trampa), d = t - h;
     if (!g.pasa && d > 0) { if (!g.sono) { g.sono = true; sonido.tocar('cae', { vol: 0.8, junto: 0.1 }); } g.v.aire = true; g.v.pose = null; g.v.vy = -14 * d; g.v.y = g.lugar[1] - 14 * d * d; if (d > 1.7) g.v.visible = false; } else if (g.pasa && t > 3.7) g.v.pose = 'Victoria'; else if (!g.pasa && d > -1.1) { g.v.pose = null; }
   }
   if (t > 3.6 && !tFase.fiesta && final?.pasan.length) { if (!cuadroResultados.hizo || cuadroResultados.hizo !== tFase) { cuadroResultados.hizo = tFase; sonido.tocar('papelitos'); for (const g of gente.values()) if (g.pasa) W.papelitos(g.v.x, g.v.y + 2.4, g.v.z, 9); if (final.pasan.includes(yo)) sonido.tocar('gente'); } }
   const k = suave(t / 5), an = camara.aspect < 1.2 ? 1.6 : 1;
-  camara.position.set(Math.sin(0.35 - k * 0.6) * 15 * an, 5.4 + filas * 0.4, (12.5 + filas * 1.2) * an); camara.lookAt(0, 0.7 + filas * 0.25, -filas * 1.1);
+  camara.position.set(Math.sin(0.3 - k * 0.55) * 9 * an, 3 + filas * 0.55, (8.6 + filas * 0.7) * an); camara.lookAt(0, 1.2 + filas * 0.45, -filas * 1.1);
 }
 
 // ---------- podio ----------
@@ -452,7 +452,7 @@ function listaPavos() {
 const corroAlguna = () => orden.includes(yo);
 function cuadroPodio(t) {
   if (t > (verPodio.tiro || 0)) { verPodio.tiro = t + 1.5; for (const s of [-1, 1]) W.papelitos(s * 6.4, 2, 2, 45, { abre: 4, sube: 13, dura: 4 }); if (t > 1) sonido.tocar('papelitos', { vol: 0.4 }); }
-  const a = Math.sin(t * 0.22) * 0.45, d = (camara.aspect < 1.2 ? 21 : 13.6) - 1.5 * suave(t / 4); camara.position.set(Math.sin(a) * d, 4.3, Math.cos(a) * d); camara.lookAt(0, 3, 0);
+  const a = Math.sin(t * 0.22) * 0.28, d = (camara.aspect < 1.2 ? 21 : 13.6) - 1.5 * suave(t / 4); camara.position.set(Math.sin(a) * d, 4.3, Math.cos(a) * d); camara.lookAt(0, 3, 0);
 }
 
 // ---------- cada cuadro ----------
@@ -511,13 +511,13 @@ function hudCarrera(t) {
     for (const g of gente.values()) { if (g.id === yo || !g.vivo) continue; if (g.llego) { p++; continue; } g.tr = avance(R, g.v.x, g.v.y, g.v.z, g.tr || 0); const m = g.tr[0]; g.tr = g.tr[1]; if (m > mio) p++; }
     const tx = `${p}.º`; if (hudCarrera.p !== tx || !$('hPuesto').textContent) { hudCarrera.p = tx; $('hPuesto').textContent = tx; } $('hPuesto').classList.toggle('pasa', p <= ronda.clasifican);
   } else if ($('hPuesto').textContent) $('hPuesto').textContent = '';
-  const mira = mirando && (!corro || cai || (llegue && t - camEst.llego > 3.2)) && !cerrada; hud.ver('espectar', !!mira); if (mira) hud.poner('espNombre', nombreCorto(gente.get(mirando)?.nombre || ''));
+  const mira = mirando && (!corro || cai || (llegue && t - camEst.llego > 3.2)) && !cerrada; hud.ver('espectar', !!mira); hud.ver('gestos', !entrada.tactil && t < 0 && t > -3.2 && corro); if (mira) hud.poner('espNombre', nombreCorto(gente.get(mirando)?.nombre || ''));
 }
 
 // ---------- botones ----------
 const ocupado = (si) => { for (const id of ['jugar', 'crear']) $(id).disabled = si; $('unirse').lastElementChild.disabled = si; };
 async function entrar(msg) {
-  const nombre = $('nombre').value.trim(); try { localStorage.setItem('sf-nombre', nombre); } catch { /* sin almacenamiento */ }
+  const nombre = $('nombre').value.trim(); try { localStorage.setItem('br-name', nombre); } catch { /* sin almacenamiento */ }
   $('error').textContent = ''; ocupado(true);
   try { await red.entrar({ ...msg, nombre }); } catch (e) { $('error').textContent = e.message; }
   setTimeout(() => ocupado(false), 700);
@@ -549,7 +549,7 @@ setInterval(() => {
   const falta = sala.arranca ? Math.ceil((sala.arranca - red.ahora()) / 1000) : 0, n = sala.jugadores.length;
   $('salaEstado').textContent = sala.abierta && falta > 0 ? `Empieza en ${falta} s. ${n === 1 ? 'Los lugares que falten los completan bots.' : `Ya son ${n}.`}` : sala.anfitrion === yo ? (n === 1 ? 'Mandale el enlace a tus amigos o empezá contra bots.' : `Son ${n}. Empezá cuando quieras.`) : 'Esperando que el anfitrión empiece.';
 }, 250);
-try { $('nombre').value = localStorage.getItem('sf-nombre') || ''; } catch { /* sin almacenamiento */ }
+try { $('nombre').value = localStorage.getItem('br-name') || ''; } catch { /* sin almacenamiento */ }
 
 // ---------- arranque ----------
 const adornos = await cargarTodo((k) => { $('cargaBarra').style.width = `${Math.round(k * 100)}%`; });

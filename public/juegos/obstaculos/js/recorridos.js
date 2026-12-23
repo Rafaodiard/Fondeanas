@@ -398,7 +398,7 @@ export const RECORRIDOS = {
       o.poste(0, -1.2, 0, 2.7, 4.3, { c: 'pared', pat: 'anillosV', c2: 'acento', b: 0.3 });
       const s = o.az.signo();
       const barra = (y, vel, acel, max, c, n) => o.cuerpo({ p: [0, y, 0], mov: { tipo: 'gira', eje: 'y', vel, acel, max, fase: PI / 2 }, ruido: 'aspa', partes: Array.from({ length: n }, (_, k) => { const a = (k / n) * PI * 2; return { f: 'capsula', p: [Math.cos(a) * 7.8, 0, Math.sin(a) * 7.8], d: [0.42, 11.6], r: [0, -a, PI / 2], c, pat: 'anillos', c2: 'blanco', golpe: 1 }; }) });
-      barra(0.86, s * 0.95, 0.021, 2.6, 'peligro', 2); barra(2.95, -s * 0.6, 0.013, 1.7, 'acento2', 1);
+      barra(0.86, s * 0.42, 0.027, 2.6, 'peligro', 2); barra(2.95, -s * 0.35, 0.016, 1.7, 'acento2', 1);
       o.adorno('techo_calesita', [0, 3.1, 0]);
       for (let i = 0; i < 24; i++) { const a = (i % 2) * PI + (Math.floor(i / 2) / 11 - 0.5) * 2.2, r = Math.floor(i / 2) % 2 ? 11.4 : 8.6; o.salidas.push([Math.cos(a) * r, 0, Math.sin(a) * r, Math.atan2(Math.cos(a), Math.sin(a))]); }
       o.centro = [0, 0, 0, R]; o.vacio = -14;
@@ -416,7 +416,7 @@ export const RECORRIDOS = {
       }
       const n = 24;
       for (let i = 0; i < n; i++) { const a = (i / n) * PI * 2, q = i % 2 ? 10.6 : 6.4; o.salidas.push([Math.cos(a) * q, 0.05, Math.sin(a) * q, Math.atan2(Math.cos(a), Math.sin(a))]); }
-      o.centro = [0, 0, 0, R]; o.vacio = -30; o.pisa = 0.6;
+      o.centro = [0, 0, 0, R]; o.vacio = -30; o.pisa = 0.9;
     },
   },
 };

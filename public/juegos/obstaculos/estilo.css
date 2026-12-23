@@ -38,9 +38,9 @@ button { cursor: pointer; border: 0; }
 .tarjeta { background: var(--papel); border: .32rem solid var(--tinta); border-radius: 2rem; box-shadow: 0 .6rem 0 var(--tinta), 0 1.8rem 3rem var(--sombra); padding: 1.6rem; }
 .entrada { position: absolute; left: 7vw; top: 50%; transform: translateY(-50%); width: 34rem; background: none; border: 0; box-shadow: none; display: flex; flex-direction: column; gap: 1.3rem; padding: 0; }
 .entrada .logo { align-self: flex-start; margin-bottom: .4rem; }
-.lema { margin: 0; font-size: 1.6rem; font-weight: 700; color: #fff; text-shadow: 0 .15rem .5rem rgba(20, 22, 70, .65); }
+.lema { margin: 0; font-size: 1.6rem; font-weight: 700; color: var(--tinta); }
 .campo { display: flex; flex-direction: column; gap: .4rem; font-weight: 700; font-size: 1.2rem; }
-.entrada .campo span { color: #fff; text-shadow: 0 .15rem .4rem rgba(20, 22, 70, .7); }
+.entrada .campo span { color: var(--tinta); }
 input:not([type=range], [type=checkbox]), select { font-size: 1.5rem; padding: .6em .8em; border-radius: 1rem; border: .28rem solid var(--tinta); background: #fff; color: var(--tinta); width: 100%; min-width: 0; }
 input::placeholder { color: #6b6f94; opacity: 1; }
 .fila { display: flex; gap: 1rem; align-items: stretch; }
@@ -76,7 +76,7 @@ kbd { font: inherit; background: #fff; border: .16rem solid var(--tinta); border
 #nombres { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
 #nombres div { position: absolute; left: 0; top: 0; font-weight: 800; font-size: 1.15rem; color: #fff; white-space: nowrap; padding: .1em .55em; border-radius: .7em; background: rgba(27, 31, 75, .62); will-change: transform; }
 #nombres div.yo { background: var(--rosa); }
-#nombres div.grande { font-size: 1.5rem; }
+#nombres div.grande { font-size: 1.3rem; }
 
 /* ---- carga ---- */
 #carga { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.4rem; background: radial-gradient(circle at 50% 35%, #6cc7ff, #2f7df6 75%); transition: opacity .35s, visibility .35s; }
@@ -118,12 +118,13 @@ body:not(.cargando) #carga { opacity: 0; visibility: hidden; }
 #espectar { position: absolute; left: 50%; bottom: 1.8rem; transform: translateX(-50%); display: flex; gap: 1rem; align-items: center; background: rgba(27, 31, 75, .82); padding: .7rem 1rem; border-radius: 1.4rem; pointer-events: auto; text-align: center; }
 #espectar div { min-width: 13rem; } #espectar span { display: block; font-size: 1rem; } #espectar b { font-size: 1.5rem; }
 #espectar button:not(.boton) { background: var(--amarillo); color: var(--tinta); border-radius: .8rem; width: 3.4rem; height: 3.4rem; font-size: 1.5rem; }
-#gestos { position: absolute; left: 50%; bottom: 2rem; transform: translateX(-50%); display: grid; grid-template-columns: repeat(4, auto); gap: .4rem 1.2rem; background: rgba(27, 31, 75, .8); border-radius: 1.2rem; padding: .8rem 1.2rem; font-weight: 700; font-size: 1.15rem; }
+#gestos { color: #fff; pointer-events: none; position: fixed; left: 50%; bottom: 2rem; transform: translateX(-50%); display: grid; grid-template-columns: repeat(4, auto); gap: .4rem 1.2rem; background: rgba(27, 31, 75, .8); border-radius: 1.2rem; padding: .8rem 1.2rem; font-weight: 700; font-size: 1.15rem; }
 #gestos b { color: var(--amarillo); margin-right: .4em; }
 #chatJuego { position: fixed; left: 2rem; bottom: 9rem; width: 26rem; color: #fff; pointer-events: none; font-weight: 600; text-shadow: 0 .1rem .3rem #000; }
 #chatEscribir { position: fixed; left: 2rem; bottom: 1.8rem; width: 26rem; z-index: 5; }
 #corte { position: fixed; left: 50%; top: 7rem; transform: translateX(-50%); background: var(--rojo); color: #fff; font-weight: 800; font-size: 1.4rem; border-radius: 1rem; padding: .5em 1.1em; border: .25rem solid var(--tinta); z-index: 30; }
 #pausa { position: fixed; right: 2rem; bottom: 1.8rem; z-index: 6; }
+#pausa.arribaDer { bottom: auto; top: 1.6rem; }
 #fps { position: fixed; left: 50%; bottom: .3rem; font-size: 1rem; color: #fff; text-shadow: 0 0 .3rem #000; }
 
 /* ---- resultados y podio ---- */

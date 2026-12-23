@@ -33,7 +33,7 @@ export function correr(id, semilla, n, { hz = 30, dificultad = 'normal', dura = 
   }
   return { R, bots, ms: performance.now() - t0, t, muertes };
 }
-if (process.argv[1].endsWith('bots.mjs')) for (const id of Object.keys(RECORRIDOS)) {
+if (process.argv[1].endsWith('obstaculos/bots.mjs')) for (const id of Object.keys(RECORRIDOS)) {
   if (cual && cual !== 'todos' && cual !== id) continue;
   for (let s = 1; s <= +semillas; s++) {
     const r = correr(id, s, +cuantos), f = r.bots.filter((q) => q.fin).map((q) => q.fin).sort((a, b) => a - b);
