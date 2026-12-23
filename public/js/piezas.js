@@ -18,6 +18,9 @@ export const PIEZAS = {
   // peinados (se ve uno solo por traje)
   pelo_jopo: 34, pelo_corto: 35, pelo_largo: 36, pelo_cola: 37, pelo_bob: 38, pelo_trenza: 39, pelo_rodetes: 40,
   coletero: 41,
+  // agregadas en v2: hombro desnudo (musculosas), ruedo de las mangas y manos (los dedos; van aparte del brazo para poder
+  // pintar mangas largas)
+  hombros: 42, bocamangas: 43, manos: 44,
   // prendas de ropa.glb: tela principal, tela secundaria, detalles, herrajes
   prenda_a: 48, prenda_b: 49, prenda_c: 50, prenda_metal: 51,
 };

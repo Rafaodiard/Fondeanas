@@ -94,27 +94,27 @@ def pelo_rapado(q, f=False):
 
 def pelo_jopo(q):
     # undercut: arriba largo, peinado para atrás con jopo; costados cortos
-    lin = _linea([(0, 37), (25, 36), (40, 33), (60, 34), (90, 36), (130, 30), (160, 22), (180, 18)])
-    fr = lambda a, k: ss(0.9, 0.0, np.abs(a)) * ss(0.15, 0.85, k)
-    base = casquete(q, lin, lambda a, k: 0.020 + 0.013 * ss(1.3, 0.3, np.abs(a)) + 0.006 * fr(a, k), 'pelo_jopo', 64, 15, polo=(0, -1, 0.12), mechas=10, hondo=0.42, borde=0.16, semilla=3)
+    lin = _linea([(0, 38), (25, 37), (45, 35), (60, 38), (90, 42), (130, 36), (160, 26), (180, 20)])
+    base = casquete(q, lin, lambda a, k: 0.0175 + 0.0100 * np.maximum(np.cos(a), 0), 'pelo_jopo', 72, 15, polo=(0, -1, 0.05), mechas=13, hondo=0.60, borde=0.30, semilla=3, revuelto=0.6)
     out = [base]
     rng = np.random.default_rng(4)
-    # jopo: mechones que nacen en la frente, suben y caen para atrás
-    for i, x in enumerate(np.linspace(-0.052, 0.052, 7)):
-        f = 1 - (x / 0.066) ** 2
-        z = 1.803 + 0.012 * f; y = -0.138 + 0.55 * x * x / 0.06
-        al = 0.034 * f + 0.012; d = rng.uniform(-0.004, 0.004)
-        out.append(mecha(q, [(x * 0.95, y + 0.010, z), (x + d, y - 0.010, z + al * 0.75), (x * 1.02 + d, y + 0.022, z + al * 1.25 + 0.012), (x * 1.02, y + 0.075, z + al * 0.9 + 0.022), (x * 0.95, y + 0.125, z + al * 0.5 + 0.022)],
-                         0.0135, 0.0100, 'pelo_jopo', seg=9, punta=0.25, raiz=0.75, s0=i * 0.17))
-    # un mechón rebelde
-    out.append(mecha(q, [(0.030, -0.128, 1.822), (0.036, -0.158, 1.832), (0.044, -0.170, 1.812), (0.046, -0.166, 1.792)], 0.0060, 0.0045, 'pelo_jopo', seg=6, punta=0.05, s0=0.7))
+    # jopo: mechones gordos que nacen en la frente, suben y caen para atrás abriéndose
+    for i, (x, w, al) in enumerate([(-0.050, .0150, .016), (-0.030, .0170, .028), (-0.008, .0175, .036), (0.014, .0175, .034), (0.034, .0165, .026), (0.052, .0145, .015)]):
+        y = -0.140 + 9.0 * x * x; d = rng.uniform(-0.004, 0.004); z = 1.806 - 3.0 * x * x
+        out.append(mecha(q, [(x * 0.90, y + 0.012, z), (x + d, y - 0.014, z + al * 0.70), (x * 1.06 + d, y + 0.012, z + al * 1.15 + 0.016), (x * 1.10, y + 0.062, z + al * 0.80 + 0.034), (x * 1.05 - d, y + 0.120, z + al * 0.30 + 0.036), (x * 0.95, y + 0.165, z + 0.022)],
+                         w, w * 0.72, 'pelo_jopo', seg=11, punta=0.12, raiz=0.70, filo=0.6, s0=i * 0.17))
+    # costados: mechones que van para atrás por encima de la sien
+    for s in (1, -1):
+        for i, (z, y0) in enumerate([(1.822, -0.110), (1.842, -0.095)]):
+            out.append(mecha(q, [(s * 0.070, y0, z - 0.006), (s * 0.088, y0 + 0.045, z + 0.006), (s * 0.086, y0 + 0.095, z + 0.002), (s * 0.066, y0 + 0.140, z - 0.012)], 0.0125, 0.0080, 'pelo_jopo', seg=7, punta=0.10, s0=0.2 + 0.3 * i))
+    out.append(mecha(q, [(0.026, -0.130, 1.824), (0.034, -0.160, 1.834), (0.043, -0.170, 1.812), (0.044, -0.165, 1.788)], 0.0065, 0.0048, 'pelo_jopo', seg=6, punta=0.05, s0=0.7))
     return unir_s(out)
 
 
 def pelo_corto(q):
     # corto y despeinado, con las puntas hacia adelante
     lin = _linea(NACE_M)
-    base = casquete(q, lin, lambda a, k: 0.0050 + 0.0110 * ss(0.95, 0.35, k), 'pelo_corto', 60, 15, polo=(0, 0.45, 1), mechas=17, hondo=0.35, borde=0.12, revuelto=1.2, semilla=5)
+    base = casquete(q, lin, lambda a, k: 0.0060 + 0.0110 * ss(0.95, 0.35, k), 'pelo_corto', 72, 15, polo=(0, 0.45, 1), mechas=17, hondo=0.60, borde=0.12, revuelto=1.2, semilla=5)
     out = [base]; rng = np.random.default_rng(8)
     for az, el, l in [(-34, 40, .030), (-21, 42, .036), (-8, 43, .040), (6, 43, .038), (19, 42, .036), (32, 40, .030), (-40, 56, .034), (-24, 60, .040), (-6, 62, .042), (12, 61, .040), (28, 58, .036), (44, 55, .032),
                       (-60, 60, .030), (62, 60, .030), (-90, 66, .030), (90, 66, .030), (-140, 62, .030), (140, 62, .030), (180, 60, .030), (-20, 78, .036), (30, 78, .034)]:
@@ -203,12 +203,12 @@ def _sien(q, s, largo=1.640, x=0.083):
 
 def pelo_cola(q):
     # cola de caballo alta: todo el pelo va hacia el nudo
-    nudo = np.array([0, 0.062, 1.838])
-    base = casquete(q, _linea(NACE_F), lambda a, k: 0.0095 + 0.004 * ss(0.8, 0.2, k), 'pelo_cola', 60, 15, polo=(0, 0.80, 0.75), mechas=15, hondo=0.30, borde=0.12, revuelto=0.2, semilla=2)
-    cola = [mecha(q, [nudo, nudo + [dx * 0.3, 0.045, 0.030], nudo + [dx * 0.9, 0.092, -0.010], nudo + [dx * 1.2, 0.110, -0.095], nudo + [dx, 0.092, -0.190], nudo + [dx * 0.4, 0.075 + 0.02 * k, -0.270 + 0.03 * k]],
+    nudo = en_craneo(q, 180, 42, 0.012)
+    base = casquete(q, _linea(NACE_F), lambda a, k: 0.0125 + 0.004 * ss(0.8, 0.2, k), 'pelo_cola', 76, 15, polo=(0, 0.80, 0.75), mechas=15, hondo=0.34, borde=0.16, revuelto=0.2, semilla=2)
+    cola = [mecha(q, [nudo, nudo + [dx * 0.3, 0.030, 0.026], nudo + [dx * 0.9, 0.070, 0.006], nudo + [dx * 1.2, 0.092, -0.080], nudo + [dx, 0.080, -0.170], nudo + [dx * 0.4, 0.062 + 0.02 * k, -0.255 + 0.03 * k]],
                   a, g, 'pelo_cola', afuera=np.array([0, 1.0, 0.25]), seg=12, lados=8, punta=0.05, raiz=0.42, filo=0.3, s0=0.2 * k)
-            for k, (dx, a, g) in enumerate([(0.0, 0.034, 0.030), (0.022, 0.022, 0.022), (-0.022, 0.022, 0.022)])]
-    goma = toro_simple(nudo + [0, 0.012, 0.010], (0, 0.8, 0.6), 0.0165, 0.0075, 'coletero')
+            for k, (dx, a, g) in enumerate([(0.0, 0.038, 0.034), (0.026, 0.026, 0.026), (-0.026, 0.026, 0.026)])]
+    goma = toro_simple(nudo + [0, 0.007, 0.006], (0, 0.75, 0.66), 0.0180, 0.0075, 'coletero')
     fl = flequillo(q, 'pelo_cola', [[(-0.012, -0.120, 1.838), (0.012, -0.156, 1.826), (0.040, -0.158, 1.792), (0.062, -0.136, 1.762)],
                                     [(-0.014, -0.120, 1.836), (0.000, -0.160, 1.822), (0.022, -0.168, 1.794), (0.036, -0.162, 1.772)],
                                     [(-0.020, -0.120, 1.836), (-0.036, -0.150, 1.820), (-0.058, -0.142, 1.790), (-0.074, -0.118, 1.758)]])
@@ -231,25 +231,23 @@ def pelo_bob(q):
 def pelo_trenza(q):
     # trenza larga por la espalda
     nudo = np.array([0, 0.074, 1.690])
-    base = casquete(q, _linea(NACE_F), lambda a, k: 0.0100 + 0.004 * ss(0.8, 0.2, k), 'pelo_trenza', 60, 15, polo=(0, 1.0, -0.35), mechas=14, hondo=0.32, borde=0.12, revuelto=0.3, semilla=6)
-    # eje: baja pegada a la nuca y despega en la espalda
-    eje = curva([nudo + [0, -0.012, 0.030], nudo, (0, 0.108, 1.620), (0, 0.140, 1.520), (0, 0.168, 1.400), (0, 0.172, 1.270), (0, 0.166, 1.180)], 60)
+    base = casquete(q, _linea(NACE_F), lambda a, k: 0.0130 + 0.004 * ss(0.8, 0.2, k), 'pelo_trenza', 76, 15, polo=(0, 1.0, -0.35), mechas=15, hondo=0.34, borde=0.16, revuelto=0.2, semilla=6)
+    # eje: baja pegada a la nuca y despega en la espalda. Dos tiras gordas que se cruzan
+    eje = curva([nudo + [0, -0.030, 0.030], nudo + [0, -0.004, 0], (0, 0.090, 1.620), (0, 0.126, 1.520), (0, 0.158, 1.400), (0, 0.166, 1.270), (0, 0.162, 1.180)], 60)
     d = np.gradient(eje, axis=0); d /= np.linalg.norm(d, axis=1)[:, None]
     lado = np.array([1.0, 0, 0]); up = np.cross(d, lado); up *= np.sign(up[:, 1:2])
     out = [base]
-    n = 11
+    n = 15
     for i in range(n):
-        a, b = int(4 + i * 4.75), int(4 + i * 4.75) + 9
-        b = min(b, 58); w = 0.0235 * (1 - 0.35 * i / n)
+        a = 2 + i * 3.45; b = min(a + 9.0, 58); w = 0.0310 * (1 - 0.38 * (i / n) ** 1.5) * (0.8 if i == 0 else 1)
         s = 1 if i % 2 else -1
-        ii = np.linspace(a, b, 5).astype(int)
-        of = np.array([1.0, 0.85, 0.25, -0.45, -0.75]) * s * w; al = np.array([-0.2, 0.55, 0.95, 0.60, -0.1]) * w * 0.75
-        pts = eje[ii] + np.outer(of, lado) + up[ii] * al[:, None]
-        out.append(mecha(q, pts, w * 0.62, w * 0.55, 'pelo_trenza', afuera=up[ii[2]], seg=6, lados=6, punta=0.45, raiz=0.6, filo=0.15, s0=0.13 * i))
-    out.append(mecha(q, [eje[52], eje[58], eje[59] + [0, 0.002, -0.050], eje[59] + [0, -0.004, -0.095]], 0.0165, 0.0150, 'pelo_trenza', afuera=np.array([0, 1.0, 0]), seg=7, lados=8, punta=0.05, raiz=0.7, s0=0.4))
+        ii = np.linspace(a, b, 5); E = np.stack([np.interp(ii, np.arange(60), eje[:, c]) for c in range(3)], 1); Up = up[np.round(ii).astype(int)]
+        of = np.array([0.95, 0.80, 0.30, -0.25, -0.55]) * s * w; al = np.array([-0.35, 0.10, 0.42, 0.20, -0.30]) * w
+        out.append(mecha(q, E + np.outer(of, lado) + Up * al[:, None], w * 0.80, w * 0.66, 'pelo_trenza', afuera=Up[2], seg=6, lados=7, punta=0.40, raiz=0.55, filo=0.12, s0=0.13 * i))
+    out.append(mecha(q, [eje[53], eje[58], eje[59] + [0, 0.002, -0.050], eje[59] + [0, -0.004, -0.095]], 0.0185, 0.0165, 'pelo_trenza', afuera=np.array([0, 1.0, 0]), seg=7, lados=8, punta=0.05, raiz=0.7, s0=0.4))
     for r in out[1:]:
         cae(r, 1.66, 1.48)
-    g = cae(toro_simple(eje[56], d[56], 0.0140, 0.0065, 'coletero'), 1.66, 1.48)
+    g = cae(toro_simple(eje[56], d[56], 0.0150, 0.0065, 'coletero'), 1.66, 1.48)
     fl = flequillo(q, 'pelo_trenza', [[(0.010, -0.122, 1.838), (-0.012, -0.158, 1.828), (-0.042, -0.156, 1.794), (-0.066, -0.132, 1.758), (-0.080, -0.110, 1.715)],
                                       [(0.012, -0.122, 1.836), (0.036, -0.152, 1.820), (0.060, -0.140, 1.788), (0.077, -0.116, 1.752), (0.084, -0.100, 1.712)]], 0.0150, 0.0070, 9)
     return unir_s([*out, g, *fl])
