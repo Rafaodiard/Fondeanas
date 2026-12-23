@@ -408,6 +408,22 @@ node tools/controles/pruebas.mjs
 
 ## Rendimiento
 
+### Menos memoria y aviso cuando falta la placa (2026-12-23)
+
+Pensado para una compu con un i3 y 6 GB de RAM, donde la memoria de la placa sale de la misma RAM:
+
+- **Edificios** (`public/js/mallas.js`): los vértices ocupan 28 bytes en vez de 44 y las caras comparten los repetidos (1,1 millones en vez de 2). Además quedaban guardadas toda la partida unas listas de más de 200 MB que solo servían para armar el mapa. La imagen de los edificios es idéntica.
+- **Texturas a la mitad** en Baja, Muy baja y Mínima, o con 4 GB o menos según el navegador (`public/js/assets.js`): ocupan un cuarto. Se elige al abrir el juego.
+- El personaje del menú suelta su imagen y sus sombras durante la partida.
+- Los cofres y el loot que no se ven no recalculan su posición en cada cuadro.
+
+| Memoria de JavaScript en partida (Mínima, sin contar la placa) | Antes | Ahora |
+|---|---|---|
+| Objetos | 263 MB | 61 MB |
+| Mallas, sonidos y animaciones | 175 MB | 128 MB |
+
+**Brave y otros navegadores que esconden la placa:** el juego ya no depende solo del nombre. Le pregunta al navegador si está dibujando sin placa y, si no sabe cuál es, hace una prueba corta de dibujo. El aviso dice qué dirección abrir en cada navegador (`brave://settings/system`, `chrome://settings/system`…). También reconoce los nombres con marca en el medio, como "Radeon(TM) RX".
+
 ### Menos llamadas de dibujo (2026-12-23)
 
 - **Autos, bus y armas del piso en pocas mallas** (`public/js/fusion.js`): un auto venía partido en unas 50 mallas, una por color de cada parte; ahora son 7 (carrocería, vidrios, cuatro ruedas y volante). El bus son 6 y un arma del piso 2. Se ven igual.
@@ -430,7 +446,7 @@ Desde el 2026-12-01 el juego se adapta a la compu (`public/js/calidad.js`) y no 
 - **Calidad Automática (por defecto):** al abrir el juego mira qué placa de video tenés y arranca en un nivel acorde (placa integrada → Baja, dedicada → Alta). En la partida mide los FPS: si van por debajo de 40 baja un nivel solo, y si sobran (más de 57 durante 10 s) sube uno. Lo que aprendió queda guardado para la próxima vez. Si elegís un nivel a mano, se respeta.
 - **Niveles:** Alta (como siempre), Media (sombras más chicas), Baja (sin sombras), **Muy baja** y **Mínima** (además menos resolución, niebla más cerca, sin las nubes de cerca, menos partículas, cofres y loot solo de cerca y el minimapa se redibuja menos seguido). Con *Mostrar FPS* el contador dice en qué nivel estás.
 - **Lo que no se ve no se dibuja:** el terreno va en 36 trozos (antes era una sola malla de 180 mil triángulos que se dibujaba entera aunque miraras al piso), lo que queda más lejos que la distancia de dibujo no se dibuja, y los cofres, el loot, los autos y los otros jugadores se apagan si están fuera de la pantalla o **tapados** por paredes o el terreno (rayos desde la cámara, de a poco en cada cuadro). En Alta, eso no cambia ni un píxel de la imagen (lo revisa `tools/rendimiento/recorte.mjs`).
-- **Sin placa de video:** si el navegador dibuja por software (aceleración por hardware apagada, que da 0-10 FPS en cualquier compu) aparece un aviso con cómo prenderla: en Chrome o Edge, *Configuración → Sistema → Usar aceleración de gráficos cuando esté disponible*, y reiniciar el navegador. El juego también le pide al navegador la placa buena en las notebooks que tienen dos.
+- **Sin placa de video:** si el navegador dibuja por software (aceleración por hardware apagada, que da 0-10 FPS en cualquier compu) aparece un aviso con cómo prenderla: la dirección de los ajustes de ese navegador, prender la aceleración gráfica y reiniciarlo. El juego también le pide al navegador la placa buena en las notebooks que tienen dos.
 - Con el menú principal abierto no se dibuja la isla de fondo (el menú la tapa entera).
 
 Medido el 2026-12-01 en la nube (`node tools/rendimiento/escena.mjs`, mismos 11 lugares; GPU simulada por la CPU, sirve para comparar):
@@ -473,6 +489,7 @@ Para medir y revisar:
 ```bash
 node tools/rendimiento/escena.mjs       # llamadas de dibujo, triángulos y tiempo por cuadro en 10 pueblos y desde arriba
                                         # (DESGLOSE=1 separa por tipo de objeto, CALIDAD=alta|media|baja|muybaja|minima fija el nivel)
+node tools/rendimiento/equipo.mjs       # con qué calidad arranca cada compu, también si el navegador esconde la placa
 node tools/rendimiento/detalle.mjs      # el detalle según la distancia no cambia lo que se ve (CAPTURAS=carpeta guarda imágenes)
 node tools/rendimiento/recorte.mjs      # el recorte de lo que no se ve no cambia la imagen y la calidad automática baja y sube
 node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y huella (la vigente está en `Vault/Sistemas/Rendimiento.md`)

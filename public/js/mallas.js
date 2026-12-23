@@ -31,11 +31,71 @@ export function tamanoParte(q) {
 // solo el principio (setDrawRange: ni una llamada más). Ver World.detalleFino.
 export const TANDAS = [Infinity, 0.9, 0.4]; // tamaño máximo (m) de cada tanda
 
+// Vértices que se van juntando, ya en el tamaño chico con el que van a la placa: posición en 3 flotantes, normal en 4
+// bytes, color en 4 enteros de 16 bits y [aoY, pat] en 2 flotantes de 16 bits (28 bytes por vértice en vez de 44). Con
+// listas comunes de JavaScript, armar la isla ocupaba más de 230 MB que además quedaban guardados toda la partida.
+// solo: solo posiciones (mallas de choque, que no se ven).
+class Vertices {
+  constructor(solo = false) { this.solo = solo; this.n = 0; this.cap = 0; this.p = new Float32Array(0); }
+  lugar(k) {
+    if (this.n + k <= this.cap) return;
+    this.cap = Math.max(this.n + k, Math.ceil(this.cap * 1.6), 96);
+    const crecer = (a, T, por) => { const b = new T(this.cap * por); if (a) b.set(a.subarray(0, this.n * por)); return b; };
+    this.p = crecer(this.p, Float32Array, 3);
+    if (this.solo) return;
+    this.nor = crecer(this.nor, Int8Array, 4);
+    this.c = crecer(this.c, Uint16Array, 4);
+    this.f = crecer(this.f, Uint16Array, 2);
+  }
+  pasar(o) {
+    this.lugar(o.n);
+    this.p.set(o.p.subarray(0, o.n * 3), this.n * 3);
+    if (!this.solo) for (const [k, por] of [['nor', 4], ['c', 4], ['f', 2]]) if (o.n) this[k].set(o[k].subarray(0, o.n * por), this.n * por);
+    this.n += o.n;
+  }
+  // Geometría con índice: dos triángulos seguidos (una cara de cuatro lados) comparten sus dos vértices repetidos. El
+  // lugar i del índice es el vértice i de cuando se agregó: los rangos de piezas y las tandas siguen valiendo.
+  geometria() {
+    const { n, p, nor, c, f } = this, I = new Uint32Array(n), de = new Uint32Array(n);
+    let m = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i - (i % 3);
+      let igual = -1;
+      for (let j = t - 3; j >= 0 && j < t; j++) {
+        if (p[i * 3] !== p[j * 3] || p[i * 3 + 1] !== p[j * 3 + 1] || p[i * 3 + 2] !== p[j * 3 + 2]) continue;
+        if (Math.abs(nor[i * 4] - nor[j * 4]) > 1 || Math.abs(nor[i * 4 + 1] - nor[j * 4 + 1]) > 1 || Math.abs(nor[i * 4 + 2] - nor[j * 4 + 2]) > 1) continue;
+        if (c[i * 4] !== c[j * 4] || c[i * 4 + 1] !== c[j * 4 + 1] || c[i * 4 + 2] !== c[j * 4 + 2] || f[i * 2] !== f[j * 2] || f[i * 2 + 1] !== f[j * 2 + 1]) continue;
+        igual = j; break;
+      }
+      if (igual >= 0) I[i] = I[igual]; else { de[m] = i; I[i] = m++; }
+    }
+    const P = new Float32Array(m * 3), N = new Int8Array(m * 4), C = new Uint16Array(m * 4), F = new Uint16Array(m * 2);
+    for (let k = 0; k < m; k++) {
+      const i = de[k];
+      for (let q = 0; q < 3; q++) { P[k * 3 + q] = p[i * 3 + q]; N[k * 4 + q] = nor[i * 4 + q]; C[k * 4 + q] = c[i * 4 + q]; }
+      C[k * 4 + 3] = 65535;
+      F[k * 2] = f[i * 2]; F[k * 2 + 1] = f[i * 2 + 1];
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true));
+    g.setAttribute('color', new THREE.BufferAttribute(C, 4, true));
+    const par = new THREE.InterleavedBuffer(F, 2);
+    par.isFloat16BufferAttribute = true; // así three.js lo manda como flotantes de 16 bits
+    g.setAttribute('aoY', new THREE.InterleavedBufferAttribute(par, 1, 0));
+    g.setAttribute('pat', new THREE.InterleavedBufferAttribute(par, 1, 1));
+    g.setIndex(new THREE.BufferAttribute(m > 65535 ? I : Uint16Array.from(I), 1));
+    return g;
+  }
+}
+const _v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], _n = new THREE.Vector3(), _q = new THREE.Vector3();
+const u16 = (x) => Math.round(Math.min(1, Math.max(0, x)) * 65535);
+
 export class Lote {
   // tandas: separar lo chico al final de cada malla (TANDAS) para no dibujarlo de lejos
   constructor({ porTri = false, tandas = false } = {}) {
     this.conTandas = tandas;
-    const bufs = () => Object.fromEntries(KINDS.map((k) => [k, { p: [], n: [], c: [], ao: [], pat: [], tp: [] }]));
+    const bufs = () => Object.fromEntries(KINDS.map((k) => [k, Object.assign(new Vertices(porTri), { tp: [] })]));
     this.b = bufs();
     this.finos = [bufs(), bufs()]; // lo mediano y lo chico: van al final de cada malla (TANDAS)
     this.tanda = 0;
@@ -43,27 +103,31 @@ export class Lote {
     this.piso = 0; // altura del piso donde nace lo que se está agregando
     // Piezas rompibles: qué vértices de cada malla son de cada pieza (para sacarlos cuando se rompe).
     this.marca = -1; // pieza de lo que se está agregando (-1 = ninguna)
-    this.rangos = new Map(); // pieza -> [[tipo, desde, hasta], ...] en vértices
+    this.rangos = new Map(); // pieza -> [[tipo, desde, hasta], ...] en lugares del índice (o vértices, si la malla no tiene)
     this.porTri = porTri; // guardar la pieza de cada triángulo (mallas de choque, para los disparos)
     this.mallas = {};
   }
 
   // Agrega un triángulo en coordenadas locales, con la matriz del objeto.
   tri(buf, a, b, c, col, M, shade) {
-    const v = [a, b, c].map((p) => new THREE.Vector3(p[0], p[1], p[2]).applyMatrix4(M));
-    const n = new THREE.Vector3().subVectors(v[1], v[0]).cross(new THREE.Vector3().subVectors(v[2], v[0]));
+    const v = _v, n = _n, P = [a, b, c];
+    for (let i = 0; i < 3; i++) v[i].set(P[i][0], P[i][1], P[i][2]).applyMatrix4(M);
+    n.subVectors(v[1], v[0]).cross(_q.subVectors(v[2], v[0]));
     const len = n.length();
     if (len < 1e-9) return;
     n.divideScalar(len);
+    if (this.porTri) buf.tp.push(this.marca);
+    buf.lugar(3);
     // Sombra de contacto: en caras verticales se guarda la altura desde el piso donde nacen (el shader oscurece abajo).
     const vertical = shade && Math.abs(n.dot(UP)) < 0.5;
-    if (this.porTri) buf.tp.push(this.marca);
     for (let i = 0; i < 3; i++) {
-      buf.p.push(v[i].x, v[i].y, v[i].z);
-      buf.n.push(n.x, n.y, n.z);
-      buf.c.push(col.r, col.g, col.b);
-      buf.ao.push(vertical && this.useAo ? Math.max(0, [a, b, c][i][1] - this.piso) : -1);
-      buf.pat.push(this.curPat);
+      const k = buf.n++;
+      buf.p[k * 3] = v[i].x; buf.p[k * 3 + 1] = v[i].y; buf.p[k * 3 + 2] = v[i].z;
+      if (buf.solo) continue;
+      buf.nor[k * 4] = Math.round(n.x * 127); buf.nor[k * 4 + 1] = Math.round(n.y * 127); buf.nor[k * 4 + 2] = Math.round(n.z * 127);
+      buf.c[k * 4] = u16(col.r); buf.c[k * 4 + 1] = u16(col.g); buf.c[k * 4 + 2] = u16(col.b);
+      buf.f[k * 2] = THREE.DataUtils.toHalfFloat(vertical && this.useAo ? Math.max(0, P[i][1] - this.piso) : -1);
+      buf.f[k * 2 + 1] = THREE.DataUtils.toHalfFloat(this.curPat);
     }
   }
 
@@ -113,9 +177,9 @@ export class Lote {
     const col = _c.copy(base);
     if (jitter) col.offsetHSL(0, 0, jitter);
     const buf = this.tanda ? this.finos[this.tanda - 1][k] : this.b[k];
-    const v0 = buf.p.length / 3;
+    const v0 = buf.n;
     this.dibujar(q, buf, col, M, jitter);
-    this.anotar(k, v0, buf.p.length / 3);
+    this.anotar(k, v0, buf.n);
   }
 
   anotar(k, v0, v1) {
@@ -134,11 +198,18 @@ export class Lote {
     for (const [k, v0, v1] of r) {
       const m = this.mallas[k];
       if (!m) continue;
+      const idx = m.geometry.index;
+      tocadas.add(m.geometry);
+      if (idx) { // todos los triángulos de la pieza apuntan al mismo vértice: no se dibuja nada
+        idx.array.fill(idx.array[v0], v0, v1);
+        idx.addUpdateRange(v0, v1 - v0);
+        idx.needsUpdate = true;
+        continue;
+      }
       const pos = m.geometry.attributes.position, a = pos.array;
       for (let i = v0 * 3 + 3; i < v1 * 3; i += 3) { a[i] = a[v0 * 3]; a[i + 1] = a[v0 * 3 + 1]; a[i + 2] = a[v0 * 3 + 2]; }
       pos.addUpdateRange(v0 * 3, (v1 - v0) * 3);
       pos.needsUpdate = true;
-      tocadas.add(m.geometry);
     }
     for (const g of tocadas) g.boundsTree?.refit(); // rayos.js: las cajas del BVH siguen a los triángulos aplastados
     this.rangos.delete(id);
@@ -270,19 +341,15 @@ export class Lote {
   meshes(mats) {
     const out = [], desde = {}; // desde: en qué vértice arranca cada tanda de cada malla
     for (const k of KINDS) {
-      const b = this.b[k], fin = [b.p.length / 3];
-      for (const f of this.finos) {
-        for (const c in b) for (const x of f[k][c]) b[c].push(x);
-        fin.push(b.p.length / 3); f[k] = null;
-      }
+      const b = this.b[k], fin = [b.n];
+      for (const f of this.finos) { b.pasar(f[k]); fin.push(b.n); f[k] = null; }
       desde[k] = [0, fin[0], fin[1]];
-      if (!b.p.length) continue;
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3));
-      g.setAttribute('aoY', new THREE.Float32BufferAttribute(b.ao, 1));
-      g.setAttribute('pat', new THREE.Float32BufferAttribute(b.pat, 1));
+      if (!b.n) continue;
+      let g;
+      if (this.porTri) { // malla de choque: no se ve, alcanza con las posiciones
+        g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(b.p.slice(0, b.n * 3), 3));
+      } else g = b.geometria();
       g.computeBoundingSphere();
       const m = new THREE.Mesh(g, mats[k]);
       m.castShadow = k !== 'v' && k !== 'e';
@@ -293,6 +360,7 @@ export class Lote {
       out.push(m);
     }
     for (const r of this.rangos.values()) for (const u of r) { const o = desde[u[0]][u[3]]; u[1] += o; u[2] += o; u[3] = 0; }
+    this.b = this.finos = null; // ya está todo en las mallas
     return out;
   }
 }

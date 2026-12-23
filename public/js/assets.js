@@ -28,9 +28,29 @@ function juntarObjetos() {
   delete ASSETS.granadas;
 }
 
-export async function loadAssets(onProgress) {
+// Texturas a la mitad de lado (un cuarto de la memoria): se achican apenas se leen, antes de que lleguen a la placa. Las de
+// 512 o menos quedan igual.
+class TexturasChicas {
+  constructor(parser) {
+    this.name = 'SF_texturas_chicas';
+    const L = parser.textureLoader, cargar = L.load;
+    if (!L.isImageBitmapLoader) return; // navegador sin createImageBitmap: quedan como vienen
+    L.load = (url, listo, progreso, error) => cargar.call(L, url, async (img) => {
+      if (img.width <= 512) { listo(img); return; }
+      let chica = null;
+      try {
+        chica = await createImageBitmap(img, { resizeWidth: img.width >> 1, resizeHeight: img.height >> 1, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+        img.close();
+      } catch { /* sin achicar */ }
+      listo(chica || img);
+    }, progreso, error);
+  }
+}
+
+export async function loadAssets(onProgress, { mitad = false } = {}) {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
+  if (mitad) loader.register((parser) => new TexturasChicas(parser));
   let done = 0;
   await Promise.all(FILES.map(async (name) => {
     try {
