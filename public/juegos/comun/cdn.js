@@ -17,3 +17,8 @@ async function probar() {
 export const cdnListo = probar().catch(() => false);
 /** Falló un archivo de jsDelivr: no usarlo más por ahora. */
 export function sinCdn() { document.cookie = 'cdn=; path=/; max-age=0'; }
+/** Un modelo con un GLTFLoader: espera la prueba y, si falla el de afuera, lo pide de nuevo a este servidor. */
+export async function traerModelo(loader, ruta) {
+  await cdnListo;
+  return loader.loadAsync(ruta).catch(() => { sinCdn(); return loader.loadAsync(`${ruta}?local`); });
+}
