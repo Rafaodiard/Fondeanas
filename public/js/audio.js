@@ -10,6 +10,7 @@
 // Con pos ({x,y,z}) el sonido se corre a la izquierda o a la derecha según la cámara, baja con la distancia y pierde
 // agudos (más todavía si viene de atrás o hay una pared en el medio: sordo).
 import { prepararBanco, variantes, RECETAS } from './sonidos.js';
+import { WEAPONS, CARTUCHO_ANTES, CARTUCHO_DESPUES } from './items.js';
 
 let ctx = null;
 let maestro = null;               // volumen general
@@ -257,11 +258,18 @@ function apagarMotor() {
 const RECARGA = {
   rifle: [[0.13, 'cargadorSaca'], [0.57, 'cargadorMete'], [0.72, 'cerrojoAtras'], [0.79, 'cerrojoSuelta']],
   pistola: [[0.06, 'cargadorSaca'], [0.61, 'cargadorMete'], [0.77, 'cerrojoAtras'], [0.87, 'cerrojoSuelta']],
-  escopeta: [[0.21, 'cartucho'], [0.39, 'cartucho'], [0.58, 'cartucho'], [0.76, 'cartucho'], [0.88, 'bomba']],
   francotirador: [[0.14, 'cargadorSaca'], [0.26, 'cerrojoAtras'], [0.57, 'cartucho'], [0.71, 'cerrojoSuelta'], [0.76, 'cargadorMete']],
   lanzacohetes: [[0.24, 'cargadorSaca'], [0.45, 'cartucho'], [0.6, 'cargadorMete']],
 };
-RECARGA.subfusil = RECARGA.rafaga = RECARGA.rifle; RECARGA.tactica = RECARGA.escopeta; RECARGA.revolver = RECARGA.pistola;
+RECARGA.subfusil = RECARGA.rafaga = RECARGA.rifle; RECARGA.revolver = RECARGA.pistola;
+
+// Las que cargan de a un cartucho (items.js) suenan tantas veces como cartuchos entran en lo que dura.
+function pasosRecarga(w, dur) {
+  const c = WEAPONS[w]?.cartucho;
+  if (!c) return RECARGA[w] || RECARGA.rifle;
+  const medio = dur - CARTUCHO_ANTES - CARTUCHO_DESPUES, n = Math.max(1, Math.round(medio / (c * 0.9)));
+  return [...Array.from({ length: n }, (_, i) => [(CARTUCHO_ANTES + (i + 0.6) * medio / n) / dur, 'cartucho']), [(dur - CARTUCHO_DESPUES * 0.8) / dur, 'bomba']];
+}
 
 const MAT = { madera: 'Madera', piedra: 'Piedra', metal: 'Metal' };
 const CLASE = { tree: 'Madera', rock: 'Piedra', house: 'Piedra', struct: 'Madera', ...MAT };
@@ -353,7 +361,7 @@ export const sfx = {
   mira() { tocar('mira', { vol: 0.7, max: 1 }); },
   // agenda la recarga entera; devuelve una función que la corta (cambio de arma, muerte)
   reload(w = 'rifle', dur = 2, o = {}) {
-    const vs = (RECARGA[w] || RECARGA.rifle).map(([k, n]) => tocar(n, { ...o, dist: 'paso', vol: o.pos ? 0.7 : 0.85, demora: Math.max(0.001, k * dur), prio: o.pos ? 4 : 8, grupo: 'recarga' + (o.quien ?? 'yo'), max: 8, junto: 0 }));
+    const vs = pasosRecarga(w, dur).map(([k, n]) => tocar(n, { ...o, dist: 'paso', vol: o.pos ? 0.7 : 0.85, demora: Math.max(0.001, k * dur), prio: o.pos ? 4 : 8, grupo: 'recarga' + (o.quien ?? 'yo'), max: 10, junto: 0 }));
     return () => vs.forEach((v) => v?.parar());
   },
   lanzar(pos) { tocar('lanzar', { pos, vol: 0.8 }); },
