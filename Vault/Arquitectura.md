@@ -9,7 +9,7 @@ Según el comentario de cabecera de [[server.js]]: **el cliente decide su movimi
 - El cliente ([[main.js]]) simula su propio personaje (física, colisiones con [[world.js]]) y manda su posición con el mensaje `state`.
 - El cliente calcula los impactos de sus disparos (raycasts) y los manda en `shoot` como lista de `hits`; el servidor revisa cargador, cooldown y rango antes de aplicar el daño.
 - Los autos siguen la misma idea: el que maneja simula su auto con [[autos.js]] y manda su estado; el servidor decide quién va en cada asiento, quién simula cada auto (`ctrl`: el conductor, o el último que lo manejó mientras frena solo), el daño, los atropellos y las explosiones. Ver [[Autos]].
-- El daño por caída también lo calcula el cliente y lo manda con `fall` (el servidor lo limita a 100).
+- El daño por caída lo calcula el servidor con las posiciones que recibe ([[Moverse a pie]]).
 - El servidor maneja inventario, munición, cofres, recursos, estructuras, tormenta y muertes, y avisa a todos.
 - Los bots también los maneja el servidor (`servidor/`: [[bots.js]] y [[navegacion.js]]): se mueven con la misma física que el cliente y sus acciones pasan por el mismo `handleGame`. Ver [[Bots]].
 - Ver [[Protocolo de red]] para la lista de mensajes.
@@ -42,6 +42,7 @@ public/models/*.glb ──► assets.js (loadAssets, cloneAsset)
 - [[main.js]] → [[world.js]], [[assets.js]], [[models.js]], [[items.js]], [[audio.js]], [[rig.js]], [[caida.js]], [[manejar.js]]
 - [[main.js]] → [[hud.js]] → [[items.js]], [[controles.js]], [[iconos.js]]
 - [[audio.js]] → [[sonidos.js]]
+- [[main.js]] → [[musicaFondo.js]] → [[audio.js]], [[controles.js]], [[sonidos.js]]
 - [[main.js]] → [[sonidoJuego.js]], [[sonidoMenu.js]]; [[sonidoMenu.js]] y [[configuracion.js]] → [[audio.js]]
 - [[manejar.js]] → [[autos.js]], [[models.js]], [[controles.js]], [[rig.js]]
 - [[caida.js]] → `three` (solo vectores; no toca la escena)

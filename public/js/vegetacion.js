@@ -306,7 +306,8 @@ const VIENTO = { value: 1 };
 const materiales = new Set();
 /** viento: hamacar las hojas (0 o 1). */
 export function calidadVegetacion(viento) { VIENTO.value = viento; }
-export function materialPlanta({ hojas = false, viento = false } = {}) {
+// punteado: lo que está pegado a la cámara se dibuja salteado y no la tapa (ver Bosque.despejar).
+export function materialPlanta({ hojas = false, viento = false, punteado = false } = {}) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: hojas ? THREE.DoubleSide : THREE.FrontSide });
   if (viento) mat.defines = { CON_VIENTO: 1 };
   mat.onBeforeCompile = (sh) => {
@@ -335,8 +336,15 @@ export function materialPlanta({ hojas = false, viento = false } = {}) {
           float pasa = pow(clamp(dot(-normalize(vViewPosition), -directionalLights[0].direction) * 0.5 + 0.5, 0.0, 1.0), 3.0);
           reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * (0.05 + 0.10 * pasa);
         #endif`);
+    if (punteado) {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vTronco;').replace('#include <begin_vertex>', 'vTronco = flex < 0.0 ? 1.0 : 0.0;\n#include <begin_vertex>');
+      // las hojas desaparecen de 6 a 1,5 m y el tronco de 3,4 a 1,6 (puede ser cobertura)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTronco;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        float seVe = vTronco > 0.5 ? smoothstep(1.6, 3.4, length(vViewPosition)) : smoothstep(1.5, 6.0, length(vViewPosition));
+        if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= seVe) discard;`);
+    }
   };
-  mat.customProgramCacheKey = () => `sf-planta-${hojas}-${viento}`;
+  mat.customProgramCacheKey = () => `sf-planta-${hojas}-${viento}-${punteado}`;
   materiales.add(mat);
   return mat;
 }
@@ -374,6 +382,7 @@ export class Bosque {
     });
     // de lejos el viento no se nota: ese shader no lo calcula
     this.mats = [materialPlanta({ hojas, viento: hojas }), materialPlanta({ hojas })];
+    this.punteados = hojas && sombra ? [materialPlanta({ hojas, viento: hojas, punteado: true }), materialPlanta({ hojas, punteado: true })] : null;
     const nueva = (esp, lejos, n, fija) => {
       const base = modelo(esp, lejos), geo = new THREE.BufferGeometry();
       geo.setIndex(base.index);
@@ -439,6 +448,19 @@ export class Bosque {
       zz.habia = hay;
     }
     this.sucias.clear();
+  }
+
+  // Los árboles pegados a la cámara no tapan la pantalla. `discard` les sale caro a las placas chicas, así que solo usa
+  // ese material la malla que tiene un árbol a menos de 9 m de la cámara. Una vez por cuadro.
+  despejar(cam) {
+    if (!this.punteados) return;
+    const pegado = (i) => { const o = this.lista[i]; return o.vivo && (o.x - cam.x) ** 2 + (o.z - cam.z) ** 2 < 81; };
+    for (const c of this.deCerca.values()) c.malla.material = c.ids.some(pegado) ? this.punteados[0] : this.mats[0];
+    for (const zz of this.zonas.values()) {
+      const [x0, z0, x1, z1] = zz.caja;
+      const puede = cam.x > x0 - 9 && cam.x < x1 + 9 && cam.z > z0 - 9 && cam.z < z1 + 9;
+      zz.malla.material = puede && zz.ids.some(pegado) ? this.punteados[1] : this.mats[1];
+    }
   }
 
   tocar(i) { this.sucias.add(i); }

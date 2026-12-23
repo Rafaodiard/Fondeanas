@@ -13,7 +13,7 @@ Archivo: `public/js/controles.js`. Registro central de **acciones** (qué hace c
 - `teclaDe(id)` y `nombreTecla(code)`: nombres para mostrar ("Espacio", "Clic der.", "Rueda ↓"). `cargarDistribucion()` usa `navigator.keyboard.getLayoutMap()` (Chrome/Edge) para nombrar las teclas como están impresas en el teclado del jugador.
 - Lo que cambia el jugador se guarda en `localStorage` (`sf-controles`, solo las acciones cambiadas). Una acción registrada tarde toma lo guardado; si no tiene nada guardado y su tecla de fábrica la eligió el jugador para otra acción, queda vacía.
 
-Acciones de fábrica: `adelante`, `atras`, `izquierda`, `derecha`, `correr`, `saltar` (también abre y cierra el paracaídas), `deslizar` (Ctrl izquierdo, ver [[Deslizarse]]), `bailar`, `disparar`, `apuntar` (combate), `recargar` (combate), `interactuar`, `pico`, `ranura1`…`ranura5`, `ranuraSiguiente`, `ranuraAnterior`, `tirar`, `modoConstruccion`, `construirPared`, `construirPiso`, `construirRampa`, `cambiarMaterial` (construcción), `chat`. [[construir.js]] agrega `construirTecho`, `editar`, `girar` (construcción) y vuelve a registrar `cambiarMaterial` en el clic derecho.
+Acciones de fábrica: `adelante`, `atras`, `izquierda`, `derecha`, `correr`, `saltar` (también abre y cierra el paracaídas), `deslizar` (Ctrl izquierdo: agacharse, o deslizarse en sprint; ver [[Moverse a pie]] y [[Deslizarse]]), `bailar`, `disparar`, `apuntar` (combate), `recargar` (combate), `interactuar`, `pico`, `ranura1`…`ranura5`, `ranuraSiguiente`, `ranuraAnterior`, `tirar`, `modoConstruccion`, `construirPared`, `construirPiso`, `construirRampa`, `cambiarMaterial` (construcción), `chat`. [[construir.js]] agrega `construirTecho`, `editar`, `girar` (construcción) y vuelve a registrar `cambiarMaterial` en el clic derecho.
 
 ## Opciones
 
@@ -21,7 +21,7 @@ Acciones de fábrica: `adelante`, `atras`, `izquierda`, `derecha`, `correr`, `sa
 - `opcion(id)`, `fijarOpcion(id, v)` (ignora valores inválidos), `restablecerOpciones()`. Se guardan en `sf-opciones`.
 - `alCambiar(fn)`: avisa `('controles' | 'opcion', id)` en cada cambio.
 
-Opciones de fábrica: `sens`, `sensApunta`, `sensMira`, `invertirY`, `apuntarAlternar`, `correrSiempre`, `numerosDanio`, `botsTotal`, `botsDificultad` (ver [[Bots]]; los valores salen de [[opcionesBots.js]], el único import del módulo), `calidad` (desde 2026-12-01: `auto` por defecto, `minima`, `muybaja`, `baja`, `media`, `alta`; a quien tenía otra guardada se le vuelve a `auto` una sola vez, marca `calidadV2` en `sf-opciones`; ver [[calidad.js]]), `resolucion`, `fov`, `colorMira`, `fps`, `volumen`.
+Opciones de fábrica: `sens`, `sensApunta`, `sensMira`, `invertirY`, `apuntarAlternar`, `agacharAlternar`, `mouseCrudo`, `correrSiempre` (sprint automático), `numerosDanio`, `botsTotal`, `botsDificultad` (ver [[Bots]]; los valores salen de [[opcionesBots.js]], el único import del módulo), `calidad` (desde 2026-12-01: `auto` por defecto, `minima`, `muybaja`, `baja`, `media`, `alta`; a quien tenía otra guardada se le vuelve a `auto` una sola vez, marca `calidadV2` en `sf-opciones`; ver [[calidad.js]]), `resolucion`, `fov`, `colorMira`, `fps`, `volumen`.
 
 ## Acciones del auto (2026-11-26)
 
@@ -34,7 +34,7 @@ Contexto `vehiculo`, grupo *Vehículos*: `acelerar` (W, ↑), `frenar` (S, ↓),
 
 ## Volúmenes por canal (2026-12-22)
 
-- Opciones `volEfectos` (100 %), `volAmbiente` (70 %) y `volInterfaz` (80 %), grupo Sonido. [[main.js]] `aplicarOpciones` las pasa a `setCanal` de [[audio.js]]. El volumen general sigue siendo `volumen`.
+- Opciones `volEfectos` (100 %), `volAmbiente` (70 %), `volInterfaz` (80 %) y `volMusica` (60 %, desde 2026-12-23), grupo Sonido. [[main.js]] `aplicarOpciones` las pasa a `setCanal` de [[audio.js]]. El volumen general sigue siendo `volumen`.
 
 ## HUD (2026-12-23)
 

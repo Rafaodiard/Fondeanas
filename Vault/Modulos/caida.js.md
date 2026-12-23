@@ -8,7 +8,7 @@ Archivo: `public/js/caida.js`. Física del jugador propio en la caída libre, co
 
 - `CAIDA`: `V` (caída: planeo 24, normal 40, picada 72 m/s), `H` (avance: 31, 20, 8 m/s), `LADO` (0,7), `RESP_V`, `RESP_H`, `CAMBIO`.
 - `PARACAIDAS`: `LIMITE` (80 m), `MIN` (12 m), velocidades con y sin teclas (`V`, `V_ADELANTE`, `V_FRENO`, `H`, `H_ADELANTE`, `H_FRENO`, `H_LADO`).
-- `DESLIZ`: `MIN_VEL` (6,5 m/s, hay que venir corriendo), `IMPULSO` / `MIN_IMPULSO`, `MAX` (17), `ROCE`, `PENDIENTE`, `FIN`, `MIN_T`, `GIRO`, `ALTO_CAMARA`.
+- `DESLIZ`: `MIN_VEL` (8 m/s, hay que venir en sprint), `IMPULSO` / `MIN_IMPULSO`, `MAX` (17), `ROCE`, `PENDIENTE`, `FIN`, `MIN_T`, `GIRO`, `ALTO_CAMARA`.
 
 ## Funciones
 
