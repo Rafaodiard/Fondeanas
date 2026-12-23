@@ -50,6 +50,8 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[opcionesBots.js]] | `public/js/opcionesBots.js` | Totales y dificultades de los bots (compartido) |
 | [[bots.js]] | `servidor/bots.js` | Los bots: salto, caída, loot, pelea, construcción, curación y tormenta (solo servidor) |
 | [[hosting.js]] | `servidor/hosting.js` | Qué página sirve cada dirección (portada y juegos), archivos con ETag y gzip, `/salud`, latido de los WebSocket y tope de bots para el hosting (solo servidor) |
+| [[punteria.js]] | `public/js/punteria.js` | Dispersión, retroceso, cadencia y cambio de arma |
+| [[proyectiles.js]] | `public/js/proyectiles.js` | Balas y cohetes que viajan |
 | [[validar.js]] | `servidor/validar.js` | Valida lo que mandan los clientes y pone los límites (cadencia, mensajes, movimiento) |
 | [[navegacion.js]] | `servidor/navegacion.js` | Grillas de lugares pisables y rutas para que los bots caminen por el mapa (solo servidor) |
 | [[skins.js]] | `public/js/skins.js` | Catálogo de las 95 skins (84 cosméticas y 11 bailes), rarezas y precios (compartido) |

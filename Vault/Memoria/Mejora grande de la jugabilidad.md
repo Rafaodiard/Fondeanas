@@ -12,3 +12,4 @@ Volver a [[Índice de memoria]] · los otros frentes del mismo pedido: [[Mejora 
 - Errores que se notaban jugando: se perdían tiros de las armas rápidas con la red a los saltos (22 de 28 llegaban), un perdigón a la cabeza hacía que toda la escopeta contara como cabeza, la munición subía y bajaba sola, la partida no terminaba si los rivales se desconectaban y con el pico en la mano se cambiaba el arma del primer lugar sin avisar.
 - Construcción: cada pieza espera la ida y vuelta al servidor, y pared + rampa desde el piso te deja trabado.
 - Orden elegido: 1) servidor y errores del combate, 2) armas, 3) construcción, 4) movimiento, 5) red, 6) objetos nuevos y ritmo, 7) equipos.
+- Armas (paso 2): se usaron números parecidos a los del género. El tiro del francotirador y el cohete viajan y los resuelve el que tira, porque es quien ve contra qué chocan; el servidor revisa que el tiempo de viaje cierre.
