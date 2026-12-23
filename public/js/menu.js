@@ -218,6 +218,7 @@ function abrir(p) {
   for (const b of document.querySelectorAll('#pestanas [data-p]')) b.classList.toggle('on', b.dataset.p === p);
   for (const s of document.querySelectorAll('#menu .pest')) s.classList.toggle('hidden', s.id !== `p-${p}`);
   document.querySelector('#menu .m-contenido').scrollTop = 0;
+  if (vitrina) vitrina.quieto = p === 'jugar';
   elegir(null);
   dibujar();
 }
@@ -382,7 +383,7 @@ function dibujarTienda(el) {
     : gratis ? `<span class="precio-pirata"><s>${precioHtml(precio(SKIN[id]))}</s><b>GRATIS</b></span>` : precioHtml(precio(SKIN[id])));
   const clase = (id) => (tiene(id) ? 'mia' : gratis ? 'pirata' : '');
   let n = 0;
-  const poner = (en, id, grande) => { const c = tarjeta(id, { pie: pie(id), clase: clase(id), grande }); c.style.setProperty('--i', n++); en.append(c); };
+  const poner = (en, id, grande) => { const c = tarjeta(id, { pie: pie(id), clase: `${clase(id)} t-${SKIN[id].tipo}`, grande }); c.style.setProperty('--i', n++); en.append(c); };
   for (const id of t.destacados) poner($('tDest'), id, true);
   for (const id of t.diarios) poner($('tDia'), id, false);
   if ($('btnSaquear')) $('btnSaquear').onclick = abrirPirata;
@@ -572,9 +573,9 @@ function festejar(s, texto, { equipar = true } = {}) {
     const a = Math.random() * Math.PI * 2, d = 24 + Math.random() * 46;
     return `<i class="f-papel" style="background:${colores[i % 5]};--x:${(Math.cos(a) * d).toFixed(1)}vw;--y:${(Math.sin(a) * d * 0.7 + 14).toFixed(1)}vh;--g:${Math.round(Math.random() * 1400 - 700)}deg"></i>`;
   }).join('');
-  capa.innerHTML = `<div class="fiesta"><i class="f-rayos"></i>${papeles}<div class="f-foto"><img alt=""></div>
+  capa.innerHTML = `<div class="fiesta"><i class="f-rayos"></i>${papeles}<div class="f-foto f-${s.tipo}"><img alt=""></div>
     <div id="rlPremio" class="rl-premio ver"><i class="chip rar">${RAREZAS[s.rareza].name} · ${TIPOS[s.tipo].uno}</i><b>${esc(s.nombre)}</b><span>${esc(texto)}</span></div>
-    <div class="f-acc">${equipar && !estaPuesta(cuenta?.equipo, s) ? '<button id="rlEquipar" class="primary chico" data-son="">Equipar</button>' : ''}<button id="rlSaltar" class="chico">Seguir</button></div>
+    <div class="f-acc">${equipar && !estaPuesta(cuenta?.equipo, s) ? '<button id="rlEquipar" class="primary" data-son="">Equipar</button>' : ''}<button id="rlSaltar" class="chico">Seguir</button></div>
     <i class="f-destello"></i></div>`;
   ponerFoto(capa.querySelector('.f-foto img'), s.id, true);
   $('rlSaltar').onclick = cerrarCapa;

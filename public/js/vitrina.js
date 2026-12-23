@@ -73,7 +73,7 @@ export function crearVitrina(canvas) {
   const matPlat = new THREE.MeshStandardMaterial({ color: '#2b3566', roughness: 0.5, metalness: 0.3 });
   const matVacia = new THREE.MeshStandardMaterial({ color: '#2b3566', roughness: 0.6, transparent: true, opacity: 0.45 });
   const matAroVacio = new THREE.MeshBasicMaterial({ color: '#9fc4ff', transparent: true, opacity: 0.55 });
-  let alInvitar = null;
+  let alInvitar = null, quieto = false;
   let enSala = false, claveSala = '', enFila = [], anchoSala = 2; // enFila: [{ obj, cabeza: Vector3, el }]
 
   let pj = null, equipo = { ...EQUIPO_INICIAL }, colorPj = '#ff5a5f', probando = null, giro = 0, girando = false, activa = true;
@@ -94,7 +94,7 @@ export function crearVitrina(canvas) {
     else musica.parar();
     pj.position.y = tipo === 'planeador' ? 0.4 : 0;
     // la mochila se ve de espaldas
-    giro = tipo === 'mochila' ? Math.PI : tipo === 'baile' ? -0.35 : 0;
+    giro = tipo === 'mochila' ? Math.PI : tipo === 'baile' ? -0.35 : -0.2;
     // encuadre según lo que se mira
     encuadrar();
   }
@@ -248,7 +248,7 @@ export function crearVitrina(canvas) {
     if (!tamaño()) return;
     ajustar(t);
     if (pj && !enSala) {
-      if (!girando && !arrastre && !pj.userData.baile) giro += dt * 0.35;
+      if (!girando && !arrastre && !pj.userData.baile && !(quieto && !probando)) giro += dt * 0.35;
       // personaje mira a -Z: rotación PI lo pone de frente a la cámara
       pj.rotation.y = Math.PI + giro;
       animateCharacter(pj, pj.userData.estado, 0, dt, false, { dance: pj.userData.baile });
@@ -386,6 +386,8 @@ export function crearVitrina(canvas) {
     // para las capturas: nitidez fija (no baja sola)
     fijarNitidez(n) { fijo = true; renderer.setPixelRatio(n); sol.castShadow = true; },
     set alInvitar(f) { alInvitar = f; },
+    // en la pestaña Jugar el personaje espera de frente, sin girar solo (se lo puede girar arrastrando)
+    set quieto(v) { if (v && !quieto) giro = -0.2; quieto = v; },
     mostrar(sk, color) {
       equipo = { ...EQUIPO_INICIAL, ...(sk || {}) };
       if (color) colorPj = color;
