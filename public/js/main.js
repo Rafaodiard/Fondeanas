@@ -248,7 +248,7 @@ const pausa = crearPausa({
   salir: () => { saliendo = true; location.assign(location.pathname); },
 });
 // Compañeros de equipo: su vida, sus nombres en el mundo, el cartel de derribado y levantar (equipoJuego.js).
-const equipo = crearEquipo({ me, others, camera, hud: ui.hud, getRoom: () => room, getMyId: () => myId, nameOf: (id) => nameOf(id), sendMsg: (m) => sendMsg(m), sfx });
+const equipo = crearEquipo({ me, others, camera, hud: ui.hud, getRoom: () => room, getMyId: () => myId, nameOf: (id) => nameOf(id), sendMsg: (m) => sendMsg(m), sfx, now: () => now() });
 // Pasos, recargas, cofres que zumban, bus, ambiente… (sonidoJuego.js): mira lo que pasa y lo hace sonar.
 const sonido = crearSonidoJuego({ me, others, camera, sfx, getWorld: () => world, getRoom: () => room, getBus: () => bus, nivel: () => calidad.nivel });
 me.cancelUse = () => { if (me.use) cancelUse(); };
@@ -544,7 +544,9 @@ function handle(m) {
       { const o = m.id === myId ? me : others.get(m.id); if (o?.mesh?.visible) { fx.curar(o.mesh.position, false); if (o.mesh.position.distanceTo(me.pos) < 30) sfx.heal(); } }
       break;
     case 'levantando': case 'equipo': equipo.mensaje(m); break;
-    case 'equipoFuera': if (m.ids.includes(myId)) hud.equipoFuera(m); break;
+    case 'equipoFuera': for (const id of m.ids) equipo.vuelve(id, 0); if (m.ids.includes(myId)) hud.equipoFuera(m); break;
+    case 'vuelve': equipo.vuelve(m.id, m.en); break;
+    case 'reaparece': onReaparece(m); break;
     case 'hitConfirm':
       musicaFondo.pelea();
       hud.golpe(m.mato || m.cayo ? 'baja' : m.head ? 'cabeza' : m.shield ? 'escudo' : 'cuerpo', m.roto);
@@ -979,7 +981,7 @@ function onDeath(m) {
     const o = others.get(p.id);
     if (o) o.info = p;
   }
-  equipo.sacar(m.id);
+  equipo.sacar(m.id); equipo.vuelve(m.id, m.vuelve);
   hud.anotar(m, myId);
   if (m.by === myId && m.id !== myId) { hud.golpe('baja'); sfx.elim(hud.eliminaste(m)); }
   if (m.id === myId) {
@@ -995,6 +997,39 @@ function onDeath(m) {
     if (o) o.state = 'dead'; // el cuerpo lo esconde updateOthers, y lo sigue mostrando eliminacion.js mientras cae
     if (me.spectate === m.id) { me.pos.copy(o.mesh.position); me.spectate = null; mirarDespues = { t: 1.9, id: m.by }; }
   }
+}
+
+// Un eliminado que vuelve: cae del cielo cerca de un compañero en pie (servidor/equipos.js).
+function onReaparece(m) {
+  for (const p of m.players) { const o = others.get(p.id); if (o) o.info = p; }
+  equipo.vuelve(m.id, 0);
+  const pos = v3arr(m.p);
+  if (m.id !== myId) {
+    const o = others.get(m.id);
+    if (!o) return;
+    eliminaciones.cortar(o.mesh);
+    Object.assign(o, { state: 'falling', caido: false, estado: null, seen: true });
+    o.pista.reiniciar();
+    o.mesh.position.copy(pos);
+    if (o.aliado) { hud.aviso(`${nameOf(m.id)} vuelve a la partida`, '#7cf27c'); sfx.heal(); }
+    return;
+  }
+  eliminaciones.cortar(me.mesh);
+  mirarDespues = null;
+  Object.assign(me, {
+    state: 'falling', spectate: null, sel: -1, build: null, ...estadoCaida(), ...estadoPie(), reloading: 0, reloadSlot: -1, use: null, desliz: null, trepa: null, caido: false, dance: false, hp: 100, shield: 0,
+  });
+  tirosEnViaje.length = 0; mouseDown = false; rmbDown = false; tira = null; planeo = null;
+  punteria.reiniciar();
+  me.pos.copy(pos); me.vel.set(0, -10, 0); me.minVy = 0;
+  const s = room.storm && stormAt(now()); // mirando a la zona, un poco para abajo
+  if (s && Math.hypot(s.x - pos.x, s.z - pos.z) > 5) me.yaw = Math.atan2(-(s.x - pos.x), -(s.z - pos.z));
+  me.pitch = -0.5;
+  me.mesh.visible = true;
+  me.mesh.position.copy(pos);
+  hud.volver();
+  updateHp(); updateSlots();
+  hud.aviso('¡Volviste a la partida!', '#7cf27c'); sfx.glider();
 }
 
 function onMatchEnd(m) {

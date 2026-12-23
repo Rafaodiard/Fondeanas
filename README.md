@@ -309,6 +309,10 @@ Para recorrer la isla sin jugar, con el servidor levantado abrí http://localhos
 
   ![Levantar a un compañero derribado](docs/equipos.jpg)
 
+- **Volver a la partida.** En dúos y escuadrones, si te eliminan y queda un compañero en pie, a los 30 segundos caés de nuevo del cielo cerca de él, con una pistola, algo de madera y 25 de escudo. Cada eliminación de tu equipo te acerca 5 segundos la vuelta. La cuenta se ve en grande abajo y, para los demás, en la lista del equipo. Cuando la tormenta ya va avanzada (el tercer círculo cerrado) el que cae no vuelve, y si cae el equipo entero se termina para todos. Pruebas: `node tools/equipos/volver.mjs` y `node tools/equipos/volver_navegador.mjs`.
+
+  ![La cuenta para volver y la caída](docs/volver.jpg)
+
 - **Puertas.** Las 177 puertas de las casas arrancan cerradas y se abren y se cierran con un toque de **E**; corriendo contra una cerrada se abre de un empujón, con más ruido. Siempre se abren para el lado contrario al tuyo. Cerradas frenan balas, granadas, explosiones y la vista, así que sirven para esconderse y curarse. Una pared construida y editada con hueco de puerta también tiene su puerta, y la puede abrir cualquiera. Los derribados pueden abrirlas. Pruebas: `node tools/puertas/pruebas.mjs` y `node tools/puertas/navegador.mjs`.
 
   ![Una puerta recién abierta](docs/puertas.jpg)

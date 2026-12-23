@@ -471,6 +471,8 @@ export function crearHud({ camera, me, nameOf, infoDe, foto, teclaDe, anunciar }
     else aviso(`Tu equipo quedó #${m.puesto} de ${m.total}`, '#ffd23f');
   }
   function cerrarEliminado() { panel.classList.add('hidden'); }
+  /** Vuelve a la partida (equipos): se va todo lo de eliminado */
+  function volver() { cerrarEliminado(); raiz.classList.remove('muerto'); mirando.classList.add('hidden'); decir(); bVida.v = bEscudo.v = -1; }
 
   // ---------- Franja de espectador ----------
   const mirando = $('mirando'), mNom = h('b'), mBajas = h('span', 'n');
@@ -520,7 +522,7 @@ export function crearHud({ camera, me, nameOf, infoDe, foto, teclaDe, anunciar }
   }
 
   return {
-    vida, inventario, golpe, danio, recogido, aviso, interaccion, comparar, decir, tormenta, topes, anotar, derribo, eliminaste, eliminado, equipoFuera, cerrarEliminado, fin, usar, desafio,
+    vida, inventario, golpe, danio, recogido, aviso, interaccion, comparar, decir, tormenta, topes, anotar, derribo, eliminaste, eliminado, equipoFuera, cerrarEliminado, volver, fin, usar, desafio,
     /** En cada cuadro de la partida */
     update(dt) {
       recarga(); mira(); usar(); moverNumeros(dt); espectador();
