@@ -9,6 +9,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ASSETS, ANIMS } from './assets.js';
 import { rotar, quatMundo, crearVida, soltarHuesos, guardarHuesos, prepararVaiven, moverVida, vidaPiernas, vidaTorso, vidaCaida, bajarCadera, vidaGolpe, noHundirPies, sacudir, ik2 } from './cuerpoVivo.js';
+import { moverColgantes } from './colgantes.js';
 import { WEAPONS, CONSUMABLES, CARTUCHO_ANTES, CARTUCHO_DESPUES } from './items.js';
 
 // Locomoción: [clip, velocidad del juego donde manda (m/s), metros que avanza en una vuelta del ciclo sin patinar].
@@ -321,7 +322,7 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
   const A = u.acts;
   dt = Math.min(dt, 0.2);
   soltarHuesos(u);
-  if (state === 'auto') return animarSentado(char, u, dt, x);
+  if (state === 'auto') { animarSentado(char, u, dt, x); if (u.blandos?.length) moverColgantes(u, char, dt, true); return; }
   const piso = state === 'ground';
   const s = Math.max(0, speed);
   // lo que ocupa el cuerpo entero, del que manda más al que manda menos
@@ -569,7 +570,7 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
   if (A.Deslizar && A.Deslizar.wp > 0.01 && A.Deslizar.wp < 0.99) noHundirPies(u, char);
 
   // ---- columna: mirar y apuntar
-  if (!piso || ocupado) return;
+  if (!piso || ocupado) { if (u.blandos?.length) moverColgantes(u, char, dt); return; }
   _right.set(1, 0, 0).applyQuaternion(char.quaternion);
   const pitch = x.pitch || 0;
   const B = u.B;
@@ -626,6 +627,7 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
   }
   vidaGolpe(u, dt);
   retroceso(u, B, dt, aiming);
+  if (u.blandos?.length) moverColgantes(u, char, dt);
 }
 
 // ---------- Sentado en un auto (autos.js / manejar.js) ----------

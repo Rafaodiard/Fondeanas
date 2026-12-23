@@ -27,4 +27,4 @@ El pedido se repartió en cuatro threads: personajes y animaciones (esta nota), 
 
 - Hecho: caminar, trotar, correr, sprint, salto y espera rehechos en Blender, y 44 clips nuevos ([[Pipeline del héroe]]): agachado, trepar, nadar, derribado, levantar, golpes de pico encadenados, sacar cada arma, tomar escudos, vendarse, botiquín, plano de construcción, granada, cofre, victoria, eliminado y poses de menú. Los demás jugadores ven todo.
 - Decisión: al eliminado se lo lleva un dron, como en el juego original, con un diseño propio ([[eliminacion.js]]); el que gana festeja con la cámara adelante.
-- Pendiente: capas, colas y bufandas con movimiento, y pulir los bailes `Robot`, `Rockero` y `Campeon`.
+- Hecho después (mismo día): capas, colas, alas y antenas con movimiento propio ([[colgantes.js]]), y los bailes `Robot`, `Rockero`, `Ola` y `Campeon` con las piernas además de los brazos.
