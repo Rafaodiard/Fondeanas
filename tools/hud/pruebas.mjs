@@ -151,6 +151,7 @@ if (PARTE !== 'servidor') {
     ok(!(await visible('bars')) && !(await visible('inventario')) && await visible('mirando'), 'eliminado no se ve la vida ni el inventario, y sí a quién estás mirando');
     await espera(600);
     await captura('4-eliminado');
+    ok(await page.evaluate(() => { const g = window.__game, o = g.others.get(window.__rival); return !o.tag.visible && (!o.mesh.visible || g.camera.position.distanceTo(o.mesh.position) > 0.9); }), 'al que mirás no se le ve el nombre encima ni se lo ve por dentro');
 
     // final: ganando y perdiendo
     for (const gane of [true, false]) {

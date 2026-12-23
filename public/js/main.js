@@ -1553,7 +1553,8 @@ function updateOthers(dt) {
     const recortado = o.mesh.userData.recorte && o.vis;
     o.vis = vis;
     o.mesh.visible = vis;
-    o.tag.visible = !(me.state === 'dead' && me.spectate === id); // al que mirás no le hace falta: está en la franja de abajo
+    // al que mirás no le hace falta el nombre (está en la franja de abajo), y con el cartel del final taparía el resultado
+    o.tag.visible = me.state !== 'ended' && !(me.state === 'dead' && me.spectate === id);
     if (!vis) continue;
     // sentado en un auto: va donde está el asiento (manejar.js)
     if (autos.sentarOtro(id, o.mesh, dt)) { o.speed = 0; o.vy = 0; continue; }
@@ -1671,6 +1672,8 @@ function updateCamera(dt, t) {
   updateCrosshair(dt, scoped);
   // con la cámara pegada a la cabeza (contra una pared) el personaje se oculta para no verlo por dentro
   if (me.mesh) me.mesh.visible = me.mesh.visible && !scoped && !(camArm !== null && camArm < 0.9 && me.state === 'ground');
+  const mirado = (me.state === 'dead' || me.state === 'ended') && camArm !== null && camArm < 0.9 && others.get(me.spectate);
+  if (mirado) mirado.mesh.visible = false; // lo mismo con el que se mira después de morir
 }
 
 // Mira según lo que hay en la mano; la apertura sigue a la dispersión real del disparo (en píxeles de pantalla)
