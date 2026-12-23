@@ -38,7 +38,7 @@ const r = await p.evaluate(async ({ S, modo, pedidos, V }) => {
   const camara = (g, d, alto, mira, fov, asp = 1) => { const c = v.camera, a = g * Math.PI / 180; c.fov = fov; c.aspect = asp; c.updateProjectionMatrix(); c.position.set(Math.sin(a) * d, alto, -Math.cos(a) * d); c.lookAt(0, mira, 0); c.updateMatrixWorld(true); };
   if (modo === 'medir') {
     const D = await import('/js/detalle.js'), { ASSETS } = await import('/js/assets.js'); await D.preparado;
-    await D.precalcularDeAPoco(['personaje', 'cuerpos', 'ropa', 'skins'].map((n) => ASSETS[n]).filter(Boolean)); v.renderer.setSize(1280, 720);
+    await D.precalcularDeAPoco(['personaje', 'cuerpos', 'ropa', 'skins', 'cabezas'].map((n) => ASSETS[n]).filter(Boolean)); v.renderer.setSize(1280, 720);
     const cuenta = () => { let c = 0, t = 0; pj.traverseVisible((m) => { if (m.isMesh) { c += Array.isArray(m.material) ? m.geometry.groups.length : 1; t += Math.min(m.geometry.index?.count ?? m.geometry.attributes.position.count, m.geometry.drawRange.count) / 3; } }); return [c, Math.round(t)]; };
     for (const id of ids) { nuevo(id, null); paso(2, 0.05, 0, false); pj.updateMatrixWorld(true); const f = [id, ...cuenta()]; for (const d of [4, 12, 30, 80]) { camara(20, d, 1.6, 1, 70, 16 / 9); D.actualizarDetalle(v.camera, v.renderer, [pj]); f.push(cuenta()[1]); } tabla.push(f); }
     return { tabla, err };

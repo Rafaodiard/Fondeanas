@@ -207,7 +207,7 @@ const TRAJES = [
   { id: 'zorro', nombre: 'Zorro Nocturno', rareza: 2, tag: 'animal', desc: 'Lootea los cofres antes que vos.', look: {
     complexion: 'fino', ocultar: ['tactico'], piel: '#e8711c', pantalon: '#3d3a30', guantes: '#1b2026', botas: '#2b231c', cordones: '#e8711c',
     ropa: { buzo: { A: '#2b4a3a', B: '#1b2b24', C: '#e8711c', Metal: '#cfd8e3' } },
-    acc: { cab_zorro: { A: '#e8711c', B: '#fff6ea', C: '#111111', Ojo: '#ffe08a' }, cola_zorro: { A: '#e8711c', B: '#fff6ea' } } } },
+    acc: { cab_zorro: { A: '#ff8a2b', B: '#fff8ec', C: '#2a2024', Ojo: '#ffffff' }, cola_zorro: { A: '#e8711c', B: '#fff6ea' } } } },
   { id: 'pinguino', nombre: 'Pingüino de Penacho', rareza: 2, tag: 'animal', desc: 'Elegante hasta en la tormenta.', look: {
     complexion: 'robusto', ocultar: ['tactico', 'cargo'], piel: '#1a1a1f', pantalon: '#1a1a1f', camisa: '#fafafa', bufanda: '#d62828', guantes: '#1a1a1f', botas: '#ffb02e', suelas: '#c97d10', cordones: '#1a1a1f', cinturon: '#d62828',
     ropa: { tapado: { A: '#22222a', B: '#101014', Metal: '#ffd23f' } },
@@ -215,7 +215,7 @@ const TRAJES = [
   { id: 'tiburon', nombre: 'Tiburón de Bruma', rareza: 3, tag: 'animal', incluye: 'aleta', desc: 'Nada por el río hasta tu pueblo.', look: {
     complexion: 'robusto', ocultar: ['tactico', 'cargo', 'guantes'], mangas: 'sin', piel: '#5d7d9a', pantalon: '#2a3f55', camisa: '#eef2f5', ruedos: '#ff7b00', cinturon: '#ff7b00', botas: '#22303f', suelas: '#ff7b00', cordones: '#ff7b00',
     patron: { tipo: 'degrade', a: '#5d7d9a', b: '#eef2f5', esc: 1, en: ['camisa'] },
-    acc: { cab_tiburon: { A: '#5d7d9a', B: '#f2f2f2', C: '#2a0a0a', Ojo: '#ffffff' } } } },
+    acc: { cab_tiburon: { A: '#7fa6c8', B: '#f7fbff', D: '#d85a6a', Ojo: '#ffffff' } } } },
   { id: 'dragon', nombre: 'Dragón Solar', rareza: 4, tag: 'animal', incluye: 'alas_dragon', desc: 'Escamas que guardan el calor del sol.', look: {
     complexion: 'robusto', ocultar: ['chaleco', 'bufanda', 'funda', 'cargo'], mangas: 'sin', piel: '#2e8b57', pantalon: '#3a2a1a', camisa: '#1d5c39', ruedos: '#f0d27a', cuero: '#3a2a1a', guantes: '#3a2a1a', rodilleras: '#f0d27a', cinturon: '#f0d27a', metal: '#ffb02e',
     patron: { tipo: 'escamas', a: '#2e8b57', b: '#1d5c39', esc: 18, en: ['piel', 'camisa', 'acc'] },
@@ -240,7 +240,7 @@ const TRAJES = [
     ropa: { armadura: { A: '#e8eef5', B: '#ff3b3b' } },
     acabado: { tipo: 'cromo', en: ['piel', 'manga'] },
     brillo: { tipo: 'neon', color: '#ff3b3b', fuerza: 1.8, esc: 6, en: ['pantalon'] },
-    acc: { cab_mecha: { A: '#e8eef5', B: '#ff3b3b', Metal: '#9aa0a8', Luz: '#ff3b3b', C: '#111111' } } } },
+    acc: { cab_mecha: { A: '#f2f6fb', B: '#ff3b3b', C: '#23262d', Metal: '#aeb6c0', Luz: '#ff2414', Vidrio: '#200608' } } } },
   { id: 'androide', nombre: 'Androide Áureo', rareza: 4, tag: 'robot', desc: 'De oro macizo y circuitos que laten.', look: {
     ocultar: ['tactico', 'cargo'], mangas: 'largas', manga: '#d4af37', pantalon: '#d4af37', camisa: '#b8942a', cuero: '#b8942a', piel: '#d4af37', guantes: '#111111', suelas: '#111111', cordones: '#7df9ff',
     acabado: { tipo: 'oro', en: ['piel', 'camisa', 'pantalon', 'cuero'] },
