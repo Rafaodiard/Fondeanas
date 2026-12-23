@@ -27,6 +27,25 @@ try {
   ok(Math.abs(r.cad) > 0.7, `las piernas van para el costado (cadera a ${(r.cad * 57.3).toFixed(0)}°)`);
   ok(Math.abs(r.pitch - 0.6) < 0.1, `se ve adónde mira (${r.pitch.toFixed(2)} rad)`);
   await foto('costado');
+  // el cuerpo dibujado y sus huesos (de ahí cuelga el arma) tienen que ser del mismo cuadro, también con la calidad media,
+  // que dibuja la sombra cuadro por medio
+  await page.evaluate(() => window.__game.calidad().fijarAuto('media'));
+  let lejos = 0;
+  for (let i = 0; i < 6; i++) {
+    lejos = Math.max(lejos, await page.evaluate((id) => new Promise((res) => requestAnimationFrame(() => {
+      const m = window.__game.others.get(id).mesh;
+      let d = 0;
+      m.traverse((o) => {
+        if (!o.isSkinnedMesh) return;
+        const s = o.skeleton, k = s.bones.findIndex((h) => h.name === 'Head'), w = s.bones[k].matrixWorld;
+        const usado = w.clone().fromArray(s.boneMatrices, k * 16).multiply(s.boneInverses[k].clone().invert());
+        d = Math.max(d, Math.hypot(...[12, 13, 14].map((j) => usado.elements[j] - w.elements[j])));
+      });
+      res(d);
+    })), b.id));
+  }
+  ok(lejos < 0.001, `el cuerpo no queda un cuadro atrás del arma (${lejos.toFixed(3)} m)`);
+  await page.evaluate(() => window.__game.calidad().fijarAuto('minima'));
   est = { v: 0, i: -40, k: 8, a: false, y: 1 };
   await page.waitForFunction((id) => window.__game.others.get(id).mesh.userData.acts.Salto.wp > 0.8, b.id, { timeout: 30000 }).catch(() => {});
   r = await leer();

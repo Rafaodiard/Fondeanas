@@ -6,7 +6,9 @@ Carpeta `public/models/`. Los carga [[assets.js]]; si alguno falla, [[models.js]
 
 | Archivo | Qué es | Quién lo usa | Materiales que se tiñen |
 |---|---|---|---|
-| `personaje.glb` | Héroe con esqueleto y clips | [[rig.js]], [[models.js]] | `Ropa` (color del jugador) |
+| `personaje.glb` | Héroe con esqueleto y clips; cuerpo `m`, un material, `_PIEZA` por vértice ([[piezas.js]]) | [[rig.js]], [[models.js]], [[aspecto.js]] | por pieza (cada traje) |
+| `cuerpos.glb` | Cuerpo `f` y las complexiones `robusto` y `fino` del `m` (solo posiciones y normales); usan el esqueleto y las texturas de `personaje.glb` | [[aspecto.js]] | por pieza |
+| `ropa.glb` | Prendas con piel: nodos `ropa_<prenda>` y sus variantes `_f`, `_robusto`, `_fino`, con una hoja de texturas para todas | [[aspecto.js]] | `A`, `B`, `C`, `Metal` por pieza |
 | `animaciones_armas.glb` | Solo esqueleto + clips de recarga y bombeo | se suman a los clips de `personaje` en [[assets.js]] | |
 | `armas.glb` | Seis armas + pico (nodo por arma, piezas móviles como nodos propios) | [[models.js]], [[rig.js]] | `Rareza` |
 | `armas_nuevas.glb` | Escopeta táctica, revólver y rifle de ráfaga (2026-12-23), con sus piezas y los clips que las mueven | se suma a `armas` en [[assets.js]] | `Rareza` |
@@ -27,7 +29,7 @@ Los árboles y las rocas ya no son GLB: los arma [[vegetacion.js]] (2026-12-23).
 
 ## De dónde salen
 
-- `personaje.glb`: `heroe_export.py` → [[Pipeline del héroe]].
+- `personaje.glb`, `cuerpos.glb` y `ropa.glb`: `heroe_armar.sh` → [[Pipeline del héroe]] (los clips son los que ya tenía, hechos con `heroe_clips.py`).
 - `armas.glb` y `animaciones_armas.glb`: `armas_export.py` → [[Pipeline de armas]].
 - `armas_nuevas.glb` y `animaciones_revolver.glb`: `armas_nuevas_export.py` → [[Pipeline de armas]].
 - `bus.glb`: `bus.py` → [[Pipeline del bus]].
