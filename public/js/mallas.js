@@ -19,6 +19,7 @@ export class Lote {
   constructor({ porTri = false } = {}) {
     this.b = {}; for (const k of KINDS) this.b[k] = { p: [], n: [], c: [], ao: [], pat: [], tp: [] };
     this.curPat = 0; this.useAo = true;
+    this.piso = 0; // altura del piso donde nace lo que se está agregando
     // Piezas rompibles: qué vértices de cada malla son de cada pieza (para sacarlos cuando se rompe).
     this.marca = -1; // pieza de lo que se está agregando (-1 = ninguna)
     this.rangos = new Map(); // pieza -> [[tipo, desde, hasta], ...] en vértices
@@ -33,14 +34,14 @@ export class Lote {
     const len = n.length();
     if (len < 1e-9) return;
     n.divideScalar(len);
-    // Sombra de contacto: en caras verticales se guarda la altura local (el shader oscurece cerca de cada piso).
+    // Sombra de contacto: en caras verticales se guarda la altura desde el piso donde nacen (el shader oscurece abajo).
     const vertical = shade && Math.abs(n.dot(UP)) < 0.5;
     if (this.porTri) buf.tp.push(this.marca);
     for (let i = 0; i < 3; i++) {
       buf.p.push(v[i].x, v[i].y, v[i].z);
       buf.n.push(n.x, n.y, n.z);
       buf.c.push(col.r, col.g, col.b);
-      buf.ao.push(vertical && this.useAo ? [a, b, c][i][1] : -1);
+      buf.ao.push(vertical && this.useAo ? Math.max(0, [a, b, c][i][1] - this.piso) : -1);
       buf.pat.push(this.curPat);
     }
   }
@@ -48,21 +49,40 @@ export class Lote {
   quad(buf, a, b, c, d, col, M, shade) { this.tri(buf, a, b, c, col, M, shade); this.tri(buf, a, c, d, col, M, shade); }
 
   // Hexaedro a partir de 8 esquinas: abajo (0..3) y arriba (4..7), en orden antihorario visto de arriba.
-  hexa(buf, P, col, M, shade) {
+  // caras: material propio para alguna cara (planos.js, box).
+  hexa(buf, P, col, M, shade, caras = null, jitter = 0) {
     const [a, b, c, d, e, f, g, h] = P;
-    this.quad(buf, a, b, c, d, col, M, shade); // abajo (mirando hacia abajo)
-    this.quad(buf, e, h, g, f, col, M, shade); // arriba
-    this.quad(buf, a, e, f, b, col, M, shade);
-    this.quad(buf, b, f, g, c, col, M, shade);
-    this.quad(buf, c, g, h, d, col, M, shade);
-    this.quad(buf, d, h, e, a, col, M, shade);
+    const cara = (id, p, q, r, s) => {
+      const m = caras?.[id];
+      if (!m) { this.quad(buf, p, q, r, s, col, M, shade); return; }
+      const o = colorOf(m), pat = this.curPat, propio = o.c.clone();
+      if (jitter) propio.offsetHSL(0, 0, jitter * 0.5);
+      this.curPat = o.pat; this.quad(buf, p, q, r, s, propio, M, shade); this.curPat = pat;
+    };
+    cara('-y', a, b, c, d); // abajo (mirando hacia abajo)
+    cara('+y', e, h, g, f); // arriba
+    // caras.corte: cantos pegados a otro pedazo de la misma pared, 1 cm metidos (planos.js, wall)
+    const me = (id, p, q, r, s) => {
+      if (!caras?.corte || id[1] !== caras.corte || !(id[0] === '-' ? caras.c0 : caras.c1)) { cara(id, p, q, r, s); return; }
+      const i = caras.corte === 'x' ? 2 : 0, w = (p[i] + s[i]) / 2, m = (v) => v.map((n, k) => (k === i ? n + Math.sign(w - n) * 0.01 : n));
+      cara(id, m(p), m(q), m(r), m(s));
+    };
+    me('-z', a, e, f, b);
+    me('+x', b, f, g, c);
+    me('+z', c, g, h, d);
+    me('-x', d, h, e, a);
   }
 
   // Agrega todas las partes de un plano con la matriz M. jitter: variación de color por objeto.
   // piezaDe: Map(grupo -> id de pieza rompible) para poder sacar cada pieza cuando se rompe.
   plano(P, M, { jitter = 0, piezaDe = null } = {}) {
-    for (const part of P.parts) { this.marca = piezaDe?.get(part.g) ?? -1; this.part(part, M, jitter); }
-    this.marca = -1;
+    const niveles = [...P.niveles].sort((a, b) => b - a);
+    for (const part of P.parts) {
+      const y0 = part.t === 'tube' ? Math.min(part.a[1], part.b[1]) : part.t === 'slope' ? part.ylo : part.a ? part.a[1] : part.y;
+      this.piso = niveles.find((n) => n <= y0 + 0.12) ?? Math.min(0, y0);
+      this.marca = piezaDe?.get(part.g) ?? -1; this.part(part, M, jitter);
+    }
+    this.marca = -1; this.piso = 0;
   }
 
   part(q, M, jitter) {
@@ -72,7 +92,7 @@ export class Lote {
     if (jitter) col.offsetHSL(0, 0, jitter);
     const buf = this.b[k];
     const v0 = buf.p.length / 3;
-    this.dibujar(q, buf, col, M);
+    this.dibujar(q, buf, col, M, jitter);
     this.anotar(k, v0, buf.p.length / 3);
   }
 
@@ -103,14 +123,14 @@ export class Lote {
     return true;
   }
 
-  dibujar(q, buf, col, M) {
+  dibujar(q, buf, col, M, jitter = 0) {
     // Sombreado de contacto: las caras verticales se oscurecen cerca del piso de cada nivel.
     const shade = buf === this.b.s || buf === this.b.m ? aoShade : null;
     switch (q.t) {
       case 'box': {
         const [x0, y0, z0, x1, y1, z1] = q.a;
         // abajo: a(x0,z1) b(x1,z1) c(x1,z0) d(x0,z0) -> antihorario visto desde abajo para que la normal apunte -Y
-        this.hexa(buf, [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], col, M, shade);
+        this.hexa(buf, [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], col, M, shade, q.caras, jitter);
         break;
       }
       case 'ramp': {
@@ -264,56 +284,70 @@ float sfNoise(vec2 p) {
   return mix(mix(sfHash(i), sfHash(i + vec2(1.0, 0.0)), u.x), mix(sfHash(i + vec2(0.0, 1.0)), sfHash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
 float sfLine(float t, float w) { float f = fract(t); return smoothstep(0.0, w, f) * smoothstep(1.0, 1.0 - w, f); }
+// relieve pintado: claro en el borde de arriba de cada pieza y oscuro en el de abajo
+float sfRel(float t) { float f = fract(t); return 0.13 * smoothstep(0.62, 0.92, f) - 0.16 * smoothstep(0.30, 0.04, f); }
+float sfCerca = 1.0; // 1 cerca de la cámara, 0 lejos: de lejos el dibujo se borra en vez de titilar
 float sfPattern(float pat, vec3 P, vec3 N) {
   vec3 n = normalize(N);
   bool flat_ = abs(n.y) > 0.75;
   float h = abs(n.z) > abs(n.x) ? P.x : P.z;
   float v = P.y;
   vec2 uv = flat_ ? P.xz : vec2(h, v);
-  float f = 1.0;
+  float f = 1.0, media = 0.93;
   float grain = sfNoise(uv * 3.1) * 0.5 + sfNoise(uv * 11.0) * 0.5;
   if (pat < 0.5) return 0.97 + 0.03 * grain;
   if (pat < 1.5) { // ladrillo
-    float row = floor(uv.y / 0.24);
-    float u = uv.x / 0.5 + mod(row, 2.0) * 0.5;
-    f = mix(0.72, 1.0, sfLine(u, 0.05) * sfLine(uv.y / 0.24, 0.1));
-    f *= 0.9 + 0.12 * sfHash(vec2(floor(u), row)) + 0.04 * grain;
+    float row = floor(uv.y / 0.26);
+    float u = uv.x / 0.58 + mod(row, 2.0) * 0.5, k = sfHash(vec2(floor(u), row));
+    f = mix(0.66, 1.0, sfLine(u, 0.05) * sfLine(uv.y / 0.26, 0.11));
+    f *= 0.92 + sfRel(uv.y / 0.26) * 0.8 + 0.16 * (k - 0.5) + 0.22 * step(0.90, k);
   } else if (pat < 2.5) { // tablas horizontales
-    float row = floor(uv.y / 0.28);
-    f = mix(0.68, 1.0, sfLine(uv.y / 0.28, 0.07));
-    f *= 0.9 + 0.1 * sfHash(vec2(row, floor(uv.x / 2.3 + row * 0.37))) + 0.06 * (sfNoise(vec2(uv.x * 0.8, uv.y * 30.0)) - 0.5);
-  } else if (pat < 3.5) { // tejas: filas por altura, juntas alternadas
-    float row = floor(v / 0.32);
-    float u = h / 0.42 + mod(row, 2.0) * 0.5;
-    f = mix(0.66, 1.0, smoothstep(0.0, 0.35, fract(v / 0.32))) * mix(0.8, 1.0, sfLine(u, 0.06));
-    f *= 0.9 + 0.12 * sfHash(vec2(floor(u), row));
+    float row = floor(uv.y / 0.3), k = sfHash(vec2(row, floor(uv.x / 2.3 + row * 0.37)));
+    f = mix(0.60, 1.0, sfLine(uv.y / 0.3, 0.07)) * mix(0.72, 1.0, sfLine(uv.x / 2.3 + row * 0.37, 0.008));
+    f *= 0.93 + sfRel(uv.y / 0.3) * 0.8 + 0.14 * (k - 0.5) + 0.10 * (sfNoise(vec2(uv.x * 0.9, uv.y * 26.0)) - 0.5);
+  } else if (pat < 3.5) { // tejas: filas por altura, juntas alternadas, puntas redondeadas
+    float t = v / 0.34, row = floor(t), u = h / 0.5 + mod(row, 2.0) * 0.5, x = fract(u) - 0.5;
+    float punta = smoothstep(0.0, 0.10, fract(t) - 0.55 * x * x);
+    f = mix(0.52, 1.0, punta) * mix(0.78, 1.0, sfLine(u, 0.05));
+    f *= 0.90 + 0.14 * smoothstep(0.2, 0.9, fract(t)) + 0.20 * (sfHash(vec2(floor(u), row)) - 0.5);
+    media = 0.88;
   } else if (pat < 4.5) { // chapa acanalada
-    float c = flat_ ? P.x : (abs(n.y) > 0.2 ? h : h);
-    f = 0.86 + 0.14 * (0.5 + 0.5 * sin(c * 31.4)) + 0.05 * (grain - 0.5);
+    float c = flat_ ? P.x : h;
+    f = 0.82 + 0.18 * (0.5 + 0.5 * sin(c * 21.0)) + 0.05 * (grain - 0.5) - 0.10 * smoothstep(0.62, 0.8, sfNoise(vec2(c * 1.7, v * 0.5)));
+    media = 0.90;
   } else if (pat < 5.5) { // hormigón con juntas de paneles
-    f = mix(0.85, 1.0, sfLine(uv.x / 2.0, 0.012) * sfLine(uv.y / 1.0, 0.02)) * (0.92 + 0.1 * grain);
+    f = mix(0.80, 1.0, sfLine(uv.x / 2.0, 0.012) * sfLine(uv.y / 1.0, 0.02)) * (0.90 + 0.10 * grain + 0.06 * sfNoise(uv * 0.7));
   } else if (pat < 6.5) { // piedra
-    float row = floor(uv.y / 0.36);
-    float u = uv.x / 0.62 + sfHash(vec2(row, 3.0));
-    f = mix(0.62, 1.0, sfLine(u, 0.06) * sfLine(uv.y / 0.36, 0.1));
-    f *= 0.82 + 0.22 * sfHash(vec2(floor(u), row)) + 0.06 * grain;
+    float row = floor(uv.y / 0.42), u = uv.x / (0.62 + 0.3 * sfHash(vec2(row, 7.0))) + sfHash(vec2(row, 3.0)), k = sfHash(vec2(floor(u), row));
+    f = mix(0.56, 1.0, sfLine(u, 0.05) * sfLine(uv.y / 0.42, 0.09));
+    f *= 0.88 + sfRel(uv.y / 0.42) * 0.9 + 0.24 * (k - 0.5) + 0.06 * grain;
+    media = 0.86;
   } else if (pat < 7.5) { // baldosas
-    f = mix(0.8, 1.0, sfLine(uv.x / 0.6, 0.04) * sfLine(uv.y / 0.6, 0.04)) * (0.94 + 0.08 * sfHash(floor(uv / 0.6)));
+    f = mix(0.78, 1.0, sfLine(uv.x / 0.6, 0.04) * sfLine(uv.y / 0.6, 0.04)) * (0.92 + 0.10 * sfHash(floor(uv / 0.6)));
   } else if (pat < 8.5) { // piso de madera
     vec2 q = flat_ ? P.xz : uv;
-    float row = floor(q.y / 0.2);
-    f = mix(0.75, 1.0, sfLine(q.y / 0.2, 0.06)) * (0.88 + 0.14 * sfHash(vec2(row, floor(q.x / 1.8 + row * 0.5))));
+    float row = floor(q.y / 0.24), k = sfHash(vec2(row, floor(q.x / 1.8 + row * 0.5)));
+    f = mix(0.68, 1.0, sfLine(q.y / 0.24, 0.05)) * mix(0.75, 1.0, sfLine(q.x / 1.8 + row * 0.5, 0.01)) * (0.86 + 0.18 * k + 0.08 * (sfNoise(vec2(q.x * 1.2, q.y * 24.0)) - 0.5));
   } else if (pat < 9.5) { // troncos
     float t = fract(uv.y / 0.45);
-    f = 0.72 + 0.28 * sin(t * 3.14159) + 0.05 * (sfNoise(vec2(uv.x * 0.6, uv.y * 20.0)) - 0.5);
-  } else if (pat < 10.5) { // revoque
-    f = 0.94 + 0.08 * grain;
+    f = 0.62 + 0.42 * sin(t * 3.14159) + 0.10 * (sfNoise(vec2(uv.x * 0.6, uv.y * 20.0)) - 0.5);
+    media = 0.88;
+  } else if (pat < 10.5) { // revoque, con manchones apenas más oscuros
+    f = 0.95 + 0.05 * grain - 0.05 * smoothstep(0.55, 0.7, sfNoise(uv * 0.55));
   } else if (pat < 11.5) { // adobe
-    f = 0.88 + 0.14 * sfNoise(uv * 1.3) + 0.05 * grain;
-  } else { // heno
-    f = 0.85 + 0.2 * sfNoise(vec2(uv.x * 2.0, uv.y * 25.0));
+    f = 0.86 + 0.16 * sfNoise(uv * 1.3) + 0.05 * grain - 0.10 * smoothstep(0.66, 0.72, sfNoise(uv * 0.8 + 9.0));
+  } else if (pat < 12.5) { // heno
+    f = 0.80 + 0.28 * sfNoise(vec2(uv.x * 2.0, uv.y * 25.0));
+  } else if (pat < 13.5) { return 1.28; // pared de adentro: se pinta aparte (más clara: adentro casi no entra luz)
+  } else if (pat < 14.5) { // persiana: tablillas
+    f = 0.80 + 0.22 * smoothstep(0.0, 0.7, fract(uv.y / 0.13)) - 0.25 * smoothstep(0.86, 0.95, fract(uv.y / 0.13));
+    media = 0.88;
+  } else if (pat > 15.5) { return 1.5 + 0.04 * grain; // cielorraso: ídem
+  } else { // tablas verticales
+    float row = floor(uv.x / 0.3), k = sfHash(vec2(row, 5.0));
+    f = mix(0.58, 1.0, sfLine(uv.x / 0.3, 0.06)) * (0.92 + 0.14 * (k - 0.5) + 0.10 * (sfNoise(vec2(uv.x * 26.0, uv.y * 0.9)) - 0.5));
   }
-  return f;
+  return mix(media, f, sfCerca);
 }
 `;
 
@@ -325,8 +359,18 @@ function patchMaterial(mat, { ao = true, pattern = true } = {}) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + PATTERN_GLSL)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      ${pattern ? 'diffuseColor.rgb *= sfPattern(vPat, vWPos, vWNrm);' : ''}
-      ${ao ? 'if (vAoY > -0.5) { float ly = mod(vAoY - 0.05 + 40.0, 4.0); diffuseColor.rgb *= mix(0.7, 1.0, smoothstep(0.0, 1.0, ly)); }' : ''}`);
+      ${pattern ? 'sfCerca = 1.0 - smoothstep(60.0, 170.0, length(vViewPosition));\n      diffuseColor.rgb *= sfPattern(vPat, vWPos, vWNrm);' : ''}
+      ${pattern ? `if (vPat > 12.5 && vPat < 13.5) { // friso de madera clara abajo, listón y pintura con rayas suaves arriba
+        float hi = vAoY, u = abs(vWNrm.z) > abs(vWNrm.x) ? vWPos.x : vWPos.z;
+        float friso = 1.0 - step(0.98, hi);
+        vec3 pintura = diffuseColor.rgb * (0.97 + 0.045 * smoothstep(0.45, 0.55, abs(fract(u / 0.7) - 0.5) * 2.0) * sfCerca);
+        vec3 tabla = mix(diffuseColor.rgb, vec3(0.90, 0.86, 0.78), 0.62) * mix(1.0, mix(0.80, 1.0, sfLine(u / 0.32, 0.06)), sfCerca);
+        diffuseColor.rgb = mix(pintura, tabla, friso);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.90, 0.84), max(step(hi, 0.16), step(0.95, hi) * step(hi, 1.04)));
+      }` : ''}
+      ${ao ? `if (vAoY > -0.5) { // sombra de contacto abajo y un degradé suave: la pared aclara hacia arriba
+        diffuseColor.rgb *= mix(0.68, 1.0, smoothstep(0.0, 0.9, vAoY)) * mix(0.96, 1.05, clamp(vAoY / 6.0, 0.0, 1.0));
+      }` : ''}`);
   };
   mat.customProgramCacheKey = () => `sf-pat-${ao}-${pattern}`;
   return mat;
@@ -334,7 +378,8 @@ function patchMaterial(mat, { ao = true, pattern = true } = {}) {
 
 export function materialesMapa() {
   return {
-    s: patchMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0, flatShading: true })),
+    // paredes, techos y muebles: Lambert (sin brillos), que en las compus sin placa cuesta mucho menos que Standard
+    s: patchMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })),
     m: patchMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.12, flatShading: true })),
     v: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.6, depthWrite: false }),
     e: new THREE.MeshBasicMaterial({ vertexColors: true }),

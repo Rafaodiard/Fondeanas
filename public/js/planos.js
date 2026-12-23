@@ -9,24 +9,32 @@ const T = 0.3; // espesor de paredes y losas
 
 // Paleta: [color, tipo, dibujo]. tipo: s = estándar, v = vidrio, e = emisivo, m = metálico.
 // dibujo (lo pinta el shader): 1 ladrillo, 2 tablas, 3 tejas, 4 chapa acanalada, 5 hormigón, 6 piedra, 7 baldosas,
-// 8 piso de madera, 9 troncos, 10 revoque, 11 adobe, 12 heno
+// 8 piso de madera, 9 troncos, 10 revoque, 11 adobe, 12 heno, 13 pared de adentro (zócalo, friso y pintura),
+// 14 persiana (tablillas), 15 tablas verticales
 export const PALETA = {
   blanco: ['#f1ece0', 's', 10], crema: ['#f2e2bf', 's', 10], arena: ['#e9cf9c', 's', 10], salmon: ['#efa27e', 's', 10],
   celeste: ['#a9d3e6', 's', 10], verdeagua: ['#a3d8c0', 's', 10], amarillo: ['#f4d466', 's', 10], rosa: ['#f1b7c2', 's', 10],
   lila: ['#c4b6e6', 's', 10], menta: ['#c9e8b4', 's', 10], durazno: ['#f6c79b', 's', 10],
-  ladrillo: ['#b65a3e', 's', 1], ladrillo2: ['#9e4b35', 's', 1], piedra: ['#9c968a', 's', 6], piedra2: ['#7f7a70', 's', 6],
+  ladrillo: ['#c9785a', 's', 1], ladrillo2: ['#b0654c', 's', 1], piedra: ['#9c968a', 's', 6], piedra2: ['#7f7a70', 's', 6],
   hormigon: ['#bdbab2', 's', 5], hormigon2: ['#8f8d87', 's', 5], adobe: ['#d9a66b', 's', 11], adobe2: ['#c98f5a', 's', 11], adobe3: ['#e6bd86', 's', 11],
   madera: ['#a8743f', 's', 2], madera2: ['#c28f55', 's', 2], madera_osc: ['#6e4a2a', 's', 2], tronco: ['#8a5a32', 's', 9],
   piso: ['#b58a5c', 's', 8], baldosa: ['#d9d3c5', 's', 7], baldosa2: ['#7d8a96', 's', 7], alfombra: ['#9a4a4a', 's'],
   techo_rojo: ['#c8503a', 's', 3], techo_azul: ['#3f6d9e', 's', 3], techo_verde: ['#4f8a5b', 's', 3], techo_gris: ['#5f6670', 's', 3],
   techo_marron: ['#7a4b33', 's', 3], techo_negro: ['#3a3d44', 's', 3], techo_terracota: ['#d9774a', 's', 3],
-  chapa: ['#a3acb1', 'm', 4], chapa_roja: ['#b4483a', 'm', 4], chapa_azul: ['#4a76a8', 'm', 4], chapa_verde: ['#5f9a6a', 'm', 4],
+  chapa: ['#a3acb1', 'm', 4], chapa_roja: ['#b4483a', 'm', 4], chapa_azul: ['#4a76a8', 'm', 4], chapa_verde: ['#5f9a6a', 'm', 4], chapa_ama: ['#dda52c', 'm', 4], chapa_nar: ['#d97a2b', 'm', 4],
   marco: ['#fbf7ef', 's'], marco_osc: ['#3b2f2a', 's'], vidrio: ['#5f9fc4', 'v'], metal: ['#8a9099', 'm'],
   metal_osc: ['#4a5058', 'm'], oxido: ['#a0583a', 'm', 4], negro: ['#2b2b2e', 's'], amarillo_seg: ['#f2c230', 's'],
   rojo: ['#d94a3a', 's'], azul: ['#3a78d9', 's'], verde: ['#4caf50', 's'], naranja: ['#f08a2c', 's'], blanco_puro: ['#ffffff', 's'],
   lona_roja: ['#e0554a', 's'], lona_azul: ['#4c8fd6', 's'], lona_amarilla: ['#f2c94c', 's'], lona_verde: ['#5bb36a', 's'], lona_blanca: ['#f4f1ea', 's'], lona_naranja: ['#f08a3c', 's'],
   luz: ['#fff2b0', 'e'], luz_roja: ['#ff6a5a', 'e'], luz_azul: ['#8fd3ff', 'e'], neon_rosa: ['#ff7ad1', 'e'],
   nieve: ['#f4f7fb', 's'], heno: ['#e3c25a', 's', 12], tierra: ['#8a6a45', 's'], pasto: ['#6cbf4b', 's'], hoja: ['#4f9e3a', 's'],
+  // adentro de las casas: van en la cara interior de las paredes (caras) y en los cielorrasos
+  int_crema: ['#ead9b4', 's', 13], int_verde: ['#a9c9a4', 's', 13], int_azul: ['#9fc0d6', 's', 13], int_rosa: ['#e3b4ab', 's', 13],
+  int_ocre: ['#e0b965', 's', 13], int_gris: ['#c3c7cb', 's', 13], int_lila: ['#beb0dc', 's', 13], cielo: ['#e9eef6', 's', 16],
+  // postigos y puertas pintadas
+  post_azul: ['#3f6d9e', 's', 14], post_verde: ['#46805a', 's', 14], post_rojo: ['#b5493c', 's', 14], post_blanco: ['#f4efe4', 's', 14], post_marron: ['#6e4a2a', 's', 14], post_gris: ['#59616c', 's', 14],
+  puerta_azul: ['#3d6fa6', 's', 15], puerta_verde: ['#3f7d5a', 's', 15], puerta_roja: ['#b8432f', 's', 15], puerta_ama: ['#e3b23c', 's', 15], puerta_mad: ['#8a5a32', 's', 15],
+  granero: ['#a8392b', 's', 15], granero2: ['#8c2e24', 's', 15], dorado: ['#e0b040', 'm'], ventanal: ['#35566b', 's'],
   agua: ['#3aa6d8', 'v'], goma: ['#232326', 's'], cuero: ['#7b4a2c', 's'], tela: ['#5a7fb0', 's'], tela2: ['#b0605a', 's'],
 };
 
@@ -47,6 +55,10 @@ export class Plano {
     this._gd = 0; // profundidad: > 0 dentro de grupo(), las piezas comparten grupo
     this.tag = null; // marca opcional para las piezas que se agregan (esc = escalón, veg = planta)
     this.vanos = []; // vanos de puertas al nivel del piso (los zócalos no los tapan)
+    this.niveles = [0.05]; // alturas de los pisos: desde ahí se mide la sombra de contacto y el friso de las paredes
+    this.dentro = null; // material de la cara de adentro de las paredes (null = el mismo de afuera)
+    this.cielo = null; // material de la cara de abajo de las losas
+    this.postigo = null; // postigos de las ventanas (material)
     this.techos = []; // aguas de los techos {x0,z0,x1,z1,ylo,yhi,up,g} (para apoyar nieve encima)
   }
 
@@ -79,13 +91,14 @@ export class Plano {
   solidCyl(c, g = this.gid()) { this.cyls.push({ ...c, g }); return this; }
 
   // Caja de esquinas (x0,y0,z0)-(x1,y1,z1). solid=false la deja sólo visual.
-  box(x0, y0, z0, x1, y1, z1, m, solid = true) {
+  // caras: { '+x'|'-x'|'+y'|'-y'|'+z'|'-z': material } pinta esas caras de otro material (no cambia lo demás).
+  box(x0, y0, z0, x1, y1, z1, m, solid = true, caras = null) {
     if (x1 < x0) [x0, x1] = [x1, x0];
     if (z1 < z0) [z0, z1] = [z1, z0];
     if (y1 < y0) [y0, y1] = [y1, y0];
     if (x1 - x0 < 1e-3 || y1 - y0 < 1e-3 || z1 - z0 < 1e-3) return this;
     const g = this.gid();
-    if (m) this.pushPart({ t: 'box', a: [x0, y0, z0, x1, y1, z1], m, g });
+    if (m) this.pushPart({ t: 'box', a: [x0, y0, z0, x1, y1, z1], m, g, ...(caras ? { caras } : {}) });
     if (solid) this.solids.push({ x0, y0, z0, x1, y1, z1, g });
     return this;
   }
@@ -154,18 +167,19 @@ export class Plano {
   // ops: [{c: centro a lo largo de la pared desde el inicio, w, y: base, h, kind: 'puerta'|'ventana'|'hueco'}]
   // ext: cuánto se alarga la pared más allá de cada punta (para cerrar las esquinas). [e0, e1] o un número.
   // La pared se corta en paneles de ~4 m: cada panel (con sus marcos y su puerta) se rompe por separado.
-  wall(x0, z0, x1, z1, y0, h, m, ops = [], { t = T, frame = 'marco', glass = false, door = 'madera', ext = 0 } = {}) {
+  wall(x0, z0, x1, z1, y0, h, m, ops = [], { t = T, frame = 'marco', glass = false, door = 'madera', ext = 0, dentro = this.dentro, ambos = false, postigo = this.postigo, cortina = null } = {}) {
     const alongX = Math.abs(z1 - z0) < 1e-6;
     const L = alongX ? Math.abs(x1 - x0) : Math.abs(z1 - z0);
     const sgn = alongX ? Math.sign(x1 - x0) || 1 : Math.sign(z1 - z0) || 1;
     const inn = alongX ? -Math.sign(z0) || 1 : -Math.sign(x0) || 1; // lado de adentro (hacia el centro del plano)
     const [e0, e1] = Array.isArray(ext) ? ext : [ext, ext];
     // caja a lo largo de la pared (u0..u1 desde el inicio) y a lo ancho (w0..w1 desde el eje de la pared)
-    const caja = (u0, u1, ya, yb, w0, w1, mat, solid) => {
+    const caja = (u0, u1, ya, yb, w0, w1, mat, solid, caras) => {
       const a = sgn * u0, b = sgn * u1;
-      if (alongX) this.box(x0 + a, y0 + ya, z0 + w0, x0 + b, y0 + yb, z0 + w1, mat, solid);
-      else this.box(x0 + w0, y0 + ya, z0 + a, x0 + w1, y0 + yb, z0 + b, mat, solid);
+      if (alongX) this.box(x0 + a, y0 + ya, z0 + w0, x0 + b, y0 + yb, z0 + w1, mat, solid, caras);
+      else this.box(x0 + w0, y0 + ya, z0 + a, x0 + w1, y0 + yb, z0 + b, mat, solid, caras);
     };
+    const eje = alongX ? 'z' : 'x', caras = dentro ? { [(inn > 0 ? '+' : '-') + eje]: dentro, ...(ambos ? { [(inn > 0 ? '-' : '+') + eje]: dentro } : {}) } : null;
     const nPan = Math.max(1, Math.round((L + e0 + e1) / 4));
     const top = this._gd === 0;
     let g0 = this._g;
@@ -173,19 +187,23 @@ export class Plano {
     const span = (L + e0 + e1) / nPan;
     const panel = (u) => (top ? g0 + Math.min(nPan - 1, Math.max(0, Math.floor((u + e0) / span))) : this._g);
     const cortes = top ? Array.from({ length: nPan - 1 }, (_, k) => -e0 + span * (k + 1)) : [];
-    const seg = (a, b, ya, yb) => {
+    const seg = (a, b, ya, yb) => { // los cantos entre dos pedazos van apenas metidos: si no, se ve una rayita en la unión
       if (b - a < 0.02 || yb - ya < 0.02) return;
       const pts = [a, ...cortes.filter((c) => c > a + 0.01 && c < b - 0.01), b];
-      for (let k = 0; k < pts.length - 1; k++) this.conGrupo(panel((pts[k] + pts[k + 1]) / 2), () => caja(pts[k], pts[k + 1], ya, yb, -t / 2, t / 2, m, true));
+      for (let k = 0; k < pts.length - 1; k++) this.conGrupo(panel((pts[k] + pts[k + 1]) / 2), () => caja(pts[k], pts[k + 1], ya, yb, -t / 2, t / 2, m, true, { ...caras, corte: alongX ? 'x' : 'z', c0: pts[sgn > 0 ? k : k + 1] > -e0 + 0.01 && pts[sgn > 0 ? k : k + 1] < L + e1 - 0.01, c1: pts[sgn > 0 ? k + 1 : k] > -e0 + 0.01 && pts[sgn > 0 ? k + 1 : k] < L + e1 - 0.01 }));
     };
-    const sorted = [...ops].sort((a, b) => a.c - b.c);
-    let cur = -e0;
-    for (const o of sorted) {
+    const sorted = [...ops].sort((a, b) => a.c - b.c || a.y - b.y);
+    // La pared se corta a lo largo en cada borde de abertura. En cada franja quedan los pedazos entre las aberturas que
+    // la cruzan: así puede haber una ventana arriba de una puerta sin que una tape a la otra.
+    const bordes = [...new Set([-e0, L + e1, ...sorted.flatMap((o) => [o.c - o.w / 2, o.c + o.w / 2])])].sort((a, b) => a - b);
+    for (let k = 0; k < bordes.length - 1; k++) {
+      const a = bordes[k], b = bordes[k + 1], um = (a + b) / 2;
+      let y = 0;
+      for (const o of sorted.filter((q) => Math.abs(um - q.c) < q.w / 2).sort((p, q) => p.y - q.y)) { seg(a, b, y, o.y); y = Math.max(y, o.y + o.h); }
+      seg(a, b, y, h);
+    }
+    sorted.forEach((o, k) => {
       const a = o.c - o.w / 2, b = o.c + o.w / 2;
-      seg(cur, a, 0, h);
-      seg(a, b, 0, o.y); // debajo (alféizar)
-      seg(a, b, o.y + o.h, h); // encima (dintel)
-      cur = b;
       if (o.y < 0.05 && o.kind !== 'ventana') {
         // vano de puerta: lo usan los zócalos para no taparlo
         const u0 = sgn * a, u1 = sgn * b;
@@ -195,14 +213,23 @@ export class Plano {
       }
       this.conGrupo(panel(o.c), () => {
         if (frame && o.kind !== 'hueco') this.opening(caja, o, t, frame, glass && o.kind === 'ventana');
+        if (o.kind === 'ventana' && postigo && o.w <= 1.6) {
+          // postigos abiertos a los costados, si entran entre esta ventana y lo que tiene al lado
+          const prev = sorted[k - 1], sig = sorted[k + 1], an = Math.min(0.55, o.w * 0.45);
+          const libre = Math.min(a - (prev ? prev.c + prev.w / 2 : 0.1), (sig ? sig.c - sig.w / 2 : L - 0.1) - b);
+          if (libre > an * ((prev || sig) && libre < 1.6 ? 2 : 1) + 0.3) for (const u of [a - 0.12 - an, b + 0.12]) caja(u, u + an, o.y - 0.02, o.y + o.h + 0.02, -inn * (t / 2 - 0.02), -inn * (t / 2 + 0.065), postigo, false);
+        }
+        if (o.kind === 'ventana' && cortina) for (const u of [a - 0.1, b - 0.16]) caja(u, u + 0.26, o.y - 0.12, o.y + o.h + 0.08, inn * (t / 2 + 0.02), inn * (t / 2 + 0.1), cortina, false);
         if (o.kind === 'puerta' && o.w <= 1.9 && door) {
           // hoja de la puerta abierta hacia adentro, pegada al costado del vano (sólida: no se atraviesa)
           const L2 = o.w - 0.1;
           caja(a, a + 0.06, 0, o.h - 0.05, inn * (t / 2), inn * (t / 2 + L2), door, true);
+          // tableros y picaporte
+          for (const [ya, yb] of [[0.22, 0.95], [1.2, o.h - 0.3]]) caja(a - 0.02, a + 0.08, ya, yb, inn * (t / 2 + 0.16), inn * (t / 2 + L2 - 0.16), 'marco_osc', false, { [alongX ? '+x' : '+z']: door, [alongX ? '-x' : '-z']: door });
+          caja(a - 0.05, a + 0.11, 1.03, 1.1, inn * (t / 2 + L2 - 0.13), inn * (t / 2 + L2 - 0.06), 'dorado', false);
         }
       });
-    }
-    seg(cur, L + e1, 0, h);
+    });
     return this;
   }
 
@@ -213,7 +240,7 @@ export class Plano {
     const at = (u, y, w, hh, dd) => caja(u - w / 2, u + w / 2, y, y + hh, -dd / 2, dd / 2, frame, false);
     at(o.c - o.w / 2 - f / 2 + e, o.y, f, o.h + f, d);
     at(o.c + o.w / 2 + f / 2 - e, o.y, f, o.h + f, d);
-    at(o.c, o.y + o.h - e, o.w + f * 2, f, d);
+    at(o.c, o.y + o.h - e, o.w + f * 2 + 0.12, f + 0.05, d + 0.06); // dintel
     if (o.kind === 'ventana') {
       at(o.c, o.y - 0.1 + e, o.w + f * 2 + 0.1, 0.1, d + 0.16); // alféizar
       at(o.c, o.y + o.h / 2 - 0.04, o.w, 0.07, 0.08); // travesaño
@@ -261,6 +288,8 @@ export class Plano {
   // Losa horizontal con huecos rectangulares [{x0,z0,x1,z1}].
   // Se corta en baldosas de ~4 m: cada una se rompe por separado (salvo dentro de un grupo()).
   slab(x0, z0, x1, z1, y, m, holes = [], th = T) {
+    if (!this.niveles.includes(y)) this.niveles.push(y);
+    const caras = this.cielo && y > 1 ? { '-y': this.cielo } : null;
     let rects = [[x0, z0, x1, z1]];
     for (const h of holes) {
       const next = [];
@@ -274,7 +303,7 @@ export class Plano {
       }
       rects = next;
     }
-    if (this._gd) { for (const [a0, b0, a1, b1] of rects) this.box(a0, y - th, b0, a1, y, b1, m); return this; }
+    if (this._gd) { for (const [a0, b0, a1, b1] of rects) this.box(a0, y - th, b0, a1, y, b1, m, true, caras); return this; }
     const nx = Math.max(1, Math.round((x1 - x0) / 4)), nz = Math.max(1, Math.round((z1 - z0) / 4));
     const gx = Array.from({ length: nx + 1 }, (_, k) => x0 + ((x1 - x0) * k) / nx), gz = Array.from({ length: nz + 1 }, (_, k) => z0 + ((z1 - z0) * k) / nz);
     const grupos = new Map();
@@ -284,7 +313,7 @@ export class Plano {
         if (c1 - c0 < 0.01 || d1 - d0 < 0.01) continue;
         const k = i * 1000 + j;
         if (!grupos.has(k)) grupos.set(k, ++this.ng);
-        this.conGrupo(grupos.get(k), () => this.box(c0, y - th, d0, c1, y, d1, m));
+        this.conGrupo(grupos.get(k), () => this.box(c0, y - th, d0, c1, y, d1, m, true, caras));
       }
     }
     return this;
@@ -349,40 +378,38 @@ export class Plano {
   // Sólidos: losa de cielorraso + dos rampas, así se puede caminar arriba y no se atraviesa.
   // El cielorraso se rompe por baldosas; cada agua del techo se rompe entera.
   // inset: con paredes (wallM), el cielorraso va por adentro de ellas, así no comparte la cara de arriba con las paredes.
-  gable(x0, z0, x1, z1, y, rise, m, { axis = 'x', over = 0.6, wallM = null, th = 0.25, ceil = 'piso', solidCeil = true, inset = wallM ? T / 2 : 0 } = {}) {
+  // trim: material de las terminaciones (tabla en los bordes del frente, canaleta en los aleros y respiradero).
+  gable(x0, z0, x1, z1, y, rise, m, { axis = 'x', over = 0.6, wallM = null, th = 0.25, ceil = 'piso', solidCeil = true, inset = wallM ? T / 2 : 0, trim = 'marco', respiradero = true } = {}) {
     if (solidCeil) this.slab(x0 + inset, z0 + inset, x1 - inset, z1 - inset, y + T, ceil);
-    const agua = (a) => this.techos.push({ ...a, g: this._g });
     const lift = 0.22; // el techo visible queda apenas por encima de las paredes (no se asoman)
-    const yb = y + T + lift;
-    if (axis === 'x') {
-      const zm = (z0 + z1) / 2, k = (rise - T) / ((z1 - z0) / 2);
-      this.grupo(() => {
-        this.ramp(x0, y + T, z0, x1, y + rise + lift, zm, '+z', null, true, yb);
-        this.slope(x0 - over, z0 - over, x1 + over, zm, yb - over * k, y + rise + lift, '+z', th, m);
-        agua({ x0: x0 - over, z0: z0 - over, x1: x1 + over, z1: zm, ylo: yb - over * k, yhi: y + rise + lift, up: '+z' });
-        if (wallM) for (const x of [x0, x1]) this.tri(x - T / 2, y + T, z0, x + T / 2, y + rise + lift - th, z1, 'z', wallM);
-        this.cbox((x0 + x1) / 2, y + rise + lift - 0.05, zm, x1 - x0 + over * 2 + 0.1, 0.22, 0.4, m, false); // cumbrera
-      });
-      this.grupo(() => {
-        this.ramp(x0, y + T, zm, x1, y + rise + lift, z1, '-z', null, true, yb);
-        this.slope(x0 - over, zm, x1 + over, z1 + over, yb - over * k, y + rise + lift, '-z', th, m);
-        agua({ x0: x0 - over, z0: zm, x1: x1 + over, z1: z1 + over, ylo: yb - over * k, yhi: y + rise + lift, up: '-z' });
-      });
-    } else {
-      const xm = (x0 + x1) / 2, k = (rise - T) / ((x1 - x0) / 2);
-      this.grupo(() => {
-        this.ramp(x0, y + T, z0, xm, y + rise + lift, z1, '+x', null, true, yb);
-        this.slope(x0 - over, z0 - over, xm, z1 + over, yb - over * k, y + rise + lift, '+x', th, m);
-        agua({ x0: x0 - over, z0: z0 - over, x1: xm, z1: z1 + over, ylo: yb - over * k, yhi: y + rise + lift, up: '+x' });
-        if (wallM) for (const z of [z0, z1]) this.tri(x0, y + T, z - T / 2, x1, y + rise + lift - th, z + T / 2, 'x', wallM);
-        this.cbox(xm, y + rise + lift - 0.05, (z0 + z1) / 2, 0.4, 0.22, z1 - z0 + over * 2 + 0.1, m, false);
-      });
-      this.grupo(() => {
-        this.ramp(xm, y + T, z0, x1, y + rise + lift, z1, '-x', null, true, yb);
-        this.slope(xm, z0 - over, x1 + over, z1 + over, yb - over * k, y + rise + lift, '-x', th, m);
-        agua({ x0: xm, z0: z0 - over, x1: x1 + over, z1: z1 + over, ylo: yb - over * k, yhi: y + rise + lift, up: '-x' });
-      });
-    }
+    const yb = y + T + lift, yc = y + rise + lift, enX = axis === 'x';
+    // u = a lo largo de la cumbrera, v = a lo ancho
+    const [u0, u1, v0, v1] = enX ? [x0, x1, z0, z1] : [z0, z1, x0, x1], vm = (v0 + v1) / 2, k = (rise - T) / ((v1 - v0) / 2), ylo = yb - over * k;
+    const rect = (ua, ub, va, vb) => (enX ? [ua, va, ub, vb] : [va, ua, vb, ub]);
+    const caja = (ua, ub, ya, yb2, va, vb, mat) => { const [a, b, c, d] = rect(ua, ub, va, vb); this.box(a, ya, b, c, yb2, d, mat, false); };
+    for (const lado of [-1, 1]) this.grupo(() => {
+      const up = (lado < 0 ? '+' : '-') + (enX ? 'z' : 'x'), va = lado < 0 ? v0 : vm, vb = lado < 0 ? vm : v1;
+      const [a, b, c, d] = rect(u0, u1, va, vb);
+      this.ramp(a, y + T, b, c, yc, d, up, null, true, yb);
+      const agua = (ua, ub, sube, grueso, mat) => { const [p, q, r, s] = rect(ua, ub, lado < 0 ? v0 - over : vm, lado < 0 ? vm : v1 + over); this.slope(p, q, r, s, ylo + sube, yc + sube, up, grueso, mat); return { x0: p, z0: q, x1: r, z1: s }; };
+      this.techos.push({ ...agua(u0 - over, u1 + over, 0, th, m), ylo, yhi: yc, up, g: this._g });
+      if (trim) {
+        for (const u of [u0 - over - 0.08, u1 + over - 0.06]) agua(u, u + 0.14, 0.05, th + 0.12, trim);
+        const vv = lado < 0 ? v0 - over : v1 + over;
+        caja(u0 - over - 0.02, u1 + over + 0.02, ylo - th - 0.05, ylo + 0.02, vv - (lado < 0 ? 0.1 : 0.02), vv + (lado < 0 ? 0.02 : 0.1), trim);
+      }
+      if (lado > 0) return;
+      if (wallM) for (const [u, s] of [[u0, -1], [u1, 1]]) {
+        const [p, q, r, t] = rect(u - T / 2, u + T / 2, v0, v1);
+        this.tri(p, y + T, q, r, yc - th, t, enX ? 'z' : 'x', wallM);
+        if (trim && respiradero && rise > 1.9 && v1 - v0 > 5) {
+          const yv = y + T + rise * 0.4, w = u + (s * T) / 2;
+          caja(w - 0.05, w + 0.05, yv - 0.4, yv + 0.4, vm - 0.4, vm + 0.4, trim);
+          caja(w - 0.07, w + 0.07, yv - 0.3, yv + 0.3, vm - 0.3, vm + 0.3, 'post_marron');
+        }
+      }
+      caja(u0 - over - 0.05, u1 + over + 0.05, yc - 0.05, yc + 0.17, vm - 0.2, vm + 0.2, m); // cumbrera
+    });
     return this;
   }
 
@@ -402,6 +429,7 @@ export class Plano {
       const p = pm || m, ya = y + T, yb = y + T + parapet;
       const e = Math.max(0, inset);
       x0 -= e; z0 -= e; x1 += e; z1 += e;
+      const remate = (a, b, c, e) => trim && this.solid({ x0: a, z0: b, x1: c, z1: e, y0: yb, y1: yb + 0.12 }); // la moldura también se pisa
       const tramo = (lado, a0, a1, mk) => {
         let segs = [[a0, a1]];
         for (const o of abierto) if (o.lado === lado) segs = segs.flatMap(([s, e]) => (o.b <= s || o.a >= e ? [[s, e]] : [[s, o.a], [o.b, e]].filter(([u, v]) => v - u > 0.01)));
@@ -412,10 +440,10 @@ export class Plano {
         }
       };
       // la moldura de arriba sobresale 8 cm en las puntas de cada lado (solo en las esquinas, para no superponerse)
-      tramo('z0', x0, x1, (s, e, i, f) => { this.box(s, ya, z0, e, yb, z0 + 0.25, p); if (trim) this.box(s - (i ? 0.08 : 0), yb, z0 - 0.08, e + (f ? 0.08 : 0), yb + 0.12, z0 + 0.33, trim, false); });
-      tramo('z1', x0, x1, (s, e, i, f) => { this.box(s, ya, z1 - 0.25, e, yb, z1, p); if (trim) this.box(s - (i ? 0.08 : 0), yb, z1 - 0.33, e + (f ? 0.08 : 0), yb + 0.12, z1 + 0.08, trim, false); });
-      tramo('x0', z0 + 0.25, z1 - 0.25, (s, e, i, f) => { this.box(x0, ya, s, x0 + 0.25, yb, e, p); if (trim) this.box(x0 - 0.08, yb, s + (i ? 0.08 : 0), x0 + 0.33, yb + 0.12, e - (f ? 0.08 : 0), trim, false); });
-      tramo('x1', z0 + 0.25, z1 - 0.25, (s, e, i, f) => { this.box(x1 - 0.25, ya, s, x1, yb, e, p); if (trim) this.box(x1 - 0.33, yb, s + (i ? 0.08 : 0), x1 + 0.08, yb + 0.12, e - (f ? 0.08 : 0), trim, false); });
+      tramo('z0', x0, x1, (s, e, i, f) => { this.box(s, ya, z0, e, yb, z0 + 0.25, p); remate(s, z0, e, z0 + 0.25); if (trim) this.box(s - (i ? 0.08 : 0), yb, z0 - 0.08, e + (f ? 0.08 : 0), yb + 0.12, z0 + 0.33, trim, false); });
+      tramo('z1', x0, x1, (s, e, i, f) => { this.box(s, ya, z1 - 0.25, e, yb, z1, p); remate(s, z1 - 0.25, e, z1); if (trim) this.box(s - (i ? 0.08 : 0), yb, z1 - 0.33, e + (f ? 0.08 : 0), yb + 0.12, z1 + 0.08, trim, false); });
+      tramo('x0', z0 + 0.25, z1 - 0.25, (s, e, i, f) => { this.box(x0, ya, s, x0 + 0.25, yb, e, p); remate(x0, s, x0 + 0.25, e); if (trim) this.box(x0 - 0.08, yb, s + (i ? 0.08 : 0), x0 + 0.33, yb + 0.12, e - (f ? 0.08 : 0), trim, false); });
+      tramo('x1', z0 + 0.25, z1 - 0.25, (s, e, i, f) => { this.box(x1 - 0.25, ya, s, x1, yb, e, p); remate(x1 - 0.25, s, x1, e); if (trim) this.box(x1 - 0.33, yb, s + (i ? 0.08 : 0), x1 + 0.08, yb + 0.12, e - (f ? 0.08 : 0), trim, false); });
     }
     return this;
   }
@@ -451,9 +479,10 @@ export class Plano {
   }
 
   // Huella (para aplanar el terreno debajo).
+  // Lo que ocupa en el piso. Los balcones (alto) no cuentan: están en el aire y no aplanan el terreno de abajo.
   bounds() {
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
-    for (const s of this.solids) { x0 = Math.min(x0, s.x0); z0 = Math.min(z0, s.z0); x1 = Math.max(x1, s.x1); z1 = Math.max(z1, s.z1); }
+    for (const s of this.solids) { if (s.alto) continue; x0 = Math.min(x0, s.x0); z0 = Math.min(z0, s.z0); x1 = Math.max(x1, s.x1); z1 = Math.max(z1, s.z1); }
     for (const c of this.cyls) { x0 = Math.min(x0, c.x - c.r); z0 = Math.min(z0, c.z - c.r); x1 = Math.max(x1, c.x + c.r); z1 = Math.max(z1, c.z + c.r); }
     if (x0 === Infinity) return { x0: -1, z0: -1, x1: 1, z1: 1 };
     return { x0, z0, x1, z1 };
@@ -461,11 +490,19 @@ export class Plano {
 }
 
 // ---------- Muebles ----------
-// Cada mueble es una pieza que se rompe entera.
+// Cada mueble es una pieza que se rompe entera. Lo que choca es una caja simple; lo que se ve va adentro de esa caja.
+// Número fijo entre 0 y 1 para un texto o unas coordenadas: variantes que son siempre las mismas en todas las compus.
+function semilla(...v) { let h = 2166136261; for (const c of v.join('|')) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 13; h = Math.imul(h, 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+const elegir = (l, s) => l[Math.floor(s * l.length) % l.length];
+
 function mesa(P, x, y, z, w = 1.6, d = 0.9, m = 'madera2') {
   P.grupo(() => {
-    P.cbox(x, y + 0.72, z, w, 0.08, d, m, false);
-    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) P.cbox(x + a * (w / 2 - 0.08), y, z + b * (d / 2 - 0.08), 0.08, 0.72, 0.08, 'madera_osc', false);
+    P.cbox(x, y + 0.7, z, w, 0.08, d, m, false);
+    P.cbox(x, y + 0.6, z, w - 0.2, 0.1, d - 0.2, 'madera_osc', false);
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) P.cbox(x + a * (w / 2 - 0.08), y, z + b * (d / 2 - 0.08), 0.09, 0.7, 0.09, 'madera_osc', false);
+    // florero o plato
+    if (semilla(x, z) < 0.6) { P.cyl(x + 0.1, y + 0.78, z, 0.07, 0.2, 'azul', { r2: 0.05, seg: 6 }); P.sphere(x + 0.1, y + 1.06, z, 0.13, 'rojo', { seg: 5 }); P.solid({ x0: x - 0.04, x1: x + 0.24, z0: z - 0.14, z1: z + 0.14, y0: y + 0.8, y1: y + 1.19 }); }
+    else { P.cyl(x - 0.2, y + 0.78, z, 0.17, 0.03, 'blanco_puro', { seg: 8 }); P.cbox(x + 0.35, y + 0.78, z + 0.05, 0.28, 0.05, 0.2, 'verde', false); }
     P.solid({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y0: y, y1: y + 0.8 });
   });
 }
@@ -477,31 +514,155 @@ function silla(P, x, y, z, m = 'madera') {
     P.solid({ x0: x - 0.23, x1: x + 0.23, z0: z - 0.23, z1: z + 0.23, y0: y, y1: y + 0.95 });
   });
 }
+// Cama con la cabecera hacia -Z (o -X si rotX).
 function cama(P, x, y, z, rotX = false, m = 'tela') {
   const [w, d] = rotX ? [2.0, 1.3] : [1.3, 2.0];
+  // caja dada a lo largo (l: 0 = cabecera, 1 = pies) y a lo ancho (-0,5 a 0,5)
+  const pz = (l0, l1, ya, yb, a, mat, sol = false) => (rotX ? P.box(x - w / 2 + l0 * w, y + ya, z - a * d, x - w / 2 + l1 * w, y + yb, z + a * d, mat, sol) : P.box(x - a * w, y + ya, z - d / 2 + l0 * d, x + a * w, y + yb, z - d / 2 + l1 * d, mat, sol));
   P.grupo(() => {
-    P.cbox(x, y, z, w, 0.3, d, 'madera_osc');
-    P.cbox(x, y + 0.3, z, w - 0.1, 0.18, d - 0.1, m);
-    P.cbox(x + (rotX ? -w / 2 + 0.35 : 0), y + 0.48, z + (rotX ? 0 : -d / 2 + 0.3), rotX ? 0.4 : w - 0.3, 0.12, rotX ? d - 0.3 : 0.4, 'blanco_puro');
+    pz(0, 1, 0.08, 0.3, 0.5, 'madera_osc');
+    P.solid(rotX ? { x0: x - w / 2, x1: x + w / 2, z0: z - 0.515 * d, z1: z + 0.515 * d, y0: y, y1: y + 0.58 } : { x0: x - 0.515 * w, x1: x + 0.515 * w, z0: z - d / 2, z1: z + d / 2, y0: y, y1: y + 0.58 });
+    pz(0, 1, 0, 0.08, 0.42, 'madera_osc');
+    pz(0, 0.05, 0.3, 0.98, 0.5, 'madera', true);
+    pz(0.965, 1, 0.3, 0.57, 0.5, 'madera');
+    pz(0.05, 0.96, 0.3, 0.48, 0.47, 'blanco_puro');
+    pz(0.36, 0.965, 0.32, 0.53, 0.505, m); // frazada
+    pz(0.345, 0.46, 0.34, 0.56, 0.515, 'blanco'); // doblez de la sábana
+    pz(0.08, 0.28, 0.48, 0.6, 0.38, 'blanco_puro');
   });
 }
 function sillon(P, x, y, z, alongX = true, m = 'tela2') {
   const [w, d] = alongX ? [2.0, 0.9] : [0.9, 2.0];
+  // u = a lo largo del sillón, v = de atrás (0) hacia adelante (0,9)
+  const pz = (u0, u1, ya, yb, v0, v1, mat, sol = false) => (alongX ? P.box(x + u0, y + ya, z - d / 2 + v0, x + u1, y + yb, z - d / 2 + v1, mat, sol) : P.box(x - w / 2 + v0, y + ya, z + u0, x - w / 2 + v1, y + yb, z + u1, mat, sol));
   P.grupo(() => {
-    P.cbox(x, y, z, w, 0.45, d, m);
-    if (alongX) P.cbox(x, y + 0.45, z - d / 2 + 0.15, w, 0.45, 0.3, m);
-    else P.cbox(x - w / 2 + 0.15, y + 0.45, z, 0.3, 0.45, d, m);
+    pz(-1, 1, 0.1, 0.34, 0, 0.88, m);
+    const so = (v0, v1, yb) => P.solid(alongX ? { x0: x - 1, x1: x + 1, z0: z - d / 2 + v0, z1: z - d / 2 + v1, y0: y, y1: y + yb } : { x0: x - w / 2 + v0, x1: x - w / 2 + v1, z0: z - 1, z1: z + 1, y0: y, y1: y + yb });
+    so(0, 0.88, 0.48); so(0, 0.36, 0.9);
+    pz(-0.95, 0.95, 0, 0.1, 0.05, 0.82, 'madera_osc');
+    pz(-1, 1, 0.34, 0.9, 0, 0.26, m, true);
+    for (const s of [-1, 1]) pz(s < 0 ? -1.02 : 0.78, s < 0 ? -0.78 : 1.02, 0.12, 0.62, 0.02, 0.9, m, true);
+    for (const s of [-1, 1]) { pz(s < 0 ? -0.77 : 0.01, s < 0 ? -0.01 : 0.77, 0.34, 0.48, 0.26, 0.86, 'alfombra'); pz(s < 0 ? -0.74 : 0.04, s < 0 ? -0.04 : 0.74, 0.48, 0.84, 0.24, 0.36, 'alfombra'); }
+    pz(-0.7, -0.36, 0.5, 0.8, 0.37, 0.48, 'amarillo'); // almohadón
+    P.solid(alongX ? { x0: x - 0.7, x1: x - 0.36, z0: z - d / 2 + 0.36, z1: z - d / 2 + 0.48, y0: y + 0.48, y1: y + 0.8 } : { x0: x - w / 2 + 0.36, x1: x - w / 2 + 0.48, z0: z - 0.7, z1: z - 0.36, y0: y + 0.48, y1: y + 0.8 });
   });
 }
-function estante(P, x, y, z, alongX = true, m = 'madera') {
-  const [w, d] = alongX ? [1.8, 0.45] : [0.45, 1.8];
+// Estante abierto contra la pared más cercana: libros en las casas, cajas y bidones en los depósitos.
+function estante(P, x, y, z, alongX = true, m = 'madera', lado = 0) {
+  const [w, d] = alongX ? [1.8, 0.45] : [0.45, 1.8], s = lado || (alongX ? Math.sign(z) : Math.sign(x)) || -1; // s = lado de la pared
+  const dep = /metal|chapa/.test(m), cosas = dep ? ['madera2', 'azul', 'rojo', 'amarillo_seg', 'madera2', 'verde'] : ['rojo', 'azul', 'verde', 'cuero', 'crema', 'lila', 'tela', 'amarillo', 'ladrillo2'];
+  // u = a lo largo (0 a 1,8), v = fondo desde la pared (0 a 0,45)
+  const pz = (u0, u1, ya, yb, v0, v1, mat) => {
+    const c = (v) => s * (0.225 - v);
+    if (alongX) P.box(x - 0.9 + u0, y + ya, z + c(v0), x - 0.9 + u1, y + yb, z + c(v1), mat, false); else P.box(x + c(v0), y + ya, z - 0.9 + u0, x + c(v1), y + yb, z - 0.9 + u1, mat, false);
+  };
   P.grupo(() => {
-    P.cbox(x, y, z, w, 2.0, d, m);
-    for (const yy of [0.5, 1.0, 1.5]) P.cbox(x, y + yy, z, w + 0.04, 0.05, d + 0.04, 'madera_osc', false);
+    P.solid({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y0: y, y1: y + 2.0 });
+    pz(0, 1.8, 0, 2.0, 0, 0.04, m);
+    for (const u of [0, 1.74]) pz(u, u + 0.06, 0, 2.0, 0.04, 0.45, m);
+    [0.06, 0.52, 1.0, 1.48, 1.94].forEach((yy, k) => {
+      pz(0.06, 1.74, yy, yy + 0.06, 0.04, 0.44, 'madera_osc');
+      if (k === 4) return;
+      let u = 0.1;
+      for (let j = 0; u < 1.6; j++) {
+        const r = semilla(x, z, y, k, j), an = dep ? 0.36 + r * 0.2 : 0.16 + r * 0.34, h = 0.24 + ((r * 7) % 1) * 0.12;
+        if (u + an > 1.7) break;
+        if (r < 0.86) pz(u, u + an, yy + 0.06, yy + 0.06 + h, 0.1, dep ? 0.4 : 0.34, elegir(cosas, (r * 13) % 1));
+        u += an + (r > 0.6 ? 0.1 : 0.015);
+      }
+    });
   });
 }
-function heladera(P, x, y, z) { P.grupo(() => { P.cbox(x, y, z, 0.8, 1.9, 0.7, 'blanco_puro'); P.cbox(x + 0.25, y + 1.0, z + 0.37, 0.05, 0.5, 0.05, 'metal', false); }); }
-function mesada(P, x0, z0, x1, z1, y) { P.grupo(() => { P.box(x0, y, z0, x1, y + 0.9, z1, 'blanco'); P.box(x0 - 0.03, y + 0.9, z0 - 0.03, x1 + 0.03, y + 0.95, z1 + 0.03, 'piedra2'); }); }
+function heladera(P, x, y, z) {
+  P.grupo(() => {
+    P.cbox(x, y, z, 0.8, 1.9, 0.7, 'blanco_puro');
+    P.cbox(x, y + 1.28, z, 0.82, 0.03, 0.72, 'metal_osc', false);
+    for (const [ya, h] of [[0.75, 0.45], [1.38, 0.3]]) P.cbox(x + 0.3, y + ya, z + 0.38, 0.05, h, 0.06, 'metal', false);
+    P.cbox(x - 0.1, y + 1.5, z + 0.355, 0.18, 0.22, 0.02, 'amarillo', false); // dibujo con imán
+  });
+}
+// Mesada con puertas abajo. Mira hacia +Z. cocina: hornallas y horno; pileta: bacha con canilla.
+function mesada(P, x0, z0, x1, z1, y, { cocina = false, pileta = false } = {}) {
+  P.grupo(() => {
+    P.box(x0, y, z0, x1, y + 0.9, z1, 'blanco');
+    P.box(x0 - 0.03, y + 0.9, z0 - 0.03, x1 + 0.03, y + 0.95, z1 + 0.03, 'piedra2');
+    const n = Math.max(1, Math.round((x1 - x0) / 0.75)), an = (x1 - x0) / n;
+    for (let k = 0; k < n; k++) {
+      const a = x0 + an * k, horno = cocina && k === n - 1;
+      P.box(a + 0.04, y + 0.1, z1, a + an - 0.04, y + 0.84, z1 + 0.025, horno ? 'metal_osc' : 'puerta_mad', false);
+      P.box(a + (horno ? 0.1 : an - 0.16), y + (horno ? 0.7 : 0.5), z1 + 0.025, a + an - (horno ? 0.1 : 0.12), y + (horno ? 0.74 : 0.7), z1 + 0.06, 'metal', false);
+      if (horno) { P.box(a + 0.1, y + 0.25, z1 + 0.02, a + an - 0.1, y + 0.6, z1 + 0.04, 'negro', false); for (const [i, j] of [[0.3, 0.3], [0.7, 0.3], [0.3, 0.7], [0.7, 0.7]]) P.cyl(a + an * i, y + 0.95, z0 + (z1 - z0) * j, 0.1, 0.02, 'negro', { seg: 6 }); }
+    }
+    if (pileta) { const c = x0 + an * 0.5; P.box(c - 0.24, y + 0.94, z0 + 0.12, c + 0.24, y + 0.965, z1 - 0.12, 'metal', false); P.cbox(c, y + 0.95, z0 + 0.06, 0.04, 0.28, 0.04, 'metal', false); P.cbox(c, y + 1.19, z0 + 0.14, 0.04, 0.04, 0.2, 'metal', false); }
+  });
+}
+// Lámpara que cuelga del cielorraso (y = altura del cielorraso).
+function lampara(P, x, y, z, m = 'lona_amarilla', cable = 0.55) {
+  P.grupo(() => {
+    P.cbox(x, y - cable, z, 0.04, cable + 0.03, 0.04, 'negro', false);
+    P.cyl(x, y - cable - 0.25, z, 0.3, 0.26, m, { r2: 0.12, seg: 8 });
+    P.cbox(x, y - cable - 0.29, z, 0.18, 0.05, 0.18, 'luz', false);
+  });
+}
+// Cuadro: cuelga de la pared. n: hacia dónde mira ('+x', '-x', '+z', '-z'); (x, z) = punto de la cara de la pared.
+function cuadro(P, x, y, z, n, w = 0.9, h = 0.65) {
+  const s = n[0] === '+' ? 1 : -1, r = semilla(x, y, z), [a, b] = [elegir(['azul', 'celeste', 'salmon', 'verde'], r), elegir(['amarillo', 'rojo', 'blanco_puro', 'lila'], (r * 9) % 1)];
+  const pz = (u0, u1, ya, yb, g0, g1, m) => (n[1] === 'x' ? P.box(x + s * g0, y + ya, z + u0, x + s * g1, y + yb, z + u1, m, false) : P.box(x + u0, y + ya, z + s * g0, x + u1, y + yb, z + s * g1, m, false));
+  P.grupo(() => {
+    pz(-w / 2, w / 2, 0, h, 0, 0.04, 'madera_osc');
+    pz(-w / 2 + 0.06, w / 2 - 0.06, 0.06, h - 0.06, 0.03, 0.055, a);
+    pz(-w / 2 + 0.06, w * (r - 0.4), 0.06, h * (0.3 + r * 0.25), 0.05, 0.07, b);
+  });
+}
+// Mueble bajo con televisor. Mira hacia n.
+function tele(P, x, y, z, n) {
+  const s = n[0] === '+' ? 1 : -1, enX = n[1] === 'x';
+  const pz = (u0, u1, ya, yb, v0, v1, m, sol = false) => (enX ? P.box(x + s * v0, y + ya, z + u0, x + s * v1, y + yb, z + u1, m, sol) : P.box(x + u0, y + ya, z + s * v0, x + u1, y + yb, z + s * v1, m, sol));
+  P.grupo(() => {
+    pz(-0.8, 0.8, 0, 0.5, -0.22, 0.2, 'madera', true);
+    for (const u of [-0.76, 0.02]) pz(u, u + 0.74, 0.06, 0.44, 0.19, 0.225, 'madera2');
+    pz(-0.2, 0.2, 0.5, 0.58, -0.1, 0.1, 'negro');
+    pz(-0.62, 0.62, 0.58, 1.3, -0.05, 0.03, 'negro', true);
+    pz(-0.57, 0.57, 0.63, 1.25, 0.02, 0.045, 'luz_azul');
+  });
+}
+// Planta en maceta.
+function planta(P, x, y, z, s = 1) {
+  P.grupo(() => {
+    P.cyl(x, y, z, 0.17 * s, 0.36 * s, 'techo_terracota', { r2: 0.23 * s, seg: 8, solid: true });
+    P.conTag('veg', () => { for (const [a, b, c, r] of [[0, 0.62, 0, 0.26], [0.13, 0.86, 0.06, 0.2], [-0.12, 0.82, -0.08, 0.19]]) P.sphere(x + a * s, y + b * s, z + c * s, r * s, 'hoja', { seg: 6 }); });
+  });
+}
+// Toldo rayado con guarda, sobre una pared que mira a +Z: va de x0 a x1 y sobresale `sale` metros.
+function toldoRayado(P, x0, x1, z, sale, ylo, yhi, m, m2 = 'lona_blanca') {
+  P.grupo(() => {
+    const n = Math.max(3, Math.round((x1 - x0) / 0.7)) | 1, an = (x1 - x0) / n;
+    for (let k = 0; k < n; k++) {
+      const a = x0 + an * k, mm = k % 2 ? m2 : m;
+      P.slope(a, z, a + an, z + sale, ylo, yhi, '-z', 0.07, mm);
+      P.box(a, ylo - (k % 2 ? 0.26 : 0.32), z + sale - 0.05, a + an, ylo - 0.01, z + sale, mm, false);
+    }
+    for (const x of [x0 + 0.03, x1 - 0.03]) P.tube([x, yhi - 0.55, z], [x, ylo - 0.1, z + sale - 0.08], 0.025, 'metal_osc', 4);
+  });
+}
+// Cartel de un negocio sobre la pared que mira a +Z (centro x, base y). El texto lo dibuja world.js.
+function cartelLocal(P, x, y, z, w, h, text, m) {
+  P.grupo(() => {
+    P.cbox(x, y, z + 0.06, w, h, 0.12, m, false);
+    P.cbox(x, y - 0.06, z + 0.08, w + 0.12, 0.07, 0.2, 'marco_osc', false);
+    P.cbox(x, y + h - 0.01, z + 0.08, w + 0.12, 0.07, 0.2, 'marco_osc', false);
+    for (const s of [-1, 1]) P.cbox(x + s * (w / 2 + 0.03), y, z + 0.07, 0.07, h, 0.17, 'marco_osc', false);
+  });
+  const claro = ['amarillo', 'blanco_puro', 'crema', 'blanco'].includes(m);
+  P.signs = [...(P.signs || []), { x, y: y + h - 0.04, z: z + 0.12, w: w - 0.1, h: h - 0.08, text, face: 0, d: 0.005, una: true, g: P.ng, color: PALETA[m][0], ink: claro ? '#3b2a1a' : '#fff6e0' }]; // g: si se rompe la pieza, se va el texto
+}
+const NEGOCIOS = ['PANADERÍA', 'FERRETERÍA', 'ALMACÉN', 'LIBRERÍA', 'HELADERÍA', 'CAFÉ DEL SOL', 'JUGUETERÍA', 'VERDULERÍA', 'PIZZERÍA', 'FLORERÍA', 'BICICLETERÍA', 'DISQUERÍA', 'ZAPATERÍA', 'PELUQUERÍA', 'KIOSCO'];
+// Equipo de aire acondicionado colgado en una pared que mira hacia n (de adorno, siempre arriba de los 2 m).
+function aire(P, x, y, z, n) {
+  const s = n[0] === '+' ? 1 : -1;
+  const pz = (u0, u1, ya, yb, v0, v1, m) => (n[1] === 'x' ? P.box(x + s * v0, y + ya, z + u0, x + s * v1, y + yb, z + u1, m, false) : P.box(x + u0, y + ya, z + s * v0, x + u1, y + yb, z + s * v1, m, false));
+  P.grupo(() => { pz(-0.42, 0.42, 0, 0.58, 0.04, 0.4, 'blanco_puro'); pz(-0.36, 0.14, 0.05, 0.53, 0.39, 0.42, 'metal_osc'); for (const u of [-0.32, 0.26]) pz(u, u + 0.06, -0.1, 0, 0, 0.38, 'metal_osc'); });
+}
 export function caja(P, x, y, z, s = 1.1, m = 'madera2') {
   P.grupo(() => {
     P.cbox(x, y, z, s, s, s, m);
@@ -521,10 +682,16 @@ export function barril(P, x, y, z, m = 'oxido') {
 // Todas reciben un objeto de opciones y devuelven un Plano. El frente (puerta principal) mira a +Z.
 
 // Casa de uno o dos pisos con techo a dos aguas.
-export function casa({ w = 9, d = 8, pisos = 1, pared = 'blanco', techo = 'techo_rojo', marco = 'marco', piso = 'piso', cofre = true, porche = false, chimenea = true, base = 'piedra2', rise = 2.6, var: v = 0, balcon = false } = {}) {
+// Los detalles (color de la puerta, postigos, pintura de adentro, buhardilla) salen de las opciones: siempre los mismos.
+export function casa({ w = 9, d = 8, pisos = 1, pared = 'blanco', techo = 'techo_rojo', marco = 'marco', piso = 'piso', cofre = true, porche = false, chimenea = true, base = 'piedra2', rise = 2.6, var: v = 0, balcon = false, rustica = false } = {}) {
   const P = new Plano();
   const x0 = -w / 2, x1 = w / 2, z0 = -d / 2, z1 = d / 2;
-  P.footing(x0, z0, x1, z1, base);
+  const s1 = semilla(pared, techo, w, pisos), s2 = semilla(techo, pared, v, pisos), s3 = semilla(w, pared, v);
+  P.cielo = rustica ? 'madera2' : 'cielo';
+  P.postigo = rustica ? null : { techo_azul: 'post_azul', techo_verde: 'post_verde', techo_rojo: 'post_rojo', techo_terracota: 'post_verde', techo_gris: 'post_gris', techo_marron: 'post_marron', techo_negro: 'post_gris' }[techo] || 'post_marron';
+  const puerta = rustica ? 'puerta_mad' : elegir(['puerta_roja', 'puerta_azul', 'puerta_verde', 'puerta_ama', 'puerta_mad'], s1), cortina = rustica ? 'lona_roja' : elegir(['lona_blanca', 'lona_amarilla', 'tela', 'lona_verde'], s2);
+  const pinta = rustica ? ['madera2', 'madera2'] : [elegir(['int_crema', 'int_verde', 'int_azul', 'int_ocre'], s3), elegir(['int_rosa', 'int_lila', 'int_crema', 'int_azul'], s1)];
+  P.footing(x0, z0, x1, z1, base, 2.5, 0.05, { borde: 0.24 });
   P.slab(x0, z0, x1, z1, 0.05, piso, [], 0.35);
   const H = STOREY;
   const win = (c, y = 1.0) => ({ c, w: 1.3, y, h: 1.4, kind: 'ventana' });
@@ -535,15 +702,20 @@ export function casa({ w = 9, d = 8, pisos = 1, pared = 'blanco', techo = 'techo
   for (let p = 0; p < pisos; p++) {
     const y = p * H + 0.05;
     const top = p === 0;
+    P.dentro = pinta[p % 2];
+    const pf = { frame: marco, glass: true, door: puerta, cortina };
     const front = top ? [{ c: doorC, w: 1.6, y: 0, h: 2.6, kind: 'puerta' }, win(doorC < w / 2 ? w * 0.75 : w * 0.2)] : balcon ? [win(w * 0.2), { c: w * 0.5, w: 1.5, y: 0, h: 2.5, kind: 'puerta' }, win(w * 0.8)] : [win(w * 0.3), win(w * 0.72)];
     if (top && doorC >= w / 2) front.push(win(w * 0.82));
-    P.wall(x0, z1, x1, z1, y, H, pared, front, { frame: marco, glass: true, ext: T / 2 });
-    P.wall(x0, z0, x1, z0, y, H, pared, top ? [{ c: w * 0.3, w: 1.4, y: 0, h: 2.5, kind: 'puerta' }, win(w * 0.75)] : [win(w * 0.5)], { frame: marco, glass: true, ext: T / 2 });
-    P.wall(x0, z0 + T / 2, x0, z1 - T / 2, y, H, pared, [win(d * 0.5)], { frame: marco, glass: true });
-    P.wall(x1, z0 + T / 2, x1, z1 - T / 2, y, H, pared, d > 7.5 ? [win(d * 0.72)] : [], { frame: marco, glass: true });
+    P.wall(x0, z1, x1, z1, y, H, pared, front, { ...pf, ext: T / 2 });
+    P.wall(x0, z0, x1, z0, y, H, pared, top ? [{ c: w * 0.3, w: 1.4, y: 0, h: 2.5, kind: 'puerta' }, win(w * 0.75)] : [win(w * 0.5)], { ...pf, ext: T / 2 });
+    P.wall(x0, z0 + T / 2, x0, z1 - T / 2, y, H, pared, [win(d * 0.5)], pf);
+    P.wall(x1, z0 + T / 2, x1, z1 - T / 2, y, H, pared, d > 7.5 ? [win(d * 0.72)] : [], pf);
     // zócalo (solo abajo, por afuera, sin tapar las puertas), esquineros y moldura entre pisos
-    if (top) P.anillo(x0, z0, x1, z1, y, y + 0.35, base, { fija: true });
-    for (const [cx, cz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) P.cbox(cx, y + (top ? 0.35 : 0.05), cz, 0.42, H - (top ? 0.35 : 0.05) - 0.2, 0.42, marco, false);
+    if (top) P.anillo(x0, z0, x1, z1, y, y + 0.45, base, { fija: true, out: 0.09 });
+    for (const [cx, cz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) {
+      const ex = Math.sign(cx) * 0.03, ez = Math.sign(cz) * 0.03; // más afuera que adentro
+      P.cbox(cx + ex, y + (top ? 0.45 : 0.05), cz + ez, 0.38, H - (top ? 0.45 : 0.05) - 0.2, 0.38, marco, false);
+    }
     if (p > 0) P.anillo(x0, z0, x1, z1, y - 0.2, y + 0.05, marco, { out: 0.1 });
     if (p < pisos - 1) {
       P.slab(x0 + T / 2, z0 + T / 2, x1 - T / 2, z1 - T / 2, y + H, piso, [{ x0: stX0 - 0.05, z0: stZ0 - 0.05, x1: stX1 + 0.05, z1: stZ1 + 0.3 }]);
@@ -552,34 +724,64 @@ export function casa({ w = 9, d = 8, pisos = 1, pared = 'blanco', techo = 'techo
       P.rail(stX0 - 0.05, stZ1 + 0.3, stX0 - 0.05, stZ0 + 1.3, y + H, 'madera_osc');
     }
   }
-  const top = pisos * H + 0.05 - T;
-  P.gable(x0, z0, x1, z1, top, rise, techo, { axis: w >= d ? 'x' : 'z', wallM: pared });
+  const top = pisos * H + 0.05 - T, enX = w >= d;
+  P.gable(x0, z0, x1, z1, top, rise, techo, { axis: enX ? 'x' : 'z', wallM: pared, trim: marco });
   if (chimenea) {
     const cx = x0 + w * 0.25, cz = (z0 + z1) / 2 - d * 0.15;
     P.grupo(() => {
       P.cbox(cx, top + T, cz, 0.9, rise + 1.2 - T, 0.9, 'ladrillo');
-      P.cbox(cx, top + rise + 1.2, cz, 1.05, 0.2, 1.05, 'piedra2');
+      P.cbox(cx, top + rise + 1.2, cz, 1.1, 0.2, 1.1, 'piedra2');
+      for (const s of [-0.22, 0.22]) P.cyl(cx + s, top + rise + 1.4, cz, 0.14, 0.32, 'techo_terracota', { r2: 0.11, seg: 6 });
     });
   }
+  // buhardillas en el agua del frente (macizas: se camina por arriba del techo y no se atraviesan)
+  if (enX && !rustica && (s2 < 0.55 || w >= 10)) for (const bx of w >= 10 ? [-w * 0.22, w * 0.22] : [w * 0.1]) P.grupo(() => {
+    const yb = top + T + 0.5, zf = z1 - 0.9, zb = zf - 2.0;
+    P.box(bx - 0.7, yb - 0.3, zb, bx + 0.7, yb + 1.25, zf, pared);
+    P.box(bx - 0.5, yb + 0.35, zf, bx + 0.5, yb + 1.2, zf + 0.05, marco, false);
+    P.box(bx - 0.4, yb + 0.45, zf + 0.04, bx + 0.4, yb + 1.1, zf + 0.065, 'ventanal', false);
+    P.box(bx - 0.03, yb + 0.45, zf + 0.06, bx + 0.03, yb + 1.1, zf + 0.085, marco, false);
+    for (const s of ['+x', '-x']) { const a = s === '+x' ? bx - 0.9 : bx, b = s === '+x' ? bx : bx + 0.9; P.slope(a, zb, b, zf + 0.22, yb + 1.15, yb + 1.75, s, 0.14, techo); P.ramp(a + 0.2 * (s === '+x'), yb + 1.24, zb, b - 0.2 * (s === '-x'), yb + 1.74, zf, s, pared, false, yb + 1.25); }
+    P.solid({ x0: bx - 0.7, x1: bx + 0.7, z0: zb, z1: zf, y0: yb + 1.25, y1: yb + 1.6 });
+  });
+  const px = x0 + doorC;
   if (porche) {
     P.box(x0 + 0.5, -0.4, z1 + T / 2, x1 - 0.5, 0.25, z1 + 2.2, 'madera');
     P.grupo(() => {
-      for (const x of [x0 + 0.7, x1 - 0.7]) P.cbox(x, 0.25, z1 + 2.0, 0.2, 2.6, 0.2, 'marco');
-      P.slope(x0 + 0.3, z1 + T / 2, x1 - 0.3, z1 + 2.4, 2.85, 3.3, '-z', 0.15, techo);
+      const xs = [x0 + 0.7, px - 1.25, px + 1.25, x1 - 0.7];
+      for (const x of xs) {
+        P.cbox(x, 0.25, z1 + 2.0, 0.18, 2.55, 0.18, marco);
+        P.cbox(x, 0.25, z1 + 2.0, 0.28, 0.25, 0.28, marco, false); P.cbox(x, 2.55, z1 + 2.0, 0.28, 0.2, 0.28, marco, false);
+      }
+      P.box(x0 + 0.45, 2.75, z1 + 1.88, x1 - 0.45, 2.92, z1 + 2.12, marco, false);
+      P.slope(x0 + 0.25, z1 + T / 2, x1 - 0.25, z1 + 2.45, 2.87, 3.4, '-z', 0.15, techo);
     });
-  }
+    // baranda a los costados de la entrada y farolito al lado de la puerta
+    if (px - 1.25 - (x0 + 0.7) > 0.8) P.rail(x0 + 0.7, z1 + 2.0, px - 1.25, z1 + 2.0, 0.25, marco, 0.9);
+    if (x1 - 0.7 - (px + 1.25) > 0.8) P.rail(px + 1.25, z1 + 2.0, x1 - 0.7, z1 + 2.0, 0.25, marco, 0.9);
+  } else if (!rustica && !balcon) P.grupo(() => { // techito sobre la puerta
+    P.slope(px - 1.25, z1 + T / 2, px + 1.25, z1 + 1.15, 2.88, 3.3, '-z', 0.12, techo);
+    for (const x of [px - 1.05, px + 1.05]) P.tube([x, 2.3, z1 + T / 2], [x, 2.82, z1 + 0.85], 0.05, marco, 4);
+  });
+  P.grupo(() => { const x = px + 1.12; P.cbox(x, 1.85, z1 + 0.19, 0.12, 0.08, 0.1, 'metal_osc', false); P.cbox(x, 1.93, z1 + 0.22, 0.16, 0.24, 0.14, 'luz', false); P.cbox(x, 2.17, z1 + 0.22, 0.2, 0.05, 0.16, 'metal_osc', false); });
   // muebles
-  const fy = 0.05;
+  const fy = 0.05, ci = H + fy - T;
   P.box(x0 + 1.0, fy, z1 - 3.6, x0 + 3.4, fy + 0.02, z1 - 1.0, v % 2 ? 'alfombra' : 'tela', false);
   mesa(P, x0 + 2.2, fy, z1 - 2.4);
   silla(P, x0 + 1.6, fy, z1 - 1.6); silla(P, x0 + 2.8, fy, z1 - 1.6);
-  sillon(P, x0 + w * 0.3 + 1.8, fy, z0 + 1.0, true); // al costado de la puerta de atrás, fuera del giro de la hoja
+  lampara(P, x0 + 2.2, ci, z1 - 2.4, cortina === 'lona_blanca' ? 'lona_roja' : 'lona_amarilla');
+  sillon(P, x0 + w * 0.3 + 1.9, fy, z0 + 0.75, true, elegir(['tela2', 'tela', 'verde', 'naranja'], s3)); // al costado de la puerta de atrás, fuera del giro de la hoja
+  cuadro(P, x0 + T / 2, fy + 1.6, z1 - 1.2, '+x', 0.8, 0.6);
   if (pisos > 1) {
-    cama(P, x0 + 1.2, H + fy, z1 - 1.6, false);
-    estante(P, x0 + 0.5, H + fy, z0 + 1.6, false);
+    cama(P, x0 + 1.2, H + fy, z1 - 1.6, false, elegir(['tela', 'lona_verde', 'lila', 'lona_roja'], s2));
+    estante(P, x0 + 0.42, H + fy, z0 + 1.6, false);
+    P.box(x0 + 2.0, H + fy, z1 - 2.6, x0 + 3.6, H + fy + 0.02, z1 - 1.0, 'lona_azul', false);
+    cuadro(P, x0 + T / 2, H + fy + 1.5, z1 - 1.1, '+x', 0.7, 0.55);
+    lampara(P, x0 + 2.8, 2 * H + fy - T, 0.4);
     P.addLoot(x0 + 2.6, H + fy, 0);
   } else {
-    estante(P, x1 - 0.5, fy, z1 - 1.6, false);
+    estante(P, x1 - 0.42, fy, z1 - 1.5, false);
+    lampara(P, x1 - 2.0, ci, 0);
   }
   P.addLoot(x0 + w * 0.6, fy, 0.3);
   if (cofre) P.addChest(x1 - 1.0, pisos > 1 ? H + fy : fy, pisos > 1 ? z1 - 1.0 : z0 + 1.0, pisos > 1 ? 2 : 0);
@@ -624,27 +826,52 @@ export function galpon({ w = 18, d = 12, h = 7, pared = 'chapa_azul', techo = 'c
 }
 
 // Edificio de ciudad: varios pisos, local con toldo en planta baja, escalera hasta la terraza.
-export function edificio({ w = 12, d = 12, pisos = 3, pared = 'ladrillo', marco = 'marco', toldo = 'lona_roja', piso = 'baldosa', cofre = true, letrero = 'amarillo', vidriera = true } = {}) {
+export function edificio({ w = 12, d = 12, pisos = 3, pared = 'ladrillo', marco = 'marco', toldo = 'lona_roja', piso = 'baldosa', cofre = true, letrero = 'amarillo', vidriera = true, nombre = '', estilo = null } = {}) {
   const P = new Plano();
   const x0 = -w / 2, x1 = w / 2, z0 = -d / 2, z1 = d / 2;
-  const H = STOREY;
+  const H = STOREY, s1 = semilla(pared, toldo, pisos), s2 = semilla(pisos, letrero, pared);
+  const est = estilo ?? Math.floor(s1 * 3); // 0: pilares y cornisa; 1: balcones; 2: moderno, con aires y cartel en la terraza
+  const puerta = elegir(['puerta_azul', 'puerta_verde', 'puerta_roja', 'puerta_mad'], s2);
+  P.cielo = 'cielo';
   P.footing(x0, z0, x1, z1, 'hormigon2');
   P.slab(x0, z0, x1, z1, 0.05, piso, [], 0.35);
   // escalera en U contra la pared derecha-atrás: tramo que sube hacia -z, descanso y tramo que vuelve
   const sw = 1.4, sx1 = x1 - T / 2, sx0 = sx1 - sw * 2 - 0.1, sz0 = z0 + T / 2;
   const land = 1.4, run = 3.4;
+  const nf = Math.max(2, Math.round(w / 3.5));
   for (let p = 0; p < pisos; p++) {
     const y = p * H + 0.05;
     const ground = p === 0;
+    P.dentro = ground ? 'int_crema' : elegir(['int_azul', 'int_verde', 'int_rosa', 'int_gris', 'int_ocre', 'int_lila'], (s2 + p * 0.37) % 1);
+    P.postigo = est === 1 && !ground ? elegir(['post_verde', 'post_azul', 'post_blanco', 'post_marron'], s1 * 3 % 1) : null;
+    const cortina = ground ? null : elegir(['lona_blanca', 'lona_amarilla', 'tela', 'lona_roja'], (s1 + p * 0.31) % 1);
+    const o = { frame: marco, glass: true, door: puerta, cortina };
     const wins = (L, n, yy = 1.0) => Array.from({ length: n }, (_, k) => ({ c: (L / n) * (k + 0.5), w: 1.4, y: yy, h: 1.6, kind: 'ventana' }));
     let front;
-    if (ground) front = vidriera ? [{ c: w * 0.5, w: 1.8, y: 0, h: 2.7, kind: 'puerta' }, { c: w * 0.2, w: 2.8, y: 0.6, h: 2.2, kind: 'ventana' }, { c: w * 0.8, w: 2.8, y: 0.6, h: 2.2, kind: 'ventana' }] : [{ c: w * 0.5, w: 1.8, y: 0, h: 2.7, kind: 'puerta' }];
-    else front = wins(w, Math.max(2, Math.round(w / 3.5)));
-    P.wall(x0, z1, x1, z1, y, H, pared, front, { frame: marco, glass: true, ext: T / 2 });
-    P.wall(x0, z0, x1, z0, y, H, pared, ground ? [{ c: w * 0.3, w: 1.4, y: 0, h: 2.6, kind: 'puerta' }] : wins(w, 2), { frame: marco, glass: true, ext: T / 2 });
-    P.wall(x0, z0 + T / 2, x0, z1 - T / 2, y, H, pared, wins(d, Math.max(1, Math.round(d / 5))), { frame: marco, glass: true });
-    P.wall(x1, z0 + T / 2, x1, z1 - T / 2, y, H, pared, ground ? [] : [{ c: d * 0.75, w: 1.4, y: 1.0, h: 1.6, kind: 'ventana' }], { frame: marco, glass: true });
+    if (ground) front = vidriera ? [{ c: w * 0.5, w: 1.8, y: 0, h: 2.7, kind: 'puerta' }, { c: w * 0.2, w: 2.8, y: 0.6, h: 2.1, kind: 'ventana' }, { c: w * 0.8, w: 2.8, y: 0.6, h: 2.1, kind: 'ventana' }] : [{ c: w * 0.5, w: 1.8, y: 0, h: 2.7, kind: 'puerta' }];
+    else {
+      front = wins(w, nf);
+      if (est === 1) front[Math.floor(nf / 2)] = { c: (w / nf) * (Math.floor(nf / 2) + 0.5), w: 1.4, y: 0, h: 2.6, kind: 'puerta' };
+    }
+    P.wall(x0, z1, x1, z1, y, H, pared, front, { ...o, ext: T / 2 });
+    P.wall(x0, z0, x1, z0, y, H, pared, ground ? [{ c: w * 0.3, w: 1.4, y: 0, h: 2.6, kind: 'puerta' }] : wins(w, 2), { ...o, ext: T / 2 });
+    P.wall(x0, z0 + T / 2, x0, z1 - T / 2, y, H, pared, wins(d, Math.max(1, Math.round(d / 5))), o);
+    P.wall(x1, z0 + T / 2, x1, z1 - T / 2, y, H, pared, ground ? [] : [{ c: d * 0.75, w: 1.4, y: 1.0, h: 1.6, kind: 'ventana' }], o);
     P.anillo(x0, z0, x1, z1, y + H - 0.35, y + H - 0.05, marco, { out: 0.1 }); // moldura por afuera
+    if (est === 1 && !ground) { // balcón: se sale por la puerta de cada piso
+      const c = x0 + (w / nf) * (Math.floor(nf / 2) + 0.5), za = z1 + T / 2, zb = za + 1.25, n0 = P.solids.length;
+      P.grupo(() => {
+        P.box(c - 1.6, y - 0.22, za, c + 1.6, y, zb, 'hormigon');
+        P.box(c - 1.68, y - 0.3, zb - 0.1, c + 1.68, y - 0.06, zb + 0.06, marco, false);
+      });
+      for (const [a, b, e, f] of [[c - 1.52, za + 0.05, c - 1.52, zb - 0.08], [c - 1.52, zb - 0.08, c + 1.52, zb - 0.08], [c + 1.52, zb - 0.08, c + 1.52, za + 0.05]]) P.rail(a, b, e, f, y, 'metal_osc');
+      for (let k = n0; k < P.solids.length; k++) P.solids[k].alto = true;
+    }
+    if (est === 0) { // pilares en la fachada, entre las ventanas
+      const cs = ground ? [] : Array.from({ length: nf + 1 }, (_, k) => (w / nf) * k);
+      for (const c of cs) P.grupo(() => { const x = Math.min(x1 - 0.05, Math.max(x0 + 0.05, x0 + c)); P.box(x - 0.22, y - 0.04, z1 + T / 2 - 0.02, x + 0.22, y + H - 0.36, z1 + T / 2 + 0.07, marco, false); P.box(x - 0.29, y + H - 0.62, z1 + T / 2 - 0.02, x + 0.29, y + H - 0.37, z1 + T / 2 + 0.12, marco, false); });
+    }
+    if (est === 2 && !ground) { aire(P, x0 - T / 2, y + 1.2, 0, '-x'); if (p % 2) aire(P, 0, y + 1.2, z0 - T / 2, '-z'); }
     // escalera: tramo 1 (x de sx0+sw.. sx1) sube hacia -z hasta la mitad, descanso atrás, tramo 2 vuelve hacia +z
     const yl = y + H / 2;
     const tx0 = sx1 - sw, tz0 = sz0 + land, tz1 = tz0 + run;
@@ -653,65 +880,111 @@ export function edificio({ w = 12, d = 12, pisos = 3, pared = 'ladrillo', marco 
     P.stairs(sx0, tz0, sx0 + sw, tz1, yl, y + H, '+z', 'baldosa2');
     P.box(sx0 + sw, y, tz0, sx0 + sw + 0.1, yl + 1.0, tz1, 'hormigon'); // muro entre tramos
     const hole = { x0: sx0 - 0.05, z0: sz0, x1: sx1, z1: tz1 + 0.05 };
-    const last = p === pisos - 1;
+    const last = p === pisos - 1, ci = y + H - T;
     if (!last) P.slab(x0 + T / 2, z0 + T / 2, x1 - T / 2, z1 - T / 2, y + H, piso, [hole]);
     // muebles por piso
     if (ground) {
-      mesada(P, x0 + 0.5, z0 + 1.0, x0 + 4.5, z0 + 1.8, y);
-      estante(P, x0 + 0.5, y, z1 - 3, false, 'madera');
+      mesada(P, x0 + 0.5, z0 + 1.0, x0 + 2.6, z0 + 1.8, y);
+      estante(P, x0 + 0.42, y, 0, false, 'madera'); estante(P, x1 - 0.42, y, 1.4, false, 'madera'); estante(P, x1 - 0.42, y, 3.4, false, 'madera2');
+      planta(P, -1.6, y, z1 - 0.6); planta(P, 1.6, y, z1 - 0.6);
+      for (const x of [-3, 0.5]) lampara(P, x, ci, 1.6, 'metal_osc');
+      cuadro(P, x0 + T / 2, y + 2.35, 0, '+x', 1.4, 0.7);
       P.addLoot(0, y, 0);
     } else {
-      mesa(P, x0 + 2.5, y, 0); silla(P, x0 + 2.0, y, 0.8); silla(P, x0 + 3.0, y, 0.8);
-      if (p % 2) cama(P, x0 + 1.0, y, z0 + 1.6, false); else sillon(P, x0 + 2.4, y, z0 + 0.9, true);
-      P.addLoot(x0 + w * 0.35, y, z1 - 2.5);
+      // tabique: living adelante, dormitorio o cocina atrás
+      const zt = z0 + 5.5, xb = sx0 - 0.3;
+      P.wall(x0 + T / 2, zt, xb, zt, y, H - T, P.dentro, [{ c: xb - x0 - T / 2 - 1.3, w: 1.4, y: 0, h: 2.5, kind: 'puerta' }], { t: 0.16, door: null, frame: marco, ambos: true, postigo: null });
+      P.box(x0 + 1.0, y, zt + 1.0, x0 + 4.2, y + 0.02, zt + 3.6, p % 2 ? 'lona_azul' : 'alfombra', false);
+      lampara(P, x0 + 2.6, ci, zt + 2.2, p % 2 ? 'lona_blanca' : 'lona_amarilla');
+      if (p % 2) { sillon(P, x0 + 2.6, y, zt + 0.7, true, elegir(['tela2', 'verde', 'tela'], (s1 * 5) % 1)); tele(P, x0 + 0.42, y, z1 - 3.1, '+x'); } else { mesa(P, x0 + 2.6, y, zt + 2.2); silla(P, x0 + 2.1, y, zt + 3.0); silla(P, x0 + 3.1, y, zt + 3.0); }
+      planta(P, x1 - 0.6, y, z1 - 0.6);
+      cuadro(P, x1 - T / 2, y + 1.5, 0.6, '-x', 1.0, 0.7);
+      if (p % 2) { cama(P, x0 + 1.0, y, z0 + 1.6, false, elegir(['tela', 'lila', 'lona_verde'], s2)); estante(P, x0 + 2.9, y, zt - 0.32, true, 'madera', 1); lampara(P, x0 + 2.2, ci, z0 + 2.8, 'rojo'); }
+      else { heladera(P, x0 + 0.7, y, z0 + 0.6); mesada(P, x0 + 1.3, z0 + T / 2, x0 + 4.3, z0 + 0.85, y, { cocina: true, pileta: true }); lampara(P, x0 + 2.8, ci, z0 + 2.4, 'metal'); }
+      P.addLoot(x0 + w * 0.35, y, z1 - 1.4);
       if (cofre && p === pisos - 1) P.addChest(x0 + 1.0, y, z1 - 1.2, 1);
     }
   }
+  P.dentro = null; P.postigo = null;
   const top = pisos * H + 0.05 - T;
   // terraza con salida de escalera (casilla)
   const cy = top + T;
   const cx0 = sx0 - 0.35, cx1 = x1, cz1 = sz0 + land + run + 0.2;
   // la casilla de la escalera tiene sus cuatro paredes (las del fondo y el costado siguen la fachada)
   P.flatRoof(x0, z0, x1, z1, top, 'hormigon2', { parapet: 1.0, pm: pared, holes: [{ x0: sx0 - 0.05, z0: sz0, x1: sx1, z1: sz0 + land + run + 0.05 }], abierto: [{ lado: 'z0', a: cx0 - T / 2, b: x1 + 1 }, { lado: 'x1', a: z0 - 1, b: cz1 + T / 2 }] });
+  if (est === 0) P.grupo(() => { // cornisa con ménsulas al frente
+    P.box(x0 - 0.3, cy + 0.62, z1 + T / 2, x1 + 0.3, cy + 0.86, z1 + 0.5, marco, false);
+    for (let k = 0; k < 9; k++) { const x = x0 + 0.2 + ((w - 0.4) * k) / 8; P.box(x - 0.1, cy + 0.3, z1 + T / 2, x + 0.1, cy + 0.62, z1 + 0.38, marco, false); }
+  });
   P.wall(cx0, z0 + T / 2, cx0, cz1 - T / 2, cy, 2.8, 'hormigon');
-  P.wall(cx0, cz1, cx1, cz1, cy, 2.8, 'hormigon', [{ c: (cx1 - cx0) * 0.25, w: 1.4, y: 0, h: 2.4, kind: 'puerta' }], { ext: T / 2 });
+  P.wall(cx0, cz1, cx1, cz1, cy, 2.8, 'hormigon', [{ c: (cx1 - cx0) * 0.25, w: 1.4, y: 0, h: 2.4, kind: 'puerta' }], { ext: T / 2, door: puerta });
   P.wall(cx0, z0, cx1, z0, cy, 2.8, pared, [], { ext: T / 2 });
   P.wall(cx1, z0 + T / 2, cx1, cz1 - T / 2, cy, 2.8, pared);
   P.box(cx0 - T / 2 - 0.2, cy + 2.8, z0 - T / 2 - 0.2, cx1 + T / 2 + 0.2, cy + 3.1, cz1 + T / 2 + 0.2, 'hormigon2');
+  P.grupo(() => { P.cbox(x1 - 1.2, cy + 3.1, z0 + 1.2, 0.08, 2.0, 0.08, 'metal_osc', false); for (const [k, l] of [[4.9, 1.2], [4.6, 0.9], [4.3, 0.6]]) P.cbox(x1 - 1.2, cy + k, z0 + 1.2, l, 0.04, 0.04, 'metal', false); }); // antena
   // tanque de agua y equipos en la terraza
-  P.cyl(x0 + 2.2, cy, z0 + 2.2, 1.0, 1.8, 'blanco', { solid: true });
-  P.cbox(x0 + 2.2, cy + 1.8, z0 + 2.2, 0.6, 0.2, 0.6, 'metal', false);
-  P.cbox(x0 + 4.4, cy, z1 - 2, 1.6, 1.0, 1.2, 'metal');
+  P.grupo(() => {
+    P.cyl(x0 + 2.2, cy, z0 + 2.2, 1.0, 1.8, est === 1 ? 'celeste' : 'blanco', { solid: true });
+    for (const yy of [0.35, 1.3]) P.cyl(x0 + 2.2, cy + yy, z0 + 2.2, 1.03, 0.08, 'metal_osc', {});
+    P.cyl(x0 + 2.2, cy + 1.8, z0 + 2.2, 0.95, 0.3, 'metal', { r2: 0.25 });
+  });
+  P.grupo(() => { // equipo de aire con su ventilador
+    P.cbox(x0 + 4.4, cy, z1 - 2, 1.6, 1.0, 1.2, 'metal');
+    P.cyl(x0 + 4.4, cy + 1.0, z1 - 2, 0.45, 0.06, 'negro', { seg: 10 });
+    for (const zz of [z1 - 1.39, z1 - 2.61]) P.cbox(x0 + 4.4, cy + 0.2, zz, 1.3, 0.6, 0.03, 'metal_osc', false);
+  });
+  if (est === 2) { // cartel grande en la terraza: tapa del que mira desde la calle
+    const xa = x0 + 1.2, xb = x0 + 6.8, zc = z1 - 0.75, xm = (xa + xb) / 2;
+    P.grupo(() => {
+      P.box(xa, cy + 0.9, zc - 0.1, xb, cy + 3.2, zc + 0.1, 'marco_osc');
+      for (const x of [xa + 0.4, xm, xb - 0.4]) { P.cbox(x, cy, zc, 0.16, 0.9, 0.16, 'metal_osc'); }
+      P.box(xa + 0.1, cy + 1.0, zc + 0.09, xb - 0.1, cy + 3.1, zc + 0.12, 'amarillo', false);
+      P.box(xa - 0.1, cy + 3.2, zc - 0.14, xb + 0.1, cy + 3.28, zc + 0.35, 'metal_osc', false);
+      const [text, color, ink] = elegir([['VISITÁ LA FERIA', '#e0554a', '#fff6e0'], ['HELADOS POLARIS', '#3a78d9', '#ffffff'], ['RADIO CUMBRE 98.5', '#5b3f8c', '#ffe27a'], ['JUGOS TUCÁN', '#f2c94c', '#8c2e24']], s2);
+      P.signs = [...(P.signs || []), { x: xm, y: cy + 2.95, z: zc + 0.12, w: xb - xa - 0.5, h: 1.8, text, face: 0, d: 0.01, una: true, g: P._g, color, ink }];
+    });
+  } else if (est === 1) { // terraza con mesa, sombrilla y macetas
+    mesa(P, x0 + 8.4, cy, z1 - 2.2, 1.3, 1.3, 'blanco_puro');
+    silla(P, x0 + 7.4, cy, z1 - 2.6, 'blanco_puro');
+    P.grupo(() => { P.cyl(x0 + 8.4, cy + 0.78, z1 - 2.2, 0.04, 1.8, 'metal', { seg: 6, solid: true }); P.cyl(x0 + 8.4, cy + 2.4, z1 - 2.2, 1.5, 0.5, toldo || 'lona_roja', { r2: 0.05, seg: 8 }); });
+    planta(P, x1 - 0.8, cy, z1 - 0.8, 1.3); planta(P, x0 + 0.8, cy, z1 - 0.8, 1.3);
+  } else P.grupo(() => { P.cbox(x0 + 8.6, cy, z1 - 2.4, 2.2, 0.5, 1.6, 'hormigon'); P.cbox(x0 + 8.6, cy + 0.5, z1 - 2.4, 2.0, 0.12, 1.4, 'metal_osc'); P.cbox(x0 + 8.6, cy + 0.6, z1 - 2.4, 1.8, 0.05, 1.2, 'ventanal', false); }); // lucernario
   P.addLoot(x0 + 3.5, cy, 0);
   // toldo y cartel del local
-  if (toldo) P.grupo(() => {
-    P.slope(x0 + w * 0.08, z1, x1 - w * 0.08, z1 + 1.8, 3.0, 3.5, '-z', 0.08, toldo);
-    for (let k = 0; k < 8; k++) P.cbox(x0 + w * 0.08 + ((k + 0.5) * (w * 0.84)) / 8, 2.75, z1 + 1.82, (w * 0.84) / 16, 0.28, 0.06, k % 2 ? toldo : 'lona_blanca', false);
-  });
-  if (letrero) P.cbox(0, 3.55, z1 + 0.2, w * 0.5, 0.6, 0.15, letrero, false);
+  if (toldo) toldoRayado(P, x0 + w * 0.05, x1 - w * 0.05, z1 + T / 2, 1.5, 2.88, 3.3, toldo, toldo === 'lona_blanca' ? 'lona_azul' : 'lona_blanca');
+  if (letrero) cartelLocal(P, 0, 3.38, z1 + T / 2, w * 0.46, 0.5, nombre || elegir(NEGOCIOS, s2), letrero);
   P.addLight(-w * 0.3, 3.2, z1 + 0.4);
   return P;
 }
 
 // Local chico de una planta con toldo (mercado, estación de servicio, almacén).
-export function local({ w = 8, d = 7, pared = 'crema', toldo = 'lona_verde', techo = 'hormigon2', cofre = false, letrero = 'rojo' } = {}) {
+export function local({ w = 8, d = 7, pared = 'crema', toldo = 'lona_verde', techo = 'hormigon2', cofre = false, letrero = 'rojo', nombre = '' } = {}) {
   const P = new Plano();
-  const x0 = -w / 2, x1 = w / 2, z0 = -d / 2, z1 = d / 2, y = 0.05, H = 3.8;
+  const x0 = -w / 2, x1 = w / 2, z0 = -d / 2, z1 = d / 2, y = 0.05, H = 3.8, s1 = semilla(pared, letrero, toldo);
+  const marco = elegir(['marco', 'marco_osc', 'madera_osc'], s1), puerta = elegir(['puerta_roja', 'puerta_azul', 'puerta_verde', 'puerta_ama'], (s1 * 7) % 1);
+  P.dentro = elegir(['int_crema', 'int_azul', 'int_verde', 'int_rosa'], (s1 * 3) % 1); P.cielo = 'cielo';
+  const o = { glass: true, frame: marco, door: puerta };
   P.footing(x0, z0, x1, z1, 'hormigon2');
   P.slab(x0, z0, x1, z1, y, 'baldosa', [], 0.35);
-  P.wall(x0, z1, x1, z1, y, H, pared, [{ c: w * 0.5, w: 1.8, y: 0, h: 2.6, kind: 'puerta' }, { c: w * 0.18, w: 2.0, y: 0.7, h: 1.9, kind: 'ventana' }, { c: w * 0.82, w: 2.0, y: 0.7, h: 1.9, kind: 'ventana' }], { glass: true, ext: T / 2 });
-  P.wall(x0, z0, x1, z0, y, H, pared, [{ c: w * 0.75, w: 1.3, y: 0, h: 2.5, kind: 'puerta' }], { ext: T / 2 });
-  P.wall(x0, z0 + T / 2, x0, z1 - T / 2, y, H, pared, [{ c: d * 0.5, w: 1.4, y: 1.0, h: 1.4, kind: 'ventana' }], { glass: true });
+  P.wall(x0, z1, x1, z1, y, H, pared, [{ c: w * 0.5, w: 1.8, y: 0, h: 2.5, kind: 'puerta' }, { c: w * 0.18, w: 2.0, y: 0.6, h: 1.9, kind: 'ventana' }, { c: w * 0.82, w: 2.0, y: 0.6, h: 1.9, kind: 'ventana' }], { ...o, ext: T / 2 });
+  P.wall(x0, z0, x1, z0, y, H, pared, [{ c: w * 0.75, w: 1.3, y: 0, h: 2.5, kind: 'puerta' }], { ...o, ext: T / 2 });
+  P.wall(x0, z0 + T / 2, x0, z1 - T / 2, y, H, pared, [{ c: d * 0.36, w: 1.4, y: 1.0, h: 1.4, kind: 'ventana' }], o);
   P.wall(x1, z0 + T / 2, x1, z1 - T / 2, y, H, pared);
   P.anillo(x0, z0, x1, z1, y, y + 0.4, 'piedra2', { fija: true });
-  P.flatRoof(x0, z0, x1, z1, y + H - T, techo, { parapet: 0.6, pm: pared });
-  if (toldo) P.grupo(() => {
-    P.slope(x0 + 0.3, z1, x1 - 0.3, z1 + 1.6, 2.7, 3.2, '-z', 0.08, toldo);
-    for (let k = 0; k < 6; k++) P.cbox(x0 + 0.3 + ((k + 0.5) * (w - 0.6)) / 6, 2.45, z1 + 1.62, (w - 0.6) / 12, 0.28, 0.06, k % 2 ? toldo : 'lona_blanca', false);
+  P.dentro = null;
+  P.flatRoof(x0, z0, x1, z1, y + H - T, techo, { parapet: 0.6, pm: pared, trim: marco });
+  if (s1 < 0.6) P.grupo(() => { // frente escalonado
+    P.box(-w * 0.3, y + H + 0.72, z1 - 0.1, w * 0.3, y + H + 1.25, z1 + T / 2, pared);
+    P.box(-w * 0.3 - 0.08, y + H + 1.25, z1 - 0.18, w * 0.3 + 0.08, y + H + 1.37, z1 + T / 2 + 0.08, marco, false);
   });
-  if (letrero) P.cbox(0, y + H + 0.3, z1 - 0.1, w * 0.6, 0.8, 0.15, letrero, false);
-  mesada(P, x0 + 1.0, z0 + 1.0, x1 - 2.4, z0 + 1.7, y);
-  estante(P, x0 + 0.5, y, 0.5, false); estante(P, x1 - 0.5, y, 0.5, false);
+  if (toldo) toldoRayado(P, x0 + 0.3, x1 - 0.3, z1 + T / 2, 1.4, 2.62, 3.02, toldo, toldo === 'lona_blanca' ? 'lona_azul' : 'lona_blanca');
+  if (letrero) cartelLocal(P, 0, 3.12, z1 + T / 2, w * 0.68, 0.62, nombre || elegir(NEGOCIOS, (s1 * 11) % 1), letrero);
+  P.grupo(() => { P.cbox(x0 + 2.0, y + H, z0 + 2.0, 1.3, 0.9, 1.1, 'metal'); P.cyl(x0 + 2.0, y + H + 0.9, z0 + 2.0, 0.4, 0.06, 'negro', { seg: 10 }); });
+  mesada(P, x0 + 1.0, z0 + 1.0, x1 - 3.05, z0 + 1.7, y);
+  P.grupo(() => { P.cbox(x0 + 1.6, y + 0.95, z0 + 1.35, 0.42, 0.26, 0.36, 'metal_osc'); P.cbox(x0 + 1.6, y + 1.21, z0 + 1.25, 0.34, 0.16, 0.05, 'luz_azul', false); }); // caja registradora
+  estante(P, x0 + 0.42, y, 2.0, false); estante(P, x1 - 0.42, y, 2.2, false); estante(P, x1 - 0.42, y, 0.2, false, 'madera2');
+  cuadro(P, x0 + 2.4, y + 1.7, z0 + T / 2, '+z', 1.5, 0.8);
+  lampara(P, -1.4, y + H - T, 0.6, 'metal_osc'); lampara(P, 1.4, y + H - T, 0.6, 'metal_osc');
   P.addLoot(0, y, 0.3);
   if (cofre) P.addChest(x1 - 1.0, y, z0 + 1.0, 0);
   P.addLight(0, 3.0, z1 + 0.5);
@@ -741,17 +1014,25 @@ export function granero({ w = 14, d = 11, cofre = true } = {}) {
   const x0 = -w / 2, x1 = w / 2, z0 = -d / 2, z1 = d / 2, y = 0.05, H = 5.2;
   P.footing(x0, z0, x1, z1, 'piedra2');
   P.slab(x0, z0, x1, z1, y, 'tierra', [], 0.35);
-  const red = 'ladrillo', trim = 'blanco';
+  const red = 'granero', trim = 'marco';
   P.wall(x0, z1, x1, z1, y, H, red, [{ c: w / 2, w: 4.2, y: 0, h: 4.2, kind: 'puerta' }, { c: w * 0.5, w: 1.8, y: 4.4, h: 0.6, kind: 'ventana' }], { frame: trim, ext: T / 2 });
   P.wall(x0, z0, x1, z0, y, H, red, [{ c: w / 2, w: 4.2, y: 0, h: 4.2, kind: 'puerta' }], { frame: trim, ext: T / 2 });
   P.wall(x0, z0 + T / 2, x0, z1 - T / 2, y, H, red, [{ c: d * 0.3, w: 1.2, y: 1.3, h: 1.2, kind: 'ventana' }, { c: d * 0.7, w: 1.2, y: 1.3, h: 1.2, kind: 'ventana' }], { frame: trim });
   P.wall(x1, z0 + T / 2, x1, z1 - T / 2, y, H, red, [{ c: d * 0.5, w: 1.4, y: 0, h: 2.5, kind: 'puerta' }], { frame: trim });
-  // cruces blancas en los portones
-  for (const zz of [z1 + 0.18, z0 - 0.18]) {
-    P.cbox(0, y + 4.2, zz, 4.5, 0.2, 0.08, trim, false);
-    P.cbox(-2.2, y, zz, 0.2, 4.3, 0.08, trim, false);
-    P.cbox(2.2, y, zz, 0.2, 4.3, 0.08, trim, false);
+  // portones corredizos abiertos: cuelgan de un riel, con su cruz blanca
+  for (const s of [1, -1]) {
+    const zc = s * (z1 + T / 2), z = (v) => zc + s * v;
+    P.grupo(() => {
+      P.box(-4.7, y + 4.42, z(0), 4.7, y + 4.52, z(0.13), 'metal_osc', false);
+      for (const l of [-1, 1]) {
+        const xa = l * 2.4, xb = l * 4.5;
+        P.box(xa, y + 0.15, z(0.02), xb, y + 4.4, z(0.07), 'granero2', false);
+        for (const [a, b, c, e] of [[xa, xb, 0.15, 0.35], [xa, xb, 4.2, 4.4], [xa, xb, 2.15, 2.35], [xa, xa + l * 0.2, 0.36, 4.19], [xb - l * 0.2, xb, 0.36, 4.19]]) P.box(a, y + c, z(0.06), b, y + e, z(0.11), trim, false);
+        for (const [c, e] of [[0.35, 2.15], [2.35, 4.2]]) { P.tube([xa + l * 0.15, y + c, z(0.08)], [xb - l * 0.15, y + e, z(0.08)], 0.05, trim, 4); P.tube([xa + l * 0.15, y + e, z(0.08)], [xb - l * 0.15, y + c, z(0.08)], 0.05, trim, 4); }
+      }
+    });
   }
+  P.anillo(x0, z0, x1, z1, y, y + 0.5, 'piedra', { fija: true });
   // altillo (heno) en la mitad izquierda, con escalera
   // (altillo a 2.95 m: queda 1.95 m libre hasta el cielorraso, se camina parado)
   const ly = y + 2.95, lx1 = x0 + 5.5, st = z1 - 0.4 - 3.4;
@@ -779,7 +1060,7 @@ export function granero({ w = 14, d = 11, cofre = true } = {}) {
     P.slope(x0 - 0.4, z0 - 0.5, x1 + 0.4, z0 + q, ty + T - 0.3, ty + 2.4 + 0.2, '+z', 0.2, roof);
     P.slope(x0 - 0.4, z0 + q - 0.05, x1 + 0.4, zm, ty + 2.4 + 0.2, ty + 3.5 + 0.2, '+z', 0.2, roof);
     for (const x of [x0, x1]) {
-      P.box(x - T / 2, ty + T, z0 - T / 2, x + T / 2, ty + 2.4, zm, red, false);
+      P.ramp(x - T / 2, ty + T, z0, x + T / 2, ty + 2.4, z0 + q, '+z', red, false); P.box(x - T / 2, ty + T, z0 + q, x + T / 2, ty + 2.4, zm, red, false);
       P.tri(x - T / 2, ty + 2.4, z0 + q, x + T / 2, ty + 3.5, zm + (zm - z0 - q), 'z', red);
     }
   });
@@ -790,10 +1071,19 @@ export function granero({ w = 14, d = 11, cofre = true } = {}) {
     P.slope(x0 - 0.4, z1 - q, x1 + 0.4, z1 + 0.5, ty + T - 0.3, ty + 2.4 + 0.2, '-z', 0.2, roof);
     P.slope(x0 - 0.4, zm, x1 + 0.4, z1 - q + 0.05, ty + 2.4 + 0.2, ty + 3.5 + 0.2, '-z', 0.2, roof);
     for (const x of [x0, x1]) {
-      P.box(x - T / 2, ty + T, zm, x + T / 2, ty + 2.4, z1 + T / 2, red, false);
+      P.ramp(x - T / 2, ty + T, z1 - q, x + T / 2, ty + 2.4, z1, '-z', red, false); P.box(x - T / 2, ty + T, zm, x + T / 2, ty + 2.4, z1 - q, red, false);
       P.tri(x - T / 2, ty + 2.4, zm - (z1 - q - zm), x + T / 2, ty + 3.5, z1 - q, 'z', red);
     }
   });
+  // puerta del altillo en los costados, con su cruz, y veleta en la cumbrera
+  for (const s of [1, -1]) P.grupo(() => {
+    const x = (v) => s * (x1 + T / 2 + v);
+    P.box(x(-0.02), ty + 0.75, -0.75, x(0.05), ty + 2.25, 0.75, 'granero2', false);
+    for (const [ya, yb, za, zb] of [[0.7, 0.85, -0.85, 0.85], [2.15, 2.3, -0.85, 0.85], [0.86, 2.14, -0.85, -0.7], [0.86, 2.14, 0.7, 0.85]]) P.box(x(-0.02), ty + ya, za, x(0.09), ty + yb, zb, trim, false);
+    for (const l of [1, -1]) P.tube([x(0.05), ty + 0.8, -0.75 * l], [x(0.05), ty + 2.2, 0.75 * l], 0.05, trim, 4);
+    P.solid({ x0: Math.min(x(-0.25), x(0.09)), x1: Math.max(x(-0.25), x(0.09)), z0: -0.85, z1: 0.85, y0: ty + 0.7, y1: ty + 2.3 }); P.solids[P.solids.length - 1].alto = true;
+  });
+  P.grupo(() => { const yv = ty + 3.6; P.solid({ x0: -0.05, x1: 0.05, z0: -0.05, z1: 0.05, y0: yv - 0.25, y1: yv + 1.3 }); P.cbox(0, yv, 0, 0.06, 1.3, 0.06, 'metal_osc', false); P.cbox(0, yv + 0.8, 0, 1.0, 0.05, 0.05, 'metal_osc', false); P.cbox(0, yv + 1.2, 0, 1.3, 0.06, 0.05, 'dorado', false); P.cbox(-0.55, yv + 1.1, 0, 0.3, 0.26, 0.05, 'dorado', false); P.cbox(0.7, yv + 1.15, 0, 0.16, 0.16, 0.08, 'rojo', false); });
   P.addLoot(0, y, 0); P.addLoot(x0 + 3.5, ly, 0);
   if (cofre) P.addChest(x0 + 1.2, ly, z1 - 1.0, 1);
   return P;
@@ -817,10 +1107,13 @@ export function silo({ r = 3, h = 12, m = 'chapa', techo = 'chapa_roja' } = {}) 
     const y0 = 0.1 + (k / steps) * h, y1 = 0.1 + ((k + 1) / steps) * h;
     const side = k % 4;
     const o = r + 0.75;
-    if (side === 0) P.stairs(-1.5, o - 0.7, 1.5, o + 0.7, y0, y1, '+x', 'metal_osc');
-    if (side === 1) P.stairs(o - 0.7, -1.5, o + 0.7, 1.5, y0, y1, '-z', 'metal_osc');
-    if (side === 2) P.stairs(-1.5, -o - 0.7, 1.5, -o + 0.7, y0, y1, '-x', 'metal_osc');
-    if (side === 3) P.stairs(-o - 0.7, -1.5, -o + 0.7, 1.5, y0, y1, '+z', 'metal_osc');
+    if (side === 0) P.stairs(-1.5, o - 0.7, 1.5, o + 0.7, y0, y1, '+x', 'metal');
+    if (side === 1) P.stairs(o - 0.7, -1.5, o + 0.7, 1.5, y0, y1, '-z', 'metal');
+    if (side === 2) P.stairs(-1.5, -o - 0.7, 1.5, -o + 0.7, y0, y1, '-x', 'metal');
+    if (side === 3) P.stairs(-o - 0.7, -1.5, -o + 0.7, 1.5, y0, y1, '+z', 'metal');
+    // ménsulas: de la pared del silo al borde de cada tramo
+    const [ux, uz] = [[0, 1], [1, 0], [0, -1], [-1, 0]][side];
+    if (y0 > 3) P.grupo(() => { for (const u of [-1.1, 1.1]) { const yb = y0 + (y1 - y0) * (0.5 + (u / 3) * (side % 3 ? -1 : 1)) - 0.34; P.tube([ux * (r - 0.2) + uz * u, yb - 0.6, uz * (r - 0.2) + ux * u], [ux * (r + 1.35) + uz * u, yb, uz * (r + 1.35) + ux * u], 0.05, 'metal_osc', 4); } });
   }
   return P;
 }
@@ -1046,6 +1339,9 @@ export function palafito({ w = 7, d = 6, alto = 2.4, pared = 'madera2', techo = 
   // escalera hasta el agua
   if (escalera === '+z') P.stairs(-0.8, z1 + 2.4, 0.8, z1 + 2.4 + y * 1.2, -0.6, y, '-z', 'madera');
   cama(P, x0 + 1.0, y, z0 + 1.4, false, 'tela2');
+  estante(P, x1 - 0.42, y, z1 - 1.4, false, 'madera_osc');
+  P.box(-1.0, y, -1.2, 1.0, y + 0.02, 1.0, 'lona_verde', false);
+  lampara(P, 0.4, y + 3.2 - T, 0, 'lona_amarilla');
   mesa(P, x1 - 1.6, y, 0, 1.2, 0.8);
   P.addLoot(0, y, 0);
   if (cofre) P.addChest(x1 - 0.9, y, z0 + 0.9, 0);
@@ -1070,6 +1366,7 @@ export function pasarela({ L = 12, w = 2, y = 0.8 } = {}) {
 export function adobe({ w = 8, d = 7, pisos = 1, pared = 'adobe', marco = 'madera_osc', cofre = true, toldo = 'lona_amarilla' } = {}) {
   const P = new Plano();
   const x0 = -w / 2, x1 = w / 2, z0 = -d / 2, z1 = d / 2, H = 3.6;
+  P.dentro = 'int_ocre';
   P.footing(x0, z0, x1, z1, 'adobe2');
   P.slab(x0, z0, x1, z1, 0.05, 'baldosa', [], 0.35);
   for (let p = 0; p < pisos; p++) {
@@ -1095,13 +1392,15 @@ export function adobe({ w = 8, d = 7, pisos = 1, pared = 'adobe', marco = 'mader
   P.box(ex - 1.35, -0.5, z0 - T / 2, ex, ty, z0 + 1.9, pared);
   P.box(ex - 1.45, ty, z0 - T / 2, ex, ty + 0.5, z0 + 0.1, pared);
   if (toldo) P.grupo(() => {
-    P.slope(x0 + w * 0.2, z1, x1 - 0.4, z1 + 1.8, 2.5, 2.9, '-z', 0.06, toldo);
+    toldoRayado(P, x0 + w * 0.2, x1 - 0.4, z1 + T / 2, 1.65, 2.55, 2.9, toldo, 'lona_blanca');
     for (const x of [x0 + w * 0.2 + 0.1, x1 - 0.5]) P.cbox(x, 0.05, z1 + 1.7, 0.12, 2.5, 0.12, 'madera_osc');
   });
   // vasijas
   P.cyl(x1 - 0.6, 0.05, z1 + 0.6, 0.35, 0.8, 'adobe2', { r2: 0.2, seg: 8, solid: true });
   P.cyl(x1 - 1.3, 0.05, z1 + 0.5, 0.3, 0.6, 'techo_terracota', { r2: 0.18, seg: 8, solid: true });
-  estante(P, x1 - 0.5, 0.05, 0, false, 'madera_osc');
+  estante(P, x1 - 0.42, 0.05, z0 + 1.2, false, 'madera_osc');
+  P.box(x0 + 1.0, 0.05, -1.0, x0 + 3.4, 0.07, 1.1, 'lona_roja', false);
+  lampara(P, x0 + 2.2, 0.05 + H - T, 0, 'techo_terracota', 0.12); cuadro(P, x0 + T / 2, 1.7, z0 + 1.2, '+x', 0.8, 0.6);
   mesa(P, x0 + 2.2, 0.05, 0, 1.4, 0.9, 'madera');
   P.addLoot(x0 + w * 0.6, 0.05, z0 + 1.5);
   P.addLoot(0, ty, 0);
@@ -1192,7 +1491,7 @@ export function capilla({ cofre = true } = {}) {
 // Estación de servicio: surtidores con techo y un local.
 export function estacion() {
   const P = new Plano();
-  const L = local({ w: 9, d: 7, pared: 'blanco', toldo: null, letrero: 'rojo', cofre: true });
+  const L = local({ w: 9, d: 7, pared: 'blanco', toldo: null, letrero: 'rojo', cofre: true, nombre: 'ESTACIÓN' });
   merge(P, L, 0, -7);
   P.footing(-9, -2, 9, 8, 'hormigon2', 0.8, 0.06, { macizo: true, borde: 0 });
   for (const x of [-5, 5]) for (const z of [1, 6]) P.cbox(x, 0.05, z, 0.45, 5.2, 0.45, 'blanco');
@@ -1337,13 +1636,23 @@ export function calesita({ cofre = true } = {}) {
     const a = (k / 10) * Math.PI * 2, x = Math.cos(a) * 5, z = Math.sin(a) * 5;
     P.grupo(() => {
       P.cyl(x, 0.5, z, 0.08, 5, 'amarillo_seg', { seg: 6, solid: true });
-      P.cbox(x, 1.6 + (k % 2) * 0.5, z, 0.5, 0.9, 1.4, ['blanco_puro', 'lila', 'celeste', 'rosa'][k % 4]);
+      // caballito: mira para el lado en que gira
+      const y = 1.6 + (k % 2) * 0.5, s = x > 0 ? 1 : -1, m = ['blanco_puro', 'lila', 'celeste', 'rosa'][k % 4], c = ['rojo', 'amarillo_seg', 'azul', 'verde'][k % 4];
+      const pz = (a, b, ya, yb, za, zb, mm) => P.box(x + a, y + ya, z + s * za, x + b, y + yb, z + s * zb, mm, false);
+      P.solid({ x0: x - 0.25, x1: x + 0.25, z0: z - 0.7, z1: z + 0.7, y0: y, y1: y + 1.0 });
+      pz(-0.2, 0.2, 0.3, 0.66, -0.45, 0.4, m); // cuerpo
+      pz(-0.14, 0.14, 0.5, 0.96, 0.28, 0.52, m); pz(-0.12, 0.12, 0.74, 0.99, 0.4, 0.7, m); // cuello y cabeza
+      pz(-0.05, 0.05, 0.6, 1.0, 0.18, 0.3, c); pz(-0.06, 0.06, 0.2, 0.6, -0.62, -0.44, c); // crin y cola
+      pz(-0.22, 0.22, 0.45, 0.71, -0.16, 0.14, c); // montura
+      for (const a of [-0.13, 0.13]) { pz(a - 0.06, a + 0.06, 0, 0.32, -0.42, -0.28, m); pz(a - 0.06, a + 0.06, 0.05, 0.32, 0.26, 0.4, m); }
     });
   }
   P.grupo(() => {
     P.cyl(0, 5.5, 0, 7.5, 2.4, 'lona_roja', { r2: 0.5, seg: 20 });
     for (let k = 0; k < 20; k++) { const a = (k / 20) * Math.PI * 2; P.cbox(Math.cos(a) * 7.3, 5.2, Math.sin(a) * 7.3, 0.6, 0.35, 0.6, k % 2 ? 'lona_amarilla' : 'lona_roja', false); }
     P.solidCyl({ x: 0, z: 0, r: 6.5, y0: 5.5, y1: 6.3 });
+    P.sphere(0, 8.1, 0, 0.4, 'dorado', { seg: 8 });
+    for (let k = 0; k < 10; k++) { const a = ((k + 0.5) / 10) * Math.PI * 2; P.sphere(Math.cos(a) * 7.35, 5.12, Math.sin(a) * 7.35, 0.12, 'luz', { seg: 5 }); }
   });
   P.addLoot(3, 0.5, 0);
   if (cofre) P.addChest(-2, 0.5, 0, 0);
@@ -1375,15 +1684,28 @@ export function rueda() {
   for (let k = 0; k < 12; k++) {
     const a = (k / 12) * Math.PI * 2, x = Math.cos(a) * R, y = cy + Math.sin(a) * R;
     P.grupo(() => {
-      P.cbox(x, y - 2.2, 0, 1.6, 1.6, 1.6, ['celeste', 'amarillo', 'lila', 'menta'][k % 4]);
-      P.cbox(x, y - 0.6, 0, 1.8, 0.2, 1.8, 'blanco');
+      const col = ['azul', 'amarillo_seg', 'rojo', 'verde'][k % 4];
+      P.cbox(x, y - 2.2, 0, 1.6, 0.8, 1.6, col); P.cbox(x, y - 2.02, 0, 1.64, 0.14, 1.64, 'blanco_puro', false);
+      P.cbox(x, y - 1.4, 0, 1.46, 0.8, 1.46, 'vidrio');
+      for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) P.cbox(x + i * 0.74, y - 1.4, j * 0.74, 0.1, 0.8, 0.1, 'blanco_puro', false);
+      P.cbox(x, y - 0.6, 0, 1.8, 0.2, 1.8, col); P.cbox(x, y - 0.4, 0, 1.2, 0.12, 1.2, 'blanco_puro', false);
       P.tube([x, y - 0.4, 0], [x, y, 0], 0.06, 'metal_osc', 4);
       P.tube([x, y, -1.0], [x, y, 1.0], 0.07, 'metal_osc', 4); // barra entre los dos aros, de donde cuelga
     });
   }
   // cabina de abajo para subirse (es sólo una plataforma)
   P.box(-3, 0, -3.5, 3, 0.45, -2.0, 'madera');
-  P.cbox(0, 0, 3.2, 2.4, 2.6, 1.8, 'lila');
+  // boletería
+  P.grupo(() => {
+    P.cbox(0, 0, 3.2, 2.4, 2.6, 1.8, 'lila');
+    P.cbox(0, 0, 3.2, 2.5, 0.25, 1.9, 'blanco_puro', false);
+    P.box(-0.7, 1.1, 4.08, 0.7, 2.0, 4.12, 'ventanal', false); P.box(-0.85, 1.0, 4.08, 0.85, 1.08, 4.24, 'madera', false);
+    for (const x of [-0.78, 0.78]) P.box(x - 0.06, 1.08, 4.08, x + 0.06, 2.06, 4.15, 'blanco_puro', false);
+    P.cbox(0, 2.6, 3.2, 2.7, 0.14, 2.1, 'blanco_puro', false);
+    P.cyl(0, 2.74, 3.2, 1.5, 0.9, 'lona_roja', { r2: 0.05, seg: 4 });
+  });
+  toldoRayado(P, -1.1, 1.1, 4.1, 0.7, 2.15, 2.4, 'lona_roja');
+  P.signs = [{ x: 0, y: 0.92, z: 4.1, w: 1.9, h: 0.5, text: 'BOLETOS', face: 0, d: 0.01, una: true, g: P.ng - 1, color: '#fff3d6', ink: '#7a3fa0' }];
   P.addLoot(0, 0.45, -2.8);
   return P;
 }
@@ -1398,10 +1720,19 @@ export function kiosco({ m = 'rosa', lona = 'lona_roja' } = {}) {
   P.wall(2.2, -1.65, 2.2, 1.65, 0.05, 2.5, m, [{ c: 1.6, w: 1.2, y: 0, h: 2.2, kind: 'puerta' }]);
   P.wall(-2.2, 1.8, 2.2, 1.8, 0.05, 2.5, m, [{ c: 2.2, w: 3.0, y: 1.0, h: 1.3, kind: 'hueco' }], { ext: T / 2 });
   P.flatRoof(-2.2, -1.8, 2.2, 1.8, 2.55, 'blanco', { parapet: 0, inset: -T / 2 });
-  P.slope(-2.3, 1.8, 2.3, 3.0, 2.3, 2.7, '-z', 0.06, lona);
+  toldoRayado(P, -2.3, 2.3, 1.8 + T / 2, 1.2, 2.35, 2.75, lona);
+  // mostrador y cartelito del frente
+  P.grupo(() => { P.box(-1.6, 1.0, 1.8 + T / 2, 1.6, 1.07, 1.8 + T / 2 + 0.14, 'madera', false); P.box(-1.45, 0.3, 1.8 + T / 2 - 0.01, 1.45, 0.9, 1.8 + T / 2 + 0.04, 'blanco_puro', false); });
+  P.signs = [{ x: 0, y: 0.86, z: 1.8 + T / 2 + 0.04, w: 2.7, h: 0.52, text: 'HELADOS', face: 0, d: 0.005, una: true, g: P.ng, color: '#fff3d6', ink: '#d9417a' }];
+  // atrás: ventana tapada con afiches
+  cuadro(P, -1.1, 1.0, -1.8 - T / 2, '-z', 1.3, 1.0); cuadro(P, 0.9, 1.0, -1.8 - T / 2, '-z', 1.0, 1.0);
+  P.box(-2.0, 0.05, 0, -1.7, 1.0, 1.4, 'blanco');
+  // helado gigante arriba del techo
   P.grupo(() => {
-    P.cbox(0, 2.85, 0, 2.6, 1.2, 0.4, 'amarillo');
-    P.sphere(0, 4.1, 0, 0.9, 'naranja', { seg: 10 });
+    P.cbox(0, 2.85, 0, 1.3, 0.25, 1.3, 'blanco_puro');
+    P.cyl(0, 3.1, 0, 0.12, 1.5, 'heno', { r2: 0.6, seg: 8, solid: true });
+    P.cyl(0, 4.5, 0, 0.66, 0.16, 'cuero', { seg: 8 });
+    P.sphere(-0.24, 4.85, 0, 0.46, 'rosa', { seg: 8 }); P.sphere(0.26, 4.87, 0.05, 0.46, 'blanco_puro', { seg: 8 }); P.sphere(0, 5.35, 0, 0.46, 'verdeagua', { seg: 8 }); P.sphere(0, 5.86, 0, 0.12, 'rojo', { seg: 6 });
   });
   P.addLoot(0, 0.05, 0);
   return P;
@@ -1411,6 +1742,7 @@ export function kiosco({ m = 'rosa', lona = 'lona_roja' } = {}) {
 export function laboratorio({ w = 14, d = 10, cofre = true } = {}) {
   const P = new Plano();
   const x0 = -w / 2, x1 = w / 2, z0 = -d / 2, z1 = d / 2, y = 0.05, H = 4;
+  P.dentro = 'int_gris'; P.cielo = 'cielo';
   P.footing(x0, z0, x1, z1, 'hormigon2');
   P.slab(x0, z0, x1, z1, y, 'baldosa', [], 0.35);
   P.wall(x0, z1, x1, z1, y, H, 'blanco_puro', [{ c: w * 0.3, w: 1.8, y: 0, h: 2.6, kind: 'puerta' }, { c: w * 0.7, w: 5, y: 0.8, h: 2.4, kind: 'ventana' }], { frame: 'metal_osc', glass: true, ext: T / 2 });
@@ -1437,6 +1769,14 @@ export function laboratorio({ w = 14, d = 10, cofre = true } = {}) {
   mesada(P, x0 + 0.6, z0 + 0.6, x0 + 5, z0 + 1.4, y);
   mesada(P, x1 - 4.5, z1 - 1.4, x1 - 0.6, z1 - 0.6, y);
   mesa(P, 0, y, 0, 2.4, 1.2, 'blanco');
+  // consola con pantallas contra la pared izquierda, tubos de muestras y armario
+  P.grupo(() => {
+    P.box(x0 + T / 2, y, -1.8, x0 + 0.95, y + 0.85, 1.8, 'metal_osc'); P.box(x0 + T / 2, y + 0.85, -1.8, x0 + 0.5, y + 2.2, 1.8, 'metal');
+    for (let k = 0; k < 3; k++) { const z = -1.2 + k * 1.2; P.box(x0 + 0.49, y + 1.15, z - 0.5, x0 + 0.53, y + 2.0, z + 0.5, k === 1 ? 'neon_rosa' : 'luz_azul', false); P.box(x0 + 0.6, y + 0.85, z - 0.35, x0 + 0.85, y + 0.88, z + 0.35, 'negro', false); }
+  });
+  for (const x of [x1 - 3.4, x1 - 2.2]) P.grupo(() => { P.cyl(x, y, z0 + 0.9, 0.42, 0.3, 'metal_osc', { seg: 10, solid: true }); P.cyl(x, y + 0.3, z0 + 0.9, 0.34, 1.5, x > x1 - 3 ? 'luz_azul' : 'neon_rosa', { seg: 10, solid: true }); P.cyl(x, y + 1.8, z0 + 0.9, 0.42, 0.25, 'metal_osc', { seg: 10, solid: true }); });
+  estante(P, x1 - 0.42, y, -2.7, false, 'metal'); planta(P, x0 + 4.9, y, z1 - 0.6, 1.2);
+  for (const x of [-4, 0, 4]) P.grupo(() => { P.cbox(x, y + H - T - 0.1, 0, 1.8, 0.1, 0.35, 'blanco_puro', false); P.cbox(x, y + H - T - 0.13, 0, 1.6, 0.04, 0.22, 'luz', false); });
   P.cbox(x0 + 1.2, y + 0.95, z0 + 1.0, 0.6, 0.45, 0.4, 'negro');
   P.addLoot(-2, y, 1.5); P.addLoot(2, y + H, 0);
   if (cofre) P.addChest(x0 + 1.0, y, z1 - 1.0, 1);
@@ -1519,21 +1859,35 @@ export function antena({ h = 30 } = {}) {
 
 // Cabaña de troncos (montaña).
 export function cabana({ w = 8, d = 7, cofre = true, techo = 'techo_marron', nieve = true, porche = true } = {}) {
-  const P = casa({ w, d, pisos: 1, pared: 'tronco', techo, marco: 'madera_osc', piso: 'madera', cofre, chimenea: true, porche, base: 'piedra', rise: 3.0 });
+  const P = casa({ w, d, pisos: 1, pared: 'tronco', techo, marco: 'madera_osc', piso: 'madera', cofre, chimenea: true, porche, base: 'piedra', rise: 3.0, rustica: true });
   // troncos horizontales salientes en las esquinas
-  for (const [x, z] of [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]]) for (let y = 0.4; y < 4; y += 0.45) P.tube([x - 0.3, y, z], [x + 0.3, y, z], 0.16, 'madera_osc', 6);
+  for (const [x, z] of [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]]) for (let y = 0.4; y < 4; y += 0.45) { P.tube([x - 0.34, y, z], [x + 0.34, y, z], 0.17, 'tronco', 6); P.tube([x, y + 0.22, z - 0.34], [x, y + 0.22, z + 0.34], 0.17, 'tronco', 6); }
   if (nieve) P.nieve();
   return P;
 }
 
 // Refugio grande de montaña (dos pisos, balcón).
 export function lodge({ cofre = true } = {}) {
-  const P = casa({ w: 14, d: 10, pisos: 2, pared: 'madera2', techo: 'techo_negro', marco: 'madera_osc', piso: 'madera', cofre, chimenea: true, base: 'piedra', rise: 4.0, balcon: true });
+  const P = casa({ w: 14, d: 10, pisos: 2, pared: 'madera2', techo: 'techo_negro', marco: 'madera_osc', piso: 'madera', cofre, chimenea: true, base: 'piedra', rise: 4.0, balcon: true, rustica: true });
   const y = STOREY + 0.05;
   P.box(-7, y - 0.3, 5 + T / 2, 7, y, 7.4, 'madera');
   P.rail(-7, 7.4, 7, 7.4, y, 'madera_osc'); P.rail(-7, 5.1, -7, 7.4, y, 'madera_osc'); P.rail(7, 5.1, 7, 7.4, y, 'madera_osc');
   for (const x of [-6.6, 0, 6.6]) P.cbox(x, -0.5, 7.0, 0.35, y + 0.2, 0.35, 'tronco');
-  P.slope(-7.3, 5, 7.3, 7.8, y + 2.5, y + 3.2, '-z', 0.15, 'techo_negro');
+  P.grupo(() => { // alero del balcón con sus postes
+    P.slope(-7.3, 5, 7.3, 7.8, y + 2.5, y + 3.2, '-z', 0.15, 'techo_negro');
+    for (const x of [-6.9, -2.3, 2.3, 6.9]) P.cbox(x, y, 7.3, 0.2, 2.5, 0.2, 'tronco');
+  });
+  // hogar encendido contra la pared del fondo, alfombra y mesa larga; arriba, más camas
+  P.grupo(() => {
+    P.box(0.4, 0.05, -5 + T / 2, 2.2, 2.6, -4.3, 'piedra'); P.box(0.25, 1.35, -5 + T / 2, 2.35, 1.5, -4.15, 'madera_osc');
+    P.box(0.8, 0.07, -4.31, 1.8, 1.1, -4.27, 'negro', false);
+    for (const [a, b, h] of [[0.95, 1.2, 0.4], [1.2, 1.45, 0.62], [1.45, 1.65, 0.35]]) P.box(a, 0.12, -4.29, b, 0.12 + h, -4.25, 'luz_roja', false);
+    P.box(1.2, 0.12, -4.27, 1.42, 0.45, -4.24, 'luz', false);
+  });
+  P.box(-0.6, 0.05, -3.6, 3.2, 0.07, -1.0, 'tela2', false);
+  mesa(P, 3.6, 0.05, 1.8, 2.6, 1.1, 'madera'); silla(P, 2.9, 0.05, 2.7); silla(P, 4.3, 0.05, 2.7);
+  lampara(P, 3.6, STOREY + 0.05 - T, 1.8, 'lona_roja'); lampara(P, 0, STOREY + 0.05 - T, 0, 'lona_roja');
+  cama(P, -2.6, y, -3.8, false, 'lona_roja'); cama(P, 2.4, y, -3.8, false, 'lona_azul');
   P.nieve();
   P.addLoot(0, y, 6.2);
   return P;
@@ -1557,9 +1911,10 @@ export function tolva() {
   const P = new Plano();
   for (const [x, z] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) P.cbox(x, -1, z, 0.5, 7, 0.5, 'oxido');
   P.box(-2.5, 6, -2.5, 2.5, 6.3, 2.5, 'metal_osc');
-  P.cyl(0, 6.3, 0, 3.0, 3.5, 'amarillo_seg', { r2: 3.0, seg: 4, solid: true });
-  P.cyl(0, 3.5, 0, 0.6, 2.5, 'metal_osc', { r2: 2.2, seg: 4 });
-  P.ramp(-0.8, 0, 3, 0.8, 9, 18, '-z', 'metal_osc', true, 0);
+  P.grupo(() => { P.cyl(0, 6.3, 0, 3.0, 3.5, 'chapa_ama', { r2: 3.0, seg: 4, solid: true }); for (const yy of [6.3, 7.9, 9.6]) P.cyl(0, yy, 0, 3.12, 0.22, 'metal_osc', { seg: 4 }); });
+  P.cyl(0, 3.5, 0, 0.6, 2.5, 'chapa', { r2: 2.2, seg: 4 });
+  P.ramp(-0.8, 0, 3, 0.8, 9, 18, '-z', 'hormigon', true, 0);
+  P.grupo(() => { P.slope(-0.6, 3, 0.6, 18, 0.02, 9.02, '-z', 0.05, 'goma'); for (const x of [-0.82, 0.68]) P.slope(x, 3, x + 0.14, 18, 0.06, 9.06, '-z', 0.3, 'chapa_ama'); });
   for (let z = 5; z < 18; z += 4) P.cbox(0, -1, z, 0.4, 9 * (18 - z) / 15 + 0.6, 0.4, 'oxido', false);
   P.stairs(2.6, -2.5, 3.9, 3.5, 0.05, 6.3, '-z', 'metal', { rail: 'amarillo_seg' });
   P.box(2.4, 6.0, -4.4, 3.9, 6.3, -2.5, 'metal');
@@ -1815,7 +2170,7 @@ export function claseDe(m) {
   if (p[1] === 'm') return 'metal';
   if (p[1] === 'v') return 'piedra';
   const pat = p[2] || 0;
-  if ([2, 8, 9, 12].includes(pat)) return 'madera';
+  if ([2, 8, 9, 12, 13, 14, 15].includes(pat)) return 'madera';
   if ([1, 3, 5, 6, 7, 10, 11].includes(pat)) return 'piedra';
   if (pat === 4) return 'metal';
   if (/^(metal|negro|goma|amarillo_seg|luz)/.test(m)) return 'metal';
@@ -1991,7 +2346,8 @@ export function merge(dst, src, dx = 0, dz = 0, dy = 0) {
   for (const l of src.loot) dst.loot.push({ x: l.x + dx, y: l.y + dy, z: l.z + dz });
   for (const c of src.chests) dst.chests.push({ ...c, x: c.x + dx, y: c.y + dy, z: c.z + dz });
   for (const l of src.lights) dst.lights.push({ x: l.x + dx, y: l.y + dy, z: l.z + dz });
-  if (src.signs) dst.signs = [...(dst.signs || []), ...src.signs.map((g) => ({ ...g, x: g.x + dx, y: g.y + dy, z: g.z + dz }))];
+  for (const n of src.niveles) if (!dst.niveles.includes(n + dy)) dst.niveles.push(n + dy);
+  if (src.signs) dst.signs = [...(dst.signs || []), ...src.signs.map((g) => ({ ...g, g: g.g === undefined ? undefined : g.g + off, x: g.x + dx, y: g.y + dy, z: g.z + dz }))];
   return dst;
 }
 

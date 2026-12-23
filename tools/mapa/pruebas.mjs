@@ -214,6 +214,17 @@ function alcance(name, opts = {}, entrada = 0) {
   w.chestSpots.forEach((l) => chk(l, 'cofre'));
   console.log('lugares de loot y cofres del mapa revisados:', w.lootSpots.length + w.chestSpots.length);
 }
+// Carteles de los negocios: con nombre, sin repetirse en el mismo pueblo y atados a una pieza (si se rompe, se va el texto).
+{
+  const neg = world.signs.filter((g) => g.una), vistos = new Set();
+  for (const g of neg) if (g.pz < 0 || !world.piezas[g.pz]) fail(`cartel "${g.text}" sin pieza`);
+  for (const p of world.placed) {
+    if (!['edificio', 'local'].includes(p.name)) continue;
+    for (const g of p.P.signs || []) { if (g.y > 5) continue; const k = `${p.town}|${g.text}`; if (vistos.has(k)) fail(`negocio repetido: ${k}`); vistos.add(k); }
+  }
+  if (vistos.size < 20) fail(`solo ${vistos.size} negocios con cartel`);
+  console.log(`carteles de una cara: ${neg.length}, negocios: ${vistos.size}`);
+}
 await import('./visuales.mjs').then((m) => m.pruebasVisuales({ alcances, world, fail }));
 await import('./caminos.mjs').then((m) => m.pruebaCaminos({ world, fail }));
 console.log(fails ? `${fails} fallas` : 'todo OK');

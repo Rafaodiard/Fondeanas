@@ -437,7 +437,7 @@ export class World {
       dePieza(this.sol.addCyl(x + cx, z + cz, cy.r, base + cy.y0, base + cy.y1, name), cy.g);
     }
     for (const l of P.loot) { const [lx, lz] = rot2(l.x, l.z, r); this.lootSpots.push({ x: x + lx, y: base + l.y, z: z + lz }); }
-    for (const g of P.signs || []) { const [lx, lz] = rot2(g.x, g.z, r); this.signs.push({ ...g, x: x + lx, y: base + g.y, z: z + lz, r }); }
+    for (const g of P.signs || []) { const [lx, lz] = rot2(g.x, g.z, r); this.signs.push({ ...g, x: x + lx, y: base + g.y, z: z + lz, r, pz: ids.get(g.g) ?? -1 }); }
     for (const ch of P.chests) { const [lx, lz] = rot2(ch.x, ch.z, r); this.chestSpots.push({ x: x + lx, y: base + ch.y, z: z + lz, rot: ((ch.rot + r) * Math.PI) / 2 }); }
     this.baseLoot = this.lootSpots.length;
     this.placed.push({ name, P, r, x, y: base, z, fp, town: town?.id, piezas: local, ids, lista: pz.lista });
@@ -451,6 +451,7 @@ export class World {
     pz.rota = true;
     for (const s of pz.solids) this.sol.remove(s);
     if (this.lotePz) { this.lotePz.get(id)?.ocultar(id); for (const L of this.lotesChoque) L.ocultar(id); }
+    this.ocultarCarteles(id);
     return pz;
   }
 
@@ -1136,40 +1137,75 @@ export class World {
   }
 
   // Carteles (nombres de pueblos e indicadores de caminos): texto dibujado en un canvas, en las dos caras.
+  // Textos de carteles, indicadores y negocios: todos en una sola imagen y una sola malla (una llamada de dibujo).
   buildSigns(scene) {
-    if (typeof document === 'undefined') return;
-    const tex = (g, flip) => {
-      const cv = document.createElement('canvas');
-      cv.width = 512; cv.height = Math.max(64, Math.round((512 * g.h) / g.w));
-      const ctx = cv.getContext('2d');
-      ctx.fillStyle = g.color; ctx.fillRect(0, 0, cv.width, cv.height);
-      ctx.strokeStyle = g.ink; ctx.globalAlpha = 0.85; ctx.lineWidth = Math.max(4, cv.height * 0.05);
-      ctx.strokeRect(ctx.lineWidth, ctx.lineWidth, cv.width - ctx.lineWidth * 2, cv.height - ctx.lineWidth * 2);
-      ctx.globalAlpha = 1; ctx.fillStyle = g.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      let text = g.text;
-      if (g.dir) text = flip ? `◀  ${text}` : `${text}  ▶`;
-      let fs = Math.round(cv.height * 0.55);
-      ctx.font = `bold ${fs}px system-ui, sans-serif`;
-      while (ctx.measureText(text).width > cv.width - 50 && fs > 14) { fs -= 2; ctx.font = `bold ${fs}px system-ui, sans-serif`; }
-      ctx.fillText(text, cv.width / 2, cv.height / 2 + fs * 0.06);
-      const t = new THREE.CanvasTexture(cv);
-      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-      return t;
-    };
+    this.carteles = null;
+    if (typeof document === 'undefined' || !this.signs.length) return;
+    const ANCHO = 2048, CW = 340, M = 4, celdas = new Map(), caras = [];
     for (const g of this.signs) {
       const ang = ((g.r + (g.face || 0)) * Math.PI) / 2;
       const nx = Math.sin(ang), nz = Math.cos(ang); // normal de la cara del frente
       // ¿la flecha del frente apunta a la derecha? (derecha de quien mira el frente = (cos, -sin))
       let right = true;
       if (g.dir) { const [wx, wz] = rot2(g.dir[0], g.dir[1], g.r); right = wx * Math.cos(ang) - wz * Math.sin(ang) > 0; }
-      for (const side of [1, -1]) {
+      for (const side of g.una ? [1] : [1, -1]) {
         const flip = g.dir ? (side === 1 ? !right : right) : false;
-        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(g.w, g.h), new THREE.MeshStandardMaterial({ map: tex(g, flip), roughness: 0.8 }));
-        mesh.position.set(g.x + nx * (g.d + 0.01) * side, g.y - g.h / 2, g.z + nz * (g.d + 0.01) * side);
-        mesh.rotation.y = ang + (side === 1 ? 0 : Math.PI);
-        scene.add(mesh);
+        const text = g.dir ? (flip ? `◀  ${g.text}` : `${g.text}  ▶`) : g.text;
+        const h = Math.max(40, Math.round((CW * g.h) / g.w)), k = [text, g.color, g.ink, h].join('|');
+        if (!celdas.has(k)) celdas.set(k, { text, h, color: g.color, ink: g.ink });
+        caras.push({ g, k, x: g.x + nx * (g.d + 0.01) * side, y: g.y - g.h / 2, z: g.z + nz * (g.d + 0.01) * side, nx: nx * side, nz: nz * side });
       }
     }
+    // se acomodan en filas, de la más alta a la más baja
+    let fx = 0, fy = 0, fila = 0;
+    for (const c of [...celdas.values()].sort((p, q) => q.h - p.h)) {
+      if (fx + CW > ANCHO) { fx = 0; fy += fila + M; fila = 0; }
+      c.x = fx; c.y = fy; fx += CW + 1; fila = Math.max(fila, c.h);
+    }
+    const cv = document.createElement('canvas');
+    cv.width = ANCHO; cv.height = Math.ceil((fy + fila) / 64) * 64;
+    const ctx = cv.getContext('2d');
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const c of celdas.values()) {
+      ctx.fillStyle = c.color; ctx.fillRect(c.x, c.y, CW, c.h);
+      ctx.strokeStyle = c.ink; ctx.globalAlpha = 0.85; ctx.lineWidth = Math.max(3, c.h * 0.05);
+      ctx.strokeRect(c.x + ctx.lineWidth * 1.3, c.y + ctx.lineWidth * 1.3, CW - ctx.lineWidth * 2.6, c.h - ctx.lineWidth * 2.6);
+      ctx.globalAlpha = 1; ctx.fillStyle = c.ink;
+      let fs = Math.round(c.h * 0.58);
+      const letra = () => { ctx.font = `bold ${fs}px system-ui, sans-serif`; };
+      for (letra(); ctx.measureText(c.text).width > CW - 34 && fs > 10; letra()) fs -= 1;
+      ctx.fillText(c.text, c.x + CW / 2, c.y + c.h / 2 + fs * 0.06);
+    }
+    const pos = [], nor = [], uv = [], idx = [], deCartel = new Map();
+    caras.forEach((q, i) => {
+      const c = celdas.get(q.k), rx = q.nz, rz = -q.nx, w = q.g.w / 2, h = q.g.h / 2; // (rx, rz) = derecha de quien lo mira
+      for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        pos.push(q.x + rx * w * a, q.y + h * b, q.z + rz * w * a); nor.push(q.nx, 0, q.nz);
+        uv.push((c.x + (a > 0 ? CW - 1 : 1)) / ANCHO, 1 - (c.y + (b > 0 ? 1 : c.h - 1)) / cv.height);
+      }
+      idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+      if (q.g.pz >= 0) { if (!deCartel.has(q.g.pz)) deCartel.set(q.g.pz, []); deCartel.get(q.g.pz).push(i); }
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: t }));
+    mesh.name = 'carteles';
+    this.carteles = { mesh, deCartel };
+    scene.add(mesh);
+  }
+
+  // Saca el texto de los carteles que estaban en una pieza rota.
+  ocultarCarteles(id) {
+    const lista = this.carteles?.deCartel.get(id);
+    if (!lista) return;
+    const p = this.carteles.mesh.geometry.attributes.position;
+    for (const i of lista) for (let k = 0; k < 4; k++) p.setXYZ(i * 4 + k, 0, -500, 0);
+    p.needsUpdate = true;
   }
 
   // Árboles (vegetacion.js): la especie, el color y la nieve salen del lugar. `bosque` los dibuja con dos detalles y
