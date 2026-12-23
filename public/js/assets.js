@@ -8,7 +8,8 @@ export const ANIMS = {};
 // Clips del héroe en archivos aparte: recargas y bombeo (heroe_recargas.py), caída, paracaídas y deslizarse
 // (heroe_caida.py) y bailes de la tienda (heroe_bailes.py).
 export const CLIPS_HEROE = ['animaciones_armas', 'animaciones_caida', 'animaciones_bailes'];
-const FILES = ['personaje', ...CLIPS_HEROE, 'bus', 'auto', 'paracaidas', 'cofre', 'armas', 'objetos', 'pino', 'arbol', 'roca', 'skins'];
+// cuerpos: el cuerpo femenino y las complexiones; ropa: prendas con piel (las viste aspecto.js)
+const FILES = ['personaje', 'cuerpos', 'ropa', ...CLIPS_HEROE, 'bus', 'auto', 'paracaidas', 'cofre', 'armas', 'objetos', 'pino', 'arbol', 'roca', 'skins'];
 
 export async function loadAssets(onProgress) {
   const loader = new GLTFLoader();

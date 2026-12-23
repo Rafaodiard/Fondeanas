@@ -253,3 +253,20 @@ def atlas(ma, mu):
     ma['U'] = Um; mu['U'] = np.concatenate([Um[:nc], Us])
     preparar(ma); preparar(mu)
     return hornear([(ma, np.ones(len(ma['T']), bool), 'm'), (mu, ~mu['comun'], 'f')])
+
+
+def guardar(ma, mu, tex, dir_):
+    # deja en dir_ lo que necesita cuerpo_glb.mjs
+    os.makedirs(dir_, exist_ok=True)
+    for n, a in zip(('color', 'normal', 'orm'), tex):
+        Image.fromarray(a).save(dir_ + '/%s.png' % n)
+    base_ = None
+    for cual, m in (('m', ma), ('robusto', ma), ('fino', ma), ('f', mu)):
+        V = proporciones(m, cual); N = normales_pieza(m, V)
+        if cual in ('m', 'f'):
+            c, ini = compactar(dict(m, V=V, NE=N), ini=True); base_ = ini
+        else:                                  # mismos vértices que el 'm': se toma la esquina que representa a cada uno
+            p, n = V[m['T'].ravel()[base_]], N.reshape(-1, 3)[base_]
+            c = dict(pos=np.stack([p[:, 0], p[:, 2] + 0.032, -p[:, 1]], 1).astype('<f4'), nor=np.stack([n[:, 0], n[:, 2], -n[:, 1]], 1).astype('<f4'))
+        guardar_malla(dir_ + '/cuerpo_' + cual, c, HUESOS)
+        print(cual, 'vértices', len(c['pos']), 'altura', round(float(c['pos'][:, 1].max()), 3), 'piso', round(float(c['pos'][:, 1].min()), 4))

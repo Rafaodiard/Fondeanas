@@ -339,23 +339,42 @@ def fractal(X, frec, oct=3, semilla=0):
 
 # ----------------------------------------------------------------------------------------------------------------
 # Salida para cuerpo_glb.mjs: vértices partidos por (posición, normal, UV)
-def compactar(m, angulo=48.0):
+def agrupar_normales(T, N, parecidas=0.88):
+    # las esquinas de un mismo vértice con normales parecidas pasan a tener la misma: menos vértices partidos
+    v = T.ravel(); n = N.reshape(-1, 3).copy(); o = np.argsort(v, kind='stable'); ini = np.searchsorted(v[o], np.arange(v.max() + 2))
+    for a, b in zip(ini[:-1], ini[1:]):
+        if b - a < 2:
+            continue
+        q = o[a:b]; x = n[q]
+        if ((x @ x[0]) > 0.99999).all():
+            continue
+        libres = np.ones(len(q), bool)
+        while libres.any():
+            k = libres & (x @ x[np.argmax(libres)] > parecidas); s = x[k].sum(0)
+            n[q[k]] = s / (np.linalg.norm(s) + 1e-12); libres &= ~k
+    return n.reshape(-1, 3, 3)
+
+
+def compactar(m, angulo=48.0, ini=False):
+    # ini=True devuelve también qué esquina representa a cada vértice de salida
     V, T = m['V'], m['T']
     N = m['NE'] if m.get('NE') is not None else normales_esquina(V, T, angulo)
-    cl = np.concatenate([T.reshape(-1, 1).astype(np.int64), np.round(N.reshape(-1, 3) * 60).astype(np.int64),
+    N = agrupar_normales(T, N)
+    cl = np.concatenate([T.reshape(-1, 1).astype(np.int64), np.round(N.reshape(-1, 3) * 25).astype(np.int64),
                          np.round(m['U'].reshape(-1, 2) * 65535).astype(np.int64), np.repeat(m['P'], 3)[:, None]], 1)
-    _, ini, inv = np.unique(cl, axis=0, return_index=True, return_inverse=True)
-    v = T.ravel()[ini]
+    _, prim, inv = np.unique(cl, axis=0, return_index=True, return_inverse=True)
+    v = T.ravel()[prim]
     W = m['W'][v]
     j = np.argsort(-W, axis=1)[:, :4]
     w = np.take_along_axis(W, j, 1); w = w / np.maximum(w.sum(1), 1e-9)[:, None]
     j = np.where(w > 0, j, 0)
     p = V[v]
-    n = N.reshape(-1, 3)[ini]
-    return dict(pos=np.stack([p[:, 0], p[:, 2] + 0.032, -p[:, 1]], 1).astype('<f4'),
+    n = N.reshape(-1, 3)[prim]
+    r = dict(pos=np.stack([p[:, 0], p[:, 2] + 0.032, -p[:, 1]], 1).astype('<f4'),
                 nor=np.stack([n[:, 0], n[:, 2], -n[:, 1]], 1).astype('<f4'),
-                uv=m['U'].reshape(-1, 2)[ini].astype('<f4'), joints=j.astype('u1'), pesos=w.astype('<f4'),
-                pieza=np.repeat(m['P'], 3)[ini].astype('u1'), idx=inv.reshape(-1).astype('<u4'))
+                uv=m['U'].reshape(-1, 2)[prim].astype('<f4'), joints=j.astype('u1'), pesos=w.astype('<f4'),
+                pieza=np.repeat(m['P'], 3)[prim].astype('u1'), idx=inv.reshape(-1).astype('<u4'))
+    return (r, prim) if ini else r
 
 
 def guardar_malla(ruta, c, huesos):

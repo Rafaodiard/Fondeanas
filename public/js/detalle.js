@@ -10,6 +10,7 @@
 // objetos lejanos vuelven a tener todo su detalle.
 import * as THREE from 'three';
 import { MeshoptSimplifier } from 'meshoptimizer/meshopt_simplifier.js';
+import { derivacion } from './derivadas.js';
 
 export const DETALLE = {
   UMBRAL_PX: 0.5,                         // error máximo en pantalla (en píxeles) que se acepta
@@ -26,6 +27,21 @@ export const preparado = MeshoptSimplifier.ready.then(() => { listo = true; }).c
 const niveles = new WeakMap(); // geometría original -> [{ geo, err (relativo), tris }] (vacío = no se simplifica)
 const original = new WeakMap(); // geometría simplificada -> geometría original
 
+function conIndices(geo, J, nombre) {
+  const g = new THREE.BufferGeometry();
+  for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); // mismos vértices (mismo búfer en la GPU)
+  g.setIndex(new THREE.BufferAttribute(J, 1));
+  if (geo.groups[0]) g.addGroup(0, J.length, geo.groups[0].materialIndex);
+  if (!geo.boundingSphere) geo.computeBoundingSphere();
+  if (!geo.boundingBox) geo.computeBoundingBox();
+  g.boundingSphere = geo.boundingSphere.clone();
+  g.boundingBox = geo.boundingBox.clone();
+  g.name = nombre;
+  g.userData = geo.userData;
+  original.set(g, geo);
+  return g;
+}
+
 // Posiciones como Float32 (los GLB vienen cuantizados con meshopt: enteros normalizados).
 function posiciones(attr) {
   const n = attr.count, P = new Float32Array(n * 3);
@@ -38,6 +54,18 @@ export function nivelesDe(geo) {
   if (L) return L;
   L = [];
   if (!listo) return L; // todavía no cargó el simplificador: se vuelve a intentar después
+  const der = derivacion(geo);
+  if (der) {
+    let antes = geo.index.count / 3;
+    for (const n of nivelesDe(der.base)) {
+      const J = der.filtrar(n.geo.index.array), t = J.length / 3;
+      if (t === 0 || t > antes * 0.9) continue;
+      L.push({ geo: conIndices(geo, J, `${geo.name || 'malla'}_lod${L.length + 1}`), err: n.err, tris: t });
+      antes = t;
+    }
+    niveles.set(geo, L);
+    return L;
+  }
   niveles.set(geo, L);
   const idx = geo.index, pos = geo.attributes.position;
   if (!idx || !pos || geo.groups.length > 1 || Object.keys(geo.morphAttributes).length) return L;
@@ -46,24 +74,13 @@ export function nivelesDe(geo) {
   const P = posiciones(pos);
   const I = new Uint32Array(idx.count);
   for (let i = 0; i < idx.count; i++) I[i] = idx.getX(i);
-  const g0 = geo.groups[0];
   let antes = tris;
   for (const pedido of DETALLE.ERRORES) {
     // 'Prune' saca piezas sueltas más chicas que el error (tornillos, remaches que a esa distancia no se ven)
     const [J, err] = MeshoptSimplifier.simplify(I, P, 3, 0, pedido, ['Prune']);
     const t = J.length / 3;
     if (t === 0 || t > antes * DETALLE.GANANCIA) continue;
-    const g = new THREE.BufferGeometry();
-    for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); // mismos vértices (mismo búfer en la GPU)
-    g.setIndex(new THREE.BufferAttribute(pos.count > 65535 ? J : Uint16Array.from(J), 1));
-    if (g0) g.addGroup(0, J.length, g0.materialIndex);
-    if (!geo.boundingSphere) geo.computeBoundingSphere();
-    if (!geo.boundingBox) geo.computeBoundingBox();
-    g.boundingSphere = geo.boundingSphere.clone();
-    g.boundingBox = geo.boundingBox.clone();
-    g.name = `${geo.name || 'malla'}_lod${L.length + 1}`;
-    g.userData = geo.userData;
-    original.set(g, geo);
+    const g = conIndices(geo, pos.count > 65535 ? J : Uint16Array.from(J), `${geo.name || 'malla'}_lod${L.length + 1}`);
     L.push({ geo: g, err: Math.max(err, 1e-5), tris: t });
     antes = t;
   }

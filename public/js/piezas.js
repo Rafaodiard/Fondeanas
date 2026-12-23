@@ -24,3 +24,42 @@ export const PIEZAS = {
   // prendas de ropa.glb: tela principal, tela secundaria, detalles, herrajes
   prenda_a: 48, prenda_b: 49, prenda_c: 50, prenda_metal: 51,
 };
+
+// ------------------------------------------------------------------------------------------------------------------
+// Zonas de color: qué piezas pinta cada clave de color de un traje (look.pantalon, look.guantes...). La hoja de texturas
+// guarda la ropa en gris claro (GRIS) y la piel con su color (PIEL): el color final es el de la zona por lo pintado.
+export const GRIS = 0.735;
+export const PIEL = '#e0a07a';
+export const ZONAS = {
+  piel: ['cara', 'manos'], brazos: ['brazos'], hombros: ['hombros'],
+  pelo: ['pelo_jopo', 'pelo_corto', 'pelo_largo', 'pelo_cola', 'pelo_bob', 'pelo_trenza', 'pelo_rodetes', 'rapado', 'cejas'], pestanas: ['pestanas'], ojos: ['iris'],
+  camisa: ['camiseta', 'mangas'], ruedos: ['dobladillos', 'bocamangas'], chaleco: ['chaleco'], ribete: ['ribete'], bufanda: ['bufanda'],
+  pantalon: ['pantalon', 'trabillas'], cargo: ['cargo'], guantes: ['guantes'], botas: ['botas'], cordones: ['cordones'], suelas: ['suelas'],
+  correas: ['arnes', 'correas_pierna', 'correas_rodilla', 'correa_antiparras'], cinturon: ['cinturon'], bolsillos: ['bolsillos', 'radio', 'funda'], rodilleras: ['rodilleras'],
+  metal: ['hebillas', 'hebilla_cinturon'], antiparras: ['antiparras'], lentes: ['lentes'], coletero: ['coletero', 'coletero_trenza'],
+};
+// Colores del héroe de siempre, y de dónde sale una zona que el traje no nombra ([otra zona del traje, factor de brillo]):
+// 'cuero' sigue valiendo para botas, correas, cinturón y ribetes, y 'camisa' para guantes y rodilleras.
+export const COLORES = {
+  piel: PIEL, pelo: '#4a2f1d', pestanas: '#0e0b0a', ojos: '#3f8f86', camisa: '#3a4149', chaleco: '#d8423a', bufanda: '#2c8073', pantalon: '#62693f', guantes: '#2c3036',
+  botas: '#5c3f2a', cordones: '#c9b48c', suelas: '#25262a', correas: '#5a3f2b', bolsillos: '#3a3f3a', rodilleras: '#2f3338', metal: '#b9bec6', antiparras: '#2a2d32', lentes: '#e0a63a', coletero: '#d8423a',
+};
+export const HEREDA = {
+  brazos: ['piel', 1], hombros: ['piel', 1], ruedos: ['camisa', 0.86], ribete: ['correas', 1], cargo: ['pantalon', 0.94], cinturon: ['correas', 1], pelo: ['cuero', 0.8], botas: ['cuero', 1], correas: ['cuero', 1],
+  guantes: ['camisa', 0.9], rodilleras: ['camisa', 0.9], bolsillos: ['correas', 0.85], coletero: ['bufanda', 1],
+};
+// Qué zonas toca un patrón, brillo o acabado que dice en: ['cuero'] (o camisa, piel...)
+export const GRUPOS = {
+  cuero: ['correas', 'cinturon', 'ribete', 'botas', 'bolsillos'], camisa: ['camisa', 'ruedos', 'guantes', 'rodilleras'], pantalon: ['pantalon', 'cargo'], piel: ['piel', 'brazos', 'hombros'], chaleco: ['chaleco'],
+};
+// Lo que se esconde junto (look.ocultar acepta estos nombres o el de una pieza suelta). Sin chaleco no hay de dónde colgar
+// el arnés ni los bolsillos, así que se van con él.
+export const CONJUNTOS = {
+  chaleco: ['chaleco', 'ribete', 'arnes', 'hebillas', 'bolsillos', 'radio'], arnes: ['arnes', 'hebillas', 'bolsillos', 'radio'], bolsillos: ['bolsillos', 'radio'], bufanda: ['bufanda'],
+  funda: ['funda', 'correas_pierna'], rodilleras: ['rodilleras', 'correas_rodilla'], cargo: ['cargo'], guantes: ['guantes'], antiparras: ['antiparras', 'lentes', 'correa_antiparras'],
+  cinturon: ['cinturon', 'trabillas', 'hebilla_cinturon'], tactico: ['chaleco', 'ribete', 'arnes', 'hebillas', 'bolsillos', 'radio', 'funda', 'correas_pierna', 'rodilleras', 'correas_rodilla', 'bufanda'],
+};
+// Peinados de cada cuerpo (el primero es el de siempre)
+export const PEINADOS = { m: ['jopo', 'corto', 'largo'], f: ['cola', 'bob', 'trenza'] };
+// todo lo que está de la nuca para arriba: se esconde con una cabeza entera
+export const CABEZA = ['ojos', 'iris', 'brillo_ojos', 'cejas', 'pestanas', 'boca', 'rapado', 'antiparras', 'lentes', 'correa_antiparras'];

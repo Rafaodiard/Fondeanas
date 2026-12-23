@@ -14,36 +14,121 @@ TAMANO = dict(cara=1.9, ojos=2.2, iris=4.5, cejas=1.6, pestanas=0.7, brillo_ojos
 TAM_PELO = 0.62
 
 
+def _lscm(V, F):
+    # aplana un parche (V, F) conservando los ángulos; devuelve UV en metros o None si se pliega
+    n, m = len(V), len(F); a, b, c = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]
+    e1 = b - a; l1 = np.linalg.norm(e1, axis=1) + 1e-12; X = e1 / l1[:, None]
+    N = np.cross(e1, c - a); ar = np.linalg.norm(N, axis=1); Y = np.cross(N / (ar[:, None] + 1e-15), X)
+    if (ar < 1e-14).any():
+        ar = np.maximum(ar, 1e-14)
+    x2, y2 = ((c - a) * X).sum(1), ((c - a) * Y).sum(1); k = 1 / np.sqrt(ar)
+    W = np.stack([(x2 - l1) + 1j * y2, -x2 - 1j * y2, l1 + 0j], 1) * k[:, None]
+    r = np.repeat(np.arange(m), 3); q = F.ravel()
+    M = sp.coo_matrix((W.ravel(), (r, q)), shape=(m, n)).tocsc()
+    # dos vértices fijos, lejanos entre sí
+    d = V - V.mean(0); p0 = int(np.argmax((d ** 2).sum(1))); p1 = int(np.argmax(((V - V[p0]) ** 2).sum(1)))
+    lib = np.setdiff1d(np.arange(n), [p0, p1]); u = np.zeros(n, complex); u[p1] = np.linalg.norm(V[p1] - V[p0])
+    bb = -(M[:, [p1]] @ u[[p1]])
+    A = sp.bmat([[M[:, lib].real, -M[:, lib].imag], [M[:, lib].imag, M[:, lib].real]]).tocsc()
+    s = spl.spsolve((A.T @ A + 1e-12 * sp.eye(A.shape[1])).tocsc(), A.T @ np.r_[bb.real, bb.imag])
+    u[lib] = s[:len(lib)] + 1j * s[len(lib):]; U = np.stack([u.real, u.imag], 1)
+    e, f = U[F[:, 1]] - U[F[:, 0]], U[F[:, 2]] - U[F[:, 0]]; det = e[:, 0] * f[:, 1] - e[:, 1] * f[:, 0]
+    if not np.isfinite(det).all() or (det < 0).sum() > (det > 0).sum():
+        U[:, 0] *= -1; det = -det
+    if not np.isfinite(det).all() or (det <= 0).mean() > 0.004:
+        return None
+    esc = np.sqrt(ar.sum() / np.abs(det).sum()); rel = det * esc * esc / ar
+    if np.percentile(rel, 3) < 0.10 or np.percentile(rel, 97) > 5:
+        return None
+    return U * esc
+
+
+def _disco(F):
+    # el parche tiene un solo borde (característica de Euler 1)
+    e = np.unique(np.sort(F[:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2), axis=1), axis=0)
+    return len(np.unique(F)) - len(e) + len(F) == 1
+
+
+def _juntar(V, F, lab, uv0):
+    # une las islas chicas que deja xatlas con su vecina de borde más largo mientras el parche se pueda aplanar bien
+    N = normales_cara(V, F, False); lab = lab.copy()
+    e = np.sort(F[:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2), axis=1); cl = e[:, 0] * len(V) + e[:, 1]; o = np.argsort(cl, kind='stable'); c = np.repeat(np.arange(len(F)), 3)
+    ig = np.where(cl[o][1:] == cl[o][:-1])[0]; pa = np.stack([c[o][ig], c[o][ig + 1]], 1); la = np.linalg.norm(V[e[o][ig][:, 0]] - V[e[o][ig][:, 1]], axis=1)
+    UV = {}; no = set()
+
+    def aplanar(s):
+        u, inv = np.unique(F[s], return_inverse=True); f = inv.reshape(-1, 3)
+        if not _disco(f):
+            return None
+        r = _lscm(V[u], f)
+        return None if r is None else r[f]
+    while True:
+        cu = np.bincount(lab, minlength=lab.max() + 1); L = lab[pa]; dif = L[:, 0] != L[:, 1]
+        if not dif.any():
+            break
+        w = collections.defaultdict(float)
+        for (i, j), l in zip(np.sort(L[dif], axis=1).tolist(), la[dif].tolist()):
+            w[i, j] += l
+        hecho = False
+        for (i, j), l in sorted(w.items(), key=lambda t: (min(cu[t[0][0]], cu[t[0][1]]), -t[1])):
+            if min(cu[i], cu[j]) > 0.5 * len(F) or (i, j, cu[i], cu[j]) in no:
+                continue
+            s = np.where((lab == i) | (lab == j))[0]; n = N[s].sum(0); n /= np.linalg.norm(n) + 1e-15; fn = N[s] / (np.linalg.norm(N[s], axis=1)[:, None] + 1e-15)
+            pr = l / (np.sqrt(np.linalg.norm(N[s], axis=1).sum()) + 1e-9)
+            u = aplanar(s) if np.percentile(fn @ n, 2) > -0.25 and (pr > 0.10 or min(cu[i], cu[j]) < 30) else None
+            if u is None:
+                no.add((i, j, cu[i], cu[j])); continue
+            lab[s] = i; UV = {k: v for k, v in UV.items() if k not in (i, j)}; UV[i] = (s, u); hecho = True
+            break
+        if not hecho:
+            break
+    out = uv0.copy()
+    for k in np.unique(lab):
+        s = np.where(lab == k)[0]
+        if k in UV:
+            out[UV[k][0]] = UV[k][1]
+        else:                                         # isla original de xatlas: se lleva a metros
+            ar = np.linalg.norm(N[s], axis=1).sum(); e1, e2 = uv0[s, 1] - uv0[s, 0], uv0[s, 2] - uv0[s, 0]; au = np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]).sum()
+            out[s] = uv0[s] * np.sqrt(ar / max(au, 1e-15))
+    return lab, out
+
+
 def abrir_uv(ms):
-    # ms: mallas; devuelve la UV (m,3,2) de cada una en un solo atlas (v hacia abajo, como glTF)
+    # ms: mallas; devuelve la UV (m,3,2) de cada una en un solo atlas (v hacia abajo, como glTF). xatlas propone los
+    # cortes, _juntar une los retazos y xatlas acomoda las islas en la hoja.
     import xatlas
-    at = xatlas.Atlas(); ref = []
-    nom = {v: k for k, v in PZ.items()}
+    nom = {v: k for k, v in PZ.items()}; tam = {}; ref = []; islas = 0
     for k, m in enumerate(ms):
         for p in np.unique(m['P']):
             s = np.where(m['P'] == p)[0]; e = TAMANO.get(nom[p], TAM_PELO if nom[p].startswith('pelo_') else 1.0)
-            u, inv = np.unique(m['T'][s], return_inverse=True); inv = inv.reshape(-1, 3)
-            at.add_mesh((m['V'][u] * e).astype(np.float32), inv.astype(np.uint32), normales_vertice(m['V'], m['T'][s])[u].astype(np.float32))
-            ref.append((k, s, inv))
-    co, pa = xatlas.ChartOptions(), xatlas.PackOptions()
-    co.max_cost = 16.0; co.max_iterations = 4; co.normal_deviation_weight = 0.9; co.roundness_weight = 0.01; co.straightness_weight = 2.0; co.normal_seam_weight = 0.4
-    pa.padding = 4; pa.bilinear = True; pa.create_image = False; pa.rotate_charts = True; pa.blockAlign = False
-    # busca la escala más grande con la que todo entra en una hoja de LADO x LADO
-    pa.resolution = LADO; esc = 620.0
-    for _ in range(9):
-        pa.texels_per_unit = esc
-        at.generate(co, pa)
-        print('atlas', at.width, at.height, 'hojas', at.atlas_count, 'islas', at.chart_count, 'uso', round(float(at.utilization), 3), 'escala', round(esc))
-        if at.atlas_count == 1:
+            u, inv = np.unique(m['T'][s], return_inverse=True); F = inv.reshape(-1, 3); V = m['V'][u]
+            at = xatlas.Atlas(); at.add_mesh(V.astype(np.float32), F.astype(np.uint32), normales_vertice(V, F).astype(np.float32))
+            co = xatlas.ChartOptions(); co.max_cost = 16.0; co.max_iterations = 4; co.normal_deviation_weight = 0.9; co.roundness_weight = 0.01; co.straightness_weight = 2.0; co.normal_seam_weight = 0.4
+            at.generate(co, xatlas.PackOptions()); vm, idx, uv = at.get_mesh(0)
+            lab = sp.csgraph.connected_components(vecinos(idx.astype(int), len(vm)))[1][idx[:, 0].astype(int)]; lab = np.unique(lab, return_inverse=True)[1]
+            lab, U = _juntar(V, F, lab, uv[idx].astype(float) * [at.width, at.height])
+            for i in np.unique(lab):
+                f = np.where(lab == i)[0]; ref.append((k, s[f], U[f] * e)); islas += 1
+    print('islas', islas)
+    # empaque: se prueba la escala más grande que entra en LADO x LADO
+    esc = 640.0; q = []
+    for k, s, U in ref:
+        c = np.round(U.reshape(-1, 2) * 1e7).astype(np.int64); u, ini, inv = np.unique(c, axis=0, return_index=True, return_inverse=True)
+        q.append((U.reshape(-1, 2)[ini], inv.reshape(-1, 3)))
+    while True:
+        at = xatlas.Atlas()
+        for u, f in q:
+            at.add_uv_mesh((u - u.min(0)).astype(np.float32), f.astype(np.uint32))
+        pa = xatlas.PackOptions(); pa.padding = 4; pa.bilinear = True; pa.rotate_charts = True; pa.resolution = LADO; pa.texels_per_unit = esc
+        at.generate(xatlas.ChartOptions(), pa)
+        print('atlas', at.width, at.height, 'hojas', at.atlas_count, 'uso', round(float(at.utilization), 3), 'escala', round(esc))
+        if at.atlas_count == 1 and at.width <= LADO and at.height <= LADO:
             break
-        esc *= 0.965
+        esc *= 0.97
     out = [np.zeros((len(m['T']), 3, 2)) for m in ms]
-    for i, (k, s, inv) in enumerate(ref):
+    for i, (k, s, U) in enumerate(ref):
         vm, idx, uv = at.get_mesh(i)
-        uv = uv * [at.width / LADO, at.height / LADO]
-        # las caras vuelven en el mismo orden
-        assert len(idx) == len(s)
-        out[k][s] = uv[idx]
+        out[k][s] = uv[idx] * [at.width / LADO, at.height / LADO]
     return out
 
 
@@ -350,15 +435,23 @@ def hornear(partes):
     return [np.round(np.clip(a[iy, ix], 0, 1) * 255).astype(np.uint8) for a in (col, nor, orm)]
 
 
+def normales_pieza(m, V):
+    # normal por esquina de cada pieza: suaves en piel y tela, con canto en cuero, plástico y metal
+    NE = np.zeros((len(m['T']), 3, 3)); nom = {v: k for k, v in PZ.items()}
+    for p in np.unique(m['P']):
+        s = m['P'] == p; n = nom[p]
+        NE[s] = normales_esquina(V, m['T'][s], 62.0 if n.startswith('pelo_') else 180.0 if n in ('cara', 'brazos', 'manos', 'camiseta', 'mangas', 'hombros', 'pantalon', 'rapado') else 50.0)
+    return NE
+
+
 def preparar(m, permanentes=('cara', 'brazos', 'manos', 'camiseta', 'mangas', 'pantalon', 'botas', 'chaleco')):
     # normales por esquina, oclusión y curvatura por vértice (sobre la pose sin agrandar)
     V, T, P = m['V0'], m['T'], m['P']
-    m['NE0'] = np.zeros((len(T), 3, 3)); m['CU'] = np.zeros(len(V)); m['AO'] = np.ones(len(V))
+    m['NE0'] = normales_pieza(m, V); m['CU'] = np.zeros(len(V)); m['AO'] = np.ones(len(V))
     N = np.zeros_like(V); nom = {v: k for k, v in PZ.items()}
     base_ = np.isin(P, [PZ[x] for x in permanentes if x != 'chaleco'])
     for p in np.unique(P):
         s = P == p; Ts = T[s]
-        m['NE0'][s] = normales_esquina(V, Ts, 62.0 if nom[p].startswith('pelo_') else 180.0 if nom[p] in ('cara', 'brazos', 'manos', 'camiseta', 'mangas', 'hombros', 'pantalon', 'rapado') else 50.0)
         vs = np.unique(Ts); n = normales_vertice(V, Ts); cu = curvatura(V, Ts)
         oc = T[s | (base_ & (P != p))] if nom[p] not in ('cara',) else T[s | np.isin(P, [PZ['camiseta'], PZ['ojos']])]
         if nom[p].startswith('pelo_') or nom[p] == 'rapado':
