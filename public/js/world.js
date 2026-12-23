@@ -13,7 +13,7 @@ export { makeStructMesh };
 import { Lote, materialesMapa, TANDAS } from './mallas.js';
 import { Bosque, ESPECIES, especieDe, geoChoque, geoRoca, geoCactus, materialPlanta, olvidarVegetacion } from './vegetacion.js';
 import { Pasto } from './pasto.js';
-import { materialTerreno, materialCalles, materialMar, materialRio, olvidarSuelos, VIA } from './terreno.js';
+import { materialTerreno, materialCalles, materialMar, materialRio, matMate, olvidarSuelos, VIA } from './terreno.js';
 
 export function rng(seed) {
   let s = seed >>> 0;
@@ -893,6 +893,8 @@ export class World {
       geo.computeBoundingSphere();
       const mesh = new THREE.Mesh(geo, mat);
       mesh.receiveShadow = true;
+      // las calles, después el terreno y al final el cielo (ambiente.js): lo que ya quedó tapado no se vuelve a pintar
+      mesh.renderOrder = 2;
       scene.add(mesh);
       this.terrenoTrozos.push(mesh);
     }
@@ -921,7 +923,8 @@ export class World {
     rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     rg.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
     rg.setAttribute('rio', new THREE.Float32BufferAttribute(rio, 4));
-    scene.add(new THREE.Mesh(rg, materialRio()));
+    this.rio = new THREE.Mesh(rg, materialRio());
+    scene.add(this.rio);
   }
 
   // Agua del río (sin escena, para poder probarla): en cada punto del cauce el nivel queda por debajo de la orilla más
@@ -1113,9 +1116,17 @@ export class World {
       g.computeBoundingSphere();
       const m = new THREE.Mesh(g, material);
       m.receiveShadow = true;
+      m.renderOrder = 1;
       scene.add(m);
       this.callesTrozos.push(m);
     }
+  }
+
+  // Suelo y agua con el material de siempre o con el mate, más barato (terreno.js). Lo elige calidad.js.
+  materialesSuelo(sueloMate, aguaMate) {
+    const poner = (o, mate) => { const bueno = (o.userData.bueno ??= o.material); o.material = mate ? matMate(bueno) : bueno; };
+    for (const o of [...this.terrenoTrozos, ...this.callesTrozos]) poner(o, sueloMate);
+    for (const o of [this.water, this.rio]) if (o) poner(o, aguaMate);
   }
 
   // Normal suave del terreno en un punto.
@@ -1178,8 +1189,8 @@ export class World {
 
   // De lejos no se dibujan las partes de los edificios que ocuparían menos de PIXEL_FINO píxeles (molduras, patas de
   // mesa, tornillos): con más resolución o con la mira puesta se ven desde más lejos. alto = píxeles de alto del dibujo.
-  detalleFino(camera, alto) {
-    const K = (alto / 2) / Math.tan((camera.fov * Math.PI) / 360) * (camera.zoom || 1) / PIXEL_FINO, p = camera.position;
+  detalleFino(camera, alto, pixel = PIXEL_FINO) {
+    const K = (alto / 2) / Math.tan((camera.fov * Math.PI) / 360) * (camera.zoom || 1) / pixel, p = camera.position;
     const lejos = [TANDAS[1] * K, TANDAS[2] * K];
     for (const m of this.mallasFinas || []) {
       if (!m.visible) continue;

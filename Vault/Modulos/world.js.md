@@ -52,4 +52,6 @@ Pruebas: [[Pruebas del mapa]] y `node tools/mundo/pruebas.mjs` (alturas de la ma
 
 **2026-12-23.** `celdas` guarda las construcciones por celda (`'i,j'`) y `structsCerca(x, z, r, fn)` recorre solo las de alrededor: lo usan `groundHeight`, `techoConstruido` y `collide`. El canto de arriba de las paredes se pisa. Ver [[Construcción]].
 
-`detalleFino(camera, alto)` (2026-12-23): por cuadro, según la distancia a la caja de cada malla de edificios, dibuja las tres tandas de [[mallas.js]], dos o una. `PIXEL_FINO` = 1,6 píxeles.
+`materialesSuelo(sueloMate, aguaMate)` (2026-12-23): cambia el material de terreno, calles y río por su versión sin brillos ([[terreno.js]]), lo llama [[calidad.js]].
+
+`detalleFino(camera, alto, pixel)` (2026-12-23): por cuadro, según la distancia a la caja de cada malla de edificios, dibuja las tres tandas de [[mallas.js]], dos o una. `pixel` sale del nivel de [[calidad.js]]; si falta vale `PIXEL_FINO` = 1,6 píxeles.

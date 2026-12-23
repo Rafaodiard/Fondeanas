@@ -2080,7 +2080,7 @@ function frame() {
   camera.updateMatrixWorld();
   { const q = NIVELES[calidad.nivel]; world?.actualizarVista(camera.position, { arboles: q.arboles, pasto: q.pasto, jugador: me.pos }); }
   calidad.recortar(world, enPartida ? gruposRecorte : []);
-  if (world) { dibujarLucesLoot(scene, items, world.chestMeshes, t, camera); world.detalleFino(camera, renderer.getDrawingBufferSize(_tamDibujo).y); }
+  if (world) { dibujarLucesLoot(scene, items, world.chestMeshes, t, camera); world.detalleFino(camera, renderer.getDrawingBufferSize(_tamDibujo).y, NIVELES[calidad.nivel].fino); }
   DETALLE.UMBRAL_PX = NIVELES[calidad.nivel].umbral;
   if (world) actualizarDetalle(camera, renderer, raicesDetalle());
   calidad.antesDeDibujar(enPartida);
