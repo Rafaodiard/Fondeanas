@@ -1,9 +1,9 @@
 // Calidad de imagen: se elige sola según la placa y se ajusta mientras se juega para que siempre ande fluido.
 export const NIVELES = {
-  minima: { nombre: 'Mínima', escala: 0.55, sombra: 0, decorado: 0.45, particulas: 160, huellas: 100, lejos: 26, simple: true, suave: false, niebla: 0.7 },
-  baja: { nombre: 'Baja', escala: 0.8, sombra: 1024, decorado: 0.65, particulas: 300, huellas: 200, lejos: 36, simple: true, suave: false, niebla: 0.85 },
-  media: { nombre: 'Media', escala: 1, sombra: 2048, decorado: 0.9, particulas: 550, huellas: 360, lejos: 50, simple: false, suave: false, niebla: 1 },
-  alta: { nombre: 'Alta', escala: 1.5, sombra: 4096, decorado: 1, particulas: 900, huellas: 520, lejos: 70, simple: false, suave: true, niebla: 1 },
+  minima: { nombre: 'Mínima', escala: 0.55, sombra: 0, decorado: 0.45, particulas: 160, huellas: 100, lejos: 26, detalle: 8, enteros: 1, simple: true, suave: false, niebla: 0.7 },
+  baja: { nombre: 'Baja', escala: 0.8, sombra: 1024, decorado: 0.65, particulas: 300, huellas: 200, lejos: 36, detalle: 10, enteros: 3, simple: true, suave: false, niebla: 0.85 },
+  media: { nombre: 'Media', escala: 1, sombra: 2048, decorado: 0.9, particulas: 550, huellas: 360, lejos: 50, detalle: 16, enteros: 6, simple: false, suave: false, niebla: 1 },
+  alta: { nombre: 'Alta', escala: 1.5, sombra: 4096, decorado: 1, particulas: 900, huellas: 520, lejos: 70, detalle: 26, enteros: 12, simple: false, suave: true, niebla: 1 },
 };
 const ORDEN = Object.keys(NIVELES);
 export function detectar(gl) {

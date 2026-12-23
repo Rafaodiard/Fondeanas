@@ -2,11 +2,11 @@
 //   Teclado   flechas o WASD · espacio: saltar y derrapar · E, X, Shift o Enter: usar el poder · C o Q: mirar atrás
 //   Joystick  A o RT acelerar · B o LT frenar · RB o X derrapar · LB o Y poder · stick o cruceta doblar
 const T = { ArrowUp: 'acel', KeyW: 'acel', ArrowDown: 'freno', KeyS: 'freno', ArrowLeft: 'izq', KeyA: 'izq', ArrowRight: 'der', KeyD: 'der', Space: 'salto', KeyE: 'usar', KeyX: 'usar', ShiftLeft: 'usar', ShiftRight: 'usar', Enter: 'usar', KeyC: 'mira', KeyQ: 'mira' };
-export const esTactil = () => matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+export const esTactil = () => matchMedia('(pointer: coarse)').matches;
 
 export class Entrada {
   constructor() {
-    this.e = { acel: 0, freno: 0, dir: 0, salto: false, mira: false }; this.t = {}; this.toque = {}; this.activa = false; this.usos = 0; this.usoAntes = false; this.modo = 'teclado';
+    this.e = { acel: 0, freno: 0, dir: 0, salto: false, mira: false }; this.t = {}; this.toque = {}; this.activa = false; this.usos = 0; this.usoAntes = false; this.modo = esTactil() ? 'tactil' : 'teclado';
     this.al = null; // al('pausa')
     addEventListener('keydown', (ev) => {
       if (!this.activa || ev.ctrlKey || ev.metaKey || ev.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target?.tagName)) return;

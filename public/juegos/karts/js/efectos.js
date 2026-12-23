@@ -1,7 +1,7 @@
 // Efectos de la carrera: chispas, humo, polvo, papelitos y salpicaduras (un solo sistema de puntos), huellas de derrape,
 // llamas de turbo, sombras, burbujas, cajas, alfajores, charcos y lo que vuela por el aire.
 import * as THREE from 'three';
-import { cargar, material } from './modelos.js';
+import { aliviar, cargar, material } from './modelos.js';
 import * as TX from './texturas.js';
 
 const rnd = (a = 1, b = 0) => b + (a - b) * Math.random();
@@ -37,7 +37,7 @@ gl_FragColor=vec4(gl_FragColor.rgb*a,a*(1.-vD.y)); }` });
   }
   instancias(g, m, n, orden = 0) { const o = new THREE.InstancedMesh(g, m, n); o.frustumCulled = false; o.renderOrder = orden; for (let i = 0; i < n; i++) o.setMatrixAt(i, CERO); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.escena.add(o); this.quitar.push(o); return o; }
   async armar(pista, corredores, noche) {
-    const mo = this.modelos = await cargar('poderes'); this.pista = pista;
+    const mo = this.modelos = { ...await cargar('poderes') }; if (this.calidad.simple) for (const n of ['alfajor', 'caja']) if (mo[n]) mo[n] = aliviar(mo[n], 0.075); this.pista = pista;
     this.mPod = material({ simple: true, tinte: '#ffb020' }); this.mPod.userData.luz.value = 0.9; this.quitar.push(this.mPod);
     this.cajas = this.instancias(mo.caja, this.mPod, pista.cajas.length || 1); this.cajaT = new Float32Array(pista.cajas.length).fill(1);
     this.alf = this.instancias(mo.alfajor, this.mPod, pista.alfajores.length || 1); this.alfT = new Float32Array(pista.alfajores.length).fill(1);

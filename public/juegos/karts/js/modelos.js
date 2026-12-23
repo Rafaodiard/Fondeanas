@@ -72,6 +72,30 @@ export function unir(partes, conHueso = false) {
   return g;
 }
 
+/**
+ * Versión liviana de una geometría para verla de lejos: junta los vértices que caen en la misma celda (en metros) y saca los
+ * triángulos que quedan aplastados. No mezcla huesos ni colores, así las partes que se mueven y los dibujos se mantienen.
+ */
+export function aliviar(g, celda) {
+  const a = g.attributes, n = a.position.count, P = a.position.array, N = a.normal.array, C = a.color.array, M = a.mat.array, H = a.skinIndex?.array, ix = g.index.array;
+  const celdas = new Map(), suma = [], vertices = new Map(), viejo = [], celdaDe = [], nuevo = new Uint32Array(n), q = (v) => Math.floor(v / celda) + 512;
+  for (let i = 0; i < n; i++) {
+    const h = H ? H[i * 4] : 0, k = ((q(P[i * 3]) * 1024 + q(P[i * 3 + 1])) * 1024 + q(P[i * 3 + 2])) * 16 + h;
+    let c = celdas.get(k); if (c === undefined) { celdas.set(k, c = suma.length); suma.push([0, 0, 0, 0]); }
+    const S = suma[c]; S[0] += P[i * 3]; S[1] += P[i * 3 + 1]; S[2] += P[i * 3 + 2]; S[3]++;
+    const kv = `${c},${Math.round(N[i * 3] / 90)},${Math.round(N[i * 3 + 1] / 90)},${Math.round(N[i * 3 + 2] / 90)},${C[i * 3] >> 5},${C[i * 3 + 1] >> 5},${C[i * 3 + 2] >> 5},${M[i * 3] >> 7}`;
+    let v = vertices.get(kv); if (v === undefined) { vertices.set(kv, v = viejo.length); viejo.push(i); celdaDe.push(c); } nuevo[i] = v;
+  }
+  const idx = [], vistos = new Set();
+  for (let i = 0; i < ix.length; i += 3) {
+    const x = nuevo[ix[i]], y = nuevo[ix[i + 1]], z = nuevo[ix[i + 2]], A = celdaDe[x], B = celdaDe[y], D = celdaDe[z]; if (A === B || B === D || A === D) continue;
+    const m = Math.min(A, B, D), k = m === A ? `${A},${B},${D}` : m === B ? `${B},${D},${A}` : `${D},${A},${B}`; if (vistos.has(k)) continue; vistos.add(k); idx.push(x, y, z);
+  }
+  const s = new THREE.BufferGeometry(), nv = viejo.length;
+  for (const [k, at] of Object.entries(a)) { const d = new at.array.constructor(nv * at.itemSize); viejo.forEach((o, i) => { for (let j = 0; j < at.itemSize; j++) d[i * at.itemSize + j] = k === 'position' ? suma[celdaDe[i]][j] / suma[celdaDe[i]][3] : at.array[o * at.itemSize + j]; }); s.setAttribute(k, new THREE.BufferAttribute(d, at.itemSize, at.normalized)); }
+  s.setIndex(new THREE.BufferAttribute(nv > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 1)); s.boundingSphere = g.boundingSphere; return s;
+}
+
 /** Material por vértice. tinte: color del jugador. simple = sin brillo ni reflejos (decorados y calidad mínima). */
 export function material({ tinte = '#ffffff', simple = false, ...op } = {}) {
   const m = simple ? new THREE.MeshLambertMaterial({ vertexColors: true, ...op }) : new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 1, ...op });

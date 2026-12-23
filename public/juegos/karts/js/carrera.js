@@ -34,7 +34,7 @@ export class Carrera {
     avance(0.1);
     await Promise.all([prepararKarts().then(() => avance(0.35)), cargar('poderes'), cargar('decorado_comun'), cargar(`decorado_${info.pista}`)]);
     avance(0.6);
-    const m = this.mundo = await new Mundo(pista).armar({ sombra: calidad.sombra, decorado: calidad.decorado });
+    const m = this.mundo = await new Mundo(pista).armar({ sombra: calidad.sombra, decorado: calidad.decorado, simple: calidad.simple });
     if (this.muerta) { m.soltar(); return; }
     escena.add(m.grupo); const nb = m.tema.niebla; escena.fog = new THREE.Fog(nb[0], nb[1] * calidad.niebla, nb[2] * calidad.niebla); render.toneMappingExposure = m.tema.luz.exposicion;
     if (!calidad.simple) { const c = m.tema.cielo; escena.environment = this.env = entorno(render, { arriba: c.arriba, horizonte: c.abajo, piso: m.tema.suelo.b, sol: c.colorSol, fuerza: m.tema.noche ? 6 : 14 }); escena.environmentIntensity = m.tema.noche ? 0.8 : 0.5; }
@@ -225,7 +225,7 @@ export class Carrera {
     if (falta <= 0 && this.cuentas > 0) { this.cuentas = 0; if (falta > -1.5) { this.hud.cuenta('¡DALE!'); sfx.larga(); const a = this.apreto; if (this.mio && a && this.entrada.modo !== 'tactil') { const k = this.mio.k; if (a > 1.0 && a < 2.05) { darTurbo(k, a > 1.6 ? 1.1 : 0.7, 1.35); sfx.turbo(3); this.hud.aviso(a > 1.6 ? '¡Largada perfecta!' : '¡Buena largada!', 'bien'); } } else if (this.mio && this.entrada.modo === 'tactil') darTurbo(this.mio.k, 0.5, 1.25); } this.luces.children.forEach((l) => l.material.color.set('#4dff7a')); musica(this.info.pista); }
   }
   dibujarKarts(dt) {
-    const cx = this.cam.position.x, cz = this.cam.position.z;
+    const cx = this.cam.position.x, cz = this.cam.position.z; let cerca = 0;
     for (const r of this.karts) {
       const { K } = r, m = r.marcas, propio = r === this.mio, k = propio ? r.k : null, golpe = m & (M.TROMPO | M.VUELA), suelo = !!(m & M.SUELO), bondi = !!(m & M.BONDI), caido = !!(m & M.CAIDO) && !(propio && r.k.caido > 0.9);
       const lejos = r.lejos = Math.hypot(r.x - cx, r.z - cz);
@@ -239,6 +239,7 @@ export class Carrera {
       r.aplasta = Math.max(0, (r.aplasta || 0) - dt * 1.4); const ap = 1 - r.aplasta;
       K.cuerpo.rotation.set(r.cab - (m & M.TURBO ? 0.045 : 0) + (r.volteo || 0), r.giroVis, r.lad + r.ladeo, 'YXZ'); K.cuerpo.scale.set(1 + r.aplasta * 0.4, ap, 1 + r.aplasta * 0.4); K.cuerpo.position.y = 0;
       const achica = m & M.CAIDO ? 0.85 : 1; K.raiz.scale.setScalar(achica);
+      const dl = this.calidad.detalle; if (lejos < dl) cerca++; K.detalle(propio || (lejos < dl && cerca <= this.calidad.enteros) ? 0 : lejos < dl * 2.6 + 8 ? 1 : 2);
       if (propio || lejos < 90) K.posar(dt, { v: r.v, dir: r.dir || 0, aire: !suelo, golpe: golpe ? 1 : 0, turbo: !!(m & M.TURBO), festejo: !!(m & M.LLEGO) && (this.llegaron.get(r.id)?.lugar || 9) <= 3 || r.salto > 0, mira: propio && this.e2?.mira ? 1.2 : 0 });
       // el bondi tapa al kart
       if (bondi && !r.bondi) { r.bondi = new THREE.Mesh(this.fx.modelos.bondi, this.modBondi); r.bondi.scale.setScalar(0.1); K.raiz.add(r.bondi); this.fx.papelitos(r.x, r.y + 1, r.z, 20); } else if (!bondi && r.bondi) { r.bondi.removeFromParent(); r.bondi = null; this.fx.papelitos(r.x, r.y + 1, r.z, 20); }

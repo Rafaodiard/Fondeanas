@@ -10,7 +10,7 @@ export class Garaje {
   constructor(render, calidad) { this.render = render; this.calidad = calidad; this.cam = new THREE.PerspectiveCamera(34, 1, 0.2, 1300); this.t = 0; this.karts = []; this.modo = 'menu'; this.pos = new THREE.Vector3(); this.mira = new THREE.Vector3(); this.ya = true; }
   async armar(id) {
     await prepararKarts();
-    const p = this.pista = pistaDe(id), m = await new Mundo(p).armar({ sombra: this.calidad.sombra, decorado: this.calidad.decorado }); if (this.muerto) { m.soltar(); return; }
+    const p = this.pista = pistaDe(id), m = await new Mundo(p).armar({ sombra: this.calidad.sombra, decorado: this.calidad.decorado, simple: this.calidad.simple }); if (this.muerto) { m.soltar(); return; }
     const e = this.escena = new THREE.Scene(); this.mundo = m; e.add(m.grupo); const nb = m.tema.niebla; e.fog = new THREE.Fog(nb[0], nb[1], nb[2]);
     if (!this.calidad.simple) { const c = m.tema.cielo; e.environment = this.env = entorno(this.render, { arriba: c.arriba, horizonte: c.abajo, piso: m.tema.suelo.b, sol: c.colorSol, fuerza: m.tema.noche ? 6 : 14 }); e.environmentIntensity = m.tema.noche ? 0.8 : 0.5; }
     // los karts van delante de la meta, mirando a la cámara

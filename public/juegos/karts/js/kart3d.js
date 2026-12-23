@@ -2,7 +2,7 @@
 // por parte: se dibuja de una vez y se mueve cambiando 10 matrices.
 import * as THREE from 'three';
 import { ANCLAJES } from './anclajes.js';
-import { cargar, material, unir } from './modelos.js';
+import { aliviar, cargar, material, unir } from './modelos.js';
 
 // de los ejes de Blender (modelos_pilotos.py) a los del juego
 const CUELLO = [0, 0.98, -0.30], HOMBRO = [0.215, 0.86, -0.30], MANO = [0.155, 0.845, 0.215], COLA = [0, 0.42, -0.56];
@@ -25,8 +25,9 @@ function geometria(piloto, kart) {
   partes.push({ g: piezasP[`${piloto}_cola`], hueso: H.COLA });
   const g = unir(partes, true);
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.8, 0), 2.2);
-  armadas.set(clave, g);
-  return g;
+  const l = [g, aliviar(g, 0.045), aliviar(g, 0.12)]; // entera, de media distancia y de lejos
+  armadas.set(clave, l);
+  return l;
 }
 
 const q0 = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3(), eu = new THREE.Euler();
@@ -44,7 +45,8 @@ export class Kart3D {
     if (piloto === this.piloto && kart === this.kart) return;
     this.piloto = piloto; this.kart = kart; this.A = ANCLAJES[kart];
     if (this.malla) { this.cuerpo.remove(this.malla); this.malla.skeleton.dispose(); }
-    const m = this.malla = new THREE.SkinnedMesh(geometria(piloto, kart), this.mat);
+    this.versiones = geometria(piloto, kart);
+    const m = this.malla = new THREE.SkinnedMesh(this.versiones[0], this.mat);
     m.boundingSphere = m.geometry.boundingSphere;
     for (const h of this.huesos) m.add(h);
     // los modelos ya vienen en pose: la inversa de cada hueso es la identidad
@@ -53,6 +55,8 @@ export class Kart3D {
     this.cuerpo.add(m);
     this.posar(0, {});
   }
+  /** 0 = entero, 1 = de media distancia, 2 = de lejos: mismo esqueleto, menos triángulos. */
+  detalle(n) { if (this.malla.geometry !== this.versiones[n]) this.malla.geometry = this.versiones[n]; }
   /** Punto del chasis (coordenadas del kart) en el mundo. */
   aMundo(p, o = new THREE.Vector3()) { return o.set(p[0], p[1], p[2]).applyMatrix4(this.cuerpo.matrixWorld); }
 

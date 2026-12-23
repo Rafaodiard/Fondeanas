@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { BANDERAS as F, PISOS } from './pista.js';
 import { TEMAS, montes, ruido } from './temas.js';
-import { cargar, material } from './modelos.js';
+import { aliviar, cargar, material } from './modelos.js';
 import * as TX from './texturas.js';
 
 const C = (h) => new THREE.Color(h);
@@ -51,6 +51,8 @@ export class Mundo {
     this.calidad = calidad;
     const [dec, comun] = await Promise.all([cargar(`decorado_${this.pista.id}`), cargar('decorado_comun')]);
     this.dec = { ...dec, ...comun };
+    // compus flojas: el decorado se simplifica al cargar (celdas de unos centímetros según el tamaño de cada cosa)
+    if (calidad.simple) for (const n in this.dec) { const g = this.dec[n], b = g.boundingBox, t = Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z), l = aliviar(g, Math.max(0.05, Math.min(0.3, t * 0.018)) * (calidad.sombra ? 0.7 : 1)); l.boundingBox = b; this.dec[n] = l; this.quitar.push(l); }
     this.relieve(); this.calles(); this.paredes(); this.puentes(); this.tuneles(); this.detalles(); this.terreno(); if (this.tema.agua) this.agua(); this.cielo(); this.decorar(); this.luces();
     this.grupo.traverse((o) => { if (!o.userData.mueve) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
     return this;
@@ -378,7 +380,7 @@ gl_FragColor=vec4(c,clamp(.62+k*.5+e,0.,1.));
     }
     if (!foco.length) return;
     this.sumar(cable.geo(), this.mat(), { tira: false });
-    const g = new THREE.IcosahedronGeometry(0.2, 1), mt = new THREE.MeshBasicMaterial({ toneMapped: false }), o = new THREE.InstancedMesh(g, mt, foco.length), M = new THREE.Matrix4();
+    const g = new THREE.IcosahedronGeometry(0.2, this.calidad.simple ? 0 : 1), mt = new THREE.MeshBasicMaterial({ toneMapped: false }), o = new THREE.InstancedMesh(g, mt, foco.length), M = new THREE.Matrix4();
     foco.forEach((f, i) => { o.setMatrixAt(i, M.makeTranslation(f[0], f[1], f[2])); o.setColorAt(i, paleta[f[3] % 5]); }); o.computeBoundingSphere(); this.grupo.add(o); this.quitar.push(g, mt, o);
   }
   /** Juegos de la feria que dan vueltas. */
