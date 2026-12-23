@@ -3,15 +3,19 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { cdnListo, sinCdn } from '../../comun/cdn.js';
 
 const cargador = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const base = new URL('../modelos/', import.meta.url).href;
 const pedidos = new Map();
 
+/** Baja un GLB (de jsDelivr si se llega); si falla, lo pide otra vez al servidor del juego. */
+const bajar = (url) => cdnListo.then(() => cargador.loadAsync(url)).catch(() => { sinCdn(); return cargador.loadAsync(`${url}?local`); });
+
 /** { nombre: BufferGeometry } de un GLB, ya en medidas reales (se deshace la compresión a enteros). */
 export function cargar(nombre) {
   if (!pedidos.has(nombre)) {
-    pedidos.set(nombre, cargador.loadAsync(`${base}${nombre}.glb`).then((g) => {
+    pedidos.set(nombre, bajar(`${base}${nombre}.glb`).then((g) => {
       const sale = {};
       g.scene.updateMatrixWorld(true);
       g.scene.traverse((o) => { if (o.isMesh) sale[o.name] = abrir(o); });
