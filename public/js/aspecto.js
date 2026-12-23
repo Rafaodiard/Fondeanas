@@ -22,7 +22,7 @@
 import * as THREE from 'three';
 import { ASSETS } from './assets.js';
 import { SKIN, EQUIPO_INICIAL } from './skins.js';
-import { PIEZAS, MAX_PIEZAS, GRIS, PIEL, ZONAS, COLORES, HEREDA, GRUPOS, CONJUNTOS, PEINADOS, CABEZA } from './piezas.js';
+import { PIEZAS, MAX_PIEZAS, GRIS, PIEL, ZONAS, COLORES, HEREDA, GRUPOS, CONJUNTOS, PRENDAS, PEINADOS, CABEZA } from './piezas.js';
 import { derivarDe } from './derivadas.js';
 
 export const TIEMPO = { value: 0 };
@@ -400,6 +400,7 @@ export function armadoDe(look = {}) {
   const cabeza = accs.some((k) => k.startsWith('cab_')), sombrero = accs.find((k) => SOMBREROS.has(k));
   const fuera = new Set(), saca = (n) => { for (const p of CONJUNTOS[n] || [n]) if (p in PIEZAS) fuera.add(PIEZAS[p]); };
   for (const n of look.ocultar || []) saca(n);
+  for (const r in look.ropa || {}) (PRENDAS[r] || []).forEach(saca);
   // peinado: el del traje, o el primero del cuerpo; null = rapado
   const alto = sombrero ? ALTO_PELO[sombrero] : null;
   let pelo = look.peinado === undefined ? (sombrero && cuerpo === 'm' ? null : PEINADOS[cuerpo][0]) : look.peinado;

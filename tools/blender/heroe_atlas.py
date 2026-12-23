@@ -219,7 +219,7 @@ def relieve(n, P, c):
         die = np.abs((z / 0.0052) % 1 - 0.5) * 2
         h += cie * ss(0.0045, 0.0035, ax) * (0.0015 * die - 0.001); s += cie * (raya(ax - 0.0125, 0.0010) + ss(0.0045, 0.0035, ax) * (1 - die) * 0.7)
         h += 0.002 * arrugas(P, 6, 5)
-    elif n in ('camiseta', 'mangas', 'mangas_largas', 'hombros'):
+    elif n in ('camiseta', 'mangas', 'mangas_largas', 'hombros', 'prenda_a'):
         if n != 'hombros':
             m = 0.35 + 0.9 * campana(P, (0, 0, 1.10), (1, 1, 0.09)) + 0.9 * campana(np.c_[ax, y, z], (0.20, 0.02, 1.37), (0.09, 0.2, 0.10))
             h += 0.0055 * m * arrugas(P + np.c_[0 * x, 0 * x, 0.55 * ax], (6, 5, 17), 21) + 0.0025 * m * arrugas(P, (13, 11, 30), 22)
@@ -276,6 +276,8 @@ def relieve(n, P, c):
             f = np.abs((z / 0.018) % 1 - 0.5); h += 0.0028 * ss(0.10, 0.20, f) * (N[:, 1] < -0.35); s += ss(0.12, 0.06, f) * 0.8 * (N[:, 1] < -0.35)
         if n == 'cargo':
             s += raya(z - 0.622, 0.0013) * 0.9; hi += puntadas(z - 0.629, y)
+    elif n == 'prenda_b':                         # canalé vertical
+        h += 0.0011 * np.sin(np.arctan2(y - 0.01, np.where(ax > 0.24, ax - 0.33, x)) * np.where(ax > 0.24, 26, 90)); s += 0.16 * (0.5 - 0.5 * np.sin(np.arctan2(y - 0.01, np.where(ax > 0.24, ax - 0.33, x)) * np.where(ax > 0.24, 26, 90)))
     elif n in ('dobladillos', 'bocamangas', 'sisas', 'punos'):
         h += 0.0008 * np.sin(np.arctan2(y - 0.01, x) * 120) if n == 'dobladillos' else 0.0008 * arrugas(P, 40, 91)
     elif n == 'ribete':
@@ -292,7 +294,7 @@ def relieve(n, P, c):
     return h, np.clip(s, 0, 1), np.clip(hi, 0, 1)
 
 
-RUGOSO = dict(cara=0.62, brazos=0.64, manos=0.62, brazo_alto=0.64, hombros=0.64, ojos=0.22, iris=0.16, brillo_ojos=0.2, cejas=0.75, pestanas=0.6, rapado=0.85, camiseta=0.88, mangas=0.88, dobladillos=0.88, bocamangas=0.88, sisas=0.88, panuelo=0.86, punos=0.88, mangas_largas=0.88,
+RUGOSO = dict(cara=0.62, brazos=0.64, manos=0.62, brazo_alto=0.64, hombros=0.64, ojos=0.22, iris=0.16, brillo_ojos=0.2, cejas=0.75, pestanas=0.6, rapado=0.85, camiseta=0.88, mangas=0.88, dobladillos=0.88, bocamangas=0.88, sisas=0.88, panuelo=0.86, prenda_a=0.90, prenda_b=0.92, prenda_c=0.85, prenda_metal=0.35, punos=0.88, mangas_largas=0.88,
               chaleco=0.62, ribete=0.66, arnes=0.62, hebillas=0.34, bufanda=0.92, guantes=0.58, pantalon=0.86, cinturon=0.52, trabillas=0.86, hebilla_cinturon=0.30, bolsillos=0.74, radio=0.45, funda=0.55,
               correas_pierna=0.7, cargo=0.86, rodilleras=0.48, correas_rodilla=0.7, botas=0.52, suelas=0.88, cordones=0.8, antiparras=0.40, lentes=0.10, correa_antiparras=0.8, coletero=0.7, coletero_trenza=0.7)
 METAL = dict(hebillas=1.0, hebilla_cinturon=1.0, lentes=0.35)
@@ -458,7 +460,7 @@ def normales_pieza(m, V):
     NE = np.zeros((len(m['T']), 3, 3)); nom = {v: k for k, v in PZ.items()}
     for p in np.unique(m['P']):
         s = m['P'] == p; n = nom[p]
-        NE[s] = normales_esquina(V, m['T'][s], 62.0 if n.startswith(('pelo_', 'barba')) else 180.0 if n in ('cara', 'brazos', 'brazo_alto', 'manos', 'camiseta', 'mangas', 'mangas_largas', 'hombros', 'pantalon', 'rapado') else 50.0)
+        NE[s] = normales_esquina(V, m['T'][s], 62.0 if n.startswith(('pelo_', 'barba')) else 180.0 if n in ('cara', 'brazos', 'brazo_alto', 'manos', 'camiseta', 'mangas', 'mangas_largas', 'hombros', 'pantalon', 'rapado', 'prenda_a') else 50.0)
     return NE
 
 
@@ -474,6 +476,8 @@ def preparar(m, permanentes=('cara', 'brazos', 'manos', 'camiseta', 'mangas', 'p
         oc = T[s | (base_ & (P != p))] if nom[p] not in ('cara',) else T[s | np.isin(P, [PZ['camiseta'], PZ['ojos']])]
         if nom[p].startswith(('pelo_', 'barba')) or nom[p] == 'rapado':
             oc = T[s | (P == PZ['cara'])]
+        if nom[p].startswith('prenda'):
+            oc = T[s | (P == PZ['prenda_a'])]
         if nom[p] in ('hombros', 'mangas', 'mangas_largas', 'punos', 'bocamangas', 'sisas', 'camiseta'):      # que el hombro desnudo no se oscurezca por la manga que lo tapa
             oc = T[s | np.isin(P, [PZ['brazos'], PZ['pantalon']])]
         if nom[p] in ('pantalon', 'brazos', 'brazo_alto', 'manos'):

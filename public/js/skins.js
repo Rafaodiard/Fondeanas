@@ -107,10 +107,11 @@ const TRAJES = [
     acabado: { tipo: 'cromo', en: ['chaleco', 'guantes', 'rodilleras', 'botas'] },
     acc: { yelmo: { Metal: '#a8adb5', C: '#111111', B: '#c9a227', A: '#b22222' }, hombreras: { Metal: '#a8adb5', A: '#c9a227', B: '#c9a227' } } } },
   { id: 'ninja', nombre: 'Ninja Tormenta', rareza: 3, tag: 'humano', incluye: 'katana', desc: 'Se mueve con los relámpagos.', look: {
-    cuerpo: 'f', peinado: null, ocultar: ['chaleco', 'rodilleras', 'funda', 'cargo'], mangas: 'sin',
+    cuerpo: 'f', peinado: null, ocultar: ['chaleco', 'rodilleras', 'funda', 'cargo', 'bufanda'], mangas: 'sin',
     camisa: '#1b1f3a', ruedos: '#4cc9f0', pantalon: '#1b1f3a', bufanda: '#11131f', guantes: '#0d0f1a', botas: '#0d0f1a', suelas: '#0d0f1a', cordones: '#4cc9f0', cinturon: '#4cc9f0', metal: '#cfd8e3', ojos: '#4cc9f0', pelo: '#15151c', panuelo: '#11131f',
     brillo: { tipo: 'neon', color: '#4cc9f0', fuerza: 1.6, esc: 7, en: ['camisa', 'pantalon'] },
-    acc: { capucha: { A: '#1b1f3a', B: '#4cc9f0' }, mascara_ninja: { A: '#11131f', B: '#4cc9f0', Metal: '#cfd8e3' } } } },
+    ropa: { capucha: { A: '#1b1f3a', B: '#4cc9f0' } },
+    acc: { mascara_ninja: { A: '#11131f', B: '#4cc9f0', Metal: '#cfd8e3' } } } },
   { id: 'rey', nombre: 'Rey del Salto', rareza: 4, tag: 'humano', incluye: 'capa_real', desc: 'Ganó tantas partidas que se coronó solo.', look: {
     complexion: 'robusto', peinado: 'largo', pelo: '#8a5a2a', barba: '#8a5a2a', ocultar: ['arnes', 'bufanda', 'rodilleras', 'funda', 'cargo', 'guantes'], mangas: 'largas', manga: '#4a0d6b',
     chaleco: '#d4af37', ribete: '#4a0d6b', pantalon: '#4a0d6b', camisa: '#4a0d6b', ruedos: '#d4af37', cinturon: '#b22222', botas: '#6b1420', suelas: '#d4af37', cordones: '#d4af37', metal: '#d4af37',
@@ -173,7 +174,8 @@ const TRAJES = [
     ocultar: ['chaleco', 'rodilleras', 'funda', 'guantes'], piel: '#ffb02e', brazos: '#fafafa', camisa: '#fafafa', ruedos: '#d62828', pantalon: '#3a5a8a', bufanda: '#d62828', botas: '#d98a1a', suelas: '#8a4a10', cordones: '#fafafa', cinturon: '#d62828',
     acc: { cab_gallo: { A: '#fafafa', B: '#d62828', C: '#111111', D: '#ffb02e', Ojo: '#ffffff' } } } },
   { id: 'oso', nombre: 'Oso Mamerto', rareza: 1, tag: 'animal', desc: 'Abraza fuerte. Pega más fuerte.', look: {
-    complexion: 'robusto', ocultar: ['arnes', 'bufanda', 'rodilleras', 'funda', 'guantes'], piel: '#7a4a2a', chaleco: '#3a5a8a', ribete: '#ffd23f', pantalon: '#3a5a8a', camisa: '#d62828', cinturon: '#5a361e', botas: '#5a361e', cordones: '#ffd23f',
+    complexion: 'robusto', ocultar: ['tactico', 'guantes'], piel: '#7a4a2a', pantalon: '#3a5a8a', botas: '#5a361e', cordones: '#ffd23f',
+    ropa: { buzo: { A: '#d62828', B: '#ffd23f', C: '#fff6ea', Metal: '#ffd23f' } },
     patron: { tipo: 'pelaje', a: '#7a4a2a', b: '#5a361e', esc: 10, en: ['piel'] },
     acc: { cab_oso: { A: '#7a4a2a', B: '#c9a27a', C: '#111111', Ojo: '#ffffff' } } } },
   { id: 'gato', nombre: 'Gata Callejera', rareza: 1, tag: 'animal', desc: 'Siete vidas, una sola partida.', look: {
@@ -181,11 +183,13 @@ const TRAJES = [
     patron: { tipo: 'rayas', a: '#8a8a8a', b: '#4a4a4a', esc: 14, en: ['piel'] },
     acc: { cab_gato: { A: '#8a8a8a', B: '#f2c6c6', C: '#111111', Ojo: '#b6ff4a' }, cola_gato: { A: '#8a8a8a' } } } },
   { id: 'rana', nombre: 'Rana Charquito', rareza: 1, tag: 'animal', desc: 'Salta más alto que nadie (mentira, igual que todos).', look: {
-    cuerpo: 'f', ocultar: ['tactico', 'guantes', 'cargo'], piel: '#4caf50', camisa: '#ffd23f', ruedos: '#fff3b0', pantalon: '#2e7d32', botas: '#ffd23f', suelas: '#e0a800', cordones: '#fff3b0', cinturon: '#fff3b0',
+    cuerpo: 'f', ocultar: ['tactico', 'guantes', 'cargo'], piel: '#4caf50', pantalon: '#2e7d32', botas: '#ffd23f', suelas: '#e0a800', cordones: '#fff3b0',
+    ropa: { buzo: { A: '#ffd23f', B: '#f3b400', C: '#fffbe6', Metal: '#dfe4ea' } },
     patron: { tipo: 'manchas', a: '#4caf50', b: '#2e7d32', esc: 12, en: ['piel'] },
     acc: { cab_rana: { A: '#4caf50', B: '#e7f5c9', C: '#111111', Ojo: '#ffffff', D: '#2e7d32' } } } },
   { id: 'zorro', nombre: 'Zorro Nocturno', rareza: 2, tag: 'animal', desc: 'Lootea los cofres antes que vos.', look: {
-    complexion: 'fino', ocultar: ['chaleco', 'rodilleras'], mangas: 'largas', manga: '#26323c', piel: '#e8711c', camisa: '#26323c', ruedos: '#e8711c', pantalon: '#3d3a30', bufanda: '#2f6a42', guantes: '#1b2026', botas: '#2b231c', correas: '#2f6a42', cinturon: '#2f6a42',
+    complexion: 'fino', ocultar: ['tactico'], piel: '#e8711c', pantalon: '#3d3a30', guantes: '#1b2026', botas: '#2b231c', cordones: '#e8711c',
+    ropa: { buzo: { A: '#2b4a3a', B: '#1b2b24', C: '#e8711c', Metal: '#cfd8e3' } },
     acc: { cab_zorro: { A: '#e8711c', B: '#fff6ea', C: '#111111', Ojo: '#ffe08a' }, cola_zorro: { A: '#e8711c', B: '#fff6ea' } } } },
   { id: 'pinguino', nombre: 'Pingüino de Penacho', rareza: 2, tag: 'animal', desc: 'Elegante hasta en la tormenta.', look: {
     complexion: 'robusto', ocultar: ['arnes', 'rodilleras', 'funda', 'cargo'], mangas: 'largas', manga: '#1a1a1f', piel: '#1a1a1f', chaleco: '#fafafa', ribete: '#1a1a1f', pantalon: '#1a1a1f', camisa: '#1a1a1f', bufanda: '#d62828', guantes: '#1a1a1f', botas: '#ffb02e', suelas: '#c97d10', cordones: '#1a1a1f', cinturon: '#d62828',

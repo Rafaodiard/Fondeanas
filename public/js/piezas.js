@@ -64,6 +64,11 @@ export const CONJUNTOS = {
   funda: ['funda', 'correas_pierna'], rodilleras: ['rodilleras', 'correas_rodilla'], cargo: ['cargo'], guantes: ['guantes'], antiparras: ['antiparras', 'lentes', 'correa_antiparras'],
   cinturon: ['cinturon', 'trabillas', 'hebilla_cinturon'], tactico: ['chaleco', 'ribete', 'arnes', 'hebillas', 'bolsillos', 'radio', 'funda', 'correas_pierna', 'rodilleras', 'correas_rodilla', 'bufanda'],
 };
+// Lo que tapa cada prenda de ropa.glb (look.ropa): se esconde solo, así no asoma al moverse
+export const PRENDAS = {
+  buzo: ['chaleco', 'bufanda', 'cinturon', 'camiseta', 'dobladillos', 'mangas', 'bocamangas', 'mangas_largas', 'punos', 'hombros', 'sisas', 'brazo_alto'],
+  capucha: ['antiparras'],
+};
 // Peinados de cada cuerpo (el primero es el de siempre)
 export const PEINADOS = { m: ['jopo', 'corto', 'largo'], f: ['cola', 'bob', 'trenza'] };
 // todo lo que está de la nuca para arriba: se esconde con una cabeza entera
