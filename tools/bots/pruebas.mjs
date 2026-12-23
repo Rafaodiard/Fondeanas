@@ -110,6 +110,24 @@ ok(totalValido(12) && !totalValido(13) && dificultadValida('dificil') && !dificu
   }
   ok(llegan >= total * 0.9, `desde un piso alto sale y llega a 70 m: ${llegan} de ${total}`);
 }
+// 5) mientras se cura, los clientes lo ven usando el consumible (bit 1 de `k`)
+{
+  const now = 1e6, vistos = [];
+  const room = {
+    world, players: new Map(), items: new Map(), chests: [], trees: [],
+    storm: { phases: [{ t: 0, r: 5000, x: 0, z: 0, dps: 1 }, { t: 9999, r: 5000, x: 0, z: 0, dps: 1 }], start: now },
+    bus: { from: [0, 260, -700], to: [0, 260, 700], start: now, duration: 22000 }, phase: 'playing',
+  };
+  const c = world.lootSpots[0];
+  const p = { ...nuevoBot('normal'), id: 1, name: 'Bot', alive: true, hp: 50, shield: 0, state: 'ground', pos: [c.x, c.y, c.z], slots: [{ kind: 'consumable', c: 'venda', n: 1 }, null, null, null, null], ammo: {}, mats: { madera: 0, piedra: 0, metal: 0 } };
+  room.players.set(1, p);
+  prepararBots(room);
+  const ctx = { dt: 0.05, handleGame: () => {}, broadcast: (r, m) => { if (m.t === 'state') vistos.push(m); }, stormAt: (st) => st.phases[0], busPos: () => ({ x: 0, y: 260, z: 0 }) };
+  Object.assign(p.bot, { enBus: false, p: { x: c.x, y: c.y, z: c.z }, piensaEn: Infinity, usando: { slot: 0, fin: now + 1000 } });
+  const pasos = (desde, hasta) => { vistos.length = 0; for (let t = desde; t < hasta; t += 50) { ctx.now = now + t; actualizarBots(room, ctx); p.bot.piensaEn = Infinity; } return vistos.map((m) => m.k & 1); };
+  const durante = pasos(50, 900), despues = pasos(1100, 2000);
+  ok(durante.length && durante.every((b) => b === 1) && despues.length && despues.every((b) => b === 0), `mientras se cura los demás lo ven tomando o vendándose, y al terminar no (${durante.length} y ${despues.length} avisos)`);
+}
 function dist(a, b) { return Math.hypot(a.x - b.x, a.z - b.z); }
 
 console.log(fallas ? `${fallas} FALLAS` : 'todo OK');

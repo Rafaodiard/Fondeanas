@@ -21,7 +21,7 @@ Archivo: `servidor/bots.js`. Solo lo usa [[server.js]] (no lo sirve el servidor 
 - `seguirMeta`: con un cofre manda `chestStart` y se queda quieto `CHEST_HOLD` (`B.abriendo`; si se fue a pelear en el medio vuelve a empezar) antes de `chest`. A la munición y los materiales solo camina encima (los agarra `recogerSolo` del servidor); si llegó y siguen ahí, los ignora 30 s (2026-11-29).
 - `irA`, `seguirRuta` (sigue la ruta como "zanahoria" medio metro adelante, sin cortar camino en escaleras), `vigilarAtasco`, `adentro` (bajo techo o arriba de algo: primero busca salir).
 - `combate`, `elegirArma`, `disparar`, `dispararA` (a una construcción), `cubrirse`, `recargar`, `curarse`.
-- `avisarEstado`: el mensaje `state` para los clientes.
+- `avisarEstado`: el mensaje `state` para los clientes. En `k` manda dos bits: 1 mientras se cura (los demás ven la animación de tomar o vendarse) y 8 en el aire.
 - `SF_BOTS_DEBUG=1`: muestra cada 10 s qué hace cada bot.
 - `SF_NAV_MS` (6 si no está): milisegundos por cuadro que `actualizarBots` le da a `room.nav.trabajar` para armar grillas de [[navegacion.js]]. En Render gratis vale 2 ([[render.yaml]], [[Jugar online]]).
 
