@@ -443,7 +443,7 @@ function handle(m) {
         if (alCrear.empezar) sendMsg({ t: 'start' });
         alCrear = null;
       }
-      ensureWorld(!!world?.usado); // (al volver a entrar a una partida empezada, el mundo ya estaba jugado)
+      ensureWorld(!!world?.usado, room.phase === 'lobby' ? null : room.mapa?.isla); // (al volver a entrar a una partida empezada, el mundo ya estaba jugado)
       if (room.phase === 'lobby') showLobby();
       else {
         setupMatch(m.snap);
@@ -469,7 +469,7 @@ function handle(m) {
       break;
     case 'matchStart':
       setRoom(m.room);
-      ensureWorld(!!world?.usado); // el que se armó al entrar a la sala todavía está sin jugar
+      ensureWorld(!!world?.usado, room.mapa?.isla); // el que se armó al entrar a la sala todavía está sin jugar (si es la misma isla)
       setupMatch(m.snap);
       break;
     case 'phase': room.phase = m.phase; break;
@@ -695,8 +695,10 @@ function markJumped(id) {
   o.seen = true;
 }
 
-function ensureWorld(fresh = false) {
-  if (world && !fresh) return; // la isla es la misma en todas las salas
+// isla: la isla chica de la partida (room.mapa.isla, ver zonaJuego.js) o null para la isla entera.
+const claveIsla = (isla) => (isla ? `${isla.x},${isla.z},${isla.r}` : 'entera');
+function ensureWorld(fresh = false, isla = null) {
+  if (world && !fresh && world.clave === claveIsla(isla)) return; // la isla entera es la misma en todas las salas
   if (world) {
     // Partida nueva en la misma sala: rehacer el mundo para resetear árboles, cofres y construcciones.
     const keep = new Set([sun, sun.target, bus, me.mesh, ...[...others.values()].map((o) => o.mesh)]);
@@ -705,7 +707,8 @@ function ensureWorld(fresh = false) {
     for (const it of items.values()) scene.remove(it.mesh);
     items.clear();
   }
-  world = new World(room.seed, room.islandSize);
+  world = new World(room.seed, room.islandSize, isla);
+  world.clave = claveIsla(isla);
   world.build(scene);
   calidad.prepararMundo(world);
   { const t0 = performance.now(); acelerarRayos(world.solidMeshes); window.__bvhMs = performance.now() - t0; } // rayos.js

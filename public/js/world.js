@@ -77,10 +77,15 @@ function rot2(x, z, r) {
 }
 
 export class World {
-  constructor(seed, size) {
+  // isla: { x, z, r } arma una isla más chica (pocos jugadores, ver zonaJuego.js): solo la tierra a unos r metros de
+  // (x, z), con costa y mar alrededor, y solo los pueblos que entran enteros. Sin isla, la isla entera de siempre.
+  constructor(seed, size, isla = null) {
     this.seed = seed;
     this.size = size;
     this.noise = makeNoise(MAP_SEED);
+    this.isla = isla?.r ? { x: isla.x, z: isla.z, r: isla.r } : null;
+    // lo que encuadra el mapa grande (mapaHud.js): la isla chica o el mundo entero
+    this.marco = this.isla ? { x: this.isla.x, z: this.isla.z, half: this.isla.r + 70 } : { x: 0, z: 0, half: size / 2 };
     this.res = 300; // celdas por lado
     this.cell = size / this.res;
     this.sol = new Solidos();
@@ -128,14 +133,46 @@ export class World {
   }
 
   // ---------- Terreno base ----------
-  rawHeight(x, z) {
+  // Tierra de la isla entera: 1 adentro, 0 en el mar (la costa de siempre).
+  tierraBase(x, z) {
     const n = this.noise;
     const half = this.size / 2;
     const r = Math.hypot(x, z);
     const ang = Math.atan2(z, x);
     const coastR = half * 0.84 + 70 * n(Math.cos(ang) * 1.2 + 3, Math.sin(ang) * 1.2 + 7) + 34 * n(Math.cos(ang) * 3 + 1, Math.sin(ang) * 3 + 5) + 10 * n(Math.cos(ang) * 9, Math.sin(ang) * 9)
       + 60 * bump(Math.cos(ang), Math.sin(ang), 0.72, -0.69, 0.35) - 40 * bump(Math.cos(ang), Math.sin(ang), -0.98, -0.2, 0.3);
-    const land = 1 - smoothstep(coastR - 80, coastR + 6, r);
+    return 1 - smoothstep(coastR - 80, coastR + 6, r);
+  }
+
+  // Isla chica: 1 hasta unos r metros del centro y 0 en el mar, con una costa irregular (la orilla queda entre r - 10 y
+  // r + 25 m). Sin isla chica, 1 en todos lados.
+  corte(x, z) {
+    const I = this.isla;
+    if (!I) return 1;
+    const dx = x - I.x, dz = z - I.z, d = Math.hypot(dx, dz);
+    if (d < I.r - 48) return 1;
+    const a = Math.atan2(dz, dx), c = Math.cos(a), s = Math.sin(a), n = this.noise;
+    const costa = I.r + 22 + 16 * n(c * 1.3 + 31, s * 1.3 + 17) + 7 * n(c * 4 + 5, s * 4 + 9);
+    return 1 - smoothstep(costa - 45, costa + 6, d);
+  }
+  // ¿(x, z) queda en la isla, a `margen` metros del borde de la parte segura? (siempre, en la isla entera)
+  adentro(x, z, margen = 0) { return !this.isla || Math.hypot(x - this.isla.x, z - this.isla.z) <= this.isla.r - margen; }
+  // Qué parte de la tierra de la isla entera queda en la chica (para repartir árboles, rocas y loot suelto igual de tupidos).
+  fraccionTierra() {
+    if (!this.isla) return 1;
+    let toda = 0, queda = 0;
+    for (let j = 0; j < 80; j++) for (let i = 0; i < 80; i++) {
+      const x = (i / 79 - 0.5) * this.size, z = (j / 79 - 0.5) * this.size;
+      if (this.tierraBase(x, z) < 0.5) continue;
+      toda++;
+      if (this.corte(x, z) > 0.5) queda++;
+    }
+    return toda ? queda / toda : 1;
+  }
+
+  rawHeight(x, z) {
+    const n = this.noise;
+    const land = this.tierraBase(x, z) * this.corte(x, z);
     let h = 9 + n(x / 260, z / 260) * 22 + n(x / 90 + 4, z / 90 + 1) * 6 + n(x / 28 + 9, z / 28 + 3) * 1.2;
     // Montaña nevada al noroeste y cerro del observatorio al norte.
     h += bump(x, z, -310, -320, 235) ** 1.4 * 118;
@@ -182,21 +219,26 @@ export class World {
     this.roadDist = new Float32Array(N * N).fill(1e9);
     this.riverDist = new Float32Array(N * N).fill(1e9);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) this.heights[j * N + i] = this.rawHeight(-half + i * this.cell, -half + j * this.cell);
+    // isla chica: solo los pueblos que entran enteros, las rutas recortadas a la parte de adentro y menos árboles y rocas
+    this.pueblos = this.isla ? PUEBLOS.filter((t) => this.adentro(t.x, t.z, t.r - 5)) : PUEBLOS;
+    this.rutas = this.isla ? RUTAS.map((r) => this.recortarRuta(r)).filter(Boolean) : RUTAS;
+    this.teleferico = !this.isla || TELEFERICO.every(([x, z]) => this.adentro(x, z, 12)) ? TELEFERICO : [];
+    this.fraccion = this.fraccionTierra();
     // 1) pueblos: meseta plana (o pozo de la cantera)
-    for (const t of PUEBLOS) this.stampTown(t);
+    for (const t of this.pueblos) this.stampTown(t);
     // 2) calles y rutas
-    for (const t of PUEBLOS) for (const c of t.calles) {
+    for (const t of this.pueblos) for (const c of t.calles) {
       const pts = c.p.map(([x, z]) => [t.x + x, t.z + z]);
       const veredas = c.m === 'asfalto' && t.tema !== 'ciencia';
       if (veredas) this.ribbons.push({ pts: resample(pts, 3), w: c.w + 5, m: 'vereda', under: true });
       this.stampRoad(pts, c.w, c.m, !!c.suave, { ...c, pueblo: t.id, veredas });
     }
-    for (const r of RUTAS) this.stampRoad(r.p, r.w, r.m, true, r);
+    for (const r of this.rutas) this.stampRoad(r.p, r.w, r.m, true, r);
     this.capasCalles();
     // 3) río (y puentes donde lo cruza una ruta)
     this.stampRiver();
     // 4) estructuras
-    for (const t of PUEBLOS) {
+    for (const t of this.pueblos) {
       this.pois.push({ name: t.name, x: t.x, z: t.z, r: t.r, id: t.id, lx: t.etiqueta?.[0], lz: t.etiqueta?.[1] });
       for (const [name, opts, lx, lz, r, extra] of t.items) this.place(name, opts, t.x + lx, t.z + lz, r, extra || {}, t);
     }
@@ -213,7 +255,7 @@ export class World {
     // los autos se apoyan en el piso final (después de suavizar las calles y armar los puentes)
     for (const a of this.autoSpawns) a.y = this.groundHeight(a.x, a.z, this.terrainHeight(a.x, a.z) + 1);
     // Teleférico: torres con dos cables y cabinas colgando.
-    const torres = TELEFERICO.map(([x, z]) => {
+    const torres = this.teleferico.map(([x, z]) => {
       this.place('torreTeleferico', {}, x, z, 0, { pad: false }, null);
       const t = this.placed[this.placed.length - 1];
       t.aisl = [[x - 3.6, t.y + 13.85, z], [x + 3.6, t.y + 13.85, z]];
@@ -225,7 +267,7 @@ export class World {
     this.layoutTrees(rand);
     this.layoutRocks(rand);
     // Loot suelto en la naturaleza (poquito).
-    for (let k = 0; k < 4000 && this.lootSpots.length < this.baseLoot + 40; k++) {
+    for (let k = 0; k < 4000 && this.lootSpots.length < this.baseLoot + Math.round(40 * this.fraccion); k++) {
       const x = (rand() - 0.5) * this.size * 0.85, z = (rand() - 0.5) * this.size * 0.85;
       const h = this.terrainHeight(x, z);
       if (h < 2 || this.slopeAt(x, z) > 0.4 || this.nearSolid(x, z, 3) || this.inTown(x, z, 0)) continue;
@@ -234,6 +276,22 @@ export class World {
     }
     // 6) objetos propios de cada pueblo y lugares raros: al final y sin aplanar, para no mover nada de lo anterior
     for (const [name, opts, x, z, r, y] of DETALLES) this.place(name, opts, x, z, r, y === undefined ? { pad: false } : { pad: false, y }, null);
+  }
+
+  // Isla chica: la ruta queda solo en su tramo más largo adentro de la isla (null si queda muy corta). Donde se corta por
+  // la costa termina en una plazoleta, como las demás calles que no llegan a otra.
+  recortarRuta(ru) {
+    const pts = catmull(ru.p, 3), dentro = pts.map(([x, z]) => this.adentro(x, z, 12));
+    if (dentro.every(Boolean)) return ru;
+    let mejor = null, a = -1;
+    for (let i = 0; i <= pts.length; i++) {
+      if (i < pts.length && dentro[i]) { if (a < 0) a = i; continue; }
+      if (a >= 0 && (!mejor || i - 1 - a > mejor[1] - mejor[0])) mejor = [a, i - 1];
+      a = -1;
+    }
+    if (!mejor || mejor[1] - mejor[0] < 12) return null; // menos de unos 35 m
+    const remate = { r: Math.max(5, Math.round(ru.w * 0.8)) };
+    return { ...ru, p: pts.slice(mejor[0], mejor[1] + 1), ini: mejor[0] === 0 ? ru.ini : remate, fin: mejor[1] === pts.length - 1 ? ru.fin : remate };
   }
 
   gi(x) { return Math.round((x + this.size / 2) / this.cell); }
@@ -253,6 +311,7 @@ export class World {
       const lx = x - t.x, lz = z - t.z, d = Math.hypot(lx, lz);
       let w = 1 - smoothstep(R, R + F, d);
       if (t.corte !== undefined) w *= 1 - smoothstep(t.corte - 2, t.corte + 5, lz);
+      if (this.isla) w *= this.corte(x, z); // isla chica: el aplanado del pueblo no levanta el mar
       if (w <= 0) return;
       let target = t.h === 'auto' ? t.h0 : t.h;
       if (t.ruido) target += (this.noise(x / 14, z / 14) * 2.6 + this.noise(x / 5, z / 5) * 0.5) * t.ruido + 0.2;
@@ -360,7 +419,13 @@ export class World {
   }
 
   stampRiver() {
-    const path = catmull(RIO.p, 3);
+    let path = catmull(RIO.p, 3);
+    // isla chica: el río sale de donde nace solo si ese lugar quedó en la isla, y desemboca donde cruza la costa
+    if (this.isla) {
+      const fin = path.findIndex(([x, z]) => !this.adentro(x, z, -25));
+      path = !this.adentro(path[0][0], path[0][1], 20) ? [] : fin < 0 ? path : path.slice(0, fin);
+      if (path.length < 8) { this.river = { path: [], water: [] }; this.bridges = []; return; }
+    }
     const prof = path.map(([x, z]) => this.terrainHeight(x, z));
     for (let i = 1; i < prof.length; i++) prof[i] = Math.min(prof[i], prof[i - 1]);
     for (let pass = 0; pass < 2; pass++) for (let i = 1; i < prof.length - 1; i++) prof[i] = (prof[i - 1] + prof[i] + prof[i + 1]) / 3;
@@ -399,6 +464,7 @@ export class World {
 
   // Ubica una estructura: calcula su base, aplana el terreno debajo y registra sólidos y loot.
   place(name, opts, x, z, r, extra, town) {
+    if (this.isla && !this.adentro(x, z, 6)) return; // isla chica: lo de afuera no se pone
     if (name === 'arbol' || name === 'pino' || name === 'alamo') {
       const h = this.terrainHeight(x, z), sc = opts.s || 1;
       const tree = { x, z, y: h, s: sc, r: (x * 7.1 + z * 3.3) % 6.28, pine: name === 'pino', sy: name === 'alamo' ? 1.9 : 1, sxz: name === 'alamo' ? 0.62 : 1, alive: true, town: true };
@@ -415,15 +481,16 @@ export class World {
     }
     const fn = PLANOS[name];
     if (!fn) return;
+    const P = fn(opts);
+    const b = P.bounds();
+    const c = [rot2(b.x0, b.z0, r), rot2(b.x1, b.z1, r)];
+    const fp = { x0: x + Math.min(c[0][0], c[1][0]), x1: x + Math.max(c[0][0], c[1][0]), z0: z + Math.min(c[0][1], c[1][1]), z1: z + Math.max(c[0][1], c[1][1]) };
+    if (this.isla && ![[fp.x0, fp.z0], [fp.x1, fp.z0], [fp.x0, fp.z1], [fp.x1, fp.z1]].every(([a, bb]) => this.adentro(a, bb, 2))) return;
     if (opts.jardin) {
       const [jx, jz] = rot2(0, (opts.d || 8) / 2, r);
       // el caminito va frente a la puerta (en las casas con var impar la puerta está corrida)
       this.place('jardin', { w: (opts.w || 9) + 3, d: opts.jardin, px: name === 'casa' && opts.var % 2 ? -(opts.w || 9) * 0.2 : 0 }, x + jx, z + jz, r, {}, town);
     }
-    const P = fn(opts);
-    const b = P.bounds();
-    const c = [rot2(b.x0, b.z0, r), rot2(b.x1, b.z1, r)];
-    const fp = { x0: x + Math.min(c[0][0], c[1][0]), x1: x + Math.max(c[0][0], c[1][0]), z0: z + Math.min(c[0][1], c[1][1]), z1: z + Math.max(c[0][1], c[1][1]) };
     let base = extra.y;
     if (base === undefined) {
       if (town && extra.pad !== false) base = this.terrainHeight(x, z);
@@ -507,12 +574,12 @@ export class World {
     };
     const cerca = (x, z) => {
       let best = null, bd = Infinity;
-      for (const t of PUEBLOS) { const d = Math.hypot(t.x - x, t.z - z) - t.r; if (d < bd) { bd = d; best = t; } }
+      for (const t of this.pueblos) { const d = Math.hypot(t.x - x, t.z - z) - t.r; if (d < bd) { bd = d; best = t; } }
       return bd < 45 ? best : null;
     };
     const flecha = (dx, dz) => (Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 3) : dz > 0 ? 0 : 2);
     const indicadores = [];
-    for (const ru of RUTAS) {
+    for (const ru of this.rutas) {
       const path = catmull(ru.p, 3);
       const tan = (i) => { const [ax, az] = path[Math.max(0, i - 2)], [bx, bz] = path[Math.min(path.length - 1, i + 2)]; const L = Math.hypot(bx - ax, bz - az) || 1; return [(bx - ax) / L, (bz - az) / L]; };
       // indicadores en los dos extremos, del lado izquierdo de la ruta
@@ -605,7 +672,8 @@ export class World {
 
   layoutTrees(rand) {
     const half = this.size / 2;
-    for (let k = 0; k < 30000 && this.trees.length < 1300; k++) {
+    const f = this.fraccion;
+    for (let k = 0; k < 30000 && this.trees.length < 1300 * f; k++) {
       const x = (rand() - 0.5) * this.size, z = (rand() - 0.5) * this.size;
       const s = 0.8 + rand() * 0.7, r = rand() * Math.PI * 2, kind = rand();
       if (Math.hypot(x, z) > half) continue;
@@ -615,19 +683,19 @@ export class World {
       if (this.inTown(x, z, -6) || this.nearSolid(x, z, 4)) continue;
       const bio = this.biome(x, z, h);
       if (bio.des > 0.5) {
-        if (this.cacti.length < 140 && kind < 0.5) this.cacti.push({ x, z, y: h, s: 0.8 + rand() * 0.6, r });
+        if (this.cacti.length < 140 * f && kind < 0.5) this.cacti.push({ x, z, y: h, s: 0.8 + rand() * 0.6, r });
         continue;
       }
       if (bio.quarry > 0.2) continue;
       const forest = this.noise(x / 110 + 50, z / 110 + 50);
-      if (forest < -0.05 && kind > 0.1) { if (this.bushes.length < 900 && kind < 0.5) this.bushes.push({ x, z, y: h, s: 0.6 + rand() * 0.8, r }); continue; }
+      if (forest < -0.05 && kind > 0.1) { if (this.bushes.length < 900 * f && kind < 0.5) this.bushes.push({ x, z, y: h, s: 0.6 + rand() * 0.8, r }); continue; }
       const tree = { x, z, y: h, s, r, pine: bio.snow > 0.2 || h > 38 || (kind < 0.35 && bio.sw < 0.2), alive: true };
       tree.circle = { x, z, r: 0.45 * s, bottom: h - 1, top: h + 7 * s, res: 'tree', idx: this.trees.length };
       this.circles.push(tree.circle);
       this.trees.push(tree);
     }
     // arbustos en los bordes de los pueblos
-    for (let k = 0; k < 6000 && this.bushes.length < 1300; k++) {
+    for (let k = 0; k < 6000 && this.bushes.length < 1300 * f; k++) {
       const x = (rand() - 0.5) * this.size, z = (rand() - 0.5) * this.size;
       const h = this.terrainHeight(x, z);
       if (h < 2 || this.slopeAt(x, z) > 0.5 || this.gridVal(this.roadDist, x, z) < 2 || this.nearSolid(x, z, 1.5)) continue;
@@ -639,7 +707,7 @@ export class World {
   }
 
   layoutRocks(rand) {
-    for (let k = 0; k < 6000 && this.rocks.length < 320; k++) {
+    for (let k = 0; k < 6000 && this.rocks.length < 320 * this.fraccion; k++) {
       const x = (rand() - 0.5) * this.size, z = (rand() - 0.5) * this.size;
       const s = 0.6 + rand() * 2.2, r = rand() * 6;
       const h = this.terrainHeight(x, z);

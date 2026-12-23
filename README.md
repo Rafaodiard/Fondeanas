@@ -282,19 +282,21 @@ Para recorrer la isla sin jugar, con el servidor levantado abrí http://localhos
   ![Adentro de la tormenta: bruma violeta, viñeta, motas y el aviso con la flecha a la zona segura](docs/tormenta_adentro.jpg)
   ![La pared de la tormenta de cerca, desde la zona segura](docs/tormenta_pared.jpg)
 
-- **El mapa se agranda o se achica según cuántos juegan.** Se cuentan las personas y los bots de la partida: con pocos jugadores se juega en una parte de la isla y con muchos en la isla entera. La isla es siempre la misma; lo que cambia es la **zona de juego**, que es el primer círculo de la tormenta: afuera es tormenta desde el principio, no hay loot en el piso y los cofres ya están abiertos. El bus cruza la zona (con menos jugadores el viaje es más corto), los círculos que siguen se achican en proporción y la tormenta se cierra antes. Cada partida cae alrededor de un pueblo distinto, siempre casi toda en tierra y con cofres y loot para todos. En la sala, al lado de *Jugadores*, se ve qué mapa toca, y en el bus el mapa grande (M) se abre sobre la zona.
+- **El mapa se agranda o se achica según cuántos juegan.** Se cuentan las personas y los bots de la partida: con pocos jugadores la isla es **físicamente más chica**, con su costa y el mar alrededor, y con muchos se juega la isla entera. La isla chica es un pedazo redondo de la isla de siempre alrededor de un pueblo: quedan solo los pueblos que entran enteros, las rutas y el río se cortan en la costa (las rutas terminan en una plazoleta) y hay menos árboles, rocas, cofres y loot, en proporción a la tierra que quedó. Las casas y los pueblos tienen el tamaño de siempre. Sobre esa isla la tormenta se cierra como siempre: el primer círculo tapa toda la isla, los que siguen se achican en proporción y la partida dura menos. El bus la cruza (con menos jugadores el viaje es más corto). Cada partida cae alrededor de un pueblo distinto, siempre con cofres y loot para todos. En la sala, al lado de *Jugadores*, se ve qué isla toca, y en el bus el mapa grande (M) y el minimapa se encuadran sobre la isla de la partida.
 
-  | Jugadores | Mapa | Zona de juego | La tormenta se cierra del todo |
+  | Jugadores | Mapa | Tamaño de la isla (de costa a costa, más o menos) | La tormenta se cierra del todo |
   |---|---|---|---|
-  | 1 (solo, para explorar) | Isla entera | toda la isla | a los 480 s |
-  | 2 a 4 | Isla chica | 340 a 448 m de ancho | a los 353-374 s |
-  | 5 a 11 | Isla mediana | 500 a 742 m | a los 384-430 s |
-  | 12 a 17 | Isla grande | 774 a 922 m | a los 437-465 s |
-  | 18 o más | Isla entera | toda la isla | a los 480 s |
+  | 1 (solo, para explorar) | Isla entera | la isla de siempre | a los 480 s |
+  | 2 a 4 | Isla chica | 380 a 490 m | a los 353-374 s |
+  | 5 a 11 | Isla mediana | 540 a 790 m | a los 384-430 s |
+  | 12 a 17 | Isla grande | 820 a 970 m | a los 437-465 s |
+  | 18 o más | Isla entera | la isla de siempre | a los 480 s |
 
-  Con los totales del menú de bots: 4 → chica, 8 → mediana, 12 y 16 → grande, 20 y 24 → entera. Para probar una isla chica estando solo: `SF_JUGADORES_MAPA=3 npm start`. Las pruebas: `node tools/zonaJuego/pruebas.mjs`.
+  Con los totales del menú de bots: 4 → chica, 8 → mediana, 12 y 16 → grande, 20 y 24 → entera. Para probar una isla chica estando solo: `SF_JUGADORES_MAPA=3 npm start`. Las pruebas: `node tools/zonaJuego/pruebas.mjs` (arma las islas y una partida en el servidor) y `node tools/zonaJuego/capturas.mjs 3` (la abre en el navegador y saca capturas).
 
-  ![Isla chica para 4 jugadores: el mapa grande en el bus, centrado en la zona](docs/mapa_isla_chica.jpg)
+  ![Isla chica para 4 jugadores: el mapa grande en el bus](docs/mapa_isla_chica.jpg)
+
+  ![La isla chica desde el paracaídas, con el mar alrededor](docs/isla_chica_desde_arriba.jpg)
 
 - **La tormenta cambia de lado y el final se mueve.** Cada círculo cae en cualquier parte de adentro del anterior, así que no se sabe de antemano dónde termina. Al final la zona no se queda quieta: es un círculo de unos 10 a 20 m que se va corriendo hasta cerrarse, y hay que moverse con él.
 
@@ -510,10 +512,10 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `servidor/juegos/`: los demás juegos online de la portada. `salas.js`: salas por código compartidas; `indice.js`: la lista de juegos con salas. `public/juegos/comun/red.js`: su conexión en el navegador (reloj sincronizado y reconexión sola). `tools/juegos/pruebas.mjs`: sus pruebas.
 - `servidor/bots.js`: los bots (solo corren en el servidor): salto del bus, caída, loot, pelea, construcción, curación y tormenta. Sus acciones pasan por el mismo `handleGame` que las de los jugadores.
 - `servidor/navegacion.js`: grillas de lugares donde se puede estar parado (terreno, pisos, escaleras, techos, agua) y rutas por ellas, para que los bots caminen por el mapa.
-- `public/js/zonaJuego.js`: tamaño del mapa según cuántos juegan (compartido por el servidor y el cliente): radio de la zona de juego, dónde cae, el recorrido del bus y las fases de la tormenta (`planearPartida`). `tools/zonaJuego/pruebas.mjs`: sus pruebas (`node tools/zonaJuego/pruebas.mjs`).
+- `public/js/zonaJuego.js`: tamaño del mapa según cuántos juegan (compartido por el servidor y el cliente): radio de la isla de la partida, alrededor de qué pueblo cae (`mapa.isla`), el recorrido del bus y las fases de la tormenta (`planearPartida`). La isla chica la arma `world.js` con `new World(seed, size, mapa.isla)`. `tools/zonaJuego/pruebas.mjs` y `tools/zonaJuego/capturas.mjs`: sus pruebas.
 - `public/js/opcionesBots.js`: totales y dificultades de los bots, compartido por el servidor, la sala y Configuración.
 - `tools/bots/`: pruebas de los bots (`pruebas.mjs`) y una partida entera solo con bots (`partida.mjs`).
-- `public/js/world.js`: arma la isla (terreno, pueblos, rutas, río, árboles, rocas, cofres y agua) igual en el servidor y en todos los clientes, y mueve al jugador contra el mapa en pasos chicos (piso, techo y paredes).
+- `public/js/world.js`: arma la isla (terreno, pueblos, rutas, río, árboles, rocas, cofres y agua) igual en el servidor y en todos los clientes (o, con pocos jugadores, la isla chica de la partida: `new World(seed, size, isla)` corta un pedazo redondo con costa y mar), y mueve al jugador contra el mapa en pasos chicos (piso, techo y paredes).
 - `public/js/isla.js`: diseño de la isla: pueblos con sus calles y estructuras, rutas (con el remate de cada punta que no llega a otra calle), río, teleférico y lugares chicos entre pueblos.
 - `public/js/planos.js`: planos de todas las estructuras (casas, edificios, faro, grúa, granero, cúpula, etc.). De la misma lista de piezas salen lo que se ve, lo que choca y las piezas que se rompen.
 - `public/js/colision.js`: sólidos del mapa (cajas, rampas y cilindros) en una grilla espacial.
