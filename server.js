@@ -18,6 +18,7 @@ import { AUTO, nuevoAuto, aplicarRed, estadoRed, autoPublico, asientoLibre, rapi
 import { repartirLoot, acomodarLoot, trayectoLoot, LOOT_RADIO, LOOT_ALTO } from './public/js/lugarLoot.js';
 import { totalValido, dificultadValida, cuantosBots, BOT_TOTALES } from './public/js/opcionesBots.js';
 import { planearPartida } from './public/js/zonaJuego.js';
+import { crearIslas } from './servidor/islas.js';
 import { nuevoBot, nombresBots, prepararBots, actualizarBots, alRecibirDanio, alMatar } from './servidor/bots.js';
 import { Cuentas } from './servidor/cuentas.js';
 import { almacenPostgres } from './servidor/almacenPg.js';
@@ -199,19 +200,18 @@ const server = http.createServer((req, res) => {
 const rooms = new Map();
 let isla = null; // la isla entera, sin tocar: cada partida juega en una copia. Se arma apenas abre el servidor
 const islaLista = () => (isla ||= new World(0, ISLAND_SIZE));
-// Islas chicas (pocos jugadores, ver zonaJuego.js): se arman al empezar la partida (tardan unos 150 ms). Se guardan
-// solo las 2 últimas (cada una ocupa de 10 a 20 MB) por si vuelve a tocar la misma.
-const islasChicas = new Map();
-function mundoPara(mapa) {
-  if (!mapa.isla) return islaLista().copia();
-  const clave = `${mapa.isla.x},${mapa.isla.z},${mapa.isla.r}`;
-  let w = islasChicas.get(clave);
-  if (!w) {
-    w = new World(0, ISLAND_SIZE, mapa.isla);
-    islasChicas.set(clave, w);
-    if (islasChicas.size > 2) islasChicas.delete(islasChicas.keys().next().value);
-  }
-  return w.copia();
+// Cuántos van a jugar: personas + los bots que van a entrar. SF_JUGADORES_MAPA=n lo fija (para probar).
+const jugadoresDe = (room) => { const h = personas(room).length; return JUGADORES_MAPA || h + cuantosBots(room.bots.total, h); };
+// Las islas chicas se arman de a poco y desde el lobby, para no frenar a las demás salas (servidor/islas.js)
+const islas = crearIslas({ tam: ISLAND_SIZE, contar: jugadoresDe, planear: (room, n) => planearPartida(islaLista(), n, { altura: BUS_HEIGHT }) });
+function empezar(room) {
+  if (room.phase !== 'lobby' || room.empezando) return;
+  room.empezando = true;
+  const ya = islas.empezar(room, seguro('empezar', () => {
+    room.empezando = false;
+    if (rooms.get(room.code) === room && room.phase === 'lobby') startMatch(room);
+  }));
+  if (!ya) broadcast(room, { t: 'armando' }); // el botón muestra que está en camino
 }
 let nextId = 1;
 const COLORS = ['#ff5a5f', '#3fa7ff', '#ffd23f', '#5ad65a', '#c77dff', '#ff9f1c', '#2ec4b6', '#f15bb5',
@@ -389,7 +389,7 @@ function salir(room, player) {
   room.players.delete(player.id);
   // sin personas la sala se cierra (aunque queden bots jugando)
   const quedan = personas(room);
-  if (quedan.length === 0) { rooms.delete(room.code); return; }
+  if (quedan.length === 0) { rooms.delete(room.code); islas.olvidar(room); return; }
   if (room.hostId === player.id) room.hostId = (quedan.find((p) => p.ws) || quedan[0]).id;
   broadcast(room, { t: 'left', id: player.id });
   broadcast(room, { t: 'room', room: roomInfo(room) });
@@ -402,14 +402,12 @@ function sacarAusentes(room, now, todos = false) {
 function startMatch(room) {
   room.phase = 'bus';
   room.winner = null;
-  // Tamaño del mapa según cuántos juegan (personas + los bots que van a entrar): con pocos, una isla más chica (con su
-  // costa y el mar alrededor), el bus y la tormenta sobre ella. Ver zonaJuego.js. SF_JUGADORES_MAPA=n lo fija (para probar).
-  const humanos = personas(room).length;
-  const jugadores = JUGADORES_MAPA || humanos + cuantosBots(room.bots.total, humanos);
-  const plan = planearPartida(islaLista(), jugadores, { altura: BUS_HEIGHT });
+  // Tamaño del mapa según cuántos juegan: con pocos, una isla más chica (con su costa y el mar alrededor), el bus y la
+  // tormenta sobre ella. Ver zonaJuego.js. Ya viene planeada y armada (islas.js, empezar()).
+  const { plan, world } = islas.usar(room);
   room.mapa = plan.mapa;
   // la isla entera es siempre la misma: armarla de nuevo frenaba a todas las salas medio segundo (se usa una copia)
-  room.world = mundoPara(room.mapa);
+  room.world = world || (plan.mapa.isla ? new World(0, ISLAND_SIZE, plan.mapa.isla) : islaLista().copia());
   room.estados?.clear(); room.tiros = null; room.autosRed = null;
   room.items = new Map();
   room.nextItem = 1;
@@ -668,6 +666,7 @@ function tick() {
 // un error en una sala no frena a las demás
 const tickSala = seguro('tick', (room, now) => {
   sacarAusentes(room, now);
+  if (room.phase === 'lobby') return islas.esperar(room);
   if (room.phase === 'bus' && now > room.bus.start) {
     room.phase = 'playing';
     broadcast(room, { t: 'phase', phase: 'playing' });
@@ -1776,7 +1775,7 @@ wss.on('connection', (ws) => {
     }
     if (!player || !room) return;
     if (msg.t === 'start') {
-      if (player.id === room.hostId && room.phase === 'lobby') startMatch(room);
+      if (player.id === room.hostId && room.phase === 'lobby') empezar(room);
       return;
     }
     if (msg.t === 'modo') {

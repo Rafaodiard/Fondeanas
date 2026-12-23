@@ -485,6 +485,9 @@ function handle(m) {
       setRoom(m.room);
       if (room.phase === 'lobby') showLobby();
       break;
+    case 'armando': // el servidor está terminando de armar la isla de esta partida
+      ui.btnStart.disabled = true; ui.btnStart.textContent = 'Armando la isla…'; ui.waitHost.textContent = 'Armando la isla…';
+      break;
     case 'matchStart':
       setRoom(m.room);
       ensureWorld(!!world?.usado, room.mapa?.isla); // el que se armó al entrar a la sala todavía está sin jugar (si es la misma isla)
@@ -829,6 +832,7 @@ function showLobby() {
   salaEnVitrina(personas.map((p) => ({ id: p.id, nombre: p.name, color: p.color, sk: p.sk, yo: p.id === myId, host: p.id === room.hostId })));
   const host = room.hostId === myId;
   ui.btnStart.classList.toggle('hidden', !host);
+  ui.btnStart.disabled = false; ui.waitHost.textContent = 'Esperando a que el anfitrión empiece…'; // (ver 'armando')
   ui.waitHost.classList.toggle('hidden', host);
   mostrarModo(host, personas, nBots);
   ui.btnStart.textContent = nBots ? `Empezar con ${nBots} ${nBots === 1 ? 'bot' : 'bots'}` : personas.length > 1 ? (soloUnEquipo(personas) ? 'Explorar la isla juntos' : 'Empezar partida') : 'Explorar la isla solo';

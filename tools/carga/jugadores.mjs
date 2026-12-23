@@ -4,7 +4,8 @@
 //   --cpu 0.1 --mem 512   los límites de Render gratis (hace falta Linux y root; ver medidor.mjs). Sin eso, sin límite.
 //   --letal               los tiros pegan: hay eliminados, las partidas terminan y se vuelve a empezar
 //   --visitas 50           además, en un tramo aparte, esa cantidad de personas abre la página a la vez (primera vez y repetida)
-//   --perfil              corre el servidor con --prof de Node (deja isolate-*.log en la carpeta actual)
+//   --arranques           además, dos salas nuevas empiezan su partida mientras los demás juegan: ¿se frenan los otros?
+//   --perfil              corre el servidor con --cpu-prof de Node (deja un .cpuprofile en la carpeta actual)
 // Cada jugador simulado manda lo mismo que el juego (15 estados por segundo, salta del bus, camina, pica, construye,
 // abre cofres, tira, maneja): no usa SF_PRUEBAS, así que también prueba que el freno a los teletransportes no moleste.
 import { spawn } from 'node:child_process';
@@ -21,9 +22,15 @@ import { limitar, uso, pct } from './medidor.mjs';
 
 const arg = (k, def) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? def : typeof def === 'boolean' ? true : Number(process.argv[i + 1]); };
 const N = arg('n', 50), SALAS = arg('salas', Math.ceil(N / 13)), SEG = arg('seg', 90), CPU = arg('cpu', 0), MEM = arg('mem', 0);
-const LETAL = arg('letal', false), JSON_ = arg('json', false), PERFIL = arg('perfil', false), VISITAS = arg('visitas', 0);
+const LETAL = arg('letal', false), JSON_ = arg('json', false), PERFIL = arg('perfil', false), VISITAS = arg('visitas', 0), ARRANQUES = arg('arranques', false);
 const azar = (a, b) => a + Math.random() * (b - a), ahora = () => performance.now();
-const W = new World(0, 1200);
+const mundos = new Map(); // las salas con pocos juegan en islas distintas (zonaJuego.js)
+function mundoDe(isla) {
+  const k = JSON.stringify(isla || 0);
+  if (!mundos.has(k)) mundos.set(k, new World(0, 1200, isla || null));
+  return mundos.get(k);
+}
+mundoDe(null);
 
 // ---------- Lo que se mide ----------
 const M = { retraso: [], cerca: [], hueco: [], eco: [], bytes: 0, msgs: 0, tipos: {}, cortes: 0, corregidos: 0, midiendo: false, partidas: 0, sinSitio: 0, espera: [] };
@@ -45,7 +52,7 @@ class Jugador {
         if (m.t === 'welcome') { this.id = m.id; this.codigo = m.room.code; jugadores.set(m.id, this); M.espera.push(ahora() - t0); ok(this); }
         if (m.t === 'S') this.estados(m.l); else this.recibe(m);
       });
-      this.ws.on('close', () => { if (!cerrando) M.cortes++; });
+      this.ws.on('close', () => { if (!cerrando && !this.sale) M.cortes++; });
       this.ws.on('error', mal);
     });
   }
@@ -62,7 +69,7 @@ class Jugador {
   }
   recibe(m) {
     if (m.t === 'room') this.sala = m.room;
-    else if (m.t === 'matchStart') { this.sala = m.room; this.vivo = true; this.estado = 'bus'; this.salta = azar(0.1, 0.9); this.hace = 'nada'; this.objetivo = null; this.auto = null; this.ultS = 0; if (this.jefe) M.partidas++; this.desfase = Date.now() - m.room.serverTime; }
+    else if (m.t === 'matchStart') { this.sala = m.room; this.W = mundoDe(m.room.mapa?.isla); this.vivo = true; this.estado = 'bus'; this.salta = azar(0.1, 0.9); this.hace = 'nada'; this.objetivo = null; this.auto = null; this.ultS = 0; if (this.jefe) M.partidas++; this.desfase = Date.now() - m.room.serverTime; }
     else if (m.t === 'inv') this.slots = m.slots;
     else if (m.t === 'forceJump' && m.id === this.id) this.caer();
     else if (m.t === 'corregir') { this.pos = [...m.p]; if (M.midiendo) M.corregidos++; }
@@ -78,11 +85,11 @@ class Jugador {
     const f = this.sala.storm.phases[1] || this.sala.storm.phases[0], a = azar(0, 6.28), d = azar(0, f.r * 0.8);
     this.objetivo = [f.x + Math.cos(a) * d, f.z + Math.sin(a) * d];
     if (this.i % 8 === 3) { // los que manejan caen al lado de un auto
-      const c = W.autoSpawns.map((o) => [Math.hypot(o.x - f.x, o.z - f.z), o]).sort((x, y) => x[0] - y[0])[Math.floor(this.i / 8) % 3][1];
+      const c = this.W.autoSpawns.map((o) => [Math.hypot(o.x - f.x, o.z - f.z), o]).sort((x, y) => x[0] - y[0])[Math.floor(this.i / 8) % 3][1];
       this.objetivo = [c.x + 1, c.z];
     }
   }
-  piso(x, z, y) { return W.groundHeight(x, z, y); }
+  piso(x, z, y) { return this.W.groundHeight(x, z, y); }
   // hacia el objetivo a v m/s; true si llegó
   ir(dt, v) {
     const dx = this.objetivo[0] - this.pos[0], dz = this.objetivo[1] - this.pos[2], d = Math.hypot(dx, dz);
@@ -116,7 +123,7 @@ class Jugador {
   manejar(dt) {
     const a = this.auto;
     a.v = Math.min(22, a.v + 6 * dt); a.yaw += 0.35 * dt;
-    a.x -= Math.sin(a.yaw) * a.v * dt; a.z -= Math.cos(a.yaw) * a.v * dt; a.y = W.terrainHeight(a.x, a.z) + 0.1;
+    a.x -= Math.sin(a.yaw) * a.v * dt; a.z -= Math.cos(a.yaw) * a.v * dt; a.y = this.W.terrainHeight(a.x, a.z) + 0.1;
     this.pos = [a.x, a.y + 0.6, a.z];
     this.manda({ t: 'auto', a: a.a, p: [a.x, a.y, a.z], q: [a.yaw, 0, 0], v: [-Math.sin(a.yaw) * a.v, 0, -Math.cos(a.yaw) * a.v], g: 0.2, f: 4 });
     if ((a.dura = (a.dura ?? 25) - dt) < 0) { this.manda({ t: 'bajar' }); this.auto = null; }
@@ -138,7 +145,7 @@ class Jugador {
     const q = this.i % 8 === 3 ? 1 : Math.random(); // uno de cada ocho busca un auto
     if (!lejos && q < 0.25) {
       // el árbol más cerca, si hay uno al lado; si no, camina hasta él
-      let m = null, md = 60; W.trees.forEach((o, i) => { const d = Math.hypot(o.x - this.pos[0], o.z - this.pos[2]); if (d < md) { md = d; m = { i, x: o.x, z: o.z }; } });
+      let m = null, md = 60; this.W.trees.forEach((o, i) => { const d = Math.hypot(o.x - this.pos[0], o.z - this.pos[2]); if (d < md) { md = d; m = { i, x: o.x, z: o.z }; } });
       if (m && md < 3.5) { this.arbol = m; this.hace = 'picar'; this.hasta = t + 4000; return; }
       if (m) { this.hace = 'andar'; this.objetivo = [m.x + 1.6, m.z]; this.hasta = t + 9000; return; }
     }
@@ -146,9 +153,9 @@ class Jugador {
     if (!lejos && q < 0.6) { this.hace = 'bailar'; this.hasta = t + 3000; return; }
     if (!lejos && q < 0.68) { this.hace = 'quieto'; this.hasta = t + azar(2000, 6000); return; }
     if (this.i % 8 === 3 && !lejos && this.sala.phase === 'playing') { // algunos agarran un auto
-      const a = W.autoSpawns.findIndex((o) => Math.hypot(o.x - this.pos[0], o.z - this.pos[2]) < 4);
+      const a = this.W.autoSpawns.findIndex((o) => Math.hypot(o.x - this.pos[0], o.z - this.pos[2]) < 4);
       if (a >= 0) this.manda({ t: 'subir', a });
-      else { const c = W.autoSpawns.map((o) => [Math.hypot(o.x - this.pos[0], o.z - this.pos[2]), o]).sort((x, y) => x[0] - y[0])[0]; if (c[0] < 300) { this.hace = 'andar'; this.objetivo = [c[1].x + 1, c[1].z]; this.hasta = t + 45000; return; } }
+      else { const c = this.W.autoSpawns.map((o) => [Math.hypot(o.x - this.pos[0], o.z - this.pos[2]), o]).sort((x, y) => x[0] - y[0])[0]; if (c[0] < 300) { this.hace = 'andar'; this.objetivo = [c[1].x + 1, c[1].z]; this.hasta = t + 45000; return; } }
     }
     const a = azar(0, 6.28), d = lejos ? azar(0, f.r * 0.6) : azar(8, 45);
     this.hace = 'andar'; this.hasta = t + 8000;
@@ -248,6 +255,21 @@ if (!JSON_) {
   console.log(`arranque ${(arranque / 1000).toFixed(1)} s · entrar los ${N}: ${(entrar / 1000).toFixed(1)} s (el peor ${(Math.max(...M.espera) / 1000).toFixed(1)} s, ${cpuEntrar.toFixed(2)} s de CPU)`);
 }
 const res = [await medir('bus y caída', 30), await medir('partida', SEG)];
+if (ARRANQUES) {
+  // dos salas nuevas de 2 mientras los demás juegan: una espera en el lobby (la isla se arma de a poco) y otra empieza apenas entran
+  for (const [nombre, esperan] of [['otra sala empieza después de esperar', 12000], ['otra sala empieza de una', 0]]) {
+    const dos = [new Jugador(1001), new Jugador(1002)];
+    const midiendo = medir(nombre, 20);
+    await dos[0].conectar(puerto); await dos[1].conectar(puerto, dos[0].codigo);
+    await espera(esperan);
+    const t = ahora(); dos[0].manda({ t: 'start' });
+    while (!dos[0].W && ahora() - t < 15000) await espera(5);
+    const tarda = ahora() - t;
+    res.push(await midiendo);
+    console.log(`  la partida arrancó ${dos[0].W ? `${tarda.toFixed(0)} ms después de tocar Empezar` : 'NUNCA'}`);
+    dos.forEach((j) => { jugadores.delete(j.id); j.sale = true; j.ws.close(); });
+  }
+}
 if (VISITAS) {
   const archivos = await archivosDe(puerto);
   for (const [nombre, op] of [['primera vez, modelos por jsDelivr', { sinModelos: true }], ['ya la tenían guardada', { repetida: true }]]) {
