@@ -233,7 +233,7 @@ export const PUEBLOS = [
       { p: [[-77.5, 50], [56, 50]], w: 5, m: 'tierra', fin: { r: 8 } }, // del camino de Villa Cardo a un playón de maniobras
     ],
     items: [
-      ['cartel', { text: 'Cantera Roja', fondo: 'rojo' }, 7, 72, 0], ['cartel', { text: 'Cantera Roja', fondo: 'rojo' }, 7, -76, 2],
+      ['cartel', { text: 'Cantera Roja', fondo: 'rojo' }, 8.2, 72, 0], ['cartel', { text: 'Cantera Roja', fondo: 'rojo' }, 7, -76, 2],
       ['tolva', {}, 10, 0, 1],
       ['andamio', { h: 8 }, -4, 20, 0],
       ['contenedor', { m: 'amarillo_seg' }, -10, 6, 1], ['contenedor', { m: 'chapa_roja', abierto: false }, 18, 18, 0],
@@ -312,7 +312,7 @@ export const SUELTOS = [
   ['torreVigia', {}, -135, 140, 0], ['torreVigia', {}, 105, -235, 1], ['torreVigia', {}, -70, 300, 0], ['torreVigia', {}, 260, 30, 3],
   ['capilla', {}, -160, 75, 1],
   ['carpa', { m: 'lona_naranja' }, 70, 225, 0], ['carpa', { m: 'lona_verde' }, 78, 233, 1], ['carpa', { m: 'lona_azul' }, 64, 236, 3], ['fogon', {}, 70, 234, 0],
-  ['parada', {}, -120, 18, 2], ['parada', { m: 'verde' }, 100, -88, 0], ['parada', { m: 'rojo' }, -18, 220, 1],
+  ['parada', {}, -120, 18, 2], ['parada', { m: 'verde' }, 100, -88, 0], ['parada', { m: 'rojo' }, -25.5, 220, 1],
   ['cobertizo', { cofre: true }, 240, 60, 1], ['cobertizo', {}, -250, 60, 0], ['cobertizo', { pared: 'ladrillo', cofre: true }, 95, 165, 3],
   ['cobertizo', { pared: 'madera_osc' }, -130, 330, 0], ['cobertizo', { pared: 'chapa' }, 250, -70, 2], ['cobertizo', { cofre: true }, -300, 160, 1],
   ['casa', { pisos: 1, pared: 'blanco', techo: 'techo_rojo', porche: true }, -265, 115, 1], ['casa', { pisos: 2, pared: 'crema', techo: 'techo_verde' }, 225, 225, 3],
@@ -325,4 +325,60 @@ export const SUELTOS = [
   ['caja3', {}, 30, -160, 0], ['barriles', {}, -40, 160, 0], ['caja3', {}, 300, 40, 0], ['barriles', {}, -230, 200, 0],
   ['fogon', {}, -60, 120, 0], ['fogon', {}, 200, -260, 0],
   ['ruinas', {}, 60, 300, 0], ['ruinas', {}, -400, 120, 1], ['ruinas', {}, 330, -280, 0],
+];
+
+// Objetos propios de cada pueblo y lugares raros entre pueblos (planosDetalle.js). Se ubican al final, sin aplanar el
+// terreno, así no cambian nada de lo anterior: [plano, opciones, x, z, rot, y (opcional)]. Coordenadas del mundo.
+export const DETALLES = [
+  // Altoplaza
+  ['guirnalda', { L: 15 }, -30.5, 20.5, 1], ['guirnalda', { L: 15 }, 30, 20, 1], ['guirnalda', { L: 15 }, -1, -11.5, 0], ['guirnalda', { L: 15 }, 0, 51.5, 0],
+  ['mesitas', { m: 'lona_roja' }, -23, 12.5, 0], ['mesitas', { m: 'lona_verde' }, -36.5, 28, 2], ['mesitas', { m: 'lona_azul' }, 16, 47.5, 1], ['semaforo', {}, -6.5, 5, 1],
+  ['semaforo', {}, 6.5, 35, 3], ['expendedora', { m: 'rojo' }, -28, 8, 0], ['expendedora', { m: 'azul' }, 28, 32, 2], ['expendedora', { m: 'verde' }, 45, 7, 0],
+  ['macetero', { flor: 'rojo' }, -46, 11, 0], ['macetero', { flor: 'amarillo' }, 46, 29, 0], ['macetero', { flor: 'lila' }, 10.5, -9, 0], ['macetero', { flor: 'blanco_puro' }, -10.5, 49.5, 0],
+  ['macetero', { flor: 'rosa' }, 8.5, 65.5, 0], ['juegos', {}, 44, 62, 0], ['macetero', { flor: 'amarillo' }, 38, 56, 0], ['mesitas', { m: 'lona_amarilla' }, -44, -14, 0],
+  // Villa Cardo
+  ['tendedero', {}, -415, -45.5, 0], ['tendedero', {}, -355, 6, 0], ['huerta', {}, -315, -46, 0], ['huerta', { w: 4, d: 3 }, -417, 7, 1],
+  ['pileta', {}, -375, -47, 0], ['pileta', { r: 1.9 }, -313, 14, 0], ['parrilla', {}, -349, -46, 0], ['parrilla', {}, -425, -46, 1],
+  ['juegos', {}, -365, 27, 0], ['macetero', { flor: 'rosa' }, -371, -57, 0], ['mesitas', { m: 'lona_verde' }, -360.5, -54.5, 0], ['tendedero', {}, -315, 30, 1],
+  // Puerto Bruma
+  ['redes', {}, -106, 423, 0], ['redes', {}, -74, 423.5, 0], ['nasas', {}, -86, 423, 0], ['nasas', {}, -21, 422.5, 0],
+  ['nasas', {}, -1, 422.5, 1], ['carretel', { m: 'azul' }, -50, 422.5, 0], ['carretel', { m: 'rojo' }, -8, 392, 0], ['carretel', { m: 'verde' }, -5, 393.5, 0],
+  ['montacargas', {}, -69, 398, 0], ['montacargas', {}, 10, 393, 3], ['ancla', {}, -26, 364, 0], ['redes', {}, 16, 437, 0],
+  ['mesitas', { m: 'lona_azul' }, 9.5, 377.5, 0],
+  // Granja Los Álamos
+  ['espantapajaros', {}, 335.5, -105.5, 0], ['espantapajaros', {}, 294, -105.5, 0], ['fardo', {}, 309, -135, 0], ['fardo', {}, 312, -133.5, 1],
+  ['fardo', {}, 267, -121, 0], ['fardo', {}, 355, -145, 1], ['fardo', {}, 358, -147, 0], ['girasoles', { w: 16, d: 6 }, 237, -187, 0],
+  ['girasoles', { w: 16, d: 6 }, 265, -197, 0], ['corral', { w: 10, d: 8 }, 325, -199, 0], ['carro', {}, 281, -151, 1], ['carro', { carga: 'naranja' }, 299, -197, 0],
+  ['huerta', { w: 7, d: 4 }, 249, -173, 0], ['tendedero', {}, 275, -185, 1], ['pozo', {}, 273, -170, 0],
+  // Médanos
+  ['nopal', { s: 1.1 }, 345, 98, 0], ['nopal', {}, 409, 122, 1], ['nopal', { s: 1.3 }, 325, 164, 0], ['nopal', {}, 430, 170, 1],
+  ['nopal', { s: 0.9 }, 397, 168, 0], ['pozo', {}, 361, 139, 0], ['carro', { m: 'madera_osc', carga: 'techo_terracota' }, 390.5, 139.5, 1], ['osamenta', {}, 421.5, 78.5, 0],
+  ['macetero', { flor: 'naranja' }, 384, 118, 0], ['macetero', { flor: 'rojo' }, 366, 143, 0], ['guirnalda', { L: 14, h: 5 }, 361.5, 129.5, 1], ['guirnalda', { L: 14, h: 5 }, 388, 130, 1],
+  // Parque Remolino
+  ['globos', { L: 9, h: 5 }, 174.5, 256.5, 0], ['tazas', {}, 140.5, 371.5, 0], ['carpaCirco', {}, 216, 385.5, 0, 8.92], ['guirnalda', { L: 11 }, 175, 285, 0],
+  ['guirnalda', { L: 11 }, 175, 305, 0], ['guirnalda', { L: 11 }, 175, 354, 0], ['mesitas', { m: 'lona_roja' }, 155, 360, 0], ['mesitas', { m: 'lona_amarilla' }, 225, 346, 0],
+  ['macetero', { flor: 'amarillo' }, 169, 296, 0], ['macetero', { flor: 'rosa' }, 181, 296, 0], ['juegos', {}, 123, 308, 0], ['expendedora', { m: 'rosa' }, 133, 292, 0],
+  ['expendedora', { m: 'celeste' }, 219, 290, 0],
+  // Palafitos
+  ['nenufares', { n: 9 }, -316.5, 294, 0, 0.03], ['nenufares', { n: 7 }, -358, 285.5, 0, 0.03], ['nenufares', { n: 8 }, -302.5, 257.5, 0, 0.03], ['nenufares', { n: 8 }, -378, 247, 0, 0.03],
+  ['nenufares', { n: 10 }, -324.5, 330, 0, 0.03], ['nenufares', { n: 7 }, -286, 308, 0, 0.03], ['troncoCaido', {}, -315.5, 255, 0], ['troncoCaido', { L: 6 }, -375, 286.5, 1],
+  ['hongos', {}, -351.5, 257, 0], ['hongos', {}, -275, 313, 0], ['farolito', {}, -330.5, 288.5, 0], ['farolito', {}, -342.5, 268, 2],
+  ['farolito', {}, -318.5, 265, 0], ['farolito', {}, -363, 312, 0], ['redes', {}, -296, 273, 0], ['nasas', {}, -343.5, 303.5, 0],
+  // Cantera Roja
+  ['vias', { L: 12 }, -82.5, -186, 0, 22.30], ['vias', { L: 14, vagon: true }, -115, -165, 1, 27.02], ['escombros', { s: 1.2 }, -117.5, -177.5, 0], ['escombros', {}, -68.5, -210, 0],
+  ['escombros', {}, -67, -169, 0], ['conos', {}, -90, -253, 0], ['conos', {}, -55, -161, 0], ['excavadora', {}, -71, -163, 1],
+  ['excavadora', {}, -85, -216.5, 0], ['montacargas', {}, -136.5, -249.5, 0],
+  // Refugio Nevado
+  ['munecoNieve', {}, -246, -190, 0], ['munecoNieve', {}, -222, -230, 1], ['lenia', {}, -228, -228, 0], ['lenia', {}, -271.5, -196.5, 1],
+  ['esquies', {}, -244, -210, 0], ['esquies', {}, -218, -196, 0], ['trineo', {}, -230, -209, 1], ['trineo', {}, -256, -238, 0],
+  // Observatorio Cumbre
+  ['paneles', {}, 130, -419, 0], ['paneles', {}, 130, -425, 0], ['paneles', {}, 137, -422, 0], ['plato', {}, 170, -419, 0],
+  ['plato', {}, 196, -395, 1], ['telescopio', {}, 158, -371, 0], ['telescopio', {}, 142, -351, 2], ['planetas', {}, 166, -347, 0],
+  ['macetero', { flor: 'lila' }, 144, -369, 0], ['macetero', { flor: 'lila' }, 156, -369, 0],
+  // Lugares raros entre pueblos
+  ['mateGigante', {}, 201, 151, 0], ['avionCaido', {}, 0, -300, 1], ['piedras', {}, -144, 260.5, 0], ['globo', {}, 250, -30, 0, 7.47],
+  ['globo', { m: 'lona_azul', m2: 'lona_blanca' }, -16, 290, 0, 11.21], ['arcoRoca', {}, 417, -24, 0], ['osamenta', {}, 418, 187.5, 1], ['hongos', {}, -258, 202.5, 0],
+  ['espantapajaros', {}, 330, -320, 0], ['girasoles', { w: 16, d: 8 }, 340.5, -308, 0], ['carro', { carga: 'heno' }, 318, -305, 0], ['troncoCaido', {}, -224.5, 221.5, 0],
+  ['nopal', { s: 1.4 }, 450, 28.5, 0], ['nopal', { s: 1.2 }, 330, 40, 0], ['munecoNieve', {}, -299, -249, 0], ['mesitas', { m: 'lona_verde' }, 163, 73, 0],
+  ['redes', {}, 111, 434.5, 0],
 ];

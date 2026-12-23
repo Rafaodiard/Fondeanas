@@ -205,6 +205,10 @@ Entre los pueblos hay rutas con postes de luz, caminos de tierra, un río con pu
 
 ![Interiores: casa, departamento y negocio](docs/mapa_interiores.jpg)
 
+**Cada pueblo con lo suyo (2026-12-23).** 146 objetos nuevos repartidos por la isla: mesitas con sombrilla, semáforos y guirnaldas en Altoplaza; tendederos, huertas, piletas y plazas de juegos en Villa Cardo; redes, nasas y montacargas en el puerto; girasoles, fardos y espantapájaros en la granja; nopales y una osamenta en Médanos; carpa de circo, tazas giratorias y arco de globos en el parque; hongos, nenúfares y farolitos en Palafitos; vías con vagoneta y excavadoras en la cantera; muñecos de nieve, trineos y leña en el refugio, y paneles, antena parabólica y un sistema solar en el observatorio. Entre pueblos aparecieron lugares para encontrarse: el mate gigante, el avión caído, el círculo de piedras, el arco de roca y los globos aerostáticos. Todos chocan y se rompen, salvo las piedras, el arco y las vías.
+
+![Objetos nuevos de los pueblos y lugares entre pueblos](docs/mapa_detalles.jpg)
+
 **Caminos prolijos.** Todas las calles y rutas forman una sola red: ninguna se corta de golpe. Cada punta llega a otra calle (en los cruces la que sigue de largo queda arriba, y las puntas y las esquinas se redondean, sin huecos en forma de cuña) o termina en un remate: una rotonda, un playón, un estacionamiento o la puerta de una estructura. El terreno debajo de las calles se alisa para que el pasto no asome en los cruces.
 
 ![Villa Cardo: rotonda al final de la calle, esquinas redondeadas y el camino de tierra que sale hacia la montaña](docs/mapa_caminos.jpg)
@@ -439,6 +443,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/isla.js`: diseño de la isla: pueblos con sus calles y estructuras, rutas (con el remate de cada punta que no llega a otra calle), río, teleférico y lugares chicos entre pueblos.
 - `public/js/planos.js`: planos de todas las estructuras (casas, edificios, faro, grúa, granero, cúpula, etc.). De la misma lista de piezas salen lo que se ve, lo que choca y las piezas que se rompen.
 - `public/js/colision.js`: sólidos del mapa (cajas, rampas y cilindros) en una grilla espacial.
+- `public/js/planosDetalle.js`: planos de los objetos propios de cada pueblo y de los lugares raros entre pueblos (mate gigante, avión caído, carpa de circo...). Dónde va cada uno está en `DETALLES` de `isla.js`.
 - `public/js/mallas.js`: junta las estructuras en pocas mallas y les dibuja texturas procedurales (ladrillo, tablas, tejas, chapa, adobe...).
 - `public/mapa.html`: visor del mapa (`/mapa.html`).
 - `tools/mapa/pruebas.mjs`: pruebas automáticas del mapa (colisiones, loot alcanzable, las pruebas visuales de `tools/mapa/visuales.mjs` y la de caminos de `tools/mapa/caminos.mjs`).

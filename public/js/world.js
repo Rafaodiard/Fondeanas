@@ -2,8 +2,9 @@
 // Todos los clientes de una sala generan exactamente el mismo mundo.
 import * as THREE from 'three';
 import { GRID, MATERIALS } from './items.js';
+import './planosDetalle.js'; // suma sus planos a PLANOS
 import { PLANOS, Plano, piezasDe, vecinasDe, sinApoyo } from './planos.js';
-import { PUEBLOS, RUTAS, RIO, SUELTOS, TELEFERICO } from './isla.js';
+import { PUEBLOS, RUTAS, RIO, SUELTOS, TELEFERICO, DETALLES } from './isla.js';
 import { Solidos, STEP } from './colision.js';
 import { sueloAuto, empujarDeAuto, COLORES } from './autos.js';
 import { superficie, cajasPieza, DEBAJO, ESCALON_PARED } from './construccion.js';
@@ -227,6 +228,8 @@ export class World {
       if (this.circles.some((c) => Math.abs(c.x - x) < c.r + 1 && Math.abs(c.z - z) < c.r + 1 && Math.hypot(c.x - x, c.z - z) < c.r + 0.8)) continue; // ni adentro de un árbol o una roca
       this.lootSpots.push({ x, y: h, z });
     }
+    // 6) objetos propios de cada pueblo y lugares raros: al final y sin aplanar, para no mover nada de lo anterior
+    for (const [name, opts, x, z, r, y] of DETALLES) this.place(name, opts, x, z, r, y === undefined ? { pad: false } : { pad: false, y }, null);
   }
 
   gi(x) { return Math.round((x + this.size / 2) / this.cell); }
