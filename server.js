@@ -17,7 +17,7 @@ import { MOV, danioCaida } from './public/js/movimiento.js';
 import { AUTO, nuevoAuto, aplicarRed, estadoRed, autoPublico, asientoLibre, rapidez, materialChoque, impacto, claveChoque } from './public/js/autos.js';
 import { repartirLoot, acomodarLoot, trayectoLoot, LOOT_RADIO, LOOT_ALTO } from './public/js/lugarLoot.js';
 import { totalValido, dificultadValida, cuantosBots, BOT_TOTALES } from './public/js/opcionesBots.js';
-import { planearPartida, enZona } from './public/js/zonaJuego.js';
+import { planearPartida } from './public/js/zonaJuego.js';
 import { nuevoBot, nombresBots, prepararBots, actualizarBots, alRecibirDanio, alMatar } from './servidor/bots.js';
 import { Cuentas } from './servidor/cuentas.js';
 import { almacenPostgres } from './servidor/almacenPg.js';
@@ -192,6 +192,20 @@ const server = http.createServer((req, res) => {
 const rooms = new Map();
 let isla = null; // la isla entera, sin tocar: cada partida juega en una copia. Se arma apenas abre el servidor
 const islaLista = () => (isla ||= new World(0, ISLAND_SIZE));
+// Islas chicas (pocos jugadores, ver zonaJuego.js): se arman al empezar la partida (tardan unos 150 ms). Se guardan
+// solo las 2 últimas (cada una ocupa de 10 a 20 MB) por si vuelve a tocar la misma.
+const islasChicas = new Map();
+function mundoPara(mapa) {
+  if (!mapa.isla) return islaLista().copia();
+  const clave = `${mapa.isla.x},${mapa.isla.z},${mapa.isla.r}`;
+  let w = islasChicas.get(clave);
+  if (!w) {
+    w = new World(0, ISLAND_SIZE, mapa.isla);
+    islasChicas.set(clave, w);
+    if (islasChicas.size > 2) islasChicas.delete(islasChicas.keys().next().value);
+  }
+  return w.copia();
+}
 let nextId = 1;
 const COLORS = ['#ff5a5f', '#3fa7ff', '#ffd23f', '#5ad65a', '#c77dff', '#ff9f1c', '#2ec4b6', '#f15bb5',
   '#9b5de5', '#00bbf9', '#fee440', '#00f5d4', '#e76f51', '#8ac926', '#ff006e', '#8338ec'];
@@ -370,7 +384,14 @@ function sacarAusentes(room, now, todos = false) {
 function startMatch(room) {
   room.phase = 'bus';
   room.winner = null;
-  room.world = islaLista().copia(); // la isla es siempre la misma: armarla de nuevo frenaba a todas las salas medio segundo
+  // Tamaño del mapa según cuántos juegan (personas + los bots que van a entrar): con pocos, una isla más chica (con su
+  // costa y el mar alrededor), el bus y la tormenta sobre ella. Ver zonaJuego.js. SF_JUGADORES_MAPA=n lo fija (para probar).
+  const humanos = personas(room).length;
+  const jugadores = JUGADORES_MAPA || humanos + cuantosBots(room.bots.total, humanos);
+  const plan = planearPartida(islaLista(), jugadores, { altura: BUS_HEIGHT });
+  room.mapa = plan.mapa;
+  // la isla entera es siempre la misma: armarla de nuevo frenaba a todas las salas medio segundo (se usa una copia)
+  room.world = mundoPara(room.mapa);
   room.estados?.clear();
   room.items = new Map();
   room.nextItem = 1;
@@ -381,17 +402,9 @@ function startMatch(room) {
   room.pzRotas = [];
   // autos manejables, estacionados en las calles (autos.js); el que maneja cada uno lo simula y lo manda
   room.autos = room.world.autoSpawns.map((sp, i) => nuevoAuto(i, sp));
-  // Tamaño del mapa según cuántos juegan (personas + los bots que van a entrar): zona de juego, bus y tormenta.
-  // Ver zonaJuego.js. SF_JUGADORES_MAPA=n lo fija (para probar).
-  const humanos = personas(room).length;
-  const jugadores = JUGADORES_MAPA || humanos + cuantosBots(room.bots.total, humanos);
-  const plan = planearPartida(room.world, jugadores, { altura: BUS_HEIGHT });
-  room.mapa = plan.mapa;
-  // afuera de la zona los cofres ya están abiertos (vacíos) y no hay loot en el piso
-  room.chests = room.world.chestSpots.map((c) => ({ ...c, open: !enZona(room.mapa, c) }));
+  room.chests = room.world.chestSpots.map((c) => ({ ...c, open: false }));
   // Loot del piso: arma con su munición, o consumible, o munición.
   for (const s of room.world.lootSpots) {
-    if (!enZona(room.mapa, s)) continue;
     const r = Math.random();
     if (r < 0.2) continue;
     if (r < 0.62) {

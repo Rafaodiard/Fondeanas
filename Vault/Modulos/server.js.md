@@ -26,7 +26,7 @@ Archivo: `server.js` (raíz del repo). Se arranca con `npm start` (`node server.
 ## Funciones principales
 
 - `makeCode`, `createRoom`, `roomInfo`, `matchSnapshot` → [[Salas y partidas]]
-- `startMatch`: copia la isla ([[world.js]] `copia`), elige el tamaño del mapa según personas + bots con `planearPartida` de [[zonaJuego.js]] (`room.mapa`; `SF_JUGADORES_MAPA` lo fija), reparte loot del piso solo en la zona y abre los cofres de afuera, arma el recorrido del bus y las fases de la tormenta, resetea jugadores y la vida de las piezas del mapa (`room.pzHp`, `room.pzRotas`).
+- `startMatch`: elige el tamaño del mapa según personas + bots con `planearPartida` de [[zonaJuego.js]] sobre la isla entera (`room.mapa`; `SF_JUGADORES_MAPA` lo fija), arma el mundo de la partida con `mundoPara` (una copia de la isla entera, [[world.js]] `copia`, o con pocos jugadores una isla chica `new World(0, size, mapa.isla)`; guarda las 2 últimas), reparte el loot del piso con todos los cofres cerrados, arma el recorrido del bus y las fases de la tormenta, resetea jugadores y la vida de las piezas del mapa (`room.pzHp`, `room.pzRotas`).
 - `stormAt` → [[Tormenta]]
 - `damagePlayer` (el escudo absorbe primero), `killPlayer` (tira todo lo que tenía), `checkWinner`.
 - `recogerSolo(room, now)` (en cada `tick`) y `cabeAlgo`: munición y materiales que se agarran solos al pasar cerca, para personas y bots (2026-11-29). `case 'chestStart'` / `'chestCancel'` / `'chest'`: el cofre se abre manteniendo `CHEST_HOLD` (`player.abriendo`). Cada objeto guarda `nace` (cuándo apareció; `stripItem` lo saca). → [[Loot y rarezas]]
