@@ -12,7 +12,7 @@
 // cabeza si trae una entera...) se sacan de la lista de triángulos. Todas las mallas comparten esqueleto, clips, texturas y
 // material: un personaje es UNA llamada de dibujo. Cada combinación se arma una vez y la comparten todos los que la usan.
 // Las prendas con piel (public/models/ropa.glb, nodos ropa_<nombre>) se atan a los mismos huesos con sus propias inversas.
-// Los accesorios (public/models/skins.glb, tools/blender/skins.py) vienen en el espacio del héroe y se cuelgan de
+// Los accesorios (public/models/accesorios.glb, tools/blender/accesorios.py, y los que no están ahí en skins.glb) vienen en el espacio del héroe y se cuelgan de
 // un hueso con la inversa de la pose de reposo de ese hueso, así siguen la animación.
 //
 //   vestir(personaje, equipo, color)   después de createCharacter (models.js lo llama solo)
@@ -29,18 +29,18 @@ import { esColgante, ablandar, soltarColgante } from './colgantes.js';
 export const TIEMPO = { value: 0 };
 export function avanzarAspecto(dt) { TIEMPO.value = (TIEMPO.value + dt) % 3600; }
 
-// Hueso del que cuelga cada accesorio (por prefijo del nombre del nodo en skins.glb)
+// Hueso del que cuelga cada accesorio, por el nombre del nodo: acc_<prefijo>_<lo que sea>[_L|_R]. Los que terminan en _L / _R
+// van en el hueso de ese lado; lo que no está en la tabla va en la cabeza.
+const HUESOS = { cola: 'Hips', cad: 'Hips', mochila: 'Spine2', pecho: 'Spine2', cuello: 'Spine2', muslo: 'UpperLeg', pierna: 'LowerLeg', antebrazo: 'LowerArm', mano: 'Hand' };
 function huesoDe(nombre) {
-  if (nombre.endsWith('_L')) return 'UpperArmL';
-  if (nombre.endsWith('_R')) return 'UpperArmR';
-  if (nombre.startsWith('acc_cola_')) return 'Hips';
-  if (nombre.startsWith('acc_mochila_') || nombre === 'acc_cuello_vampiro') return 'Spine2';
-  return 'Head';
+  const h = HUESOS[nombre.split('_')[1]], lado = /_([LR])$/.exec(nombre)?.[1];
+  return lado ? (h || 'UpperArm') + lado : h || 'Head';
 }
+const nodoAcc = (nombre) => ASSETS.accesorios?.getObjectByName(nombre) || ASSETS.skins?.getObjectByName(nombre);
 // sombreros que esconden las antiparras de la frente
 const SOMBREROS = new Set(['gorra', 'piluso', 'gorro_lana', 'casco_bombero', 'sombrero_vaquero', 'casco_vikingo', 'gorro_chef', 'galera', 'corona', 'mohicano', 'capucha', 'casco_buzo', 'casco_espacial', 'yelmo']);
 // Retoques de los accesorios viejos para la cabeza nueva: [adelante, arriba] en metros y materiales que no van.
-const RETOQUES = { lentes: [-0.030, 0.002], corona: [0, -0.016], cuernos_diablo: [0, -0.040], halo: [0, -0.02], mascara_ninja: [0, 0, 'A'], cuello_vampiro: [0, 0, 'D'] };
+const RETOQUES = { cuernos_diablo: [0, -0.040], halo: [0, -0.02], mascara_ninja: [0, 0, 'A'], cuello_vampiro: [0, 0, 'D'] };
 // Un sombrero aplasta el peinado: por encima de esta altura (metros desde la suela, en reposo) el pelo no se dibuja.
 const ALTO_PELO = { gorra: 1.835, piluso: 1.85, gorro_lana: 1.83, casco_bombero: 1.85, sombrero_vaquero: 1.85, casco_vikingo: 1.84, gorro_chef: 1.86, galera: 1.852, corona: 1.93, capucha: 0, casco_buzo: 0, casco_espacial: 0, yelmo: 0 };
 // alturas en el espacio de la malla del héroe (Y arriba, el héroe mira a +Z): debajo de esto queda el cuello que asoma por
@@ -511,7 +511,7 @@ function materialPrenda(o, traje, colores) {
 
 // material de un accesorio / mochila / pico de skins.glb: color por nombre de material + efectos en el material A
 function materialAcc(base, clave, colores = {}, efectos = {}) {
-  return cache(`acc:${clave}:${base.name}`, () => {
+  return cache(`acc:${clave}:${base.name}:${base.vertexColors}`, () => {      // vertexColors: COLOR_0 (sombras y desgaste) multiplica el color
     const n = base.name;
     const color = colores[n];
     const enA = n === 'A' && (efectos.patron || efectos.brillo || efectos.acabado);
@@ -545,9 +545,9 @@ function inversaDe(hueso) {
   return inversas[hueso];
 }
 
-// copia un nodo de skins.glb con los materiales de la skin
+// copia un nodo de accesorios.glb o skins.glb con los materiales de la skin
 function clonarNodo(nombre, clave, colores, efectos) {
-  const src = ASSETS.skins?.getObjectByName(nombre);
+  const src = nodoAcc(nombre);
   if (!src) return null;
   const obj = src.clone(true);
   obj.traverse((o) => {
@@ -573,9 +573,9 @@ function colgar(u, nombreNodo, clave, colores, efectos, medidas) {
     if (r[0] || r[1]) obj.matrix.premultiply(_med.makeTranslation(0, r[1], r[0]));
     if (r[2]) obj.traverse((o) => { if (o.isMesh && o.material.name === r[2]) o.visible = false; });
   }
-  if (nh === 'Spine2') obj.matrix.premultiply(_med.makeTranslation(0, 0, medidas.espalda));      // en reposo la espalda da a -Z
+  if (/^acc_(mochila|cuello)_/.test(nombreNodo)) obj.matrix.premultiply(_med.makeTranslation(0, 0, medidas.espalda));      // en reposo la espalda da a -Z
   obj.matrix.premultiply(inversaDe(nh));
-  const k = nh === 'Head' ? medidas.cabeza : nh.startsWith('UpperArm') ? medidas.brazo : 1;
+  const k = nh === 'Head' ? medidas.cabeza : /Arm|Hand/.test(nh) ? medidas.brazo : 1;
   if (k !== 1) obj.matrix.premultiply(_med.makeScale(k, k, k));                                 // crece desde el hueso
   hueso.add(obj);
   obj.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
@@ -613,7 +613,7 @@ export function vestir(root, sk, color = '#ffffff') {
     acabado: look.acabado?.en?.includes('acc') ? look.acabado : null,
   };
   for (const [id, colores] of Object.entries(look.acc || {})) {
-    const lados = ASSETS.skins?.getObjectByName(`acc_${id}_L`) ? [`acc_${id}_L`, `acc_${id}_R`] : [`acc_${id}`];
+    const lados = nodoAcc(`acc_${id}`) ? [`acc_${id}`] : [`acc_${id}_L`, `acc_${id}_R`].filter(nodoAcc);        // puede ir de un solo lado
     for (const n of lados) colgar(u, n, `${traje.id}:${id}`, colores, efectosAcc, armado.medidas);
   }
   for (const [id, colores] of Object.entries(look.ropa || {})) ponerPrenda(u, id, traje, colores, armado.cual);
