@@ -453,12 +453,12 @@ export function crearHud({ camera, me, nameOf, infoDe, foto, teclaDe, anunciar }
     const partes = [h('h2', '', 'Eliminado'), (puestoE = h('p', 'puesto', '', ...textoPuesto(m, enEquipo)))];
     if (solo) partes.push(h('p', 'quien', m.by === miId ? 'Te eliminó tu propia explosión' : `Te eliminó ${(ENTORNO[m.cause] || ['', 'el entorno'])[1]}`));
     else {
-      const info = infoDe(m.by), img = h('img', 'cara'); img.alt = '';
+      const info = infoDe(m.by), img = h('img'); img.alt = '';
       if (info?.sk?.personaje) foto(info.sk.personaje).then((u) => { if (u) img.src = u; }).catch(() => {});
       const def = WEAPONS[m.cause];
       const como = [def?.name || CONSUMABLES[m.cause]?.name || (m.cause === 'pico' ? 'Pico' : 'Auto'), m.dist >= 3 ? `${Math.round(m.dist)} m` : '', m.head ? 'a la cabeza' : ''].filter(Boolean).join(' · ');
       const resto = m.porHp !== undefined ? h('div', 'resto', 'Le quedaba ', h('b', 'v', `${m.porHp} de vida`), m.porEscudo ? h('b', 'e', `${m.porEscudo} de escudo`) : null) : null;
-      partes.push(h('div', 'rival', '', img, h('div', '', '', h('small', '', 'Te eliminó'), h('strong', '', nameOf(m.by)), h('div', 'como', '', dibujoCausa(m.cause, m.rareza), h('span', '', como)), resto)));
+      partes.push(h('div', 'rival', '', h('div', 'cara', '', img), h('div', '', '', h('small', '', 'Te eliminó'), h('strong', '', nameOf(m.by)), h('div', 'como', '', dibujoCausa(m.cause, m.rareza), h('span', '', como)), resto)));
     }
     partes.push(h('div', 'stats', '', ...misDatos(m)));
     panel.replaceChildren(...partes);
@@ -484,7 +484,32 @@ export function crearHud({ camera, me, nameOf, infoDe, foto, teclaDe, anunciar }
 
   // ---------- Fin de la partida ----------
   const final = $('fin');
-  let finVuelve = 0, finReloj = null;
+  let finVuelve = 0, finReloj = null, premio = null, cuentaP = null;
+  // Lo que se ganó en la partida: los pavos suben contando y la barra de nivel se llena (y pega la vuelta si se subió).
+  function bloquePremio() {
+    if (!premio) return null;
+    const { ganados, detalle: d, tope, antes, ahora } = premio, sube = ahora.nivel > antes.nivel;
+    const num = h('b', '', '+0'), nivel = h('b', 'nivel', antes.nivel), relleno = h('i');
+    const texto = h('small', '', `${antes.xp} de ${antes.falta} XP`);
+    const caja = h('div', 'premio', '', h('div', 'gan-pavos', '', h('i', 'pavo'), num, h('small', '', 'pavos')),
+      h('div', 'gan-nivel', '', nivel, h('div', '', '', h('div', 'gan-barra', '', relleno), texto)),
+      h('p', '', tope ? 'Llegaste al máximo de pavos de hoy' : [d.partida && `Partida +${d.partida}`, d.kills && `Eliminaciones +${d.kills}`, d.victoria && `Victoria +${d.victoria}`].filter(Boolean).join(' · ')));
+    relleno.style.transform = `scaleX(${antes.xp / antes.falta})`;
+    cuentaP = { num, hasta: ganados, t0: performance.now() + 500 };
+    enUnRato(700, () => { relleno.style.transform = `scaleX(${sube ? 1 : ahora.xp / ahora.falta})`; if (!sube) poner(texto, `${ahora.xp} de ${ahora.falta} XP`); });
+    if (sube) enUnRato(1500, () => {
+      caja.classList.add('subio'); sfx.desafio();
+      poner(nivel, ahora.nivel); poner(texto, `¡Subiste al nivel ${ahora.nivel}!`);
+      relleno.style.transition = 'none'; relleno.style.transform = 'scaleX(0)'; void relleno.offsetWidth; relleno.style.transition = '';
+      relleno.style.transform = `scaleX(${ahora.xp / ahora.falta})`;
+    });
+    return caja;
+  }
+  function contarPremio() {
+    const k = Math.max(0, Math.min(1, (performance.now() - cuentaP.t0) / 900));
+    poner(cuentaP.num, `+${Math.round(cuentaP.hasta * (1 - (1 - k) ** 3))}`);
+    if (k === 1) cuentaP = null;
+  }
   function fin(m, miId) {
     const mostrar = () => {
       cerrarEliminado();
@@ -494,7 +519,7 @@ export function crearHud({ camera, me, nameOf, infoDe, foto, teclaDe, anunciar }
       const ganan = m.ganan || [], gane = m.winner === miId || ganan.includes(miId), enEquipo = !!yo?.eq || ganan.length > 1;
       const nombres = ganan.map((id) => tabla.find((p) => p.id === id)?.name || nameOf(id));
       final.className = gane ? 'gane' : '';
-      const titulo = gane ? (ganan.length > 1 ? '¡Ganó tu equipo!' : '¡Último en pie!') : ganan.length > 1 ? `${nombres.slice(0, 2).join(' y ')}${nombres.length > 2 ? ` y ${nombres.length - 2} más` : ''}` : m.winner ? nameOf(m.winner) : 'Fin de la partida';
+      const titulo = gane ? (ganan.length > 1 ? '¡Ganó tu equipo!' : '¡Último en pie!') : ganan.length > 1 ? `${nombres.slice(0, 2).join(' y ')}${nombres.length > 2 ? ` y ${nombres.length - 2} más` : ''}` : m.winner ? nombres[0] || tabla.find((p) => p.id === m.winner)?.name || nameOf(m.winner) : 'Fin de la partida';
       const arriba = gane ? (ganan.length > 1 ? 'Último equipo en pie' : 'Ganaste la partida') : ganan.length > 1 ? 'Ganó el equipo de' : m.winner ? 'Ganó la partida' : m.botsVivos ? `${m.botsVivos === 1 ? 'Quedaba' : 'Quedaban'} ${plural(m.botsVivos, 'bot', 'bots')} en pie` : 'No quedó nadie en pie';
       const partes = [h('div', 'rayos')];
       if (gane && opcion('efectos') !== 'bajos') {
@@ -509,7 +534,7 @@ export function crearHud({ camera, me, nameOf, infoDe, foto, teclaDe, anunciar }
       const cuadro = filas.length > 1 ? h('div', 'tabla', '', h('div', 'fila tit', '', h('span', '', '#'), h('span', '', 'Jugador'), h('span', '', 'Elim.'), h('span', '', 'Daño')),
         ...filas.map((p, i) => { const f = h('div', `fila${p.id === miId ? ' yo' : enEquipo && yo && p.eq === yo.eq ? ' comp' : ''}`, '', h('span', '', p.puesto), h('span', '', p.name), h('span', '', p.kills), h('span', '', p.danio)); f.style.animationDelay = `${0.5 + i * 0.08}s`; return f; })) : null;
       finReloj = h('p', 'vuelve');
-      partes.push(h('div', 'cuerpo', '', cab, stats, cuadro, finReloj));
+      partes.push(h('div', 'cuerpo', '', cab, stats, bloquePremio(), cuadro, finReloj));
       final.replaceChildren(...partes);
       previo.delete(finReloj);
     };
@@ -521,6 +546,8 @@ export function crearHud({ camera, me, nameOf, infoDe, foto, teclaDe, anunciar }
 
   return {
     vida, inventario, golpe, danio, recogido, aviso, interaccion, comparar, decir, tormenta, topes, anotar, derribo, eliminaste, eliminado, equipoFuera, cerrarEliminado, fin, usar, desafio,
+    /** Lo que se ganó en la partida (menu.js, avisoPavos): se muestra en la pantalla final */
+    premio(p) { premio = p; },
     /** En cada cuadro de la partida */
     update(dt) {
       recarga(); mira(); usar(); moverNumeros(dt); espectador();
@@ -530,6 +557,7 @@ export function crearHud({ camera, me, nameOf, infoDe, foto, teclaDe, anunciar }
         energia.classList.toggle('lista', energiaV >= 100);
         energiaI.style.transform = `scaleX(${Math.max(0, energiaV / 100).toFixed(3)})`;
       }
+      if (cuentaP) contarPremio();
       if (finReloj) poner(finReloj, `Volvés a la sala en ${Math.max(0, Math.ceil((finVuelve - performance.now()) / 1000))}`);
     },
     /** Al empezar otra partida o volver a la sala */
@@ -540,7 +568,7 @@ export function crearHud({ camera, me, nameOf, infoDe, foto, teclaDe, anunciar }
       final.className = 'hidden'; panel.classList.add('hidden'); mirando.classList.add('hidden'); avisoCaja.classList.add('hidden');
       raiz.classList.remove('muerto', 'termino');
       for (const n of numeros) { n.vida = 0; n.clave = ''; n.e.style.opacity = 0; }
-      racha = 0; ultimaBaja = 0; muertoEn = 0; finReloj = null; esperaAntes = Infinity;
+      racha = 0; ultimaBaja = 0; muertoEn = 0; finReloj = null; premio = null; cuentaP = null; esperaAntes = Infinity;
       interaccion(null); decir();
       bVida.v = bEscudo.v = -1;
     },
