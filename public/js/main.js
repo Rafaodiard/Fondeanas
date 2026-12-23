@@ -30,7 +30,7 @@ import { BOT_TOTALES, BOT_DIFICULTADES, BOT_TOTAL_DEF, cuantosBots } from './opc
 import { tamanoMapa } from './zonaJuego.js';
 import { abrirConfig, cerrarConfig, abierto as configAbierta } from './configuracion.js';
 import { crearConstruccion } from './construir.js';
-import { cajaPieza } from './construccion.js';
+import { cajaPieza, piezaLarga } from './construccion.js';
 import { crearManejo } from './manejar.js';
 import { crearGolpes, objetivoDe, aMensaje } from './golpes.js';
 import { crearMapa } from './mapaHud.js';
@@ -47,6 +47,7 @@ import { crearProyectiles } from './proyectiles.js';
 import { MOV, estadoPie, agacharse, empujar, moverPie } from './movimiento.js';
 import { BOLA } from './lanzables.js';
 import { crearPista } from './interpolar.js';
+import { crearLector } from './estados.js';
 import { crearHud } from './hud.js';
 import { acelerar as acelerarRayos } from './rayos.js';
 import { precalcularDeAPoco, actualizarDetalle, sinDetalle, estadisticas as detalleStats, DETALLE } from './detalle.js';
@@ -262,7 +263,13 @@ function connect(onOpen) {
   saliendo = false;
   const s = ws = new WebSocket(`${proto}://${location.host}`);
   s.onopen = onOpen;
-  s.onmessage = (e) => { sinNoticias = 0; if (ws === s) handle(JSON.parse(e.data)); };
+  s.binaryType = 'arraybuffer';
+  s.onmessage = (e) => {
+    sinNoticias = 0;
+    if (ws !== s) return;
+    if (typeof e.data === 'string') handle(JSON.parse(e.data));
+    else for (const m of leerBinario(e.data)) handle(m); // posiciones y tiros (estados.js)
+  };
   s.onclose = () => {
     if (ws !== s || saliendo) return;
     if (corte) corte.proximo = performance.now() + 1000; // no se pudo: prueba de nuevo en un segundo
@@ -272,6 +279,7 @@ function connect(onOpen) {
 }
 // ---------- Volver después de un corte ----------
 // El servidor guarda el personaje 20 s. Mientras tanto queda quieto; al volver se acomoda lo que cambió (volvi).
+const leerBinario = crearLector(); // uno solo para todas las conexiones: sigue el reloj de cada jugador después de un corte
 let vuelta = null, corte = null, sinNoticias = 0;
 function perdiConexion() {
   corte = { desde: performance.now(), proximo: 0, fin: false };
@@ -283,7 +291,7 @@ function reintentar() {
   if (corte.fin || t < corte.proximo) return;
   if (t - corte.desde > 25000) { corte.fin = true; showCenter('Se perdió la conexión con el servidor', 'Recargá la página para volver a entrar'); return; }
   corte.proximo = t + 6000; // si en este rato no contesta, prueba con otra
-  connect(() => sendMsg({ t: 'volver', code: room.code, vuelta }));
+  connect(() => sendMsg({ t: 'volver', code: room.code, vuelta, bin: 1 }));
 }
 // Si la partida sigue pero hace rato que no llega nada, la conexión está muerta aunque el navegador no se haya enterado
 // (cambió de red, se durmió la compu): se corta y se vuelve a entrar.
@@ -359,7 +367,7 @@ function enter(type, conBots = false) {
   // la sala nueva arranca con los bots de Configuración (o con los de "Jugar con bots")
   alCrear = type === 'create' ? { total: conBots ? opcion('botsTotal') || BOT_TOTAL_DEF : opcion('botsTotal'), dif: opcion('botsDificultad'), modo: conBots ? 'solos' : opcion('modoEquipos'), empezar: conBots } : null;
   saliendo = false;
-  const go = () => sendMsg({ t: type, name, code, token: sesion.token || undefined });
+  const go = () => sendMsg({ t: type, name, code, token: sesion.token || undefined, bin: 1 });
   if (ws && ws.readyState === 1) go(); else connect(go);
 }
 $('btnCreate').onclick = () => enter('create');
@@ -469,7 +477,7 @@ function handle(m) {
     case 'volviste': volvi(m); break;
     case 'noVuelve':
       // ya no estaba su lugar: si la sala sigue, entra de nuevo (a mirar, o a la sala de espera)
-      if (m.sala) sendMsg({ t: 'join', name: ui.name.value.trim() || 'Jugador', code: room.code, token: sesion.token || undefined });
+      if (m.sala) sendMsg({ t: 'join', name: ui.name.value.trim() || 'Jugador', code: room.code, token: sesion.token || undefined, bin: 1 });
       else { corte = { fin: true }; showCenter('La partida se cerró', 'Recargá la página para volver a entrar'); }
       break;
     case 'ausente': {
@@ -480,6 +488,9 @@ function handle(m) {
     case 'room':
       setRoom(m.room);
       if (room.phase === 'lobby') showLobby();
+      break;
+    case 'armando': // el servidor está terminando de armar la isla de esta partida
+      ui.btnStart.disabled = true; ui.btnStart.textContent = 'Armando la isla…'; ui.waitHost.textContent = 'Armando la isla…';
       break;
     case 'matchStart':
       setRoom(m.room);
@@ -560,6 +571,7 @@ function handle(m) {
     case 'resHit': world.shakeResource(m.res, m.idx); sonarRecurso(m, false); break;
     case 'resGone': sonarRecurso(m, true); world.destroyResource(m.res, m.idx); golpes.alRomper({ tipo: m.res, id: m.idx }); break;
     case 'structAdd':
+      if (m.c) m.s = piezaLarga(m.c);
       if (cons.confirmar(m.s)) break; // es mía y ya estaba puesta
       world.addStruct(m.s);
       cons.alAgregar(m.s);
@@ -843,6 +855,7 @@ function showLobby() {
   salaEnVitrina(personas.map((p) => ({ id: p.id, nombre: p.name, color: p.color, sk: p.sk, yo: p.id === myId, host: p.id === room.hostId })));
   const host = room.hostId === myId;
   ui.btnStart.classList.toggle('hidden', !host);
+  ui.btnStart.disabled = false; ui.waitHost.textContent = 'Esperando a que el anfitrión empiece…'; // (ver 'armando')
   ui.waitHost.classList.toggle('hidden', host);
   mostrarModo(host, personas, nBots);
   ui.btnStart.textContent = nBots ? `Empezar con ${nBots} ${nBots === 1 ? 'bot' : 'bots'}` : personas.length > 1 ? (soloUnEquipo(personas) ? 'Explorar la isla juntos' : 'Empezar partida') : 'Explorar la isla solo';
@@ -1834,7 +1847,7 @@ function stormAt(t) {
 
 // ---------- Bucle principal ----------
 const clock = new THREE.Clock();
-let sendTimer = 0;
+let sendTimer = 0, mirando = null;
 
 function updateBus(t) {
   if (!room?.bus || !bus) return;
@@ -2202,6 +2215,9 @@ function frame() {
     hud.update(dt);
     equipo.update(dt);
     sonido.update(dt, t, tormentaAhora);
+    // eliminado: el servidor manda más seguido lo que está cerca del que se mira
+    if (me.state !== 'dead') mirando = null;
+    else if (me.spectate !== mirando) { mirando = me.spectate; if (mirando) sendMsg({ t: 'mira', id: mirando }); }
     sendTimer -= dt;
     if (sendTimer <= 0 && ['falling', 'glider', 'ground', 'auto'].includes(me.state)) {
       sendTimer = Math.max(0, sendTimer + 1 / 15); // sin perder el resto: 15 por segundo parejos a cualquier FPS
