@@ -9,7 +9,7 @@ Archivo: `public/js/main.js`. Es el juego en el cliente; lo carga [[salto-final.
 - Escena Three.js: renderer (con la luz, el cielo y las nubes de [[ambiente.js]]) y cámara en tercera persona (`updateCamera`).
 - Red: `connect`, `sendMsg`, `enter` (crear/unirse) y `handle(m)`, que procesa todos los mensajes del servidor. Ver [[Protocolo de red]].
 - Interfaz: menú, sala de espera y HUD de [[salto-final.html]] (`showLobby`, `updateSlots` (fotos de [[iconos.js]] en cada lugar y el nombre de lo que tenés en la mano en `#itemMano`), `updateHp`, `feed`, `addChat`, `updateHud`; el minimapa, el mapa grande, la brújula y las marcas los dibuja [[mapaHud.js]], que se crea con `crearMapa` y se llama en cada cuadro con `mapa.update(dt, t, tormenta)`). El nombre se guarda en `localStorage` (`br-name`).
-- Física propia del jugador (`updateMe`): gravedad, caminar/correr, salto, nado, caída libre y paracaídas (física en [[caida.js]] con `fisicaAire`), deslizarse (`intentarDeslizar`, `pendiente`, `fisicaDeslizar`); el movimiento lo resuelve `world.moveBody` de [[world.js]] en pasos chicos con piso, techo y paredes.
+- Física propia del jugador (`updateMe`): a pie la hace `moverPie` de [[movimiento.js]] (correr, sprint, agacharse, salto, trepar, nado); caída libre y paracaídas (física en [[caida.js]] con `fisicaAire`), deslizarse (`intentarDeslizar`, `pendiente`, `fisicaDeslizar`); el movimiento lo resuelve `world.moveBody` de [[world.js]] en pasos chicos con piso, techo y paredes.
 - Combate: `tryShoot` (raycasts contra jugadores, estructuras y terreno), `trySwing` (pico), `startReload` (dispersión y retroceso en [[punteria.js]], balas y cohetes que viajan en [[proyectiles.js]]), retícula y mira (`updateCrosshair`), efectos (`explosionFx`, `sparks`, `escombros(caja, color)`, `colorSuperficie`, `addDmgNum`); las partículas, estelas, fogonazos e impactos los dibuja [[efectos.js]] (`fx`).
 - Estructuras del mapa: `castRay` sabe qué pieza tocó por `userData.triPz` de la malla de choque (y devuelve la normal de la cara, `n`), el pico y los disparos le mandan el id al servidor (el pico con el punto `at` y la normal, para el punto débil), y `pzRota` la saca del mundo y tira escombros de su color (`escombros`). Ver [[Estructuras rompibles]].
 - Daño visible y punto débil: los maneja [[golpes.js]] (`golpes`): `trySwing` llama `golpes.golpePico`, `tryShoot` muestra la barra de lo que le pegó, `pzHp`/`structHp`/`debil` le llegan, `golpes.update` corre en cada cuadro y `golpes.reiniciar` en cada partida. `addDmgNum` acepta una clase (`estr`, `crit`). Ver [[Daño visible y punto débil]].
@@ -21,13 +21,13 @@ Archivo: `public/js/main.js`. Es el juego en el cliente; lo carga [[salto-final.
 
 ## Constantes de movimiento
 
-`GRAVITY = 25`, `WALK = 6`, `SPRINT = 9.5`, `AIM_WALK = 3.5`, `JUMP = 8.5`, `SWIM_Y = -1.3`, `PICKUP_RANGE = 3`. Las de la caída, el paracaídas y el deslizamiento están en [[caida.js]].
+A pie: `MOV`, `ENERGIA` y `TREPAR` de [[movimiento.js]] (`SWIM_Y = MOV.AGUA`). `PICKUP_RANGE = 3`. Las de la caída, el paracaídas y el deslizamiento están en [[caida.js]].
 
 ## Caída, paracaídas y deslizarse
 
 - `onSpace`: salta del bus, abre el paracaídas en la caída, lo cierra si `puedeCerrar` (arriba de 80 m y sin bloquear) o salta (y corta el deslizamiento conservando la velocidad).
 - `alturaSuelo()`: altura sobre el terreno, un techo o el agua; manda la apertura automática y el cartel de altura.
-- Cámara: en caída libre a 7,5 m; con el paracaídas a 9 m y más alta para que entre la vela; deslizándose baja a 1,18 m. El campo de visión se abre más en picada.
+- Cámara: en caída libre a 7,5 m; con el paracaídas a 9 m y más alta para que entre la vela; deslizándose baja a 1,18 m y agachado a 1,2. Las copas y troncos pegados a la cámara se vuelven transparentes ([[hojas.js]]). `tomarMouse` captura el mouse sin aceleración (opción `mouseCrudo`; si el navegador no puede, como siempre). El campo de visión se abre más en picada y un poco en sprint.
 - Cartel del centro: altura y qué hace la tecla de saltar (abrir / cerrar el paracaídas).
 - El mensaje `state` manda `r` con hacia dónde mira el cuerpo (al deslizarse, hacia donde va) y `x` con `paramsRed`. Los demás jugadores lo leen con `leerParams` y lo pasan a `animateCharacter`.
 - En partida, `beforeunload` pide confirmación (Ctrl+W cierra la pestaña y Ctrl es la tecla de deslizarse).

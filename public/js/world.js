@@ -4,12 +4,13 @@ import * as THREE from 'three';
 import { GRID, MATERIALS } from './items.js';
 import { PLANOS, Plano, piezasDe, vecinasDe, sinApoyo } from './planos.js';
 import { PUEBLOS, RUTAS, RIO, SUELTOS, TELEFERICO } from './isla.js';
-import { Solidos } from './colision.js';
+import { Solidos, STEP } from './colision.js';
 import { sueloAuto, empujarDeAuto, COLORES } from './autos.js';
 import { superficie, cajasPieza, DEBAJO, ESCALON_PARED } from './construccion.js';
 import { makeStructMesh, empezarObra, avanzarObra, liberar } from './construccion3d.js';
 export { makeStructMesh };
 import { Lote, materialesMapa } from './mallas.js';
+import { crearHojas } from './hojas.js';
 import { materialTerreno, materialCalles, materialMar, materialRio, olvidarSuelos, VIA } from './terreno.js';
 
 export function rng(seed) {
@@ -680,6 +681,21 @@ export class World {
     }
   }
 
+  // Lo más alto que se puede pisar en (x, z) entre las alturas y0 e y1 (para trepar), o null. El terreno no cuenta.
+  bordeEntre(x, z, y0, y1) {
+    let h = this.sol.ground(x, z, y1 - STEP);
+    for (const d of this.dinamicos) { const t = sueloAuto(d, x, z, y1); if (t <= y1 && t > h) h = t; }
+    if (this.structs.size) this.structsCerca(x, z, 0.3, (st) => {
+      if (st.type === 'pared') {
+        for (const b of st.boxes) if (b.maxY > h && b.maxY <= y1 && x > b.minX - 0.12 && x < b.maxX + 0.12 && z > b.minZ - 0.12 && z < b.maxZ + 0.12) h = b.maxY;
+        return;
+      }
+      const t = superficie(st, x, z);
+      if (t !== null && t <= y1 && t > h) h = t;
+    });
+    return h >= y0 && h > this.terrainHeight(x, z) + 0.3 ? h : null;
+  }
+
   ceilingHeight(x, z, feet) { return this.sol.ceiling(x, z, feet); }
 
   // Mueve un cuerpo (pies en pos) en pasos chicos: nunca atraviesa pisos, techos ni paredes aunque vaya rápido.
@@ -1205,16 +1221,20 @@ export class World {
       t.matrix = m.compose(p, q, sc).clone();
     });
     this.instancias = [];
+    const copas = [];
     for (const zona of porZona(list.map((t, i) => i), (i) => list[i])) {
       const pinos = zona.filter((i) => list[i].pine), redondos = zona.filter((i) => !list[i].pine);
       const tr = this.instanciar(scene, trunkGeoG, trunkMat, zona, (i) => list[i].matrix, null, { kind: 'tree', map: zona });
       zona.forEach((i, k) => { list[i].tronco = [tr, k]; });
+      copas.push({ im: tr, arboles: zona.map((i) => list[i]), tronco: true });
       for (const [ids, geo, mat] of [[pinos, pineGeoG, pineMat], [redondos, roundGeoG, roundMat]]) {
         if (!ids.length) continue;
         const im = this.instanciar(scene, geo, mat, ids, (i) => list[i].matrix, (i) => colores[i], { kind: 'tree', map: ids });
         ids.forEach((i, k) => { list[i].fol = [im, k]; });
+        copas.push({ im, arboles: ids.map((i) => list[i]) });
       }
     }
+    this.hojasCerca = crearHojas(copas); // (posición de la cámara), una vez por cuadro
   }
 
   // Una InstancedMesh de una zona (sombra, choque de disparos y mapa de instancia -> índice del árbol o roca).

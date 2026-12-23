@@ -25,7 +25,7 @@ Volver a [[Inicio]] · física en [[caida.js]] · animación en [[rig.js]] · pe
 
 ## Daño por caída
 
-Si al tocar el piso la velocidad vertical mínima fue menor a -20, el cliente manda `fall` con `(-vy - 20) * 5` de daño (no aplica en el agua). El servidor lo limita a 100. Con el paracaídas abierto no pasa (cae a 10,5 m/s como mucho).
+El daño por caída lo calcula el servidor según los metros que se cayó a pie: ver [[Moverse a pie]]. Aterrizar desde la caída libre o con el paracaídas no lastima.
 
 ## Bus
 

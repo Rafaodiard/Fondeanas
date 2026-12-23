@@ -33,13 +33,14 @@ import { crearMapa } from './mapaHud.js';
 import { crearEfectos } from './efectos.js';
 import { crearPunteria } from './punteria.js';
 import { crearProyectiles } from './proyectiles.js';
+import { MOV, estadoPie, agacharse, moverPie } from './movimiento.js';
 import { crearHud } from './hud.js';
 import { acelerar as acelerarRayos } from './rayos.js';
 import { precalcularDeAPoco, actualizarDetalle, sinDetalle, estadisticas as detalleStats, DETALLE } from './detalle.js';
 import { detectarEquipo, nivelInicial, crearCalidad, NIVELES } from './calidad.js';
 import { crearAmbiente, prepararTono } from './ambiente.js';
 
-const GRAVITY = 25, WALK = 6, SPRINT = 9.5, AIM_WALK = 3.5, JUMP = 8.5, SWIM_Y = -1.3;
+const SWIM_Y = MOV.AGUA;
 const PICKUP_RANGE = 3;
 
 // ---------- DOM ----------
@@ -133,7 +134,7 @@ const me = {
   slots: Array(SLOTS).fill(null), ammo: {}, mats: { madera: 0, piedra: 0, metal: 0 },
   sel: -1, // -1 = pico, 0..4 = slots
   reloading: 0, reloadSlot: -1, lastSwing: 0, use: null,
-  build: null, mat: 'madera', mesh: null, spectate: null, minVy: 0,
+  build: null, mat: 'madera', mesh: null, spectate: null, minVy: 0, ...estadoPie(),
   ...estadoCaida(), // caída libre, paracaídas y deslizarse (caida.js)
 };
 let bus = null;
@@ -190,7 +191,7 @@ const mapa = crearMapa({
   textoTormenta: () => $('stormInfo').parentNode.innerText.replace(/\s+/g, ' ').trim(),
   alAbrir: () => { document.exitPointerLock?.(); ui.click.classList.add('hidden'); },
   alCerrar: () => {
-    if (PLAYING.includes(me.state)) canvas.requestPointerLock()?.catch?.(() => {});
+    if (PLAYING.includes(me.state)) tomarMouse();
     ui.click.classList.toggle('hidden', locked || !PLAYING.includes(me.state));
   },
 });
@@ -431,7 +432,7 @@ function handle(m) {
       break;
     case 'corregir':
       // el servidor no aceptó el movimiento (demasiado lejos de golpe): se vuelve a donde estaba
-      if (['falling', 'glider', 'ground'].includes(me.state) && Array.isArray(m.p)) { me.pos.fromArray(m.p); me.vel.set(0, 0, 0); me.minVy = 0; }
+      if (['falling', 'glider', 'ground'].includes(me.state) && Array.isArray(m.p)) { me.pos.fromArray(m.p); me.vel.set(0, 0, 0); me.minVy = 0; me.trepa = null; }
       break;
     case 'lleno': feed('Inventario lleno: elegí qué cambiar (no el pico)', '#ff9f1c'); break;
     case 'chat': if (m.id !== myId) sfx.mensaje(); addChat(`<b>${escapeHtml(m.name)}:</b> ${escapeHtml(m.text)}`); break;
@@ -605,7 +606,7 @@ function setupMatch(snap) {
   cons.cancelar();
   golpes.reiniciar();
   Object.assign(me, {
-    hp: 100, shield: 0, kills: 0, state: 'bus', spectate: null, sel: -1, build: null, ...estadoCaida(),
+    hp: 100, shield: 0, kills: 0, state: 'bus', spectate: null, sel: -1, build: null, ...estadoCaida(), ...estadoPie(),
     reloading: 0, reloadSlot: -1, use: null, slots: Array(SLOTS).fill(null), mats: { madera: 0, piedra: 0, metal: 0 }, ammo: {},
   });
   nTiro = 0; tirosEnViaje.length = 0;
@@ -724,8 +725,13 @@ canvas.addEventListener('click', () => {
   sfx.unlock();
   if (configAbierta()) return;
   if (me.state === 'dead') { hud.cerrarEliminado(); startSpectating(); return; }
-  if (!locked && PLAYING.includes(me.state)) canvas.requestPointerLock();
+  if (!locked && PLAYING.includes(me.state)) tomarMouse();
 });
+// Captura el mouse. Sin aceleración si el navegador lo permite (si no, como siempre).
+function tomarMouse() {
+  const p = canvas.requestPointerLock(opcion('mouseCrudo') ? { unadjustedMovement: true } : undefined);
+  p?.catch?.((e) => { if (e?.name === 'NotSupportedError') canvas.requestPointerLock()?.catch?.(() => {}); });
+}
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === canvas;
   if (!locked) soltarEntradas();
@@ -739,7 +745,7 @@ function abrirConfigDesdeJuego() {
   ui.click.classList.add('hidden');
   abrirConfig(() => {
     // al cerrar con un clic o una tecla se vuelve a capturar el mouse
-    if (PLAYING.includes(me.state)) canvas.requestPointerLock()?.catch?.(() => {});
+    if (PLAYING.includes(me.state)) tomarMouse();
     ui.click.classList.toggle('hidden', locked || !PLAYING.includes(me.state));
   });
 }
@@ -776,7 +782,7 @@ document.addEventListener('keydown', (e) => {
       ui.chatInput.value = '';
       ui.chatInput.classList.add('hidden');
       ui.chatInput.blur();
-      canvas.requestPointerLock();
+      tomarMouse();
     } else if (e.key === 'Escape') { ui.chatInput.classList.add('hidden'); ui.chatInput.blur(); }
     return;
   }
@@ -822,7 +828,10 @@ function hacer(a, e) {
     case 'interactuar': doInteract(); break;
     case 'tirar': dropHeld(); break;
     case 'bailar': apretarBailar(); break;
-    case 'deslizar': intentarDeslizar(); break;
+    case 'deslizar':
+      if (me.state !== 'ground' || !me.onGround) break;
+      if (!intentarDeslizar()) agacharse(world, me, opcion('agacharAlternar') ? !me.agachado : true);
+      break;
     case 'pico': selectSlot(-1); break;
     case 'ranuraSiguiente': case 'ranuraAnterior':
       if (!me.build) selectSlot(((me.sel + 1 + (a === 'ranuraSiguiente' ? 1 : -1) + SLOTS + 1) % (SLOTS + 1)) - 1);
@@ -919,10 +928,9 @@ function onSpace() {
   if (me.state === 'bus' && room?.bus && now() > room.bus.start) jumpFromBus();
   else if (me.state === 'falling' && altura > PARACAIDAS.MIN) openGlider();
   else if (me.state === 'glider' && puedeCerrar(me, altura)) { cerrarParacaidas(me); sfx.paracaidasCierra(); }
-  else if (me.state === 'ground' && me.onGround) {
-    // saltar en medio de un deslizamiento conserva la velocidad
-    if (me.desliz) terminarDeslizar(me);
-    me.vel.y = JUMP; me.onGround = false;
+  else if (me.state === 'ground') {
+    // el salto lo hace movimiento.js: si todavía no tocó el piso, se acuerda un momento
+    me.tSalto = MOV.BUFFER;
   }
 }
 function jumpFromBus() {
@@ -1083,6 +1091,7 @@ function normalDe(h, dir) {
 
 // Primer impacto a lo largo del rayo: { dist, n (normal de la cara), pid, head, key, res, idx, pz, auto }
 // conmigo: también puede pegarme a mí (las balas que viajan de los demás).
+const _cabeza = new THREE.Vector3(), CABEZA = 0.16, CUERPO = [0.18, 0.44, 0.72]; // centro de la cabeza sobre su hueso; y del piso a la cabeza
 function castRay(origin, dir, range, near, conmigo = false) {
   let best = { dist: range };
   raycaster.set(origin, dir);
@@ -1121,11 +1130,13 @@ function castRay(origin, dir, range, near, conmigo = false) {
   }
   for (const [id, o] of others) {
     if (!o.vis || o.state === 'dead' || o.state === 'bus') continue;
-    const p = o.mesh.position;
-    const th = rayVsSphere(origin, dir, _v.set(p.x, p.y + 1.95, p.z), 0.3);
+    // los blancos siguen a la pose que se ve: agachado o deslizándose la cabeza y el cuerpo están más abajo
+    const p = o.mesh.position, B = o.mesh.userData.B;
+    if (B?.head) _cabeza.setFromMatrixPosition(B.head.matrixWorld).y += CABEZA; else _cabeza.set(p.x, p.y + 1.95, p.z);
+    const th = rayVsSphere(origin, dir, _cabeza, 0.3);
     if (th > near && th < best.dist) best = { dist: th, pid: id, head: true };
-    for (const y of [0.35, 0.85, 1.4]) {
-      const t = rayVsSphere(origin, dir, _v.set(p.x, p.y + y, p.z), 0.42);
+    for (const k of CUERPO) {
+      const t = rayVsSphere(origin, dir, _v.copy(p).lerp(_cabeza, k), 0.42);
       if (t > near && t < best.dist) best = { dist: t, pid: id, head: false };
     }
   }
@@ -1133,7 +1144,7 @@ function castRay(origin, dir, range, near, conmigo = false) {
 }
 
 function tryUseHeld() {
-  if (me.state !== 'ground') return;
+  if (me.state !== 'ground' || me.trepa) return;
   if (me.build || cons.editando) return;
   const it = heldItem();
   if (!it) { if (mouseDown) trySwing(); return; }
@@ -1356,48 +1367,40 @@ function updateMe(dt) {
     // caída libre (planeo / picada) y paracaídas: caida.js
     const ent = { fwd, right, adelante: activa('adelante'), atras: activa('atras'), izq: activa('izquierda'), der: activa('derecha') };
     if (fisicaAire(me, ent, dt, alturaSuelo()) === 'abrir') sfx.glider();
-  } else if (me.state === 'ground' && me.desliz) {
-    // deslizándose: el impulso se gasta con el roce y crece en bajada
-    const swimming = ground < SWIM_Y;
-    if (swimming || !fisicaDeslizar(me, dt, pendiente(me.pos.x, me.pos.z), input, activa('deslizar'))) terminarDeslizar(me);
-    me.vel.y -= GRAVITY * dt;
-    if (!me.onGround) me.minVy = Math.min(me.minVy, me.vel.y);
+    // pasos chicos con piso, techo y paredes: no se atraviesan techos ni pisos aunque se caiga rápido
+    world.moveBody(me.pos, me.vel, dt);
+    const g = Math.max(world.groundHeight(me.pos.x, me.pos.z, me.pos.y), SWIM_Y);
+    if (me.pos.y <= g) {
+      fx.aterrizar(me.pos, g <= SWIM_Y + 0.01, Math.min(-me.minVy, 40) / 20);
+      Object.assign(me, { state: 'ground', minVy: 0, onGround: true, salto: false });
+      me.pos.y = g; me.vel.y = 0;
+    } else me.onGround = false;
   } else if (me.state === 'ground') {
+    // a pie: movimiento.js
     const swimming = ground < SWIM_Y;
     // mantener apretado deslizarse mientras se arranca a correr también vale (una vez por apretada: al terminar un
     // deslizamiento con la tecla apretada no empieza otro hasta soltarla)
-    if (!activa('deslizar')) me.deslizSuelta = true;
-    else if (me.deslizSuelta && puedeDeslizar(me, swimming)) intentarDeslizar();
-    const slow = me.use ? 0.5 : 1;
-    // "Correr siempre": se corre sin apretar nada y la tecla de correr pasa a caminar
-    const corre = activa('adelante') && (activa('correr') !== !!opcion('correrSiempre'));
-    const speed = (swimming ? 4 : me.aiming ? AIM_WALK : corre ? SPRINT : WALK) * slow;
-    const accel = me.onGround || swimming ? 12 : 3;
-    me.vel.x += (input.x * speed - me.vel.x) * Math.min(1, dt * accel);
-    me.vel.z += (input.z * speed - me.vel.z) * Math.min(1, dt * accel);
-    me.vel.y -= GRAVITY * dt;
-    if (!me.onGround) me.minVy = Math.min(me.minVy, me.vel.y);
+    if (!activa('deslizar')) {
+      me.deslizSuelta = true;
+      if (me.agachado && !opcion('agacharAlternar')) agacharse(world, me, false);
+    } else if (me.deslizSuelta && puedeDeslizar(me, swimming)) intentarDeslizar();
+    if (me.agachado && (swimming || (activa('correr') && activa('adelante')))) agacharse(world, me, false); // el sprint levanta
+    const ent = { x: input.x, z: input.z, fw: (activa('adelante') ? 1 : 0) - (activa('atras') ? 1 : 0), lat: (activa('derecha') ? 1 : 0) - (activa('izquierda') ? 1 : 0),
+      corre: activa('correr') !== !!opcion('correrSiempre'), tira: mouseDown && heldItem()?.kind === 'weapon', saltando: activa('saltar') };
+    const ev = moverPie(world, me, ent, dt, (h) => {
+      // deslizándose: el impulso se gasta con el roce y crece en bajada; al terminar con la tecla apretada queda agachado
+      if (!swimming && fisicaDeslizar(me, h, pendiente(me.pos.x, me.pos.z), input, activa('deslizar'))) return;
+      terminarDeslizar(me);
+      if (!swimming && activa('deslizar') && !ent.corre) me.agachado = true;
+    });
+    if (ev.salto) me.dance = false;
+    if (ev.trepa) { me.dance = false; sfx.trepar?.(); }
+    // aterrizaje: polvo (o salpicadura en el agua) según lo rápido que venía cayendo. El daño por caída lo pone el servidor.
+    if (ev.cayo < -7) fx.aterrizar(me.pos, me.pos.y <= SWIM_Y + 0.01, Math.min(-ev.cayo, 40) / 20);
   }
-  // pasos chicos con piso, techo y paredes: no se atraviesan techos ni pisos aunque se caiga rápido
-  world.moveBody(me.pos, me.vel, dt);
   const lim = world.size * 0.75;
   me.pos.x = Math.max(-lim, Math.min(lim, me.pos.x));
   me.pos.z = Math.max(-lim, Math.min(lim, me.pos.z));
-
-  const g2 = Math.max(world.groundHeight(me.pos.x, me.pos.z, me.pos.y), SWIM_Y);
-  if (me.pos.y <= g2) {
-    // aterrizaje: polvo (o salpicadura en el agua) según lo rápido que venía cayendo
-    if (!me.onGround && (me.minVy < -7 || me.state !== 'ground')) fx.aterrizar(me.pos, g2 <= SWIM_Y + 0.01, Math.min(-me.minVy, 40) / 20);
-    if (me.state === 'falling' || me.state === 'glider') { me.state = 'ground'; me.vel.y = 0; me.minVy = 0; }
-    // Daño por caída
-    if (me.state === 'ground' && me.minVy < -20 && g2 > SWIM_Y) sendMsg({ t: 'fall', dmg: Math.round((-me.minVy - 20) * 5) });
-    me.minVy = 0;
-    me.pos.y = g2;
-    if (me.vel.y < 0) me.vel.y = 0;
-    me.onGround = true;
-  } else if (me.state === 'ground' && me.pos.y - g2 < 0.3 && me.vel.y <= 0) {
-    me.pos.y = g2; me.vel.y = 0; me.onGround = true; me.minVy = 0;
-  } else me.onGround = false;
 
   if (me.reloading > 0) {
     me.reloading -= dt;
@@ -1409,6 +1412,7 @@ function updateMe(dt) {
 
   me.mesh.visible = true;
   me.mesh.position.copy(me.pos);
+  me.mesh.position.y += me.suaviza; // escalones: el cuerpo los sube de a poco
   const hs = Math.hypot(me.vel.x, me.vel.z);
   const it = heldItem();
   const armado = (me.aiming || mouseDown) && it?.kind === 'weapon';
@@ -1418,7 +1422,7 @@ function updateMe(dt) {
   // velocidad en los ejes del cuerpo: las piernas van para el lado que se camina
   const cy = Math.cos(me.mesh.rotation.y), sy = Math.sin(me.mesh.rotation.y);
   animateCharacter(me.mesh, me.state, hs, dt, armado,
-    { air: !me.onGround, vy: me.vel.y, vx: me.vel.x * cy - me.vel.z * sy, vz: -me.vel.x * sy - me.vel.z * cy, pitch: me.pitch, dance: clipBaile(me.dance), caida: me.caida, giro: me.giro, freno: me.freno, desliz: !!me.desliz });
+    { air: !me.onGround, vy: me.vel.y, vx: me.vel.x * cy - me.vel.z * sy, vz: -me.vel.x * sy - me.vel.z * cy, pitch: me.pitch, dance: clipBaile(me.dance), caida: me.caida, giro: me.giro, freno: me.freno, desliz: !!me.desliz, agachado: me.agachado, trepando: me.trepa ? me.trepa.t / me.trepa.dur : 0 });
   sfx.viento(me.state === 'falling' ? Math.min(1, -me.vel.y / 70) : me.state === 'glider' ? 0.25 : 0);
   if (me.desliz) sfx.deslizar(hs / DESLIZ.MAX); else sfx.deslizar(0);
   if (me.state === 'ground' && me.mesh.userData.headG) me.mesh.userData.headG.rotation.x = me.pitch * 0.5;
@@ -1436,17 +1440,20 @@ function pendiente(x, z) {
 }
 function intentarDeslizar() {
   const ground = world?.groundHeight(me.pos.x, me.pos.z, me.pos.y) ?? 0;
-  if (!puedeDeslizar(me, ground < SWIM_Y)) return;
+  if (!puedeDeslizar(me, ground < SWIM_Y)) return false;
   empezarDeslizar(me);
   me.deslizSuelta = false;
   if (me.use) cancelUse();
+  me.agachado = false;
   sfx.deslizarInicio();
+  return true;
 }
 
 // Lo que se está haciendo, en bits (campo k del mensaje 'state').
-const K_AIRE = 8;
+const K_AIRE = 8, K_AGACHADO = 32, K_TREPA = 64;
 function estadoBits() {
-  return me.state === 'ground' && !me.onGround ? K_AIRE : 0;
+  if (me.state !== 'ground') return 0;
+  return me.trepa ? K_TREPA : (me.onGround ? 0 : K_AIRE) | (me.agachado ? K_AGACHADO : 0);
 }
 
 function updateOthers(dt) {
@@ -1485,7 +1492,7 @@ function updateOthers(dt) {
     if (o.animDt < (d2 < 30 * 30 ? 0 : d2 < 70 * 70 ? 1 / 32 : d2 < 140 * 140 ? 1 / 16 : 1 / 9)) continue;
     // en el aire: lo dice el jugador (k); los clientes viejos no lo mandan y se adivina por lo rápido que sube o baja
     const aire = o.k !== undefined ? !!(o.k & K_AIRE) : Math.abs(o.vy) > 1.6;
-    animateCharacter(o.mesh, o.state, o.speed, o.animDt, o.aiming, { air: !x.desliz && aire, vy: o.vy, vx: o.vx, vz: o.vz, pitch: o.pitch, dance: clipBaile(o.dance), ...x });
+    animateCharacter(o.mesh, o.state, o.speed, o.animDt, o.aiming, { air: !x.desliz && aire, vy: o.vy, vx: o.vx, vz: o.vz, pitch: o.pitch, dance: clipBaile(o.dance), agachado: !!(o.k & K_AGACHADO), trepando: o.k & K_TREPA ? (o.tTrepa = Math.min(1, (o.tTrepa || 0) + o.animDt / 0.45)) : (o.tTrepa = 0), ...x });
     o.animDt = 0;
   }
 }
@@ -1529,8 +1536,8 @@ function updateCamera(dt, t) {
     dist = 6.6 + Math.min(2.2, Math.hypot(a.vx, a.vz) * 0.07); up = 0.75; collide = true;
   } else {
     // cámara al hombro, cerca del personaje (como en los battle royale en tercera persona); baja al deslizarse
-    camAlto += ((me.desliz ? DESLIZ.ALTO_CAMARA : 1.68) - camAlto) * Math.min(1, dt * 8);
-    focus = _foco.copy(me.pos).setY(me.pos.y + camAlto);
+    camAlto += ((me.desliz ? DESLIZ.ALTO_CAMARA : me.agachado ? 1.2 : 1.68) - camAlto) * Math.min(1, dt * 8);
+    focus = _foco.copy(me.pos).setY(me.pos.y + camAlto + me.suaviza);
     dist = scoped ? 0.2 : me.aiming ? 1.9 : me.build || cons.editando ? 4.6 : 3.6;
     side = scoped ? 0 : me.aiming ? 0.72 : me.build || cons.editando ? 0.9 : 0.8;
     up = scoped ? 0 : me.aiming ? 0.12 : 0.28;
@@ -1566,7 +1573,7 @@ function updateCamera(dt, t) {
   camera.lookAt(_camMira.copy(camera.position).add(dir));
   const fovBase = opcion('fov');
   const enAuto = me.state === 'auto' && autos.mio;
-  const fovTarget = scoped ? 18 : me.aiming ? fovBase - 18 : me.state === 'falling' ? fovBase + 8 + 8 * Math.max(0, me.caida) : me.desliz ? fovBase + 5
+  const fovTarget = scoped ? 18 : me.aiming ? fovBase - 18 : me.state === 'falling' ? fovBase + 8 + 8 * Math.max(0, me.caida) : me.desliz || (me.sprint && Math.hypot(me.vel.x, me.vel.z) > 7.5) ? fovBase + 6
     : enAuto ? fovBase + Math.min(9, Math.hypot(enAuto.a.vx, enAuto.a.vz) * 0.22) + (enAuto.a.turbando ? 5 : 0) : fovBase;
   camera.fov += (fovTarget - camera.fov) * Math.min(1, dt * 12);
   camera.updateProjectionMatrix();
@@ -1670,6 +1677,7 @@ function frame() {
   });
   updateCamera(dt, t);
   fx.aplicarCamara(camera);
+  world?.hojasCerca?.(camera.position); // las copas pegadas a la cámara se vuelven transparentes
   const focus = ['ground', 'glider', 'falling', 'auto'].includes(me.state) ? me.pos : camera.position;
   ambiente.actualizar(performance.now() / 1000, focus, fx.k);
   // el menú principal tapa todo el juego (fondo opaco): no se dibuja nada atrás
@@ -1723,6 +1731,6 @@ window.__WEAPONS = ITEMS.WEAPONS;
 window.__game = {
   calidad: () => calidad, fijarOpcion,
   detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, fx, stormAt: (t) => (room?.storm ? stormAt(t ?? now()) : null), selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, autos, golpes, castRay, mapa, hud,
-  ruleta, empezarBaile, musica, punteria, proyectiles,
+  ruleta, empezarBaile, musica, punteria, proyectiles, updateMe,
   get room() { return room; }, get world() { return world; }, get abriendo() { return abriendo; },
 };
