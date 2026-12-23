@@ -130,6 +130,7 @@ Al abrir el juego podés **crear una cuenta** (arrancás con **1000 pavos**, la 
 - **Cajas:** ruleta como en los shooters. Recluta (300), Arsenal (400, picos y envoltorios), Salvaje (600, monstruos, animales, robots y mochilas), Fiesta (350, solo bailes) y Leyenda (1200, de Rara para arriba). El menú muestra la probabilidad de cada rareza. Si sale una repetida, devuelve la mitad de lo que vale.
 - **Apuestas:** cara o cruz (de 10 a 2000 pavos, 50 y 50) y contrato (5 skins de una rareza por 1 de la siguiente).
 - **Pavos por partida:** 20 por jugar, 25 por eliminar a una persona, 10 por un bot (hasta 20), y 150 por ganar contra personas o 60 si eran solo bots.
+- **Seguridad:** las contraseñas se guardan cifradas y no se aceptan las más comunes; probar contraseñas a lo bruto se frena por cuenta, sin bloquear al resto de la escuela (que sale a internet con la misma IP). Los nombres con malas palabras no se pueden registrar, y un invitado que lo intenta aparece como *Jugador NN* (la lista está en `servidor/nombres.js`). Si alguien se olvidó la contraseña, la cuenta admin le pone una nueva desde la pestaña *Admin*.
 - **Cuenta admin:** la crean las variables de entorno al arrancar (nunca hay una contraseña en el repo). Tiene la pestaña *Admin* para buscar usuarios y darles o sacarles pavos y skins (y darles un acceso a la tienda pirata, para probarla).
 - **Tienda pirata:** cada cofre que abrís en una partida con cuenta tiene **1 chance en 500** de darte el **acceso a la tienda pirata**. Aparece el cartel dorado *ACCESO PIRATA · ENCONTRASTE* con rayos y chispas, y el cofre larga un haz dorado que ve toda la sala. Al volver al menú se abre *¡Acceso a la tienda pirata desbloqueado!*: al tocar **Reclamar**, por **14 días** todo lo de tu tienda del día sale **gratis** (con la cuenta regresiva en la tienda). Se guarda en la cuenta y no se transfiere; lo reclamado gratis no se vende ni va a contratos; volver a sortear, las cajas y las apuestas siguen costando. Otro acceso con la tienda activa suma 14 días más.
 
@@ -139,15 +140,17 @@ SF_ADMIN_USUARIO=Rafael SF_ADMIN_CLAVE='una-clave-larga' npm start
 
 | Variable | Para qué |
 |---|---|
-| `SF_ADMIN_USUARIO`, `SF_ADMIN_CLAVE` | crea la cuenta admin (o le pone esa clave y le da admin si ya existía) |
+| `SF_ADMIN_USUARIO`, `SF_ADMIN_CLAVE` | crea la cuenta admin (o le pone esa clave y le da admin si ya existía). Es la única admin: si la cambiás por otra, la anterior deja de serlo |
 | `DATABASE_URL` | guarda las cuentas en Postgres (para hostings sin disco fijo, como Render gratis con Neon). Si está pero la base no responde, el servidor no arranca, para no perder cuentas |
 | `SF_DATOS` | sin `DATABASE_URL`, carpeta donde va `cuentas.json` (por defecto `datos/`, que no se sube a git) |
-| `SF_LIMITE_LOGIN` | intentos de entrar o registrarse por minuto y por IP (12) |
+| `SF_LIMITE_LOGIN` | contraseñas mal puestas por minuto para una cuenta desde un mismo lugar (8) |
+| `SF_PROXY` | `1` si el hosting tiene un proxy adelante, para leer la IP de verdad (en Render se detecta solo) |
 | `SF_PIRATA_CHANCE` | chance de encontrar el acceso a la tienda pirata por cofre, de 0 a 1 (1 en 500 si no está). Para probar la animación: `SF_PIRATA_CHANCE=1` |
 
 Las contraseñas se guardan con scrypt y las sesiones como hash, todo lo que cambia pavos o skins lo decide el servidor. Para ver todas las skins: `/skins.html`. Pruebas:
 
 ```bash
+node tools/seguridad/cuentas.mjs # malas palabras, saldos, sesiones, contraseñas a lo bruto y permisos del admin
 node tools/cuentas/pruebas.mjs   # cuentas, tienda, probabilidades de las cajas, apuestas, admin, API y pavos por partida
 node tools/menu/pruebas.mjs      # el menú en el navegador: crear cuenta, comprar, equipar, caja, cara o cruz, admin, sala de espera en 3D y partida
 node tools/skins/pruebas.mjs     # la vitrina de skins carga sin errores, los accesorios van en su lugar y cada baile se baila
@@ -536,7 +539,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/menu.js`: el menú con cuentas (tienda, casillero, cajas, apuestas, admin) y quién lleva la vitrina a la sala de espera. `public/js/vitrina.js`: el personaje del menú, los de la sala de espera en 3D (modo sala) y las fotos de las tarjetas.
 - `public/fonts/`: la fuente Anton de los títulos y botones (licencia OFL en `OFL-anton.txt`). `public/menu.css`: todo el estilo de la pantalla de carga, el menú, la tienda, las cajas y la sala. `public/style.css`: lo que queda en común (base, miras, HUD del auto, configuración y ruleta de bailes).
 - `public/js/pirata.js` y `public/pirata.css`: la tienda pirata (medalla, cartel en la partida, pantalla de reclamar, tienda gratis).
-- `servidor/cuentas.js`: cuentas, pavos, skins, tienda (y tienda pirata), cajas, apuestas y admin. `servidor/api.js`: la API `/api/*`. `servidor/almacenPg.js`: guardar en Postgres con `DATABASE_URL`.
+- `servidor/cuentas.js`: cuentas, pavos, skins, tienda (y tienda pirata), cajas, apuestas y admin. `servidor/api.js`: la API `/api/*`. `servidor/almacenPg.js`: guardar en Postgres con `DATABASE_URL`. `servidor/nombres.js`: limpia los nombres y frena las malas palabras.
 - `public/js/controles.js`: registro central de acciones y teclas (con contexto: siempre, combate, construcción o vehículo) y de las opciones del juego, guardados en `localStorage`. Cualquier control u opción nueva se agrega acá con `registrarAccion` / `registrarOpcion`.
 - `public/js/configuracion.js`: el panel de configuración (pestañas Juego, Video, Sonido y Controles).
 - `tools/controles/pruebas.mjs`: pruebas del registro de controles y opciones.

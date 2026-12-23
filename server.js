@@ -24,7 +24,8 @@ import { crearApi } from './servidor/api.js';
 import { Amigos } from './servidor/amigos.js';
 import { JUEGOS } from './public/portada/juegos.js';
 import { SKINS, EQUIPO_INICIAL, RANURAS_BAILE, baileValido } from './public/js/skins.js';
-import { servirArchivo, salud, latido, topeBots, rutaPagina, JUEGO_CON_SALAS } from './servidor/hosting.js';
+import { servirArchivo, salud, latido, topeBots, rutaPagina, encabezadosSeguros, JUEGO_CON_SALAS } from './servidor/hosting.js';
+import { nombreLimpio, nombreDeCuenta } from './servidor/nombres.js';
 import * as granadas from './servidor/granadas.js';
 import * as suministros from './servidor/suministros.js';
 import * as equipos from './servidor/equipos.js';
@@ -152,6 +153,7 @@ const ROOTS = {
 // Portada de juegos y la ruta de cada juego (servidor/hosting.js rutaPagina): "/" es la lista de juegos
 // (public/index.html) y Salto Final vive en /salto-final (public/salto-final.html).
 const server = http.createServer((req, res) => {
+  encabezadosSeguros(res);
   if (req.url.startsWith('/api/')) {
     let u;
     try { u = new URL(req.url, 'http://x'); } catch { res.writeHead(400); return res.end(); }
@@ -1658,8 +1660,8 @@ wss.on('connection', (ws) => {
       }
       // con sesión iniciada: el nombre es el de la cuenta y se ponen sus skins; sin sesión, invitado con lo básico
       const cu = cuentas.deToken(texto(msg.token, 200) || undefined);
-      let name = texto(msg.name, 40).replace(/[<>]/g, '').trim().slice(0, 16) || 'Jugador';
-      if (cu) name = cu.usuario;
+      let name = nombreLimpio(msg.name);
+      if (cu) name = nombreDeCuenta(cu.usuario);
       else if (cuentas.usuario(name)) name = `${name.slice(0, 15)}*`; // un invitado no puede usar el nombre de una cuenta
       const used = new Set([...room.players.values()].map((p) => p.color));
       player = {

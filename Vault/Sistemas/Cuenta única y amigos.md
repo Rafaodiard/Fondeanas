@@ -7,7 +7,7 @@ El mismo usuario, los mismos pavos y los mismos amigos en la portada y en todos 
 ## Archivos
 
 - `public/cuenta/sesion.js`: `sesion` (`cuenta`, `token`, `alCambiar(f)`, `lista`, `api`, `entrar`, `registrar`, `salir`, `poner`, `desfase`). Guarda el token en `localStorage` con la clave de siempre, `sf-token`: **no cambiarla**, o todos tendrían que volver a entrar. Entrar o salir en una pestaña vale en las demás.
-- `public/cuenta/panel.js`: `montarCuenta(elemento, { soloAmigos, texto })` dibuja el botón de cuenta, pavos y amigos; `abrirLogin(modo)` abre la ventana para entrar. Trae solo su estilo, `public/cuenta/cuenta.css` (clases `c-`).
+- `public/cuenta/panel.js`: `montarCuenta(elemento, { soloAmigos, texto })` dibuja el botón de cuenta, pavos y amigos; `abrirLogin(modo)` abre la ventana para entrar y `abrirCambiarClave()` la de cambiar la contraseña (también en el menú del battle royale). Trae solo su estilo, `public/cuenta/cuenta.css` (clases `c-`).
 - `servidor/amigos.js`: clase `Amigos`. La lista queda en la cuenta (`u.amigos = { lista, recibidas, enviadas }`); quién está conectado y las invitaciones, solo en memoria.
 - `lugares()` en [[server.js]]: en qué sala está cada cuenta, juntando el battle royale y `lugares()` de cada juego de [[Salas de los juegos]].
 

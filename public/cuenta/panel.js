@@ -4,6 +4,7 @@
 //   montarCuenta(elemento, { soloAmigos: true }) nada más el botón de amigos (el battle royale ya muestra lo demás)
 //   montarCuenta(elemento, { soloAmigos: true, texto: 'Invitar amigos' })   a todo el ancho, para la sala
 //   abrirLogin('entrar' | 'crear')               la ventana para entrar o crear la cuenta
+//   abrirCambiarClave()                          la ventana para cambiar la contraseña
 //
 // Se puede montar en varios lugares (el menú y la sala). Mientras no se ve ninguno (en plena partida) no pregunta nada
 // al servidor ni muestra invitaciones.
@@ -34,32 +35,46 @@ if (!document.querySelector('link[data-cuenta]')) {
 // ---------- ventana para entrar ----------
 let login = null;
 export function abrirLogin(modo = 'entrar') {
+  const crear = modo === 'crear';
+  ventana({
+    titulo: crear ? 'Crear cuenta' : 'Entrar', boton: crear ? 'Crear cuenta' : 'Entrar',
+    nota: crear ? 'Una sola cuenta para todos los juegos: tus pavos, tus skins y tus amigos. No pide mail.' : 'Es la misma cuenta en todos los juegos.',
+    campos: [['Usuario', { name: 'usuario', autocomplete: 'username', maxLength: 16, spellcheck: false, autocapitalize: 'none' }],
+      ['Contraseña', { name: 'clave', type: 'password', autocomplete: crear ? 'new-password' : 'current-password', maxLength: 200 }]],
+    enviar: (usuario, clave) => sesion[crear ? 'registrar' : 'entrar'](usuario.trim(), clave),
+    links: [[crear ? 'Ya tengo cuenta' : 'Crear una cuenta nueva', () => abrirLogin(crear ? 'entrar' : 'crear')], ['Seguir como invitado', cerrarLogin]],
+  });
+}
+/** Cambiar la contraseña propia. Cierra la sesión en las demás compus. */
+export function abrirCambiarClave() {
+  ventana({
+    titulo: 'Cambiar contraseña', boton: 'Cambiar contraseña', nota: 'Se cierra tu sesión en las demás compus.',
+    campos: [['Contraseña actual', { name: 'actual', type: 'password', autocomplete: 'current-password', maxLength: 200 }],
+      ['Contraseña nueva', { name: 'nueva', type: 'password', autocomplete: 'new-password', maxLength: 200 }]],
+    enviar: (actual, nueva) => sesion.api('clave', { actual, nueva }),
+    links: [['Cancelar', cerrarLogin]],
+  });
+}
+function ventana({ titulo, nota, campos, boton, enviar, links }) {
   cerrarLogin();
-  const crear = modo === 'crear', antes = document.activeElement;
-  const usuario = h('input', { name: 'usuario', autocomplete: 'username', maxLength: 16, required: true, spellcheck: false, autocapitalize: 'none' });
-  const clave = h('input', { name: 'clave', type: 'password', autocomplete: crear ? 'new-password' : 'current-password', maxLength: 200, required: true });
-  const error = h('p.c-error', { role: 'alert' }), ok = h('button.c-principal', { type: 'submit' }, crear ? 'Crear cuenta' : 'Entrar');
-  const form = h('form.c-ventana', { role: 'dialog', 'aria-modal': 'true', 'aria-label': crear ? 'Crear cuenta' : 'Entrar', noValidate: true,
+  const antes = document.activeElement, entradas = campos.map(([, props]) => h('input', props));
+  const error = h('p.c-error', { role: 'alert' }), ok = h('button.c-principal', { type: 'submit' }, boton);
+  const form = h('form.c-ventana', { role: 'dialog', 'aria-modal': 'true', 'aria-label': titulo, noValidate: true,
     async onsubmit(e) {
       e.preventDefault();
       error.textContent = '';
       ok.disabled = true;
-      const j = await sesion[crear ? 'registrar' : 'entrar'](usuario.value.trim(), clave.value);
+      const j = await enviar(...entradas.map((x) => x.value));
       ok.disabled = false;
       if (j.ok) cerrarLogin(); else error.textContent = j.error || 'No se pudo. Probá de nuevo.';
     } },
-  h('h2', {}, crear ? 'Crear cuenta' : 'Entrar'),
-  h('p.c-nota', {}, crear ? 'Una sola cuenta para todos los juegos: tus pavos, tus skins y tus amigos. No pide mail.' : 'Es la misma cuenta en todos los juegos.'),
-  h('label', {}, 'Usuario', usuario),
-  h('label', {}, 'Contraseña', clave),
-  error, ok,
-  h('button.c-link', { type: 'button', onclick: () => abrirLogin(crear ? 'entrar' : 'crear') }, crear ? 'Ya tengo cuenta' : 'Crear una cuenta nueva'),
-  h('button.c-link', { type: 'button', onclick: cerrarLogin }, 'Seguir como invitado'));
+  h('h2', {}, titulo), h('p.c-nota', {}, nota), ...campos.map(([texto], i) => h('label', {}, texto, entradas[i])), error, ok,
+  ...links.map(([texto, onclick]) => h('button.c-link', { type: 'button', onclick }, texto)));
   login = h('div.c-capa', { onpointerdown: (e) => { if (e.target === login) cerrarLogin(); } }, form);
   login.volver = antes;
   aislar(login, cerrarLogin);
   document.body.append(login);
-  usuario.focus();
+  entradas[0].focus();
 }
 function cerrarLogin() { if (!login) return; const v = login.volver; login.remove(); login = null; if (v?.isConnected) v.focus(); }
 
@@ -187,6 +202,7 @@ export function montarCuenta(donde, { soloAmigos = false, texto = 'Amigos' } = {
     const c = sesion.cuenta;
     menu = h('div.c-menu', {}, h('p.c-nota', {}, 'Tu cuenta vale en todos los juegos.'),
       h('div.c-historial', {}, ...(c.historial || []).slice(0, 6).map((x) => h('div', {}, h('span', {}, x.texto), x.pavos ? h(`b${x.pavos > 0 ? '.mas' : ''}`, {}, `${x.pavos > 0 ? '+' : ''}${fmt(x.pavos)}`) : null))),
+      h('button.c-chico', { type: 'button', onclick: () => { cerrarMenu(); abrirCambiarClave(); } }, 'Cambiar contraseña'),
       h('button.c-chico', { type: 'button', onclick: () => { cerrarMenu(); sesion.salir(); } }, 'Cerrar sesión'));
     el.append(menu);
   }

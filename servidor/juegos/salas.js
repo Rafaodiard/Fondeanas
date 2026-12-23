@@ -32,6 +32,7 @@
 import crypto from 'crypto';
 import { gastar, seguro, texto } from '../validar.js';
 import { JUEGOS } from '../../public/portada/juegos.js';
+import { nombreDeCuenta, nombreLimpio } from '../nombres.js';
 
 export const COLORES = ['#ff5a5f', '#3fa7ff', '#ffd23f', '#5ad65a', '#c77dff', '#ff9f1c', '#2ec4b6', '#f15bb5',
   '#9b5de5', '#00bbf9', '#fee440', '#00f5d4', '#e76f51', '#8ac926', '#ff006e', '#8338ec'];
@@ -68,8 +69,6 @@ export class Sala {
   }
   avisar() { this.todos({ t: 'sala', sala: this.publico() }); }
 }
-
-const nombreLimpio = (v) => texto(v, 40).replace(/[<>]/g, '').trim().slice(0, 16) || 'Jugador';
 
 /** Las salas de un juego. Devuelve lo que necesita server.js: conectar(ws) y estado() para /salud. */
 export function crearSalas(juego, { cuentas = null } = {}) {
@@ -169,7 +168,7 @@ export function crearSalas(juego, { cuentas = null } = {}) {
       // con sesión iniciada el nombre es el de la cuenta y trae sus skins; un invitado no puede usar el nombre de otro
       const cu = cuentas?.deToken(texto(msg.token, 200) || undefined);
       let nombre = nombreLimpio(msg.nombre);
-      if (cu) nombre = cu.usuario;
+      if (cu) nombre = nombreDeCuenta(cu.usuario);
       else if (cuentas?.usuario(nombre)) nombre = `${nombre.slice(0, 15)}*`;
       sala = destino;
       // si estaba completa con bots, uno le deja el lugar

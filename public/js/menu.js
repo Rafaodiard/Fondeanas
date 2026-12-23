@@ -16,7 +16,7 @@ import { crearVitrina } from './vitrina.js';
 import { iconoPirata, pantallaDesbloqueo, faltaPirata } from './pirata.js';
 import { sfx } from './audio.js';
 import { sesion as comun } from '../cuenta/sesion.js'; // la misma sesión que la portada y los demás juegos
-import { montarCuenta } from '../cuenta/panel.js';
+import { montarCuenta, abrirCambiarClave } from '../cuenta/panel.js';
 import { abierto as configAbierta } from './configuracion.js';
 
 const $ = (id) => document.getElementById(id);
@@ -186,8 +186,10 @@ function menuCuenta() {
     <div class="cm-cab"><i class="m-nivel">${nivelDe(st).nivel}</i><b>${esc(cuenta.usuario)}</b>${cuenta.admin ? '<span class="chip adm">ADMIN</span>' : ''}</div>
     <div class="cm-stats"><span><b>${fmt(st.partidas)}</b>partidas</span><span><b>${fmt(st.victorias)}</b>victorias</span><span><b>${fmt(st.kills)}</b>eliminaciones</span><span><b>${fmt(st.ganados)}</b>pavos ganados</span></div>
     <div class="cm-hist">${(cuenta.historial || []).map((h) => `<div><span>${esc(h.texto)}</span>${h.pavos ? `<b class="${h.pavos > 0 ? 'mas' : 'menos'}">${h.pavos > 0 ? '+' : ''}${fmt(h.pavos)}</b>` : ''}</div>`).join('') || '<div>Sin movimientos todavía.</div>'}</div>
+    <button id="cmClave" class="chico">Cambiar contraseña</button>
     <button id="cmSalir" class="chico" data-son="volver">Cerrar sesión</button>`;
   m.classList.remove('hidden');
+  $('cmClave').onclick = () => { m.classList.add('hidden'); abrirCambiarClave(); };
   $('cmSalir').onclick = async () => { m.classList.add('hidden'); await comun.salir(); };
 }
 
@@ -684,6 +686,7 @@ async function verUsuario(msg = '') {
     <div class="row"><input id="admPavos" type="number" placeholder="Pavos (ej: 500 o -200)"><button class="primary chico" id="admDarPavos">Dar pavos</button></div>
     <div class="row"><select id="admSkin">${opciones}</select><button class="primary chico" id="admDarSkin">Dar skin</button></div>
     <div class="row"><span class="hint">Tienda pirata: ${u.pirata?.activa ? `activa (${faltaPirata(u.pirata.queda)})` : 'no activa'} · ${u.pirata?.fichas || 0} sin reclamar</span><button class="chico btn-pirata" id="admDarPirata">${iconoPirata()} Dar acceso pirata</button></div>
+    ${u.admin ? '' : '<div class="row"><input id="admClave" type="text" placeholder="Contraseña nueva (si se la olvidó)" autocomplete="off"><button class="chico" id="admPonerClave">Cambiar contraseña</button></div>'}
     <p id="admMsg" class="${msg.startsWith('!') ? 'error' : 'ok'}">${esc(msg.replace(/^!/, ''))}</p>
     <h3>Skins (${u.skins.length})</h3>
     <div class="adm-skins">${u.skins.map((id) => SKIN[id] ? `<span class="chip r${SKIN[id].rareza}">${esc(SKIN[id].nombre)}<button type="button" title="Sacar" data-q="${id}">✕</button></span>` : '').join('') || '<span class="hint">Ninguna</span>'}</div>`;
@@ -695,6 +698,11 @@ async function verUsuario(msg = '') {
   $('admDarPavos').onclick = async () => { const r = await api('admin/dar', { usuario: adminSel, pavos: $('admPavos').value }); despues(r, `Listo: ${r.cambios?.join(', ')}`); };
   $('admDarPirata').onclick = async () => { const r = await api('admin/dar', { usuario: adminSel, pirata: true }); despues(r, `Listo: le diste ${r.cambios?.join(', ')}`); };
   $('admDarSkin').onclick = async () => { const r = await api('admin/dar', { usuario: adminSel, skin: $('admSkin').value }); despues(r, `Listo: le diste ${r.cambios?.join(', ')}`); };
+  if ($('admPonerClave')) $('admPonerClave').onclick = async () => {
+    if (!seguro($('admPonerClave'), '¿Cambiarla?')) return;
+    const r = await api('admin/clave', { usuario: adminSel, clave: $('admClave').value });
+    despues(r, 'Listo: ya puede entrar con la contraseña nueva');
+  };
   for (const b of f.querySelectorAll('[data-q]')) b.onclick = async () => {
     if (!seguro(b, '¿Sacar?')) return;
     const r = await api('admin/quitar', { usuario: adminSel, skin: b.dataset.q });

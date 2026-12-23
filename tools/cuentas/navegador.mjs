@@ -24,6 +24,10 @@ try {
   await p.fill('[name=usuario]', 'Ana'); await foto('crear-cuenta'); await p.keyboard.press('Enter');
   await p.waitForSelector('.c-pavos');
   ok((await p.textContent('#cuenta')).includes('1.000') && !await p.$('.c-ventana'), 'crea la cuenta y muestra los pavos');
+  await p.click('.c-usuario'); await p.click('text=Cambiar contraseña');
+  await p.fill('[name=actual]', 'secreta1'); await p.fill('[name=nueva]', 'otra-clave-7'); await p.keyboard.press('Enter');
+  await p.waitForSelector('.c-ventana', { state: 'detached' });
+  ok((await api('entrar', '', { usuario: 'Ana', clave: 'otra-clave-7' })).ok && await p.evaluate(async () => (await (await import('/cuenta/sesion.js')).sesion.api('cuenta')).ok), 'cambia la contraseña y sigue adentro');
   await api('amigos/pedir', beto, { usuario: 'ana' });
   await p.click('.c-amigos'); await p.click('[aria-label="Aceptar Beto_07"]');
   await p.waitForSelector('text=Tus amigos (1)');
