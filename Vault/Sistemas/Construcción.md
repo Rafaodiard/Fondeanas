@@ -27,7 +27,7 @@ Pedido en [[Encastre de la construcción]].
 - Piso 2×2: cuarto sacado.
 - Rampa: 3 carriles a lo ancho (carril sacado) y la dirección `dir` en la que sube. Al editar se arrastra en la dirección nueva; lo marcado define el ancho (`resultadoEdicion`).
 - Techo 2×2: esquina levantada a la altura de la punta (las 4 = techo plano alto). Los bordes con las dos esquinas arriba frenan de costado.
-- `editValida`: no se puede sacar todo (salvo en el techo). Solo se editan las piezas propias (`s.owner`).
+- `editValida`: no se puede sacar todo (salvo en el techo). Solo se editan las piezas propias (`s.owner`) y sin trampa ([[Trampas]]).
 - Lo que se pisa sale de `superficie(s, x, z)` y lo que frena la cabeza desde abajo de `DEBAJO` (pisos, rampas y techos hacen de techo). [[world.js]] los usa en `groundHeight`, `techoConstruido`, `moveBody` y `collide`.
 
 ## En el juego
@@ -45,7 +45,7 @@ Pedido en [[Encastre de la construcción]].
 - `case 'build'`: tipo, material, materiales suficientes, distancia (3 celdas en horizontal y 2,5 en altura), estado (no en el bus, cayendo ni planeando) ritmo (un poco más que el turbo) y `motivoNoEncaja` (libre, misma grilla y apoyo). Si no va, contesta `buildNo` con el número de pedido `n`. Guarda `born`, `dano` y `owner` y manda `structAdd`.
 - `case 'edit'`: dueño, distancia (`ALCANCE_EDICION` + 2) y edición válida; manda `structEdit` con `e` y `dir`.
 - Daño: disparos, pico (con punto débil, ver [[Daño visible y punto débil]]) y explosiones (`damageStruct`) → `structHp` con la vida actual y el daño acumulado (`dano`, para las grietas), o `structDel` con la pieza y `caidas` (las que se cayeron). Lo que rompe una explosión se avisa todo junto (`avisarRotas`). Cuando se rompe una pieza del mapa, también `structDel` con `key: null` y `caidas`.
-- `structPublic` manda `e`, `owner`, `hp`, `max`, `dano`, `obra` y `crece` (segundos que le faltan para levantarse).
+- `structPublic` manda `tr` (la trampa o el trampolín, si tiene), `e`, `owner`, `hp`, `max`, `dano`, `obra` y `crece` (segundos que le faltan para levantarse).
 - `SF_MATS=500 npm start` arranca cada partida con 500 de cada material (para probar).
 
 Pruebas: [[Pruebas de construcción]] (también `tools/construccion/red.mjs`, contra el servidor, y `tools/construccion/juego.mjs`, en el navegador).
