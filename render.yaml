@@ -1,4 +1,4 @@
-# Salto Final en Render, plan gratis (sin tarjeta). Guía paso a paso: README, sección "Jugar online (Render gratis)".
+# Fortnine en Render, plan gratis (sin tarjeta). Guía paso a paso: README, sección "Jugar online (Render gratis)".
 # Render lee este archivo al crear el "Blueprint" desde el repo de GitHub.
 services:
   - type: web

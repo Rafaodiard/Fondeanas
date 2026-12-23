@@ -1,4 +1,4 @@
-// Los juegos con salas online además de Salto Final. Para sumar uno: su servidor en servidor/juegos/<id>.js con
+// Los juegos con salas online además de Fortnine. Para sumar uno: su servidor en servidor/juegos/<id>.js con
 // export function crear({ cuentas }) que devuelve { conectar(ws), estado() } (lo da crearSalas de salas.js) y una línea acá.
 // El navegador se conecta a /ws/<id> (public/juegos/comun/red.js).
 const JUEGOS = {
@@ -7,5 +7,5 @@ const JUEGOS = {
 /** Arranca todos los juegos. */
 export const crearJuegos = (contexto) => new Map(Object.entries(JUEGOS).map(([id, crear]) => [id, crear(contexto)]));
 
-/** "/ws/karts?x" → "karts"; cualquier otra dirección → null (es de Salto Final). */
+/** "/ws/karts?x" → "karts"; cualquier otra dirección → null (es de Fortnine). */
 export const juegoDe = (url) => /^\/ws\/([a-z0-9-]+)\/?(?:\?|$)/.exec(url || '')?.[1] ?? null;
