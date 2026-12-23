@@ -11,7 +11,8 @@ const andar = (c, seg, estado, vel, apunta, x, cada) => {
 const suma = (c, capa) => {
   let s = 0;
   for (const a of Object.values(c.userData.acts)) if (a.on[capa]) s += a[capa].getEffectiveWeight();
-  return s;
+  // las piernas: los ciclos de pasos no van por el mezclador (rig.js, ponerCiclos)
+  return capa === 'p' && c.userData.parteCiclos > 0.999 ? s + 1 : s;
 };
 
 console.log('Pesos: las tres capas suman 1 siempre (si no, aparece la pose de reposo)');
@@ -48,27 +49,33 @@ console.log('Pesos: las tres capas suman 1 siempre (si no, aparece la pose de re
 }
 
 console.log('Pies: cuánto patinan al caminar en cada dirección (velocidad del pie apoyado contra el piso)');
-// el piso se mueve al revés del personaje: un pie apoyado tiene que moverse a -velocidad en los ejes del cuerpo
-function patina(vel, grados, mano, apunta) {
-  const c = personaje(mano);
-  const vx = vel * Math.sin(grados / G), vz = vel * Math.cos(grados / G);
-  andar(c, 1.2, 'ground', vel, apunta, { vx, vz });
-  let antes = null, n = 0, tot = 0;
-  andar(c, 1.6, 'ground', vel, apunta, { vx, vz }, () => {
-    const p = { L: lugar(c, 'ToeL'), R: lugar(c, 'ToeR') };
-    // apoyado: la punta está a 5,6 cm (la suela es gruesa); más arriba ya va en el aire
-    if (antes) for (const l of 'LR') if (p[l].y < 0.062 && antes[l].y < 0.062) {
+// El piso se mueve al revés del personaje: un pie apoyado tiene que moverse a -velocidad en los ejes del cuerpo. Cuándo
+// apoya cada pie lo dice la fase (izquierdo de 0 a 'apoyo', derecho media vuelta después); sin las puntas, donde la suela
+// recién se agarra o se suelta. Devuelve cuánto se corre el pie apoyado y lo más bajo que pasa la punta de cualquiera.
+function patina(vel, grados, mano, apunta, apoyo, agachado) {
+  const c = personaje(mano), x = { vx: vel * Math.sin(grados / G), vz: vel * Math.cos(grados / G), agachado };
+  andar(c, 1.2, 'ground', vel, apunta, x);
+  let antes = null, n = 0, tot = 0, bajo = 9;
+  andar(c, 2, 'ground', vel, apunta, x, () => {
+    const p = { L: lugar(c, 'ToeL'), R: lugar(c, 'ToeR'), f: c.userData.phase };
+    bajo = Math.min(bajo, p.L.y, p.R.y);
+    if (antes) for (const l of 'LR') {
+      const f = (p.f + (l === 'R' ? 0.5 : 0)) % 1, g = (antes.f + (l === 'R' ? 0.5 : 0)) % 1;
+      if (g < 0.02 || f > apoyo - 0.02 || g > f) continue;
       // ejes del juego: derecha +X, adelante -Z
-      const px = (p[l].x - antes[l].x) / DT + vx, pz = -(p[l].z - antes[l].z) / DT + vz;
-      tot += Math.hypot(px, pz); n++;
+      tot += Math.hypot((p[l].x - antes[l].x) / DT + x.vx, -(p[l].z - antes[l].z) / DT + x.vz); n++;
     }
     antes = p;
   });
-  return n ? tot / n : NaN;
+  return { patina: n ? tot / n / vel : NaN, bajo };
 }
-for (const [vel, ap, lim] of [[1.6, false, 0.32], [3.5, true, 0.32], [7, false, 0.32], [9.5, false, 0.2]]) {
-  const r = (vel > 9 ? [0, 45] : [0, 45, 90, 135, 180, -90]).map((g) => [g, patina(vel, g, 'rifle', ap) / vel]);
-  ok(r.every(([, p]) => p < lim), `${vel} m/s${ap ? ' apuntando' : ''}: ${r.map(([g, p]) => `${g}° ${(p * 100).toFixed(0)} %`).join(', ')}`);
+const LADOS = [0, 45, 90, 135, 180, -135, -90, -45];
+for (const [que, vel, mano, ap, apoyo, lim, ag] of [['caminando', 1.6, 'rifle', false, 0.33, 0.12], ['al trote, apuntando', 3.5, 'rifle', true, 0.33, 0.08], ['corriendo', 7, 'rifle', false, 0.186, 0.08],
+  ['corriendo con el pico', 7, 'pico', false, 0.186, 0.08], ['a fondo', 9.5, 'pico', false, 0.172, 0.08], ['agachado', 3.5, 'rifle', true, 0.46, 0.08, true]]) {
+  // las velocidades del juego: de costado el 90 % y para atrás el 80 % (movimiento.js); a fondo solo se va para adelante
+  const r = LADOS.filter((g) => vel < 9 || Math.abs(g) < 90).map((g) => [g, patina(vel * (Math.abs(g) > 90 ? 0.8 : Math.abs(g) === 90 ? 0.9 : 1), g, mano, ap, apoyo, !!ag)]);
+  ok(r.every(([, p]) => p.patina < lim), `${que} (${vel} m/s): ${r.map(([g, p]) => `${g}° ${(p.patina * 100).toFixed(0)} %`).join(', ')}`);
+  ok(r.every(([, p]) => p.bajo > 0.028), `      la punta no se hunde (reposo 5,6 cm): ${r.map(([, p]) => (p.bajo * 100).toFixed(1)).join(', ')}`);
 }
 
 console.log('Parado: los pies quedan clavados al girar la cámara y después acompañan');

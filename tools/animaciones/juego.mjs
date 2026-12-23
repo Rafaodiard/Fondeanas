@@ -19,14 +19,14 @@ try {
     x += est.v * dt; if (Math.abs(x) > 3) x = -3 * Math.sign(x);
     b.manda({ t: 'state', p: [+(lugar.x + x).toFixed(2), +(lugar.y + (est.y || 0)).toFixed(2), +(lugar.z - 6).toFixed(2)], r: Math.PI, s: 'ground', a: est.a, h: est.h || ['rifle', '#4fa3ff'], i: est.i, k: est.k });
   }, 66);
-  const leer = () => page.evaluate((id) => { const o = window.__game.others.get(id), u = o?.mesh.userData; return o && { vis: o.vis, cad: u.vida.cad, pitch: o.pitch, k: o.k, salto: u.acts.Salto.wp, vx: o.vx, vz: o.vz }; }, b.id);
+  const leer = () => page.evaluate((id) => { const o = window.__game.others.get(id), u = o?.mesh.userData; return o && { vis: o.vis, cad: u.vida.cad, pasos: Math.max(...['TroteDer', 'CorrerDer', 'TroteIzq', 'CorrerIzq'].map((n) => u.acts[n].wp)), pitch: o.pitch, k: o.k, salto: u.acts.Salto.wp, vx: o.vx, vz: o.vz }; }, b.id);
   await page.waitForFunction((id) => { const o = window.__game.others.get(id); return Math.abs(o?.vx || 0) > 1 && Math.abs(o.vz) < 0.5; }, b.id, { timeout: 60000 }).catch(() => {});
   await espera(1500);
   let r = await leer();
   // va y viene: justo al dar la vuelta la cadera pasa por el medio, así que se miran varios momentos
-  for (let i = 0; i < 12 && !(Math.abs(r?.cad) > 0.7 && Math.abs(r.vx) > Math.abs(r.vz)); i++) { await espera(250); r = await leer(); }
+  for (let i = 0; i < 12 && !(Math.abs(r?.cad) > 0.45 && r.pasos > 0.4 && Math.abs(r.vx) > Math.abs(r.vz)); i++) { await espera(250); r = await leer(); }
   ok(r?.vis && Math.abs(r.vx) > Math.abs(r.vz), `se ve al rival caminando de costado (${JSON.stringify(r)})`);
-  ok(Math.abs(r.cad) > 0.7, `las piernas van para el costado (cadera a ${(r.cad * 57.3).toFixed(0)}°)`);
+  ok(Math.abs(r.cad) > 0.45 && r.pasos > 0.4, `las piernas van para el costado (cadera a ${(r.cad * 57.3).toFixed(0)}°, clip de costado ${r.pasos.toFixed(2)})`);
   ok(Math.abs(r.pitch - 0.6) < 0.1, `se ve adónde mira (${r.pitch.toFixed(2)} rad)`);
   await foto('costado');
   // el cuerpo dibujado y sus huesos (de ahí cuelga el arma) tienen que ser del mismo cuadro, también con la calidad media,
@@ -61,8 +61,8 @@ try {
   await page.keyboard.down('KeyS'); await page.keyboard.down('KeyA');
   await page.waitForFunction(() => Math.hypot(window.__game.me.vel.x, window.__game.me.vel.z) > 4, null, { timeout: 30000 }).catch(() => {});
   await espera(1500);
-  const yo = await page.evaluate(() => { const u = window.__game.me.mesh.userData; return { cad: u.vida.cad, atras: u.vida.atras, vel: window.__game.me.vel.toArray() }; });
-  ok(yo.atras && Math.abs(yo.cad) > 0.4, `yo, atrás y a la izquierda: camina para atrás con la cadera a ${(yo.cad * 57.3).toFixed(0)}° (${JSON.stringify(yo)})`);
+  const yo = await page.evaluate(() => { const u = window.__game.me.mesh.userData; return { cad: u.vida.cad, atras: u.vida.atras, pasos: ['Trote', 'Correr'].reduce((s, n) => s + u.acts[n + 'Atras'].wp + u.acts[n + 'AtrasIzq'].wp, 0), vel: window.__game.me.vel.toArray() }; });
+  ok(yo.atras && yo.pasos > 0.8 && Math.abs(yo.cad) > 0.2, `yo, atrás y a la izquierda: camina para atrás con la cadera a ${(yo.cad * 57.3).toFixed(0)}° (${JSON.stringify(yo)})`);
   await foto('atras');
   await page.keyboard.up('KeyS'); await page.keyboard.up('KeyA');
   // de vuelta al lado del rival: lejos y tapado, calidad.js no lo mueve

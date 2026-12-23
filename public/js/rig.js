@@ -17,11 +17,20 @@ import { WEAPONS, CONSUMABLES, CARTUCHO_ANTES, CARTUCHO_DESPUES } from './items.
 const LOCO = [['Quieto', 0, 0], ['Caminar', 1.6, 1.535], ['Trote', 3.5, 2.303], ['Correr', 7, 4.301], ['Sprint', 9.5, 4.802]];
 const LOCO_AGACHADO = [['Agachado', 0, 0], ['AgachadoCaminar', 3.5, 1.902]];
 const LOCO_DERRIBADO = [['Derribado', 0, 0], ['DerribadoGatear', 0.9, 0.672]];
-const DE_LOCO = new Set([...LOCO, ...LOCO_AGACHADO, ...LOCO_DERRIBADO].filter((l) => l[2]).map((l) => l[0]));
+// Hacia los costados y para atrás las piernas usan otros clips, uno cada 60° visto desde la cadera, con la misma fase y el
+// mismo tiempo de apoyo que el de frente (heroe_movimiento.py, CicloRumbo): { frente: [seis clips], [metros de cada uno] }.
+const seis = (n, frente, lado, atras) => [[n, n + 'Der', n + 'AtrasDer', n + 'Atras', n + 'AtrasIzq', n + 'Izq'], [frente, lado, atras, atras, atras, lado]];
+const RUMBOS = { Trote: seis('Trote', 2.303, 2.121, 1.758), Correr: seis('Correr', 4.301, 3.925, 3.441), AgachadoCaminar: seis('Agachado', 1.902, 1.587, 1.435) };
+RUMBOS.AgachadoCaminar[0][0] = 'AgachadoCaminar';
+RUMBOS.Caminar = [['Caminar', ...RUMBOS.Trote[0].slice(1)], [1.535, ...RUMBOS.Trote[1].slice(1)]];
+RUMBOS.Sprint = [['Sprint', ...RUMBOS.Correr[0].slice(1)], [4.802, ...RUMBOS.Correr[1].slice(1)]];
+const MARCHA_DE = {};       // de qué ciclo de frente es cada clip de piernas
+for (const n of ['Caminar', 'Sprint', 'Trote', 'Correr', 'AgachadoCaminar']) for (const r of RUMBOS[n][0]) MARCHA_DE[r] = n;
+const DE_LOCO = new Set([...[...LOCO, ...LOCO_AGACHADO, ...LOCO_DERRIBADO].filter((l) => l[2]).map((l) => l[0]), ...Object.keys(MARCHA_DE)]);
 // Cómo se lleva cada cosa al correr a fondo: van con la misma fase que Sprint
 const AL_CORRER = { Rifle: 'RifleSprint', Pistola: 'PistolaSprint', Lanzacohetes: 'LanzacohetesSprint', LanzacohetesCadera: 'LanzacohetesSprint', SostenerPico: 'PicoSprint' };
 const CON_FASE = new Set([...DE_LOCO, ...Object.values(AL_CORRER)]);
-const CADENCIA_MAX = 2.1;   // vueltas por segundo: más rápido las piernas parecen un dibujito
+const CADENCIA_MAX = 2.3;   // vueltas por segundo: más rápido las piernas parecen un dibujito
 const PIERNAS = /^(Hips|Spine|UpperLeg[LR]|LowerLeg[LR]|Foot[LR]|Toe[LR])$/;
 const BRAZO_L = /^(Shoulder|UpperArm|LowerArm|Hand|(Index|Middle|Ring|Pinky|Thumb)\d)L$/;
 // poses del torso que llevan el objeto solo en la mano derecha: la izquierda se balancea con la carrera
@@ -68,6 +77,49 @@ const PARA_ABRE = [0.2, 0.75];   // el paracaídas sale al tirar de la manija y 
 
 let CLIPS = null;
 
+// Los ciclos de pasos no pasan por el mezclador de three.js en las piernas: van medidos en PASOS muestras y se mezclan acá.
+// De costado y a media velocidad son cuatro a la vez, y con el mezclador costaban el doble.
+const PASOS = 32, HUESOS_P = ['Hips', 'Spine', 'UpperLegL', 'UpperLegR', 'LowerLegL', 'LowerLegR', 'FootL', 'FootR', 'ToeL', 'ToeR'], LARGO_P = HUESOS_P.length * 4 + 3;
+const CICLOS = {};
+function medirCiclo(clip) {
+  const out = new Float32Array(PASOS * LARGO_P), v = new Float32Array(4);
+  const llenar = (pista, reposo, j, n) => {
+    const tr = clip.tracks.find((t) => t.name === pista), it = tr?.createInterpolant(v);
+    for (let i = 0; i < PASOS; i++) {
+      const q = tr ? it.evaluate((i / PASOS) * clip.duration) : reposo;
+      // todos los giros del mismo lado que el reposo: así se promedian sin mirar el signo
+      const s = n === 4 && q[0] * reposo[0] + q[1] * reposo[1] + q[2] * reposo[2] + q[3] * reposo[3] < 0 ? -1 : 1;
+      for (let k = 0; k < n; k++) out[i * LARGO_P + j + k] = q[k] * s;
+    }
+  };
+  HUESOS_P.forEach((h, k) => llenar(h + '.quaternion', ASSETS.personaje.getObjectByName(h).quaternion.toArray(), k * 4, 4));
+  llenar('Hips.position', ASSETS.personaje.getObjectByName('Hips').position.toArray(), HUESOS_P.length * 4, 3);
+  return out;
+}
+const _mz = new Float32Array(LARGO_P);
+// Pone las piernas en la mezcla de ciclos de esta fase; parte: cuánto pesan contra lo que dejó el mezclador (0 a 1).
+function ponerCiclos(u, vivos, sp, parte) {
+  const f = u.phase * PASOS, i = Math.floor(f) % PASOS, t = f - Math.floor(f), a0 = i * LARGO_P, b0 = ((i + 1) % PASOS) * LARGO_P;
+  _mz.fill(0);
+  for (const n of vivos) {
+    const C = CICLOS[n], w = u.acts[n].wp / sp / parte;
+    if (!C || !(w > 0)) continue;
+    const wa = w * (1 - t), wb = w * t;
+    for (let j = 0; j < LARGO_P; j++) _mz[j] += C[a0 + j] * wa + C[b0 + j] * wb;
+  }
+  const H = u.pasos;
+  for (let k = 0; k < H.length; k++) {
+    const q = H[k].quaternion, j = k * 4;
+    let x = _mz[j], y = _mz[j + 1], z = _mz[j + 2], w = _mz[j + 3];
+    const l = Math.sqrt(x * x + y * y + z * z + w * w) || 1;
+    _q.set(x / l, y / l, z / l, w / l);
+    if (parte > 0.999) q.copy(_q); else q.slerp(_q, parte);
+  }
+  const j = H.length * 4;
+  _v.set(_mz[j], _mz[j + 1], _mz[j + 2]);
+  if (parte > 0.999) H[0].position.copy(_v); else H[0].position.lerp(_v, parte);
+}
+
 function rigClips() {
   if (CLIPS) return CLIPS;
   const src = ANIMS.personaje;
@@ -84,6 +136,7 @@ function rigClips() {
     const bone = (t) => t.name.slice(0, t.name.lastIndexOf('.'));
     const capa = (t) => (PIERNAS.test(bone(t)) ? 'p' : BRAZO_L.test(bone(t)) ? 'b' : 't');
     const sub = (k) => new THREE.AnimationClip(c.name + '|' + k, c.duration, c.tracks.filter((t) => sirve(t) && capa(t) === k));
+    if (DE_LOCO.has(c.name)) CICLOS[c.name] = medirCiclo(c);
     CLIPS[c.name] = { p: sub('p'), t: sub('t'), b: sub('b'), dur: c.duration };
   }
   return CLIPS;
@@ -185,7 +238,7 @@ export function createRigCharacter(color) {
     vivos: new Set(), sprintK: 0, golpeLado: 'B', usoT: 0, usoDe: null, quietoT: 0, gesto: null, prox: ESPERA[0] + Math.random() * (ESPERA[1] - ESPERA[0]), elim: null, poseT: 0, poseDe: null,
     phase: 0, swing: 0, golpeT: 99, recoil: 0, rx: 0, rv: 0, rs: 1, vy: 0,
     prevState: null, abrirT: 99, aterrizaT: 99, paraK: 0, banco: 0, cabeceo: 0,
-    vida: crearVida(B),
+    vida: crearVida(B), pasos: HUESOS_P.map(bone),
   };
   return root;
 }
@@ -302,18 +355,34 @@ function smooth(cur, target, k, dt) {
 // dance: el nombre del clip del baile (skins.js clipBaile; true = 'Baile'). Al empezar un baile su clip arranca de 0
 // (así la música y el baile van juntos).
 const suave01 = THREE.MathUtils.smoothstep;
-const base = {}, over = {};
+const base = {}, over = {}, pies = {}, marcha = {};
 const limpiar = (o) => { for (const n in o) delete o[n]; };
-// reparte el peso entre los dos ciclos vecinos de la tabla según la velocidad; devuelve cuántos metros avanza la mezcla
-function mezclarLoco(tabla, s, quieto) {
+// Reparte el peso entre los dos ciclos vecinos de la tabla según la velocidad y, si no va derecho, entre los dos rumbos
+// vecinos (V.rumbo, cuerpoVivo.js); devuelve cuántos metros avanza la mezcla en una vuelta. Los pesos salen de sumar los
+// avances como vectores: el pie apoyado va justo para atrás de donde se mueve el cuerpo y no patina.
+const dir = { a: 0, b: 0, wa: 1 };
+function mezclarLoco(tabla, s, quieto, V = null, A = null) {
+  const ang = V ? V.rumbo : 0;
+  dir.a = dir.b = 0; dir.wa = 1;
+  const lado = Math.abs(ang) > 0.03 && !!A?.TroteDer;
+  // de costado y para atrás se va más lento (movimiento.js), pero es la misma marcha
+  if (lado) s /= 0.9 + 0.1 * Math.cos(V.ang);
   let i = 0;
   while (i < tabla.length - 2 && s > tabla[i + 1][1]) i++;
   const [a, pa, ma] = tabla[i], [b, pb, mb] = tabla[i + 1];
-  const t = Math.min(1, (s - pa) / (pb - pa));
-  base[a === tabla[0][0] ? quieto : a] = 1 - t;
+  let t = Math.min(1, (s - pa) / (pb - pa));
+  if (ma) t = suave01(t, 0.12, 0.88);       // cerca de un ciclo, ese solo
+  if (a !== tabla[0][0]) base[a] = 1 - t; else base[quieto] = 1 - t;
   base[b] = (base[b] || 0) + t;
-  const w = (ma ? 1 - t : 0) + t;
-  return w > 0 ? ((1 - t) * ma + t * mb) / w : 0;
+  if (!lado) return (1 - t) * ma + t * mb;
+  const g = ang / (Math.PI / 3), ia = Math.floor(g), f = (g - ia) * Math.PI / 3, k = (ia + 6) % 6, l = (k + 1) % 6;
+  const Ra = RUMBOS[a]?.[1], Rb = RUMBOS[b][1];
+  const q = Ra ? t : 1, da = (1 - q) * (Ra ? Ra[k] : 0) + q * Rb[k], db = (1 - q) * (Ra ? Ra[l] : 0) + q * Rb[l];
+  const pa2 = db * Math.sin(Math.PI / 3 - f), pb2 = da * Math.sin(f);
+  dir.a = k; dir.b = l; dir.wa = pa2 / (pa2 + pb2);
+  if (dir.wa > 0.97) dir.wa = 1; else if (dir.wa < 0.03) dir.wa = 0;
+  const x = dir.wa * da + (1 - dir.wa) * db * 0.5, y = (1 - dir.wa) * db * 0.866;
+  return Math.hypot(x, y) * (Ra ? 1 : t);
 }
 const con = (A, n, seg) => { if (A[n]) A[n].clock = Math.max(0, Math.min(seg, A[n].dur - 0.001)); };
 
@@ -371,6 +440,7 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
   // ---- pose base (las tres capas)
   limpiar(base); limpiar(over);
   let rate = 0;
+  dir.a = dir.b = 0;
   if (elim) {
     elim.t += dt;
     base[elim.clip] = 1;
@@ -411,12 +481,11 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
   } else {
     const quieto = agachado ? 'Agachado' : armado && A.QuietoArma ? 'QuietoArma' : 'Quieto', paso = agachado ? 'AgachadoCaminar' : 'Caminar';
     // la cadencia sale de lo que avanza cada ciclo: así los pies no patinan
-    const metros = mezclarLoco(agachado ? LOCO_AGACHADO : LOCO, s, quieto);
+    const metros = mezclarLoco(agachado ? LOCO_AGACHADO : LOCO, s, quieto, V, A);
     // girando parado: pasitos en el lugar
     if (V.pisa > 0.01 && base[quieto]) { const w = base[quieto] * 0.6 * V.pisa; base[quieto] -= w; base[paso] = (base[paso] || 0) + w; }
     if (metros > 0) rate = Math.min(CADENCIA_MAX, s / metros);
     if (V.pisa > 0.01) rate = Math.max(rate, 1.25 * V.pisa);
-    if (V.atras) rate = -rate;
     // al tocar el piso amortigua con las rodillas (si sale corriendo, se corta)
     if (A.Aterrizaje && u.aterrizaT < A.Aterrizaje.dur) {
       const w = 1 - Math.min(1, s / 4);
@@ -492,14 +561,23 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
   // mezclador completa lo que falta con la pose de reposo y los brazos se caen un instante). u.vivos: los clips que hoy
   // pesan algo; los otros ochenta y pico ni se miran.
   const vivos = u.vivos;
+  // las piernas: cada ciclo se reparte entre los rumbos vecinos
+  limpiar(pies);
+  for (const n in base) {
+    const R = dir.a || dir.b ? RUMBOS[n]?.[0] : null;
+    if (!R) { pies[n] = (pies[n] || 0) + base[n]; continue; }
+    if (dir.wa > 0) pies[R[dir.a]] = (pies[R[dir.a]] || 0) + base[n] * dir.wa;
+    if (dir.wa < 1) pies[R[dir.b]] = (pies[R[dir.b]] || 0) + base[n] * (1 - dir.wa);
+  }
   for (const n in base) if (A[n]) vivos.add(n);
+  for (const n in pies) if (A[n]) vivos.add(n);
   for (const n in over) if (A[n]) vivos.add(n);
   let sp = 0, st = 0, sb = 0, sin = 0;
   const minimo = elim ? 25 : golpe ? 22 : trepa ? 20 : base.Salto || base.Deslizar ? 14 : 0;
   for (const n of vivos) {
     const a = A[n];
     const bn = base[n] || 0, ov = over[n] || 0;
-    const tp = bn;
+    const tp = pies[n] || 0;
     const tt = bn * (1 - O) + ov;
     const tb = bn * (1 - O + OL) + (MANO_L_LIBRE.has(n) ? 0 : ov);
     const k = Math.max(minimo, ENTRA[n] || 10);
@@ -512,6 +590,11 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
     sp += a.wp; st += a.wt; sb += a.wb;
     if (SIN_NADA.has(n)) sin += a.wt;
   }
+  limpiar(marcha);        // cuánto de cada ciclo tapó la pose de arriba (peso en las piernas menos peso en el torso)
+  for (const n of vivos) { const g = MARCHA_DE[n]; if (g) marcha[g] = (marcha[g] || 0) + A[n].wp / (sp || 1) - A[n].wt / (st || 1); }
+  let ciclos = 0;         // peso de las piernas que va por ponerCiclos
+  for (const n of vivos) if (CICLOS[n]) ciclos += A[n].wp;
+  if (sp - ciclos < 1e-6) ciclos = sp;
   let corriendo = 0;      // cuánto pesan las poses de llevar el arma corriendo (ya traen el vaivén del paso)
   for (const n of vivos) {
     const a = A[n];
@@ -523,13 +606,15 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
         time = a.clock % a.dur;
       }
     } else vivos.delete(n);
-    poner(u, n, a, 'p', a.wp / (sp || 1), time);
+    poner(u, n, a, 'p', CICLOS[n] ? 0 : a.wp / (sp - ciclos || 1), time);
     poner(u, n, a, 't', a.wt / (st || 1), time);
     poner(u, n, a, 'b', a.wb / (sb || 1), time);
   }
   corriendo /= st || 1;
   u.mixer.update(0);
   guardarHuesos(u);
+  u.parteCiclos = ciclos / (sp || 1);
+  if (ciclos > 0) ponerCiclos(u, vivos, sp, u.parteCiclos);
 
   // ---- piezas del arma: el mismo clip en el modelo del arma, en el mismo punto del tiempo
   const W = u.weapon;
@@ -567,6 +652,9 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
   u.gun.visible = piso && !dance && sin < 0.5 * (st || 1) && !(accion?.kind === 'lanzar' && accion.t > 0.25);
   if (u.tabla) u.tabla.visible = u.gun.visible;
   inclinar(u, state, giro, freno, dt);
+  // a mitad de camino entre dos rumbos la pierna apoyada queda un poco más estirada: sin esto la suela se hunde
+  u.sube = smooth(u.sube || 0, dir.a || dir.b ? 4 * dir.wa * (1 - dir.wa) * (agachado ? 0.017 : 0.01) : 0, 10, dt);
+  u.pivote.position.y += u.sube;
   if (A.Deslizar && A.Deslizar.wp > 0.01 && A.Deslizar.wp < 0.99) noHundirPies(u, char);
 
   // ---- columna: mirar y apuntar
@@ -581,7 +669,7 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
   }
   vidaPiernas(u);
   // el pecho acompaña el paso aunque las manos estén ocupadas (apuntando, apenas)
-  vidaTorso(u, DE_LOCO, (n) => A[n].wp / (sp || 1) - A[n].wt / (st || 1), u.phase, aiming ? 0.25 : 1.1 * (1 - corriendo));
+  vidaTorso(u, marcha, u.phase, aiming ? 0.25 : 1.1 * (1 - corriendo));
   const armed = !!over.Rifle || !!over.RifleApunta || !!over.Pistola || !!over.PistolaApunta || !!over.Lanzacohetes || !!over.LanzacohetesCadera ||
     (accion && accion.kind === 'fire');
   if (armed) {

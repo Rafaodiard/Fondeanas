@@ -28,6 +28,8 @@ const FILAS = {
   posa1: ['pico', 0, false, { pose: 'Posa1' }, 0.5], posa2: ['pico', 0, false, { pose: 'Posa2' }, 0.5], posa3: ['pico', 0, false, { pose: 'Posa3' }, 0.5], saludo: ['pico', 0, false, { pose: 'Saludo' }, 0.22, null, 0.05], espera1: ['pico', 0, false, {}, 0.31, 'espera1'], caida: ['pico', 0, false, 'caida', 0.2], paracaidas: ['pico', 0, false, 'paracaidas', 0.25], gira: ['pico', 0, false, 'gira', 0.12], frena: ['pico', 9.5, false, 'frena', 0.09],
   espera2: ['pico', 0, false, {}, 0.34, 'espera2'],
 };
+// Para mirar hacia dónde camina: hacia:GRADOS:VELOCIDAD[:mano[:ap|ag]] (0 adelante, 90 a la derecha), por ejemplo hacia:90:6.3:rifle:ap
+const hacia = (n) => { const [, g, v, mano = 'rifle', como] = n.split(':'), a = g * Math.PI / 180, x = { vx: v * Math.sin(a), vz: v * Math.cos(a), agachado: como === 'ag' }; return [mano, +v, como === 'ap', x, 0.55 / v]; };
 const [salida, ...pedidas] = process.argv.slice(2);
 if (!salida) { console.log('uso: node tools/animaciones/laminas.mjs salida.jpg [filas...]\nfilas:', Object.keys(FILAS).join(' ')); process.exit(1); }
 const datos = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-laminas-'));
@@ -78,7 +80,7 @@ const r = await p.evaluate(async ({ S, filas, ang, traje, mochila }) => {
     } catch (e) { err.push(`${nombre}: ${e.stack.slice(0, 300)}`); }
   });
   return { foto: cv.toDataURL('image/jpeg', 0.88), err };
-}, { S, filas: (pedidas.length ? pedidas : Object.keys(FILAS)).map((n) => [n, FILAS[n] || ['', 0, false, { dance: n }, 0, null, 0]]), ang: +(process.env.ANG || 35), traje: process.env.TRAJE || null, mochila: process.env.MOCHILA || null });
+}, { S, filas: (pedidas.length ? pedidas : Object.keys(FILAS)).map((n) => [n, FILAS[n] || (n.startsWith('hacia:') && hacia(n)) || ['', 0, false, { dance: n }, 0, null, 0]]), ang: +(process.env.ANG || 35), traje: process.env.TRAJE || null, mochila: process.env.MOCHILA || null });
 await b.close();
 r.err.forEach((e) => console.log('ERROR', e));
 fs.mkdirSync(path.dirname(path.resolve(salida)), { recursive: true }); fs.writeFileSync(salida, Buffer.from(r.foto.split(',')[1], 'base64')); console.log(salida);

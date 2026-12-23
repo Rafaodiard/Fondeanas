@@ -34,11 +34,11 @@ export function rotar(bone, axis, ang) {
   bone.quaternion.premultiply(_q);
 }
 
-const TOCADOS = ['hips', 'spine', 'spine1', 'spine2', 'neck', 'head', 'brazoL', 'brazoR', 'musloL', 'musloR', 'piernaL', 'piernaR', 'pieL', 'pieR'];
+const TOCADOS = ['hips', 'spine', 'spine1', 'spine2', 'neck', 'head', 'brazoL', 'brazoR', 'musloL', 'musloR', 'piernaL', 'piernaR', 'pieL', 'pieR', 'dedosL', 'dedosR'];
 export function crearVida(B) {
   return {
     huesos: TOCADOS.map((n) => B[n]).filter(Boolean).map((b) => ({ b, q: b.quaternion.clone(), p: b.position.clone() })), guardado: false,
-    ang: 0, cad: 0, contra: 1, parado: true, pie: null, girando: false, quieto: 0, pisa: 0,
+    ang: 0, rumbo: 0, cad: 0, contra: 1, parado: true, pie: null, girando: false, quieto: 0, pisa: 0,
     yaw: null, vel: 0, vx: 0, vz: 0, banco: 0, cabeceo: 0,
     aire: false, vyMin: 0, caeT: 9, caeF: 0,
     gx: 0, gz: 0, gvx: 0, gvz: 0,
@@ -94,12 +94,12 @@ function girarLocal(bone, v) {
   const ang = v.length();
   if (ang > 1e-5) bone.quaternion.multiply(_qa.setFromAxisAngle(_e.copy(v).divideScalar(ang), ang));
 }
-// faltan: función (clip) → cuánto de ese ciclo tapó la pose de arriba (peso en las piernas menos peso en el torso)
-export function vidaTorso(u, ciclos, faltan, fase, fuerza) {
+// faltan: { ciclo: cuánto de él tapó la pose de arriba (peso en las piernas menos peso en el torso) }
+export function vidaTorso(u, faltan, fase, fuerza) {
   _r.set(0, 0, 0); _s.set(0, 0, 0);
   let hay = false;
-  for (const n of ciclos) {
-    const w = faltan(n), T = VAIVEN[n];
+  for (const n in faltan) {
+    const w = faltan[n], T = VAIVEN[n];
     if (w <= 0.01 || !T) continue;
     hay = true;
     if (T.Spine1) sumarVaiven(_r, T.Spine1, fase, w * fuerza);
@@ -112,9 +112,12 @@ export function vidaTorso(u, ciclos, faltan, fase, fuerza) {
 
 // ---------- Hacia dónde se camina ----------
 const RAD = Math.PI / 180;
-const CADERA_MAX = 74 * RAD;
-// Antes del mezclador: saca del movimiento el ángulo (0 adelante, + a la derecha), cuánto gira la cadera y si se camina
-// para atrás. vx, vz: velocidad en los ejes del personaje (derecha, adelante). Devuelve { ang, atras, pisa }.
+// Del ángulo al que se camina, las piernas hacen esta parte con sus propios clips (hasta 60°: V.rumbo) y el resto lo pone
+// el giro de la cadera. De costado: 58° de piernas (paso cruzado) y 32° de cadera.
+const PIERNAS_HACEN = 0.64, RUMBO_MAX = 60 * RAD;
+// Antes del mezclador: saca del movimiento el ángulo (0 adelante, + a la derecha), cuánto gira la cadera, el rumbo de las
+// piernas visto desde la cadera (de -180 a 180) y si se camina para atrás. vx, vz: velocidad en los ejes del personaje
+// (derecha, adelante). Devuelve V, con { ang, rumbo, atras, pisa }.
 export function moverVida(u, char, dt, { speed, vx, vz, piso, libre, cuerpoEntero }) {
   const V = u.vida;
   const yaw = char.rotation.y;
@@ -130,7 +133,6 @@ export function moverVida(u, char, dt, { speed, vx, vz, piso, libre, cuerpoEnter
   // para atrás: el ciclo va al revés. Entra pasado el costado y no sale hasta volver bien al costado
   if (speed > 0.3) V.atras = V.atras ? abs > 84 * RAD : abs > 100 * RAD;
   const parado = piso && libre && speed < 0.4;
-  let obj;
   if (parado) {
     // pies clavados: la cadera se queda donde estaba y el pecho sigue a la cámara
     if (!V.parado || V.pie === null) { V.pie = yaw + V.cad; V.quieto = 0; }
@@ -148,8 +150,9 @@ export function moverVida(u, char, dt, { speed, vx, vz, piso, libre, cuerpoEnter
     V.cad = -d;
   } else {
     V.pie = null; V.girando = false;
-    const giro = !piso || !libre ? 0 : V.atras ? envolver(ang - Math.PI) : ang;
-    obj = -clamp(giro, -CADERA_MAX, CADERA_MAX);
+    const giro = V.atras ? envolver(ang - Math.PI) : ang, r = clamp(giro * PIERNAS_HACEN * (1 - 0.45 * escalon(7.4, 8.8, speed)), -RUMBO_MAX, RUMBO_MAX);
+    V.rumbo = envolver(V.atras ? Math.PI + r : r);
+    const obj = piso && libre ? r - giro : 0;
     V.cad = suave(V.cad, obj, 11, dt);
   }
   V.parado = parado;
