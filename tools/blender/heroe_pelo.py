@@ -154,7 +154,7 @@ def casco(q, linea, alto, pieza, NC=30, NF=7, borde=0.12, copa=0.0, tono=(0.02, 
 def pelo_jopo(q):
     # Undercut: costados y nuca rapados en degradé; arriba, mechones gordos que salen de la frente, se levantan en jopo, van
     # para atrás y caen en capas con las puntas sueltas. En la coronilla hay un remolino: de ahí nacen los de atrás.
-    p = 'pelo_jopo'; out = [casco(q, _linea([(0, 38), (35, 37), (60, 40), (90, 40), (130, 30), (180, 20)]), 0.0070, p)]
+    p = 'pelo_jopo'; out = [casco(q, _linea([(0, 38), (35, 37), (60, 40), (90, 40), (130, 30), (180, 20)]), 0.0080, p, copa=.010, tono=(0.16, 0.75, 0.2))]
     r = np.random.default_rng(11)
     g = lambda cam, w, h, **k: out.append(gajo(q, cam, w, h, p, tono=r.uniform(), cresta=r.uniform(-0.25, 0.25), **k))
     # capa de abajo, atrás: puntas sobre la nuca rapada
@@ -165,13 +165,16 @@ def pelo_jopo(q):
     for s in (1, -1):
         for a0, e0, a1, e1, w in ((50, 45, 98, 27, .0150), (66, 53, 116, 30, .0165), (88, 58, 136, 33, .0170)):
             g([(s * a0, e0, .006), (s * (a0 * .6 + a1 * .4), (e0 + e1) / 2 + 6, .0125), (s * (a0 * .2 + a1 * .8), e1 + 5, .0130), (s * a1, e1, .0170)], w, .0085, seg=6)
+        # y otra hilera más arriba, que rellena entre los costados y el jopo
+        for a0, e0, a1, e1, w in ((56, 60, 112, 45, .0190), (78, 71, 130, 47, .0200)):
+            g([(s * a0, e0, .011), (s * (a0 * .6 + a1 * .4), (e0 + e1) / 2 + 8, .0195), (s * (a0 * .2 + a1 * .8), e1 + 7, .0200), (s * a1, e1 - 4, .0220)], w, .0095, seg=6)
     # segunda capa de atrás: nace en el remolino
     for az, el, w in ((140, 27, .0190), (161, 20, .0205), (181, 17, .0205), (201, 21, .0205), (222, 28, .0185)):
         g([(176, 66, .009), (az * .55 + 176 * .45, 54, .0140), (az, el + 13, .0160), (az + (5 if az > 180 else -7), el, .0220)], w, .0095, seg=6, raiz=0.35)
     # arriba: de la frente a la coronilla, barridos apenas hacia un costado
-    for x, w, al, fin in ((-50, .0170, .023, (-118, 55)), (-31, .0195, .031, (-138, 60)), (-11, .0205, .034, (-158, 63)), (10, .0205, .036, (178, 62)), (30, .0195, .033, (152, 58)), (49, .0170, .024, (128, 54))):
+    for x, w, al, fin in ((-50, .0190, .020, (-118, 55)), (-31, .0195, .031, (-138, 60)), (-11, .0205, .034, (-158, 63)), (10, .0205, .036, (178, 62)), (30, .0195, .033, (152, 58)), (49, .0190, .020, (128, 54))):
         fa, fe = fin; a1 = np.radians(x); y = _dir(x, 38); z = _dir(fa, fe)
-        g([(x, 36, .003), (x * 0.96, 49, al * .72), (x * 0.90, 63, al * 1.05), (x * 0.4, 84, al * .92), (fa, fe + 14, al * .62 + .006), (fa, fe, .024)], w, .0110, seg=9, raiz=0.62, panza=0.30, cerrado=True)
+        g([(x, 34, -.001), (x * 0.98, 41, al * .42), (x * 0.96, 50, al * .74), (x * 0.90, 63, al * 1.05), (x * 0.4, 84, al * .92), (fa, fe + 14, al * .62 + .006), (fa, fe, .024)], w, .0110, seg=9, raiz=0.22, panza=0.26, cerrado=True)
     # remolino: tres mechones cortos que giran alrededor de la coronilla
     for i in range(3):
         a = 40 + i * 120; c = lambda ang, rr: (176 + rr * np.sin(np.radians(ang)) / np.cos(np.radians(66)), 66 + rr * np.cos(np.radians(ang)), .0)

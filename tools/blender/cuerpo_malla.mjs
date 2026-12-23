@@ -25,8 +25,8 @@ export const NOMBRES = Object.fromEntries([...fs.readFileSync(new URL(process.en
 // 'Permissive' deja juntar vértices aunque ahí se corten la UV o las normales: sin eso las correas y hebillas, que son
 // todo canto, no bajaban. En la cara, las manos, el pelo y la remera no va.
 const TOPE = [                                             // error permitido (metros) por pieza: gana la primera que coincide
-  [/^(ojos|iris|brillo_ojos)/, 0.0002], [/^cara/, 0.0009], [/^(cejas|pestanas)/, 0.0009], [/^manos/, 0.0021], [/^rapado/, 0.0014], [/^(pelo_|barba|coletero)/, 0.0015],
-  [/^ribete/, 0.0042], [/^cordones/, 0.0026], [/^(correas_|arnes|bolsillos|guantes|chaleco)/, 0.0030], [/^(trabillas|hebilla|lentes|cinturon)/, 0.0013], [/^bufanda/, 0.0022], [/^(antiparras|panuelo|mangas$|dobladillos|bocamangas)/, 0.0020],
+  [/^ojos/, 0.0004], [/^(iris|brillo_ojos)/, 0.0002], [/^cara/, 0.0009], [/^(cejas|pestanas)/, 0.0009], [/^manos/, 0.0021], [/^rapado/, 0.0014], [/^(pelo_|barba|coletero)/, 0.0015],
+  [/^ribete/, 0.0035], [/^chaleco/, 0.0024], [/^cordones/, 0.0026], [/^(correas_|arnes|bolsillos|guantes)/, 0.0034], [/^(trabillas|hebilla|lentes|cinturon)/, 0.0018], [/^bufanda/, 0.0022], [/^(antiparras|panuelo|mangas$|dobladillos|bocamangas)/, 0.0020],
   [/^(camiseta_atras|brazo_alto)/, 0.0055], [/^pantalon/, 0.0036], [/^(botas|cargo|funda|radio|rodilleras|suelas|placa_b|prenda_metal)/, 0.0030],
 ];
 const DELICADA = /^(cara|ojos|iris|cejas|pestanas|brillo_ojos|manos|rapado|pelo_|barba|coletero|bufanda|camiseta|mangas$|brazo|hombros|prenda_a)/;

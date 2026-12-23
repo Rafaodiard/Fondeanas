@@ -43,6 +43,25 @@ def _lscm(V, F):
     return U * esc
 
 
+def _parejo(V, F, U, veces=25):
+    # emparejar un parche ya aplanado: local-global ("lo más rígido posible"). El LSCM solo cuida los ángulos y a la nariz y a
+    # los ojos les dejaba la mitad de los texeles que a la mandíbula. Si se pliega algo, queda como estaba.
+    n = len(V); a, b, c = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]; e1 = b - a; l1 = np.linalg.norm(e1, axis=1) + 1e-12; X = e1 / l1[:, None]
+    N = np.cross(e1, c - a); ar = np.linalg.norm(N, axis=1) + 1e-14; Y = np.cross(N / ar[:, None], X); x2, y2 = ((c - a) * X).sum(1), ((c - a) * Y).sum(1)
+    P = np.stack([np.zeros(len(F), complex), l1 + 0j, x2 + 1j * y2], 1); z = U[:, 0] + 1j * U[:, 1]
+    E = [(0, 1, 2), (1, 2, 0), (2, 0, 1)]; I, J, W, D = [], [], [], []
+    for i, j, k in E:                                       # peso cotangente de cada lado (nunca negativo)
+        u, v = P[:, i] - P[:, k], P[:, j] - P[:, k]; W.append(np.maximum((u * v.conj()).real / ar, 0.05)); I.append(F[:, i]); J.append(F[:, j]); D.append(P[:, i] - P[:, j])
+    I, J, W, D = map(np.concatenate, (I, J, W, D)); m = len(F)
+    L = sp.coo_matrix((np.r_[W, W, -W, -W], (np.r_[I, J, I, J], np.r_[I, J, J, I])), shape=(n, n)).tocsc() + 1e-9 * sp.eye(n); r = spl.factorized(L.tocsc())
+    for _ in range(veces):
+        g = (W * (z[I] - z[J]) * D.conj()).reshape(3, m).sum(0); g = np.tile(g / (np.abs(g) + 1e-15), 3)       # giro que mejor calza en cada cara
+        t = W * D * g; q = np.zeros(n, complex); np.add.at(q, I, t); np.add.at(q, J, -t); z = r(q.real) + 1j * r(q.imag)
+    R = np.stack([z.real, z.imag], 1); e, f = R[F[:, 1]] - R[F[:, 0]], R[F[:, 2]] - R[F[:, 0]]; det = e[:, 0] * f[:, 1] - e[:, 1] * f[:, 0]
+    print('emparejada: caras dadas vuelta', int((det <= 0).sum()), 'escala', np.round(np.sqrt(np.percentile(np.maximum(det, 0) / ar, [3, 50, 97])), 2))
+    return R if (det <= 0).mean() <= 0.004 else U
+
+
 def _disco(F):
     # el parche tiene un solo borde (característica de Euler 1)
     e = np.unique(np.sort(F[:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2), axis=1), axis=0)
@@ -59,7 +78,7 @@ def _juntar(V, F, lab, uv0, entera=None):
         s = np.where(entera)[0]; u, inv = np.unique(F[s], return_inverse=True); f = inv.reshape(-1, 3); r = _lscm(V[u], f)
         print('isla de la cara', len(s), 'caras', 'NO se pudo' if r is None else 'ok')
         if r is not None:
-            k = lab.max() + 1; lab[s] = k; UV[k] = (s, r[f])
+            k = lab.max() + 1; lab[s] = k; r = _parejo(V[u], f, r); UV[k] = (s, r[f])
             # lo que quedó suelto de cada isla partida pasa a ser una isla aparte
             for j in np.unique(lab):
                 q = np.where(lab == j)[0]
@@ -119,8 +138,14 @@ def abrir_uv(ms):
             lab = sp.csgraph.connected_components(vecinos(idx.astype(int), len(vm)))[1][idx[:, 0].astype(int)]; lab = np.unique(lab, return_inverse=True)[1]
             ent = None
             if nom[p] == 'cara':
-                c = V[F].mean(1); ent = (c[:, 1] < -0.030) & (c[:, 2] > 1.612) & ((normales_cara(V, F)[:, 2] > -0.30) | (c[:, 2] > 1.645)) & (m['ORE'][u][F].max(1) < 0.5)
-                g = sp.csgraph.connected_components(vecinos(F[ent], len(V)))[1]; g = g[F[:, 0]]; ent &= g == np.bincount(g[ent]).argmax()
+                # lo más atrás que se pueda aplanar: si la costura queda delante de la oreja, se ve
+                c = V[F].mean(1); nz = normales_cara(V, F)[:, 2]
+                for y0 in (-0.004, -0.014, -0.022, -0.030, -0.038, -0.048):
+                    ent = (c[:, 1] < y0) & (c[:, 2] > 1.612) & ((nz > -0.30) | (c[:, 2] > 1.645)) & (m['ORE'][u][F].max(1) < 0.5)
+                    g = sp.csgraph.connected_components(vecinos(F[ent], len(V)))[1]; g = g[F[:, 0]]; ent &= g == np.bincount(g[ent]).argmax()
+                    w, iw = np.unique(F[ent], return_inverse=True)
+                    if _lscm(V[w], iw.reshape(-1, 3)) is not None:
+                        print('la cara llega hasta y =', y0); break
             lab, U = _juntar(V, F, lab, uv[idx].astype(float) * [at.width, at.height], ent)
             for i in np.unique(lab):
                 f = np.where(lab == i)[0]; ref.append((k, s[f], U[f] * e)); islas += 1
@@ -134,7 +159,7 @@ def abrir_uv(ms):
         at = xatlas.Atlas()
         for u, f in q:
             at.add_uv_mesh((u - u.min(0)).astype(np.float32), f.astype(np.uint32))
-        pa = xatlas.PackOptions(); pa.padding = 4; pa.bilinear = True; pa.rotate_charts = True; pa.resolution = LADO; pa.texels_per_unit = esc
+        pa = xatlas.PackOptions(); pa.padding = 6; pa.bilinear = True; pa.rotate_charts = True; pa.resolution = LADO; pa.texels_per_unit = esc
         at.generate(xatlas.ChartOptions(), pa)
         print('atlas', at.width, at.height, 'hojas', at.atlas_count, 'uso', round(float(at.utilization), 3), 'escala', round(esc))
         if at.atlas_count == 1 and at.width <= LADO and at.height <= LADO:
@@ -361,7 +386,7 @@ def pintar_piel(q, n, P, c, f):
         C = mez(C, 0.24 * ss(1.668, 1.640, z) * ss(1.575, 1.600, z) * ss(-0.03, -0.10, y), np.array([0.84, 0.83, 0.88]))
     # pelo al ras que se degrada en la piel alrededor del rapado: nuca, patillas y nacimiento de la frente
     R = P - np.array([0, -0.047, 1.735]); lin = np.degrees(np.arcsin(np.clip(R[:, 2] / np.linalg.norm(R, axis=1), -1, 1))) - _linea(NACE_F if g else NACE_M)(np.arctan2(R[:, 0], -R[:, 1]))
-    C = mez(C, (1 - ore) * ((0.16 + (0.20 if g else 0.62) * ss(-0.09, -0.02, y)) * ss(-15.0, -0.5, lin) ** 1.5), np.array([0.40, 0.36, 0.36]))
+    C = mez(C, (1 - ore) * ((0.18 + (0.24 if g else 0.66) * ss(-0.09, -0.02, y)) * ss(-19.0, -0.5, lin) ** 1.6), np.array([0.40, 0.36, 0.36]))
     u, l, sl, zc = labios(q, x, z); u, l = u * fr, l * fr
     tono = np.array([0.95, 0.72, 0.69]) if not g else np.array([0.97, 0.60, 0.60])
     C = mez(C, u, tono * 0.88); C = mez(C, l, tono); C = mez(C, l * campana(np.c_[x, sl], (0, 0.42), (lb[0] * 0.42, 0.24)) * (0.95 if g else 0.6), np.array([1.10, 1.28, 1.26]))
@@ -408,7 +433,7 @@ def pintar(datos, cual):
             C[s] = 1.0; R[s] = r
         elif k.startswith(('pelo_', 'barba')) or k in ('rapado', 'cejas', 'pestanas'):
             if k == 'rapado':
-                v = 0.60 + 0.10 * luz + 0.05 * ss(0.016, 0.0, c['db']) + 0.03 * np.sin(np.arctan2(X[:, 0], -X[:, 1] - 0.047) * 120 + X[:, 2] * 260)
+                v = 0.60 + 0.10 * luz + 0.42 * ss(0.026, 0.0, c['db']) + 0.03 * np.sin(np.arctan2(X[:, 0], -X[:, 1] - 0.047) * 120 + X[:, 2] * 260)
             elif k in ('cejas', 'pestanas'):
                 v = 0.70 + 0.05 * np.sin(np.abs(X[:, 0]) * 1500 + X[:, 2] * 1500) * (k == 'cejas') + 0.12 * luz * (k == 'cejas')
             else:
@@ -490,7 +515,7 @@ def normales_pieza(m, V):
     NE = np.zeros((len(m['T']), 3, 3)); nom = {v: k for k, v in PZ.items()}
     for p in np.unique(m['P']):
         s = m['P'] == p; n = nom[p]
-        NE[s] = normales_esquina(V, m['T'][s], 62.0 if n.startswith(('pelo_', 'barba')) else 180.0 if n in ('cara', 'brazos', 'brazo_alto', 'manos', 'camiseta', 'mangas', 'mangas_largas', 'hombros', 'pantalon', 'rapado', 'prenda_a') else 50.0)
+        NE[s] = normales_esquina(V, m['T'][s], 62.0 if n.startswith(('pelo_', 'barba')) else 180.0 if n in ('cara', 'brazos', 'brazo_alto', 'manos', 'camiseta', 'mangas', 'mangas_largas', 'hombros', 'pantalon', 'rapado', 'prenda_a', 'bufanda') else 50.0)
     return NE
 
 
