@@ -5,6 +5,7 @@
 //   CAPTURAS=carpeta  además guarda capturas de la ruleta abierta y del personaje bailando.
 // Necesita Playwright (en la nube viene instalado; en la PC: npm i -g playwright && npx playwright install chromium).
 // El jugador del navegador entra con una cuenta (con Cumbia y Trompo en la ruleta); el otro es un cliente de Node.
+import { abrir } from '../util_servidor.mjs';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -43,7 +44,7 @@ function cliente() {
   return new Promise((res) => {
     const ws = new WebSocket(`ws://127.0.0.1:${PORT}`);
     const c = { ws, msgs: [], manda: (m) => ws.send(JSON.stringify(m)) };
-    ws.on('message', (d) => c.msgs.push(JSON.parse(d)));
+    ws.on('message', (d) => c.msgs.push(...abrir(JSON.parse(d))));
     ws.on('open', () => res(c));
   });
 }

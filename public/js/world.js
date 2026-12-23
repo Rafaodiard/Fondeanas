@@ -106,6 +106,23 @@ export class World {
     this.layout();
   }
 
+  // El servidor arma una sola vez la isla (tarda medio segundo, y mientras tanto se frenan todas las salas) y cada partida
+  // usa una copia: se comparte lo que no cambia nunca (terreno, calles, estructuras) y se copia lo que se rompe o se
+  // mueve (sólidos, piezas, árboles, rocas, cofres). Solo sirve para un mundo sin escena.
+  copia() {
+    const w = Object.assign(Object.create(World.prototype), this);
+    const sol = this.sol.copia(), circ = new Map(this.circles.map((c) => [c, { ...c }]));
+    w.sol = sol;
+    w.circles = [...circ.values()];
+    w.piezas = this.piezas.map((p) => ({ ...p, solids: p.solids.map((s) => sol.list[s.id]) }));
+    const conCirculo = (l) => l.map((o) => ({ ...o, circle: circ.get(o.circle) }));
+    w.trees = conCirculo(this.trees); w.rocks = conCirculo(this.rocks); w.cacti = conCirculo(this.cacti);
+    w.chestSpots = this.chestSpots.map((c) => ({ ...c }));
+    w.structs = new Map(); w.celdas = new Map(); w.obras = new Set();
+    w.structMeshes = []; w.dinamicos = []; w.solidMeshes = []; w.camMeshes = [];
+    return w;
+  }
+
   // ---------- Terreno base ----------
   rawHeight(x, z) {
     const n = this.noise;
