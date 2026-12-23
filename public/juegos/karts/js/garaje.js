@@ -15,7 +15,7 @@ export class Garaje {
     if (!this.calidad.simple) { const c = m.tema.cielo; e.environment = this.env = entorno(this.render, { arriba: c.arriba, horizonte: c.abajo, piso: m.tema.suelo.b, sol: c.colorSol, fuerza: m.tema.noche ? 6 : 14 }); e.environmentIntensity = m.tema.noche ? 0.8 : 0.5; }
     // los karts van delante de la meta, mirando a la cámara
     const q = p.eje.punto(p.sLargada + 9, 0); this.base = new THREE.Group(); this.base.position.set(q.x, q.y + 0.03, q.z); this.base.rotation.y = q.ang; e.add(this.base);
-    this.sg = new THREE.PlaneGeometry(2.4, 3.1).rotateX(-Math.PI / 2); this.sm = new THREE.MeshBasicMaterial({ map: TX.sombraKart(), color: 0, transparent: true, opacity: 0.45, depthWrite: false }); this.podio = null;
+    this.sg = new THREE.PlaneGeometry(3.5, 4.2).rotateX(-Math.PI / 2); this.sm = new THREE.MeshBasicMaterial({ map: TX.sombraKart(), color: 0, transparent: true, opacity: 0.6, depthWrite: false }); this.podio = null;
     this.preparar(); this.ultima = null; if (this.pedido) this.mostrar(...this.pedido);
   }
   preparar() { const r = this.render; if (!this.escena) return; r.shadowMap.enabled = this.calidad.sombra > 0; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true; r.toneMappingExposure = this.mundo.tema.luz.exposicion; }
@@ -38,7 +38,7 @@ export class Garaje {
   cuadro(dt) {
     if (!this.escena) return; this.t += dt; const t = this.t, w = innerWidth, h = innerHeight; this.cam.aspect = w / h; const parado = w < h;
     for (const [i, k] of this.karts.entries()) { k.salta = Math.max(0, k.salta - dt); const s = Math.sin((1 - k.salta / 0.4) * Math.PI); k.K.cuerpo.position.y = k.salta > 0 ? s * 0.45 : 0; k.K.cuerpo.scale.setScalar(k.salta > 0 ? 0.85 + 0.15 * (1 - k.salta / 0.4) + s * 0.05 : 1); k.K.raiz.rotation.y = k.r + (k.salta > 0 ? k.salta * 3 : 0); k.K.posar(dt, { sentado: true, dir: this.modo === 'menu' ? Math.sin(t * 0.7) * 0.35 : 0, festejo: this.modo === 'podio' || k.j.listo, v: 0 }); void i; }
-    const n = this.karts.length, a = Math.sin(t * 0.16) * (this.modo === 'menu' ? 0.32 : 0.07) + (this.modo === 'menu' ? 0.62 : 0), d = this.modo === 'menu' ? (parado ? 11 : 7.6) : this.modo === 'podio' ? (parado ? 17 : 11.5) : (parado ? 20 : 9.5 + Math.min(6, n) * 1.5), alto = this.modo === 'menu' ? 2.1 : this.modo === 'podio' ? 2.6 : 4.2, corre = this.modo === 'podio' && !parado ? -2.4 : 0;
+    const n = this.karts.length, a = Math.sin(t * 0.16) * (this.modo === 'menu' ? 0.32 : 0.07) + (this.modo === 'menu' ? 0.62 : 0), d = this.modo === 'menu' ? (parado ? 11 : 7.6) : this.modo === 'podio' ? (parado ? 17 : 13.5) : (parado ? 20 : 9.5 + Math.min(6, n) * 1.5), alto = this.modo === 'menu' ? 2.1 : this.modo === 'podio' ? 3 : 4.2, corre = this.modo === 'podio' && !parado ? -2.9 : 0;
     this.pos.set(Math.sin(a) * d, alto, Math.cos(a) * d); this.mira.set(-corre, parado ? 0 : this.modo === 'menu' ? 0.75 : 1, this.modo === 'sala' ? -0.8 : 0); this.pos.x -= corre; this.base.localToWorld(this.pos); this.base.localToWorld(this.mira);
     const q = this.ya ? 1 : 1 - Math.exp(-4 * dt); this.ya = false; this.cam.position.lerp(this.pos, q); (this.m2 ||= this.mira.clone()).lerp(this.mira, q); this.cam.lookAt(this.m2); this.cam.fov = 34; this.cam.updateProjectionMatrix();
     this.mundo.mover(dt, this.cam); this.render.render(this.escena, this.cam);

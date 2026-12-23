@@ -32,7 +32,7 @@ addEventListener('resize', tam); tam();
 let antes = performance.now();
 render.setAnimationLoop((t) => {
   const dt = Math.max(0, (t - antes) / 1000); antes = t;
-  if (carrera?.lista) { carrera.cuadro(dt); ritmo.cuadro(dt); } else if (garaje?.escena && pantalla !== 'carga') { garaje.cuadro(Math.min(dt, 0.1)); ritmo.cuadro(dt); }
+  if (carrera?.lista) { ritmo.cuadro(dt); carrera.cuadro(dt); } else if (garaje?.escena && pantalla !== 'carga') { ritmo.cuadro(dt); garaje.cuadro(Math.min(dt, 0.1)); }
 });
 
 // ---------- pantallas ----------

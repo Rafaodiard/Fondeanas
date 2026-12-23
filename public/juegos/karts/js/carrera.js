@@ -244,7 +244,7 @@ export class Carrera {
       if (bondi && !r.bondi) { r.bondi = new THREE.Mesh(this.fx.modelos.bondi, this.modBondi); r.bondi.scale.setScalar(0.1); K.raiz.add(r.bondi); this.fx.papelitos(r.x, r.y + 1, r.z, 20); } else if (!bondi && r.bondi) { r.bondi.removeFromParent(); r.bondi = null; this.fx.papelitos(r.x, r.y + 1, r.z, 20); }
       if (r.bondi) { r.bondi.scale.setScalar(Math.min(0.82, r.bondi.scale.x + dt * 4)); r.bondi.rotation.set(r.cab, 0, r.lad + Math.sin(this.t * 14) * 0.012); }
       const t = this.t; if (m & M.MURGA) K.destello(0.35 + 0.35 * Math.sin(t * 9), 0.35 + 0.35 * Math.sin(t * 9 + 2.1), 0.35 + 0.35 * Math.sin(t * 9 + 4.2)); else if (m & M.LENTO) K.destello(0.12, 0.05, 0); else K.destello(0, 0, 0);
-      const parpadea = m & M.INMUNE && !(m & M.LLEGO) && Math.sin(t * 32) > 0.45; K.cuerpo.visible = !r.bondi && !parpadea && !caido; if (r.cartel) { r.cartel.visible = lejos < 48 && !caido; r.cartel.material.opacity = Math.min(1, (48 - lejos) / 12); const e = Math.max(0.7, Math.min(2.2, lejos / 13)); r.cartel.scale.set(3.1 * e, 0.68 * e, 1); r.cartel.position.y = (r.bondi ? 3.5 : 2.3) + e * 0.25; }
+      const parpadea = m & M.INMUNE && !(m & M.LLEGO) && Math.sin(t * 32) > 0.45; K.cuerpo.visible = !r.bondi && !parpadea && !caido; if (r.cartel) { r.cartel.visible = lejos < 48 && lejos > 5.5 && !caido; r.cartel.material.opacity = Math.min(1, (48 - lejos) / 12); const e = Math.max(0.45, Math.min(2, lejos / 15)); r.cartel.scale.set(3.1 * e, 0.68 * e, 1); r.cartel.position.y = (r.bondi ? 3.5 : 2.3) + e * 0.25; }
       if (caido) { this.fx.esconder(r.i); continue; }
       K.raiz.updateMatrixWorld(true);
       const nivel = (m & M.NIVEL1 ? 1 : 0) + (m & M.NIVEL2 ? 2 : 0), ru = r.rumboPista ?? 0; // normal del piso aproximada

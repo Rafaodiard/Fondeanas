@@ -15,7 +15,7 @@ export async function sacarFotos(render, avance = () => {}) {
   const lienzo = document.createElement('canvas'), g = lienzo.getContext('2d');
   const foto = (w, h) => { render.render(e, cam); lienzo.width = w; lienzo.height = h; g.drawImage(render.domElement, 0, (L - L * h / w) / 2, L, L * h / w, 0, 0, w, h); return lienzo.toDataURL('image/png'); };
   const k = new Kart3D({ color: '#ff4b3a', simple: true }); e.add(k.raiz);
-  for (const p of PILOTOS) { k.vestir(p.id, 'clasico', '#ff4b3a'); k.raiz.rotation.y = 0.42; for (let i = 0; i < 3; i++) k.posar(0.02, {}); cam.position.set(0, 1.62, 4.3); cam.lookAt(0, 1.26, -0.2); FOTOS.piloto[p.id] = foto(128, 128); }
+  for (const p of PILOTOS) { k.vestir(p.id, 'clasico', '#ff4b3a'); k.raiz.rotation.y = 0.42; for (let i = 0; i < 3; i++) k.posar(0.02, {}); cam.position.set(0, 1.55, 2.75); cam.lookAt(0, 1.33, -0.25); FOTOS.piloto[p.id] = foto(128, 128); }
   avance(0.7);
   KARTS.forEach((q, i) => { k.vestir(PILOTOS[i].id, q.id, ['#ff4b3a', '#ffc72e', '#2f8cff', '#35c86b', '#ff8a1f', '#a45bff'][i]); k.raiz.rotation.y = 0.75; k.posar(0.02, {}); cam.position.set(0, 1.7, 7.6); cam.lookAt(0, 0.72, 0); FOTOS.kart[q.id] = foto(160, 112); });
   k.raiz.visible = false; avance(0.85);

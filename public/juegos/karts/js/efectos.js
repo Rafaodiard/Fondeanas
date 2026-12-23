@@ -21,12 +21,12 @@ export class Efectos {
     this.mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation,
       uniforms: { alto: { value: 500 } }, vertexColors: true,
-      vertexShader: 'attribute vec3 dat; varying vec4 vC; varying vec2 vD; uniform float alto; void main(){ vC=color; vD=dat.yz; vec4 m=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*m; gl_PointSize=min(220., dat.x*alto/max(.4,-m.z)); if(dat.x<=0.) gl_Position=vec4(2.,2.,2.,1.); }',
+      vertexShader: 'attribute vec3 dat; varying vec4 vC; varying vec2 vD; uniform float alto; void main(){ vC=color; vD=dat.yz; vec4 m=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*m; float q=dat.x*alto/max(.4,-m.z); gl_PointSize=min(alto*.22, q); vC.a*=smoothstep(1.2,4.5,-m.z)*(1.-.75*smoothstep(alto*.08,alto*.25,q)); if(dat.x<=0.) gl_Position=vec4(2.,2.,2.,1.); }',
       fragmentShader: `varying vec4 vC; varying vec2 vD; void main(){ vec2 p=gl_PointCoord*2.-1.; float a; float r=length(p);
-if(vD.x<.5) a=smoothstep(1.,.1,r); else if(vD.x<1.5) a=step(r,.92)*(.75+.25*step(length(p-vec2(-.25,.25)),.35)); else if(vD.x<2.5){ float an=atan(p.y,p.x); a=step(r,.42+.42*pow(abs(cos(an*2.)),3.)); } else a=step(max(abs(p.x)*1.7,abs(p.y)),.9);
-a*=vC.a; if(a<.01) discard; vec4 c=vec4(vC.rgb*a,a*(1.-vD.y)); gl_FragColor=c;
+if(vD.x<.5){ a=max(0.,1.-r); a*=a*1.35; } else if(vD.x<1.5) a=step(r,.92)*(.75+.25*step(length(p-vec2(-.25,.25)),.35)); else if(vD.x<2.5){ float an=atan(p.y,p.x); a=step(r,.42+.42*pow(abs(cos(an*2.)),3.)); } else a=step(max(abs(p.x)*1.7,abs(p.y)),.9);
+a*=vC.a; if(a<.01) discard; gl_FragColor=vec4(vC.rgb,1.);
 #include <colorspace_fragment>
-}` });
+gl_FragColor=vec4(gl_FragColor.rgb*a,a*(1.-vD.y)); }` });
     this.puntos = new THREE.Points(g, this.mat); this.puntos.frustumCulled = false; this.puntos.renderOrder = 6; escena.add(this.puntos); this.quitar.push(g, this.mat);
     // huellas: tira de cuadriláteros que se pisan en ronda
     const h = this.nh = calidad.huellas ?? 420, hg = new THREE.BufferGeometry(); this.hp = new Float32Array(h * 12); this.ha = new Float32Array(h * 16); this.hv = new Float32Array(h); this.hi = 0; this.hUlt = new Map();
@@ -41,7 +41,7 @@ a*=vC.a; if(a<.01) discard; vec4 c=vec4(vC.rgb*a,a*(1.-vD.y)); gl_FragColor=c;
     this.mPod = material({ simple: true, tinte: '#ffb020' }); this.mPod.userData.luz.value = 0.9; this.quitar.push(this.mPod);
     this.cajas = this.instancias(mo.caja, this.mPod, pista.cajas.length || 1); this.cajaT = new Float32Array(pista.cajas.length).fill(1);
     this.alf = this.instancias(mo.alfajor, this.mPod, pista.alfajores.length || 1); this.alfT = new Float32Array(pista.alfajores.length).fill(1);
-    const sg = new THREE.PlaneGeometry(2.3, 3).rotateX(-Math.PI / 2), sm = new THREE.MeshBasicMaterial({ map: TX.sombraKart(), color: 0, transparent: true, opacity: noche ? 0.5 : 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    const sg = new THREE.PlaneGeometry(3.4, 4.1).rotateX(-Math.PI / 2), sm = new THREE.MeshBasicMaterial({ map: TX.sombraKart(), color: 0, transparent: true, opacity: noche ? 0.62 : 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     this.sombras = this.instancias(sg, sm, corredores, 2);
     const lg = new THREE.ConeGeometry(0.16, 1, 8, 1, true).translate(0, 0.5, 0).rotateX(-Math.PI / 2), lm = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
     this.llamas = this.instancias(lg, lm, corredores * 2, 5); this.llamas.setColorAt(0, C('#ffffff'));
@@ -127,7 +127,7 @@ a*=vC.a; if(a<.01) discard; vec4 c=vec4(vC.rgb*a,a*(1.-vD.y)); gl_FragColor=c;
     this.huellas.geometry.attributes.color.needsUpdate = true;
     // cajas y alfajores giran; al volver aparecen con un salto
     this.pista.cajas.forEach((c, i) => { const s = this.cajaT[i]; if (s < 1) this.cajaT[i] = Math.min(1, s < 0 ? s + dt : s + dt * 4); const e = s <= 0 ? 0 : s * (1 + 0.25 * Math.sin(s * Math.PI)); Q.setFromEuler(eu.set(0.2, t * 1.3 + i, 0.15)); this.cajas.setMatrixAt(i, M.compose(P.set(c.x, c.y + 1.15 + c.alto + Math.sin(t * 2.2 + i) * 0.12, c.z), Q, E.setScalar(e * 1.12))); });
-    this.pista.alfajores.forEach((c, i) => { const s = this.alfT[i]; if (s < 1) this.alfT[i] = Math.min(1, s < 0 ? s + dt : s + dt * 4); const e = Math.max(0, s); Q.setFromAxisAngle(Y, t * 2.6 + i * 0.4); this.alf.setMatrixAt(i, M.compose(P.set(c.x, c.y + 0.75 + c.alto, c.z), Q, E.setScalar(e))); });
+    this.pista.alfajores.forEach((c, i) => { const s = this.alfT[i]; if (s < 1) this.alfT[i] = Math.min(1, s < 0 ? s + dt : s + dt * 4); const e = Math.max(0, s); Q.setFromAxisAngle(Y, t * 2.6 + i * 0.4); this.alf.setMatrixAt(i, M.compose(P.set(c.x, c.y + 0.75 + c.alto, c.z), Q, E.setScalar(e * 0.82))); });
     for (const o of [this.cajas, this.alf, this.sombras, this.llamas, this.burb]) o.instanceMatrix.needsUpdate = true;
     if (this.llamas.instanceColor) this.llamas.instanceColor.needsUpdate = true;
     this.burb.material.uniforms.t.value = t;
