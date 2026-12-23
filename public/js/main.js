@@ -908,7 +908,8 @@ function onDeath(m) {
       const dx = quien ? pos.x - quien.x : 0, dz = quien ? pos.z - quien.z : 0;
       if (!mesh.visible && yo) pos.copy(me.pos);
       mesh.rotation.set(0, mesh.rotation.y, 0); // si iba en un auto
-      if (!eliminaciones.empezar(mesh, { dx, dz, color: yo ? me.color : o.info?.color, cartel: o?.tag })) fx.eliminado(pos, yo ? me.color : o.info?.color);
+      if (eliminaciones.empezar(mesh, { dx, dz, color: yo ? me.color : o.info?.color, cartel: o?.tag })) sfx.dron(pos);
+      else fx.eliminado(pos, yo ? me.color : o.info?.color);
       if (!yo) sfx.elimLejos(pos);
     }
   }
