@@ -1,0 +1,78 @@
+// Láminas de las animaciones para revisarlas con los ojos: una fila por acción, el tiempo de izquierda a derecha.
+//   node tools/animaciones/laminas.mjs salida.jpg [filas...]      (sin filas: todas)
+// LADO=220 tamaño de cada cuadrito · ANG=35 desde dónde se mira (0 = de frente, 180 = la espalda) · TRAJE=id
+// No es una prueba: no dice OK ni falla (para eso están pruebas.mjs y juego.mjs).
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), PORT = 3900 + Math.floor(Math.random() * 40), S = +(process.env.LADO || 220);
+// fila: [lo de la mano, velocidad, apunta, x, segundos entre cuadros, antes (qué se dispara), segundos de preparación]
+const FILAS = {
+  quieto: ['pico', 0, false, {}, 0.5], quietoArma: ['rifle', 0, false, {}, 0.5], caminar: ['pico', 1.6, false, {}, 0.12], trote: ['pico', 3.5, false, {}, 0.09], correr: ['pico', 7, false, {}, 0.08],
+  correrArma: ['rifle', 7, false, {}, 0.08], sprint: ['pico', 9.5, false, {}, 0.066], sprintRifle: ['rifle', 9.5, false, {}, 0.066], sprintPistola: ['pistola', 9.5, false, {}, 0.066], sprintLanza: ['lanzacohetes', 9.5, false, {}, 0.066],
+  agachado: ['pico', 0, false, { agachado: true }, 0.4], agachadoArma: ['rifle', 0, true, { agachado: true }, 0.4], agachadoCamina: ['rifle', 3.5, false, { agachado: true }, 0.07], lanza: ['lanzacohetes', 0, false, {}, 0.4], lanzaApunta: ['lanzacohetes', 0, true, {}, 0.4],
+  salto: ['rifle', 5, false, 'salto', 0.085], trepar: ['pico', 0, false, 'trepar', 0.055, null, 0], nadar: ['pico', 4, false, { nada: true }, 0.13], flotar: ['pico', 0, false, { nada: true }, 0.25],
+  derribado: ['pico', 0, false, { derribado: true }, 0.3], gatear: ['pico', 1.7, false, { derribado: true }, 0.08], reviviendo: ['pico', 0, false, { reviviendo: true }, 0.25],
+  golpes: ['pico', 0, false, {}, 0.09, 'golpe'], golpeCorre: ['pico', 7, false, {}, 0.09, 'golpe'],
+  sacarRifle: ['rifle', 0, false, {}, 0.05, 'saca'], sacarPistola: ['pistola', 0, false, {}, 0.035, 'saca'], sacarPico: ['pico', 0, false, {}, 0.045, 'saca'], sacarLanza: ['lanzacohetes', 0, false, {}, 0.08, 'saca'],
+  frasco: ['frasco', 0, false, { usando: 'frasco' }, 0.25, null, 0], bidon: ['bidon', 0, false, { usando: 'bidon' }, 0.6, null, 0], venda: ['venda', 0, false, { usando: 'venda' }, 0.38, null, 0], botiquin: ['botiquin', 0, false, { usando: 'botiquin' }, 0.3, null, 0.3],
+  plano: ['plano', 0, false, {}, 0.3], planoCorre: ['plano', 7, false, {}, 0.08], edita: ['plano', 0, false, { edita: true }, 0.2], coloca: ['plano', 0, false, {}, 0.035, 'colocar'],
+  granada: ['granada', 0, false, { tirando: true }, 0.2], lanzar: ['granada', 0, false, {}, 0.07, 'lanzar'], cofre: ['pico', 0, false, { abreCofre: true }, 0.13], agarrar: ['rifle', 0, false, {}, 0.045, 'agarrar'],
+  eliminado: ['rifle', 0, false, {}, 0.19, 'eliminado'], eliminadoAtras: ['rifle', 0, false, {}, 0.19, 'eliminadoAtras'], victoria: ['rifle', 0, false, { victoria: true }, 0.5], victoriaPico: ['pico', 0, false, { victoria: true }, 0.37],
+  posa1: ['pico', 0, false, { pose: 'Posa1' }, 0.5], posa2: ['pico', 0, false, { pose: 'Posa2' }, 0.5], posa3: ['pico', 0, false, { pose: 'Posa3' }, 0.5], saludo: ['pico', 0, false, { pose: 'Saludo' }, 0.22, null, 0.05], espera1: ['pico', 0, false, {}, 0.31, 'espera1'], espera2: ['pico', 0, false, {}, 0.34, 'espera2'],
+};
+const [salida, ...pedidas] = process.argv.slice(2);
+if (!salida) { console.log('uso: node tools/animaciones/laminas.mjs salida.jpg [filas...]\nfilas:', Object.keys(FILAS).join(' ')); process.exit(1); }
+const datos = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-laminas-'));
+const server = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, PORT: String(PORT), SF_DATOS: datos }, stdio: 'ignore' });
+process.on('exit', () => { server.kill(); fs.rmSync(datos, { recursive: true, force: true }); });
+await new Promise((r) => setTimeout(r, 900));
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport: { width: S, height: S } });
+p.on('pageerror', (e) => console.log('ERROR', e.message)); p.on('console', (m) => m.type() === 'error' && console.log('consola:', m.text()));
+await p.addInitScript(() => { window.requestAnimationFrame = () => 0; });   // el visor no dibuja solo: se dibuja cuando se pide
+await p.goto(`http://localhost:${PORT}/visor.html`);
+await p.waitForFunction(() => window.VISOR, null, { timeout: 60000, polling: 200 });
+const r = await p.evaluate(async ({ S, filas, ang, traje }) => {
+  const M = await import('/js/models.js'), R = await import('/js/rig.js'), v = window.VISOR, N = 8, err = [];
+  document.getElementById('panel').style.display = 'none'; v.scene.remove(v.pj); v.scene.fog = null; v.renderer.setPixelRatio(1); v.renderer.setSize(S, S);
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = N * S; cv.height = filas.length * S;
+  const c = v.camera, a = ang * Math.PI / 180; c.fov = 36; c.aspect = 1; c.updateProjectionMatrix();
+  filas.forEach(([nombre, [mano, vel, apunta, x0, cada, dispara, prep = 0.8]], f) => {
+    try {
+      const pj = M.createCharacter('#e0453a', traje ? { personaje: traje } : null); v.scene.add(pj);
+      const saca = dispara === 'saca';
+      M.setHeld(pj, saca ? null : mano, '#4fa3ff');
+      let t = -prep, estado = 'ground';
+      const paso = (dt) => {
+        const x = x0 === 'salto' ? { air: t > 0 && t < 0.68, vy: 8.5 - 25 * t } : x0 === 'trepar' ? { trepando: Math.min(1, Math.max(0.001, t / 0.4)), trepaAlto: 1.2 } : { ...x0 };
+        M.animateCharacter(pj, estado, vel, dt, apunta, { vx: 0, vz: vel, ...x }); t += dt;
+      };
+      for (let k = 0; k < Math.round(prep / 0.04); k++) paso(0.04);
+      if (saca) M.setHeld(pj, mano, '#4fa3ff');
+      else if (dispara === 'golpe') pj.userData.swing = 1;
+      else if (dispara?.startsWith('eliminado')) { R.rigEliminar(pj, 0, dispara === 'eliminado' ? -1 : 1); estado = 'eliminado'; }
+      else if (dispara?.startsWith('espera')) { const u = pj.userData; u.quietoT = u.prox = 1; u.gesto = dispara === 'espera1' ? 'Fidget1' : 'Fidget2'; }
+      else if (dispara) M.weaponAction(pj, dispara);
+      let otro = 0;
+      for (let i = 0; i < N; i++) {
+        c.position.set(Math.sin(a) * 4.3, 1.5, -Math.cos(a) * 4.3); c.lookAt(0, 1, 0);
+        if (dispara === 'golpe' && t - otro >= 0.5) { otro = t; pj.userData.swing = 1; }
+        if (i) for (let k = 0; k < 6; k++) paso(cada / 6); else paso(0.002);
+        v.renderer.render(v.scene, c); g.drawImage(v.renderer.domElement, i * S, f * S, S, S);
+      }
+      g.font = 'bold 15px sans-serif'; g.lineWidth = 3; g.strokeText(nombre, 6, f * S + 18); g.fillStyle = '#fff'; g.fillText(nombre, 6, f * S + 18);
+      v.scene.remove(pj);
+    } catch (e) { err.push(`${nombre}: ${e.stack.slice(0, 300)}`); }
+  });
+  return { foto: cv.toDataURL('image/jpeg', 0.88), err };
+}, { S, filas: (pedidas.length ? pedidas : Object.keys(FILAS)).map((n) => [n, FILAS[n]]), ang: +(process.env.ANG || 35), traje: process.env.TRAJE || null });
+await b.close();
+r.err.forEach((e) => console.log('ERROR', e));
+fs.mkdirSync(path.dirname(path.resolve(salida)), { recursive: true }); fs.writeFileSync(salida, Buffer.from(r.foto.split(',')[1], 'base64')); console.log(salida);
+process.exit(0);

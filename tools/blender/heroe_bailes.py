@@ -53,6 +53,17 @@ def tobillo_girado(l, Ap, pitch, yaw):
     return piv - R @ (c - A0)
 
 
+def apoyo_pie(l, Ap, z, pitch, yaw):
+    # tobillo y cuánto se doblan los dedos: en el piso el pie gira sobre el talón o la bola; al despegar (hasta 8 cm)
+    # pasa de a poco a girar sobre el tobillo, así la punta no se hunde ni salta
+    z = max(0.0, z)
+    w = min(1.0, z / 0.08)
+    G = tobillo_girado(l, Ap, pitch, yaw)
+    A = G.lerp(Vector(Ap), w)
+    A.z = max(A.z, G.z - z)              # nunca más abajo que apoyado
+    return A, -max(0.0, pitch) * 0.95 * (1.0 - w)
+
+
 def pose_libre(k):
     q = dict(POR_DEFECTO)
     q.update({a: b for a, b in k.items() if b is not None})
@@ -81,12 +92,9 @@ def pose_libre(k):
         A0 = base()['A'][l]
         yaw_m = gy + s * yaw
         Ap = Rg @ V(s * x, A0.y + y, A0.z + max(0.0, z))
-        if z <= 0.002:
-            A = tobillo_girado(l, Ap, pitch, yaw_m)
-        else:
-            A = Ap
+        A, d = apoyo_pie(l, Ap, z, pitch, yaw_m)
         pierna(p, l, A, polo=Rg @ _mx(q['k' + l], s), pie=False)
-        pie_girado(p, l, pitch, toe if z > 0.002 else toe - max(0.0, pitch) * 0.95, yaw_m)
+        pie_girado(p, l, pitch, toe + d, yaw_m)
     # brazos
     D3 = p.delta('Spine2').to_3x3()
     for l in 'LR':
@@ -118,9 +126,10 @@ def _plano(v):
 
 class Baile:
     # T cuadros, tabla de claves {cuadro: dict}. extra(f, k) puede tocar las claves calculadas antes de armar la pose.
-    def __init__(self, T, tabla, extra=None):
+    # heredar=False: lo que una clave no nombra no se frena ahí (ver Claves).
+    def __init__(self, T, tabla, extra=None, heredar=True):
         self.T = T
-        self.claves = Claves({f: _plano(v) for f, v in tabla.items()}, periodo=T)
+        self.claves = Claves({f: _plano(v) for f, v in tabla.items()}, periodo=T, heredar=heredar)
         self.extra = extra
 
     def __call__(self, f):
@@ -149,41 +158,76 @@ def juntar(*tablas):
 
 
 # ---------------------------------------------------------------------------
-# PALMAS (Común): paso al costado y cierre, aplaudiendo adelante del pecho y después arriba de la cabeza.
-# 120 bpm: un tiempo = 12 cuadros. Las piernas repiten cada 4 tiempos; el clip son 8 (aplausos adelante y arriba).
-_ABRE = 0.24
-PALMAS_PIERNAS = {
-    0: dict(c=(-0.10, 0.0, -0.085), pR=(_ABRE, 0, 0), fR=(0, 6, 0), pL=(_ABRE, 0, 0), fL=(0, 6, 0), h=(-4, 3, 2), col=(-6, 3, -3)),
-    6: dict(c=(-0.12, 0.0, -0.045), pL=(0.11, -0.02, 0.07), fL=(10, 0, 0)),
-    12: dict(c=(-0.13, 0.0, -0.085), pL=(-0.02, -0.03, 0.0), fL=(28, 0, 0), h=(-8, 4, 2), col=(-12, 4, -4)),
-    18: dict(c=(-0.02, 0.0, -0.045), pL=(0.12, -0.02, 0.07), fL=(10, 6, 0), fR=(12, 6, 0)),
-    24: dict(c=(0.10, 0.0, -0.085), pL=(_ABRE, 0, 0), fL=(0, 6, 0), fR=(0, 6, 0), h=(4, -3, 2), col=(6, -3, -3)),
-    30: dict(c=(0.12, 0.0, -0.045), pR=(0.11, -0.02, 0.07), fR=(10, 0, 0)),
-    36: dict(c=(0.13, 0.0, -0.085), pR=(-0.02, -0.03, 0.0), fR=(28, 0, 0), h=(8, -4, 2), col=(12, -4, -4)),
-    42: dict(c=(0.02, 0.0, -0.045), pR=(0.12, -0.02, 0.07), fR=(10, 6, 0), fL=(12, 6, 0)),
-}
-# las manos: palmas enfrentadas; en cada tiempo se juntan
-_NUD_ADEL = (0.0, -0.55, 0.83)
-_DOR_AFUERA = (1.0, 0.0, 0.0)
-_PALMA = ((0.0, -0.55, 0.83), (1.0, 0.0, 0.0))
+# PALMAS (Común): tres maneras de aplaudir. Cuatro tiempos de paso al costado aplaudiendo al lado de la cara (una vez
+# de cada lado, el pecho gira con las manos), dos saltos con aplauso arriba de la cabeza y dos aplausos bien abajo,
+# agachado, abriendo los brazos de par en par entre uno y otro. 120 bpm: un tiempo = 12 cuadros, 8 tiempos.
+# En cada tiempo las manos quedan juntas dos cuadros (el golpe se ve).
+_ABRE = 0.25
+_PALMA = ((0.0, -0.45, 0.9), (1.0, 0.0, 0.0))
 _PALMA_ARRIBA = ((0.0, -0.1, 1.0), (1.0, 0.0, 0.0))
-PALMAS_MANOS = {}
-for _b in range(8):
-    f = _b * 12
-    arriba = _b >= 4
-    if arriba:
-        junta = dict(mL=(-0.155, -0.10, 0.47), mR=(-0.155, -0.10, 0.47), rL=_PALMA_ARRIBA, rR=_PALMA_ARRIBA,
-                     oL=(1.0, 0.2, -0.3), oR=(1.0, 0.2, -0.3), sh=(10, 10))
-        abre = dict(mL=(0.02, -0.12, 0.44), mR=(0.02, -0.12, 0.44), rL=_PALMA_ARRIBA, rR=_PALMA_ARRIBA,
-                    oL=(1.0, 0.2, -0.3), oR=(1.0, 0.2, -0.3), sh=(12, 12))
-    else:
-        junta = dict(mL=(-0.165, -0.36, -0.07), mR=(-0.165, -0.36, -0.07), rL=_PALMA, rR=_PALMA,
-                     oL=(0.9, 0.5, -0.5), oR=(0.9, 0.5, -0.5), sh=(2, 2))
-        abre = dict(mL=(0.04, -0.33, -0.05), mR=(0.04, -0.33, -0.05), rL=_PALMA, rR=_PALMA,
-                    oL=(0.9, 0.5, -0.5), oR=(0.9, 0.5, -0.5), sh=(4, 4))
-    PALMAS_MANOS[f] = dict(junta, dL=(6, 8, None), dR=(6, 8, None), cab=(8, 0, 0))
-    PALMAS_MANOS[f + 6] = dict(abre, cab=(-2, 0, 0))
-PALMAS = Baile(96, juntar(repetir(PALMAS_PIERNAS, 48, 2), PALMAS_MANOS))
+_PALMA_ABAJO = ((0.0, -1.0, -0.35), (1.0, 0.0, 0.0))
+_ABIERTA = ((0.75, -0.5, 0.5), (0.4, 0.6, -0.5))
+
+
+_CODO_PALMAS = (1.0, 0.45, -0.5)      # siempre el mismo: si cambia, el brazo se retuerce de golpe
+
+
+def _palmas():
+    t = {}
+    # paso y cierre: los pies
+    t = juntar(t, {
+        0: dict(c=(-0.13, 0.0, -0.115), pR=(_ABRE, 0, 0), fR=(0, 8, 0), pL=(_ABRE, 0, 0), fL=(16, 8, 0), h=(-10, 6, 3)),
+        6: dict(c=(-0.15, 0.0, -0.035), pL=(0.10, -0.02, 0.11), fL=(18, 0, 0), h=(-6, 0, 0)),
+        12: dict(c=(-0.15, 0.0, -0.115), pL=(-0.02, -0.04, 0.0), fL=(30, 0, 0), h=(8, 7, 3)),
+        14: dict(pL=(-0.02, -0.04, 0.0), fL=(30, 0, 0)),
+        19: dict(c=(0.0, 0.0, -0.035), pL=(0.14, -0.02, 0.10), fL=(12, 6, 0), h=(0, 0, 0), fR=(14, 6, 0)),
+        24: dict(c=(0.13, 0.0, -0.115), pL=(_ABRE, 0, 0), fL=(0, 8, 0), fR=(16, 8, 0), pR=(_ABRE, 0, 0), h=(10, -6, 3)),
+        30: dict(c=(0.15, 0.0, -0.035), pR=(0.10, -0.02, 0.11), fR=(18, 0, 0), h=(6, 0, 0)),
+        36: dict(c=(0.15, 0.0, -0.115), pR=(-0.02, -0.04, 0.0), fR=(30, 0, 0), h=(-8, -7, 3)),
+        38: dict(pR=(-0.02, -0.04, 0.0), fR=(30, 0, 0)),
+        43: dict(c=(0.03, 0.0, -0.06), pR=(0.16, 0.0, 0.08), fR=(12, 6, 0), fL=(4, 8, 0), h=(0, 0, 4)),
+    })
+    # aplausos al costado de la cara: tiempos 0 a 3 (derecha, izquierda, izquierda, derecha)
+    for i, s in enumerate((-1, 1, 1, -1)):
+        f = i * 12
+        x = s * 0.10
+        junta = dict(mL=(-0.170 + x, -0.31, 0.10), mR=(-0.170 - x, -0.31, 0.10), rL=_PALMA, rR=_PALMA, oL=_CODO_PALMAS, oR=_CODO_PALMAS,
+                     col=(s * 18, 5, -s * 9), cab=(6, s * 16, -s * 12), sh=(4, 4), dL=(6, 8, None), dR=(6, 8, None))
+        t = juntar(t, {f: junta, f + 2: dict(junta),
+                       f + 7: dict(mL=(0.24, -0.25, 0.06), mR=(0.24, -0.25, 0.06), rL=_ABIERTA, rR=_ABIERTA, oL=_CODO_PALMAS, oR=_CODO_PALMAS,
+                                   col=(s * 4, -6, 0), cab=(-8, s * 6, 0), sh=(10, 10), dL=(0, -2, None), dR=(0, -2, None))})
+    # saltos con aplauso arriba: tiempos 4 y 5 (despega, aplaude en el aire y cae)
+    for f in (48, 60):
+        arriba = dict(mL=(-0.150, -0.06, 0.50), mR=(-0.150, -0.06, 0.50), rL=_PALMA_ARRIBA, rR=_PALMA_ARRIBA, oL=_CODO_PALMAS, oR=_CODO_PALMAS,
+                      sh=(18, 18), c=(0.0, 0.0, 0.09), pL=(0.24, 0.03, 0.10), pR=(0.24, 0.03, 0.10), fL=(38, 8, 0), fR=(38, 8, 0), h=(0, 0, 0),
+                      col=(0, -9, 0), cab=(-20, 0, 0))
+        t = juntar(t, {f: arriba, f + 1: dict(arriba, c=(0.0, 0.0, 0.095)),
+                       f + 5: dict(c=(0.0, 0.0, -0.06), pL=(0.24, 0, 0), pR=(0.24, 0, 0), fL=(4, 8, 0), fR=(4, 8, 0), mL=(0.33, -0.10, 0.16),
+                                   mR=(0.33, -0.10, 0.16), rL=_ABIERTA, rR=_ABIERTA, oL=_CODO_PALMAS, oR=_CODO_PALMAS, sh=(6, 6)),
+                       f + 7: dict(c=(0.0, 0.0, -0.15), fL=(0, 8, 0), fR=(0, 8, 0), h=(0, 0, 8), col=(0, 12, 0), cab=(6, 0, 0),
+                                   mL=(0.30, -0.16, 0.02), mR=(0.30, -0.16, 0.02))})
+        if f == 48:                      # toma envión para el segundo salto; después del segundo se va para abajo
+            t = juntar(t, {f + 10: dict(c=(0.0, 0.0, -0.03), fL=(24, 8, 0), fR=(24, 8, 0), pL=(0.24, 0, 0), pR=(0.24, 0, 0), col=(0, 0, 0),
+                                    mL=(0.12, -0.14, 0.42), mR=(0.12, -0.14, 0.42), rL=_PALMA_ARRIBA, rR=_PALMA_ARRIBA)})
+    t[69] = dict(c=(0.0, 0.02, -0.17), mL=(0.17, -0.31, -0.08), mR=(0.17, -0.31, -0.08), rL=((0.2, -0.8, 0.5), (0.9, 0.3, 0.2)),
+                 rR=((0.2, -0.8, 0.5), (0.9, 0.3, 0.2)))
+    # abajo: tiempos 6 y 7
+    for f, s in ((72, 1), (84, -1)):
+        junta = dict(mL=(-0.160, -0.37, -0.31), mR=(-0.160, -0.37, -0.31), rL=_PALMA_ABAJO, rR=_PALMA_ABAJO, oL=_CODO_PALMAS, oR=_CODO_PALMAS,
+                     c=(s * 0.03, 0.05, -0.25), pL=(0.25, 0, 0), pR=(0.25, 0, 0), fL=(0, 14, 0), fR=(0, 14, 0), h=(0, 0, 14), col=(s * 8, 26, 0),
+                     cab=(4, s * 8, -s * 8), sh=(0, 0))
+        t = juntar(t, {f: junta, f + 2: dict(junta)})
+    t = juntar(t, {
+        79: dict(c=(0.0, 0.0, -0.05), h=(0, 0, 0), col=(0, -12, 0), cab=(-16, 0, 0), mL=(0.40, -0.06, 0.12), mR=(0.40, -0.06, 0.12), rL=_ABIERTA,
+                 rR=_ABIERTA, oL=_CODO_PALMAS, oR=_CODO_PALMAS, sh=(14, 14), dL=(-2, -4, None), dR=(-2, -4, None)),
+        91: dict(c=(-0.06, 0.0, -0.05), h=(-4, 0, 0), col=(-4, -8, 0), cab=(-10, -6, 0), mL=(0.36, -0.12, 0.08), mR=(0.36, -0.12, 0.08), rL=_ABIERTA,
+                 rR=_ABIERTA, oL=_CODO_PALMAS, oR=_CODO_PALMAS, sh=(12, 12), pR=(_ABRE, 0, 0), pL=(_ABRE, 0, 0), fL=(12, 8, 0), fR=(0, 10, 0)),
+    })
+    t[0].update(kL=(0.35, -1.0, 0.0), kR=(0.35, -1.0, 0.0))
+    return t
+
+
+PALMAS = Baile(96, _palmas(), heredar=False)
 
 
 # ---------------------------------------------------------------------------
@@ -231,52 +275,62 @@ ROBOT = Baile(96, ROBOT_T)
 
 
 # ---------------------------------------------------------------------------
-# CUMBIA (Poco común): un pie va atrás y vuelve, después el otro; la cadera se hamaca, los hombros se turnan y las
-# manos (puños sueltos a la altura de la cintura) van hacia el lado del pie que pisa atrás. 90 bpm: tiempo = 16.
+# CUMBIA (Poco común): un pie va atrás y vuelve, después el otro. Manda la cadera: se va bien al costado, gira y se
+# ladea en el paso atrás, mientras el pecho queda mirando al frente y se ladea al revés. Los brazos van abiertos, uno
+# arriba y el otro abajo, y se cambian en cada paso. 90 bpm: tiempo = 16.
+_CUMBIA_MANO = ((0.45, -0.85, 0.45), (0.45, 0.35, 0.9))
+
+
 def _cumbia(lado):
     # medio ciclo: el pie 'lado' va atrás y vuelve (32 cuadros)
     s = 1 if lado == 'L' else -1          # hacia qué lado (X) se va la cadera
     o = 'R' if lado == 'L' else 'L'
-    hacia = dict(L=(0.24, -0.30, -0.24), R=(-0.10, -0.26, -0.33)) if lado == 'L' else dict(L=(-0.10, -0.26, -0.33), R=(0.24, -0.30, -0.24))
+    alto, bajo = (0.31, -0.22, 0.20), (0.23, -0.27, -0.30)
+    atras = {'c': (s * 0.095, 0.075, -0.125), 'p' + lado: (0.12, 0.30, 0.0), 'f' + lado: (36, 12, 0), 'p' + o: (0.13, 0.0, 0.0),
+             'h': (s * 30, -s * 13, 7), 'col': (-s * 10, 7, s * 10), 'cab': (8, s * 12, -s * 12),
+             'm' + o: alto, 'm' + lado: bajo, 'sh': (14, 0) if o == 'L' else (0, 14)}
     return {
-        0: {'c': (0.0, 0.0, -0.05), 'p' + lado: (0.11, 0.0, 0.0), 'f' + lado: (0, 5, 0), 'p' + o: (0.11, 0.0, 0.0),
-            'f' + o: (0, 5, 0), 'h': (0, 0, 2), 'col': (0, 2, 0), 'cab': (4, 0, 0),
-            'mL': (0.06, -0.27, -0.30), 'mR': (0.06, -0.27, -0.30), 'sh': (2, 2)},
-        8: {'c': (s * 0.02, 0.04, -0.035), 'p' + lado: (0.12, 0.14, 0.06), 'f' + lado: (18, 5, 0)},
-        16: {'c': (s * 0.04, 0.08, -0.095), 'p' + lado: (0.14, 0.30, 0.0), 'f' + lado: (34, 10, 0),
-             'h': (s * 22, -s * 8, 5), 'col': (-s * 12, 6, s * 5), 'cab': (8, s * 10, -s * 6),
-             'm' + o: hacia[o], 'm' + lado: hacia[lado],
-             'sh': (14, 0) if lado == 'L' else (0, 14)},
-        24: {'c': (s * 0.015, 0.03, -0.035), 'p' + lado: (0.12, 0.10, 0.05), 'f' + lado: (15, 5, 0),
-             'h': (s * 4, -s * 2, 2), 'col': (-s * 2, 2, 0), 'cab': (2, 0, 0),
-             'mL': (0.06, -0.27, -0.28), 'mR': (0.06, -0.27, -0.28), 'sh': (3, 3)},
+        0: {'c': (-s * 0.045, 0.0, -0.075), 'p' + lado: (0.12, 0.0, 0.0), 'f' + lado: (0, 6, 0), 'p' + o: (0.12, 0.0, 0.0),
+            'f' + o: (0, 6, 0), 'h': (0, s * 7, 3), 'col': (0, 3, -s * 4), 'cab': (4, 0, s * 4),
+            'mL': (0.25, -0.28, -0.17), 'mR': (0.25, -0.28, -0.17), 'sh': (4, 4)},
+        8: {'c': (s * 0.03, 0.03, -0.03), 'p' + lado: (0.12, 0.15, 0.09), 'f' + lado: (24, 6, 0), 'h': (s * 14, -s * 2, 2)},
+        16: atras, 18: dict(atras),
+        25: {'c': (s * 0.01, 0.03, -0.03), 'p' + lado: (0.12, 0.10, 0.08), 'f' + lado: (18, 6, 0),
+             'h': (s * 6, s * 2, 2), 'col': (-s * 2, 0, 0), 'cab': (0, 0, 0),
+             'mL': (0.27, -0.28, -0.10), 'mR': (0.27, -0.28, -0.10), 'sh': (6, 6)},
     }
 
 
-_CUMBIA_BRAZOS = dict(oL=(0.8, 0.8, -0.4), oR=(0.8, 0.8, -0.4), dL=(58, 10), dR=(58, 10))
+_CUMBIA_BRAZOS = dict(oL=(0.8, 0.7, -0.8), oR=(0.8, 0.7, -0.8), dL=(18, 8), dR=(18, 8), rL=_CUMBIA_MANO, rR=_CUMBIA_MANO,
+                      kL=(0.3, -1.0, 0.0), kR=(0.3, -1.0, 0.0))
 CUMBIA_T = juntar(_cumbia('R'), {f + 32: v for f, v in _cumbia('L').items()}, {0: _CUMBIA_BRAZOS})
-CUMBIA = Baile(64, CUMBIA_T)
+CUMBIA = Baile(64, CUMBIA_T, heredar=False)
 
 
 # ---------------------------------------------------------------------------
-# TWIST (Poco común): sobre las bolas de los pies, la cadera gira para un lado y los hombros para el otro, como
-# secándose la espalda con una toalla. Baja doblando las rodillas y vuelve a subir. 132 bpm: tiempo = 11 (2 giros).
+# TWIST (Poco común): sobre las bolas de los pies, la cadera gira para un lado y los brazos para el otro (cada puño va
+# y viene 20 cm, como secándose la espalda con una toalla). Baja hasta casi sentarse, sube, y en la subida levanta un
+# pie. En cada tiempo la pose queda clavada dos cuadros. 132 bpm: tiempo = 11 (2 giros).
 def _twist():
     t = {}
     for i in range(8):
         f = i * 11
         s = 1 if i % 2 == 0 else -1
-        baja = [0.0, 0.03, 0.07, 0.11, 0.13, 0.11, 0.07, 0.03][i]
-        t[f] = dict(c=(0.0, -0.02, -0.05 - baja), h=(s * 32, 0, 6 + baja * 40), col=(-s * 10, 8 + baja * 40, 0),
-                    cab=(4, -s * 6, s * 3), fL=(26, s * 30, 0), fR=(26, -s * 30, 0),
-                    pL=(0.11, 0.0, 0.0), pR=(0.11, 0.0, 0.0),
-                    mL=(0.16 + s * 0.05, -0.30 + s * 0.10, -0.24), mR=(0.16 - s * 0.05, -0.30 - s * 0.10, -0.24),
-                    kL=(0.25, -1.0, 0.0), kR=(0.25, -1.0, 0.0))
-    t[0].update(oL=(0.9, 0.5, -0.5), oR=(0.9, 0.5, -0.5), dL=(62, 10), dR=(62, 10))
+        baja = [0.0, 0.05, 0.12, 0.18, 0.22, 0.15, 0.04, 0.0][i]
+        k = dict(c=(s * 0.03, 0.02 + baja * 0.35, -0.055 - baja), h=(s * 40, 0, 6 + baja * 45), col=(-s * 20, 7 + baja * 75, s * 6),
+                 cab=(2 - baja * 20, -s * 4, -s * 7), fL=(28, s * 38, 0), fR=(28, -s * 38, 0), pL=(0.13, 0.0, 0.0), pR=(0.13, 0.0, 0.0),
+                 mL=(0.17 + s * 0.05, -0.29 + s * 0.20, -0.20 - s * 0.03), mR=(0.17 - s * 0.05, -0.29 - s * 0.20, -0.20 + s * 0.03),
+                 kL=(0.25, -1.0, 0.0), kR=(0.25, -1.0, 0.0), sh=(5 - s * 5, 5 + s * 5))
+        if i == 6:
+            # se ladea sobre la izquierda y la derecha queda en el aire
+            k.update(c=(0.10, 0.02, -0.07), pR=(0.30, -0.06, 0.17), fR=(6, 10, 0), col=(-22, 4, 13), cab=(-4, -6, -14))
+        t[f] = k
+        t[f + 2] = dict(k)
+    t[0].update(oL=(0.9, 0.5, -0.5), oR=(0.9, 0.5, -0.5), dL=(66, 10), dR=(66, 10))
     return t
 
 
-TWIST = Baile(88, _twist())
+TWIST = Baile(88, _twist(), heredar=False)
 
 
 # ---------------------------------------------------------------------------
@@ -380,44 +434,54 @@ ROCKERO = Baile(80, _rockero())
 
 
 # ---------------------------------------------------------------------------
-# MALAMBO (Épica): zapateo criollo. El torso derecho y orgulloso, los brazos sueltos al costado, y los pies golpean
-# rápido: talón adelante, planta, cepillado adelante y atrás, rodilla arriba y golpe. 120 bpm: tiempo = 12, cada
-# golpe 3 cuadros. Dos compases: el segundo con el otro pie.
+# MALAMBO (Épica): zapateo criollo. Las manos agarradas atrás de la cintura, el torso derecho y orgulloso (el pecho
+# salta en cada golpe, el mentón arriba) y todo el lío en los pies: rodilla al pecho, talón adelante, planta, patada y
+# cepillado, y una rodilla bien alta que se queda en el aire antes del golpe grande. 120 bpm: tiempo = 12, cada golpe
+# 3 cuadros. Dos compases: el segundo con el otro pie.
 def _malambo(a, b):
     # a: pie que trabaja, b: pie de apoyo; 48 cuadros
     s = 1 if a == 'L' else -1
     pa, fa, pb, fb = 'p' + a, 'f' + a, 'p' + b, 'f' + b
-    plano = (0.11, 0.0, 0.0)
+    ka = 'k' + a
+    plano = (0.13, 0.0, 0.0)
+
+    def golpe(z, giro=0, **k):          # el pie pega: el cuerpo cae un poco y el pecho sale
+        return dict({'c': (0.0, 0.01, z), 'h': (0, 0, -2), 'col': (giro, -13, 0), 'cab': (-13, giro * 1.6, 0), 'sh': (9, 9)}, **k)
+
+    def aire(z, incl=-3, **k):          # el cuerpo se estira sobre el apoyo
+        return dict({'c': (-s * 0.055, 0.0, z), 'col': (0, incl, -s * 3), 'cab': (-7, s * 6, 0), 'sh': (0, 0)}, **k)
     t = {
-        0: {pa: plano, fa: (0, 6, 0), pb: plano, fb: (0, 6, 0), 'c': (0.0, 0.0, -0.06), 'h': (0, 0, 0)},
-        3: {pa: (0.12, -0.05, 0.16), fa: (-10, 6, 0), 'c': (-s * 0.02, 0.0, -0.04), 'h': (s * 6, 0, 0)},
-        6: {pa: (0.13, -0.17, 0.0), fa: (-28, 8, 0), 'c': (-s * 0.02, 0.0, -0.075)},
-        9: {pa: (0.12, -0.04, 0.09), fa: (-5, 6, 0), 'c': (-s * 0.02, 0.0, -0.04)},
-        12: {pa: plano, fa: (0, 6, 0), 'c': (0.0, 0.0, -0.07), 'h': (0, 0, 0)},
-        15: {pa: (0.11, -0.10, 0.04), fa: (-8, 6, 0), 'c': (-s * 0.025, 0.0, -0.05)},
-        18: {pa: (0.11, -0.26, 0.035), fa: (-18, 6, 0)},
-        21: {pa: (0.11, 0.08, 0.05), fa: (12, 6, 0)},
-        24: {pa: (0.11, 0.20, 0.03), fa: (30, 6, 0), 'h': (s * 8, 0, 2)},
-        27: {pa: (0.11, -0.04, 0.32), fa: (-8, 6, 0), 'c': (-s * 0.03, 0.0, -0.035), 'h': (s * 4, 0, 0)},
-        30: {pa: plano, fa: (0, 6, 0), 'c': (0.0, 0.0, -0.08)},
-        33: {pb: (0.11, 0.02, 0.07), fb: (5, 6, 0), 'c': (s * 0.02, 0.0, -0.05)},
-        36: {pb: plano, fb: (0, 6, 0), 'c': (0.0, 0.0, -0.08)},
-        39: {pa: (0.06, -0.06, 0.09), fa: (10, -10, 0), 'c': (-s * 0.02, 0.0, -0.05)},
-        42: {pa: (0.0, -0.10, 0.0), fa: (35, -14, 0), 'c': (-s * 0.025, 0.0, -0.07)},
-        45: {pa: (0.07, -0.03, 0.09), fa: (10, 0, 0), 'c': (-s * 0.01, 0.0, -0.045)},
+        0: golpe(-0.105, 0, **{pa: plano, fa: (0, 10, 0), pb: plano, fb: (0, 10, 0)}),
+        2: golpe(-0.105, 0, **{pa: plano, fa: (0, 10, 0)}),
+        4: aire(-0.02, **{pa: (0.13, -0.17, 0.36), fa: (8, 6, 0), 'h': (s * 6, -s * 4, -2)}),
+        7: golpe(-0.085, s * 8, **{pa: (0.15, -0.27, 0.0), fa: (-34, 10, 0)}),
+        10: aire(-0.02, **{pa: (0.13, -0.15, 0.30), fa: (5, 6, 0), 'h': (s * 4, -s * 3, -2)}),
+        12: golpe(-0.115, 0, **{pa: plano, fa: (0, 10, 0), pb: plano, fb: (0, 10, 0)}),
+        14: golpe(-0.115, 0, **{pa: plano, fa: (0, 10, 0), pb: plano, fb: (0, 10, 0)}),
+        # patada al frente y cepillado atrás
+        18: aire(-0.035, 2, **{pa: (0.12, -0.50, 0.24), fa: (-6, 6, 0), 'h': (s * 14, 0, -8)}),
+        21: aire(-0.05, -4, **{pa: (0.12, -0.08, 0.04), fa: (4, 6, 0), 'h': (s * 2, 0, 0)}),
+        24: aire(-0.055, -9, **{pa: (0.13, 0.36, 0.22), fa: (64, 6, 0), 'h': (-s * 10, 0, 9)}),
+        # la rodilla arriba de todo, y se queda
+        29: aire(-0.015, -11, **{pa: (0.10, -0.24, 0.50), fa: (14, 4, 0), 'h': (s * 10, -s * 6, -6), 'cab': (-14, s * 20, 0), fb: (0, 10, 0)}),
+        33: aire(0.0, -13, **{pa: (0.10, -0.25, 0.53), fa: (18, 4, 0), 'h': (s * 10, -s * 6, -6), 'cab': (-16, s * 22, 0), fb: (12, 10, 0)}),
+        36: golpe(-0.155, s * 6, **{pa: (0.19, 0.0, 0.0), fa: (0, 14, 0), fb: (0, 12, 0), pb: (0.17, 0.0, 0.0)}),
+        38: golpe(-0.155, s * 6, **{pa: (0.19, 0.0, 0.0), fa: (0, 14, 0), fb: (0, 12, 0), pb: (0.17, 0.0, 0.0)}),
+        # repique corto con el otro
+        40: {pb: (0.14, -0.10, 0.17), fb: (0, 8, 0), 'c': (s * 0.045, 0.0, -0.05), 'col': (0, -4, s * 3), 'sh': (0, 0)},
+        42: golpe(-0.095, -s * 6, **{pb: plano, fb: (0, 10, 0), pa: (0.17, 0.0, 0.0)}),
+        45: {pa: (0.14, -0.10, 0.17), fa: (0, 8, 0), 'c': (-s * 0.045, 0.0, -0.05), 'col': (0, -4, -s * 3), 'sh': (0, 0), 'cab': (-8, 0, 0)},
     }
-    # los brazos reaccionan apenas a cada golpe
-    for f in (0, 12, 30, 36):
-        t[f].update({'m' + a: (0.16, -0.06, -0.47), 'm' + b: (0.16, -0.06, -0.47)})
-    for f in (6, 24, 42):
-        t[f].update({'m' + a: (0.13, -0.10, -0.45), 'm' + b: (0.18, -0.02, -0.48)})
+    t[29][ka] = t[33][ka] = (0.35, -1.0, 0.2)
+    t[0][ka] = t[36][ka] = (0.35, -1.0, 0.0)
     return t
 
 
-MALAMBO_T = juntar(_malambo('R', 'L'), {f + 48: v for f, v in _malambo('L', 'R').items()},
-                   {0: dict(col=(0, -5, 0), cab=(-7, 0, 0), oL=(0.6, 0.8, 0.0), oR=(0.6, 0.8, 0.0), dL=(65, 10), dR=(65, 10),
-                            sh=(-2, -2))})
-MALAMBO = Baile(96, MALAMBO_T)
+# las manos agarradas atrás de la cintura
+_ATRAS = dict(mL=(-0.150, 0.190, -0.375), mR=(-0.145, 0.215, -0.415), oL=(1.0, 0.35, 0.1), oR=(1.0, 0.35, 0.1),
+              rL=((-1.0, 0.10, -0.25), (0.15, -0.9, 0.45)), rR=((-1.0, 0.10, 0.10), (0.1, -0.9, 0.45)), dL=(48, 20), dR=(52, 26))
+MALAMBO_T = juntar(_malambo('R', 'L'), {f + 48: v for f, v in _malambo('L', 'R').items()}, {0: _ATRAS})
+MALAMBO = Baile(96, MALAMBO_T, heredar=False)
 
 
 # ---------------------------------------------------------------------------

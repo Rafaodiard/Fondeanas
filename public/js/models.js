@@ -2,7 +2,7 @@
 import { fundir, materialFundido, PAPEL } from './fusion.js';
 import * as THREE from 'three';
 import { cloneAsset } from './assets.js';
-import { hasRig, createRigCharacter, animateRig, placeGlider, placeParachute, weaponRig, rigAction, rigStopAction, rigShot } from './rig.js';
+import { hasRig, createRigCharacter, animateRig, placeGlider, placeParachute, weaponRig, rigAction, rigStopAction, rigShot, rigSacar, vaciarManos, colgarObjeto, ponerPlano } from './rig.js';
 import { vestir, modeloPico, envolver } from './aspecto.js';
 
 export { rigAction as weaponAction, rigStopAction as stopWeaponAction, rigShot as weaponShot };
@@ -404,7 +404,7 @@ export function setHeld(char, what, color = '#b8bcc4') {
   u.gun.clear();
   if (what === 'pico') u.gun.add(createPickaxe());
   else if (WEAPON_SHAPES[what]) u.gun.add(createWeaponModel(what, color));
-  else if (what) {
+  else if (what && what !== 'plano') {
     const it = box(0.25, 0.25, 0.25, std(color, { emissive: color, emissiveIntensity: 0.3 }), 0, -0.1, 0);
     u.gun.add(it);
   }
@@ -421,11 +421,8 @@ import { CONSUMABLES } from './items.js';
 // La boca del cañón sale del vacío <arma>_boca del modelo; esta tabla queda para los modelos procedurales.
 const BOCA = { pistola: 0.32, subfusil: 0.52, rifle: 0.76, escopeta: 0.8, francotirador: 1.2, lanzacohetes: 0.86, tactica: 0.62, revolver: 0.27, rafaga: 0.75 };
 
-// Objetos en la mano: [escala, x, y, z] en el marco del arma (adelante es -Z).
-const EN_MANO = { venda: [0.62, 0, 0.02, -0.05], botiquin: [0.62, 0, -0.1, -0.04], frasco: [0.72, 0, 0.03, -0.06], bidon: [0.66, 0, 0.03, -0.08], granada: [0.85, 0, 0.02, -0.05], impulso: [0.8, 0, 0.02, -0.05] };
-
 function setHeldRig(u, what, color) {
-  for (const c of [...u.gun.children]) if (c !== u.muzzle) u.gun.remove(c);
+  vaciarManos(u);
   u.heldKind = what || null;
   u.weapon = null;
   u.accion = null;
@@ -444,15 +441,14 @@ function setHeldRig(u, what, color) {
     if (boca) u.muzzle.position.copy(boca.position);
     else u.muzzle.position.set(0, what === 'lanzacohetes' ? 0.12 : 0.09, -(BOCA[what] || 0.6));
     if (glb) u.weapon = weaponRig(glb, what);
-  } else if (what) {
+  } else if (what === 'plano') ponerPlano(u);
+  else if (what) {
     u.heldKind = 'item';
     if (CONSUMABLES[what]) {
       // vendas, frascos, granadas…: el mismo modelo que en el piso, a la medida de la mano
-      const it = modeloObjeto({ kind: 'consumable', c: what }, color), [k, x, y, z] = EN_MANO[what] || [0.7, 0, 0.03, -0.05];
-      it.scale.setScalar(k);
-      it.position.set(x, y, z);
-      u.gun.add(it);
+      colgarObjeto(u, modeloObjeto({ kind: 'consumable', c: what }, color), what);
     } else u.gun.add(box(0.16, 0.16, 0.16, std(color, { emissive: color, emissiveIntensity: 0.3 }), 0, 0.02, -0.06));
   }
   u.gun.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  rigSacar(u, what);
 }

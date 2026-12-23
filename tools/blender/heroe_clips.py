@@ -140,8 +140,9 @@ class Curva:
 
 class Claves:
     # Varias curvas con nombre que comparten tiempos: Claves({0: dict(a=1, b=(0,0,0)), 10: dict(...)}, periodo)
-    # Un parámetro que falta en una clave toma el valor de la clave anterior.
-    def __init__(self, tabla, periodo=None):
+    # Un parámetro que falta en una clave toma el valor de la clave anterior (se queda quieto); con heredar=False esa
+    # clave no cuenta para él y sigue de largo hacia la próxima que lo tenga.
+    def __init__(self, tabla, periodo=None, heredar=True):
         ts = sorted(tabla)
         nombres = []
         for t in ts:
@@ -153,7 +154,7 @@ class Claves:
             pts = []
             ult = None
             for t in ts:
-                v = tabla[t].get(k, ult)
+                v = tabla[t].get(k, ult if heredar else None)
                 if v is None:
                     continue
                 ult = v
@@ -747,26 +748,36 @@ def pose_arma(nombre, f, T=90):
 
 
 # ---------------------------------------------------------------------------
-# Baile (original): paso al costado y cierre, rebote en cada tiempo, brazos que reman, empujan y suben.
-# 120 bpm: un tiempo = 15 cuadros; el clip son 4 tiempos y vuelve al lugar.
+# Baile (original): paso al costado y cierre, rebote en cada tiempo, brazos que señalan, tiran, empujan y suben.
+# 120 bpm: un tiempo = 15 cuadros; el clip son 4 tiempos y vuelve al lugar. En cada tiempo la pose queda dos cuadros.
 BAILE = Claves({
-    0: dict(cx=0.0, pL=V(0.10, 0, 0), pR=V(-0.10, 0, 0), gi=0.0,
-            mL=V(-0.04, -0.22, -0.16), mR=V(-0.04, -0.22, -0.16), dL=(62, 40, 62), dR=(62, 40, 62)),
-    7: dict(cx=-0.06, pR=V(-0.22, 0, 0.09), gi=-12.0,
-            mR=V(0.40, -0.12, 0.24), mL=V(-0.07, -0.21, -0.13), dR=(62, 30, 0), dL=(62, 40, 62)),
-    15: dict(cx=-0.10, pR=V(-0.32, 0, 0), gi=-4.0,
-             mL=V(0.08, 0.06, -0.29), mR=V(0.08, 0.06, -0.29), dL=(68, 45, 68), dR=(68, 45, 68)),
-    22: dict(cx=-0.16, pL=V(-0.02, 0, 0.08), gi=0.0,
-             mL=V(-0.02, -0.43, -0.13), mR=V(-0.02, -0.43, -0.13), dL=(6, 6, 6), dR=(6, 6, 6)),
-    30: dict(cx=-0.20, pL=V(-0.10, 0, 0), gi=0.0,
-             mL=V(-0.04, -0.22, -0.16), mR=V(-0.04, -0.22, -0.16), dL=(62, 40, 62), dR=(62, 40, 62)),
-    37: dict(cx=-0.14, pL=V(0.0, 0, 0.09), gi=12.0,
-             mL=V(0.40, -0.12, 0.24), mR=V(-0.07, -0.21, -0.13), dL=(62, 30, 0), dR=(62, 40, 62)),
-    45: dict(cx=-0.10, pL=V(0.10, 0, 0), gi=4.0,
-             mL=V(0.08, 0.06, -0.29), mR=V(0.08, 0.06, -0.29), dL=(68, 45, 68), dR=(68, 45, 68)),
-    52: dict(cx=-0.04, pR=V(-0.20, 0, 0.08), gi=0.0,
-             mL=V(0.13, -0.06, 0.40), mR=V(0.13, -0.06, 0.40), dL=(4, 4, 4), dR=(4, 4, 4)),
-}, periodo=60)
+    0: dict(cx=0.0, pL=V(0.13, 0, 0), pR=V(-0.13, 0, 0), gi=0.0,
+            mL=V(-0.02, -0.24, -0.18), mR=V(-0.02, -0.24, -0.18), dL=(74, 30, 74), dR=(74, 30, 74)),
+    7: dict(cx=-0.07, pR=V(-0.26, 0, 0.13), gi=-26.0,
+            mR=V(0.36, -0.14, 0.38), mL=V(-0.10, -0.20, -0.10), dR=(74, 20, 0), dL=(74, 30, 74)),
+    9: dict(gi=-26.0, mR=V(0.37, -0.13, 0.40), mL=V(-0.10, -0.20, -0.10), dR=(74, 20, 0)),
+    12: dict(mR=V(0.27, -0.22, 0.02)),
+    15: dict(cx=-0.13, pR=V(-0.40, 0, 0), gi=-6.0,
+             mL=V(0.17, 0.08, -0.24), mR=V(0.17, 0.08, -0.24), dL=(76, 30, 76), dR=(76, 30, 76)),
+    17: dict(cx=-0.13, gi=-6.0, mL=V(0.17, 0.08, -0.24), mR=V(0.17, 0.08, -0.24)),
+    22: dict(cx=-0.21, pL=V(0.02, 0, 0.13), gi=0.0,
+             mL=V(0.02, -0.49, 0.02), mR=V(0.02, -0.49, 0.02), dL=(2, 0, 2), dR=(2, 0, 2)),
+    24: dict(gi=0.0, mL=V(0.02, -0.50, 0.03), mR=V(0.02, -0.50, 0.03), dL=(2, 0, 2), dR=(2, 0, 2)),
+    30: dict(cx=-0.27, pL=V(-0.14, 0, 0), gi=0.0,
+             mL=V(-0.02, -0.24, -0.18), mR=V(-0.02, -0.24, -0.18), dL=(74, 30, 74), dR=(74, 30, 74)),
+    37: dict(cx=-0.19, pL=V(0.0, 0, 0.13), gi=26.0,
+             mL=V(0.36, -0.14, 0.38), mR=V(-0.10, -0.20, -0.10), dL=(74, 20, 0), dR=(74, 30, 74)),
+    39: dict(gi=26.0, mL=V(0.37, -0.13, 0.40), mR=V(-0.10, -0.20, -0.10), dL=(74, 20, 0)),
+    42: dict(mL=V(0.27, -0.22, 0.02)),
+    45: dict(cx=-0.13, pL=V(0.13, 0, 0), gi=6.0,
+             mL=V(0.17, 0.08, -0.24), mR=V(0.17, 0.08, -0.24), dL=(76, 30, 76), dR=(76, 30, 76)),
+    47: dict(cx=-0.13, gi=6.0, mL=V(0.17, 0.08, -0.24), mR=V(0.17, 0.08, -0.24)),
+    49: dict(mL=V(0.21, -0.25, 0.0), mR=V(0.21, -0.25, 0.0)),
+    57: dict(mL=V(0.13, -0.28, 0.12), mR=V(0.13, -0.28, 0.12)),
+    52: dict(cx=-0.05, pR=V(-0.24, 0, 0.12), gi=0.0,
+             mL=V(0.21, -0.05, 0.46), mR=V(0.21, -0.05, 0.46), dL=(-2, -4, -2), dR=(-2, -4, -2)),
+    54: dict(gi=0.0, mL=V(0.22, -0.04, 0.46), mR=V(0.22, -0.04, 0.46), dL=(-2, -4, -2), dR=(-2, -4, -2)),
+}, periodo=60, heredar=False)
 
 
 def pose_baile(f, T=60):
@@ -775,12 +786,14 @@ def pose_baile(f, T=60):
     beat = f / 15.0
     rebote = 0.5 + 0.5 * math.cos(w * beat)          # 1 en cada tiempo
     p = reposo()
-    p.mover_cadera(V(k['cx'], 0.0, -0.035 - 0.04 * rebote))
+    p.mover_cadera(V(k['cx'], 0.0, -0.030 - 0.085 * rebote))
     gi = k['gi']
-    p.orientar('Hips', GIRO(gi * 0.4) @ LADEO(-k['cx'] * 30) @ INCL(4 * rebote))
-    columna(p, gi, 6 * rebote - 2, k['cx'] * 20, 0.0, (10 * rebote - 2, gi * 0.4, -k['cx'] * 15))
+    # la cadera va y viene al centro del recorrido (cx va de 0 a -0,27)
+    lad = -(k['cx'] + 0.135) * 45
+    p.orientar('Hips', GIRO(-gi * 0.35) @ LADEO(-lad) @ INCL(7 * rebote))
+    columna(p, gi, 15 * rebote - 7, lad * 0.9, 0.0, (20 * rebote - 11, gi * 0.7, lad * 1.1))
     for l in 'LR':
-        hombro(p, l, 4 * (1 - rebote))
+        hombro(p, l, 12 * (1 - rebote))
     for l in 'LR':
         s = S(l)
         A0 = base()['A'][l]

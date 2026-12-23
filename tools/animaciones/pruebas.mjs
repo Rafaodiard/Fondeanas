@@ -46,7 +46,8 @@ function patina(vel, grados, mano, apunta) {
   let antes = null, n = 0, tot = 0;
   andar(c, 1.6, 'ground', vel, apunta, { vx, vz }, () => {
     const p = { L: lugar(c, 'ToeL'), R: lugar(c, 'ToeR') };
-    if (antes) for (const l of 'LR') if (p[l].y < 0.075 && antes[l].y < 0.075) {
+    // apoyado: la punta está a 5,6 cm (la suela es gruesa); más arriba ya va en el aire
+    if (antes) for (const l of 'LR') if (p[l].y < 0.062 && antes[l].y < 0.062) {
       // ejes del juego: derecha +X, adelante -Z
       const px = (p[l].x - antes[l].x) / DT + vx, pz = -(p[l].z - antes[l].z) / DT + vz;
       tot += Math.hypot(px, pz); n++;
@@ -55,7 +56,7 @@ function patina(vel, grados, mano, apunta) {
   });
   return n ? tot / n : NaN;
 }
-for (const [vel, ap, lim] of [[3.5, true, 0.36], [6, false, 0.36], [9.5, false, 0.5]]) {
+for (const [vel, ap, lim] of [[1.6, false, 0.32], [3.5, true, 0.32], [7, false, 0.32], [9.5, false, 0.2]]) {
   const r = (vel > 9 ? [0, 45] : [0, 45, 90, 135, 180, -90]).map((g) => [g, patina(vel, g, 'rifle', ap) / vel]);
   ok(r.every(([, p]) => p < lim), `${vel} m/s${ap ? ' apuntando' : ''}: ${r.map(([g, p]) => `${g}° ${(p * 100).toFixed(0)} %`).join(', ')}`);
 }

@@ -1,23 +1,23 @@
 // Cambia algunos clips del personaje del juego sin tocar la malla, la piel ni el resto de las animaciones.
 // Sirve para reexportar solo los clips que cambiaron (por ejemplo Trote, Correr y Sprint) desde Blender.
 //
-// Uso (desde la raíz del repo):
-//   npm i --no-save @gltf-transform/core@4 @gltf-transform/extensions@4
-//   gltf-transform copy public/models/personaje.glb /tmp/pj_raw.glb          (saca meshopt para poder leerlo)
-//   node tools/blender/heroe_reemplazar_clips.mjs /tmp/pj_raw.glb /tmp/clips.glb /tmp/pj_nuevo.glb Trote Correr Sprint
-//   gltf-transform meshopt /tmp/pj_nuevo.glb public/models/personaje.glb
+// Uso (desde una carpeta con esos paquetes instalados; lee y escribe con meshopt, sin perder calidad):
+//   npm i --no-save @gltf-transform/core@4 @gltf-transform/extensions@4 meshoptimizer
+//   node heroe_reemplazar_clips.mjs public/models/personaje.glb /tmp/clips.glb /tmp/pj_nuevo.glb Trote Correr Sprint
 // donde /tmp/clips.glb sale de heroe_export.py con ACCIONES = ['Trote', 'Correr', 'Sprint'], meshopt=False e
 // imagenes='AUTO' sobre el héroe importado con heroe_importar.py. Los canales se enganchan por nombre de hueso.
 // Imprime cuánto cambió cada clip (grados en rotaciones, cm en traslaciones): rehacer un clip sin cambios da < 1.
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 
 const [base, nuevo, salida, ...lista] = process.argv.slice(2);
 if (!salida || !lista.length) {
   console.log('uso: node heroe_reemplazar_clips.mjs base.glb clips.glb salida.glb Clip1 [Clip2 ...]');
   process.exit(1);
 }
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+await MeshoptDecoder.ready; await MeshoptEncoder.ready;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 const A = await io.read(base), B = await io.read(nuevo);
 const nombres = new Set(lista);
 const rootA = A.getRoot();
