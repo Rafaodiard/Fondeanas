@@ -5,6 +5,8 @@
 //   red.en('sala', (m) => …);  red.en('hola', …);      // también 'corte' y 'perdido' (de acá, no del servidor)
 //   await red.entrar({ t: 'crear', nombre });           // o { t: 'unirse', codigo } o { t: 'rapida' }
 //   red.mandar({ t: 'algo' });  red.ahora()             // hora del servidor en ms
+import { sesion } from '/cuenta/sesion.js';
+
 const REINTENTOS = [300, 800, 1500, 2500, 4000, 6000]; // en total ~15 s: el servidor guarda el lugar 25 s
 
 export function crearRed(id) {
@@ -27,6 +29,7 @@ export function crearRed(id) {
     }
     if (m.t === 'hola') { clave = { codigo: m.sala.codigo, vuelta: m.vuelta }; afuera = false; intento = 0; if (mejorPing === Infinity) desfase = m.s - performance.now(); }
     if (m.t === 'noVuelve') { afuera = true; clave = null; avisar('perdido', m); cerrar(); return; }
+    if ((m.t === 'pavos' || m.t === 'cuenta') && m.cuenta) sesion.poner(m.cuenta); // el botón de la cuenta se actualiza solo
     avisar(m.t, m);
   }
   const pedirHora = () => { if (ws?.readyState === 1) ws.send(JSON.stringify({ t: 'ping', c: performance.now() })); };
@@ -71,10 +74,8 @@ export function crearRed(id) {
     en(t, f) { if (!oyentes.has(t)) oyentes.set(t, []); oyentes.get(t).push(f); },
     async entrar(msg) {
       if (!ws || ws.readyState !== 1) await conectar();
-      // la sesión de la cuenta es la misma en todo el sitio (la guarda public/js/menu.js)
-      let token = null;
-      try { token = localStorage.getItem('sf-token'); } catch { /* sin almacenamiento */ }
-      ws.send(JSON.stringify({ ...msg, ...(token ? { token } : {}) }));
+      // la sesión de la cuenta es la misma en todo el sitio (public/cuenta/sesion.js)
+      ws.send(JSON.stringify({ ...msg, ...(sesion.token ? { token: sesion.token } : {}) }));
     },
     mandar(msg) { if (ws?.readyState === 1) ws.send(msg instanceof ArrayBuffer || ArrayBuffer.isView(msg) ? msg : JSON.stringify(msg)); },
     salir() { if (ws?.readyState === 1) ws.send('{"t":"salir"}'); clave = null; cerrar(); },

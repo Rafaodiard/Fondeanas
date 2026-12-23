@@ -58,7 +58,7 @@ p.ok { color: #9dffa0; margin: 0; min-height: 1.2em; }
 .carga { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6rem; padding: 2rem; text-align: center;
   background: radial-gradient(70% 60% at 50% 42%, #3f97ff 0%, transparent 70%), linear-gradient(180deg, #145ad0, #1b3592 45%, #150e3e); transition: opacity .4s; }
 .carga.fuera { opacity: 0; pointer-events: none; }
-.c-logo { font-family: var(--sf-titulo); font-size: max(48px, 11rem); line-height: 1; transform: skewX(-8deg); text-shadow: 0 .6rem 0 rgba(0,0,0,.3); display: flex; gap: 1.6rem; }
+.c-logo { font-family: var(--sf-titulo); font-size: max(48px, 11rem); line-height: 1; transform: skewX(-8deg); text-shadow: 0 .6rem 0 rgba(0,0,0,.3); display: flex; }
 .c-logo b { font-weight: 400; color: var(--sf-amarillo); }
 .c-barra { width: min(56rem, 80vw); height: max(8px, 1.4rem); border-radius: 1rem; background: rgba(4,10,40,.55); overflow: hidden; box-shadow: inset 0 0 0 2px rgba(255,255,255,.18); }
 .c-barra i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(180deg, #fff06a, #ffae12); transform: scaleX(0); transform-origin: 0 50%; transition: transform .25s; }
@@ -85,7 +85,7 @@ p.ok { color: #9dffa0; margin: 0; min-height: 1.2em; }
 .m-barra { flex: none; display: flex; align-items: center; gap: 1.6rem; height: max(52px, 6.8rem); padding: 0 2.4rem; background: linear-gradient(180deg, rgba(4,10,40,.82), rgba(4,10,40,.55)); border-bottom: 1px solid var(--sf-linea); }
 .m-juegos { font-weight: 800; font-size: max(11px, 1.3rem); letter-spacing: .04em; text-transform: uppercase; text-decoration: none; color: rgba(230,238,255,.9); padding: .8rem 1.2rem; border-radius: .7rem; border: 1px solid rgba(255,255,255,.18); white-space: nowrap; }
 .m-juegos:hover { color: #fff; background: rgba(255,255,255,.12); }
-.m-logo { display: flex; align-items: baseline; gap: .6rem; font-family: var(--sf-titulo); font-size: max(20px, 3.1rem); line-height: 1; letter-spacing: .02em; transform: skewX(-8deg); text-shadow: 0 .3rem 0 rgba(0,0,0,.35); white-space: nowrap; }
+.m-logo { display: flex; align-items: baseline; font-family: var(--sf-titulo); font-size: max(20px, 3.1rem); line-height: 1; letter-spacing: .02em; transform: skewX(-8deg); text-shadow: 0 .3rem 0 rgba(0,0,0,.35); white-space: nowrap; }
 .m-logo b { font-weight: 400; color: var(--sf-amarillo); }
 .m-pestanas { display: flex; align-self: stretch; flex: 1; min-width: 0; margin-left: 1rem; }
 .m-pestanas button { position: relative; background: none; border-radius: 0; padding: 0 1.8rem; font-size: max(14px, 2.1rem); letter-spacing: .06em; color: rgba(226,236,255,.82); white-space: nowrap; }
