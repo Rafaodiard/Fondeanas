@@ -35,6 +35,8 @@ const FILAS = {
   espera2: ['pico', 0, false, {}, 0.34, 'espera2'],
 };
 // Para mirar hacia dónde camina: hacia:GRADOS:VELOCIDAD[:mano[:ap|ag]] (0 adelante, 90 a la derecha), por ejemplo hacia:90:6.3:rifle:ap
+// En un piso que no es plano: loma:sube|baja|costado|escalera:VELOCIDAD
+const loma = (n) => { const [, f, v] = n.split(':'); return ['rifle', +v, false, { loma: f }, +v ? 0.5 / v : 0.3]; };
 const hacia = (n) => { const [, g, v, mano = 'rifle', como] = n.split(':'), a = g * Math.PI / 180, x = { vx: v * Math.sin(a), vz: v * Math.cos(a), agachado: como === 'ag' }; return [mano, +v, como === 'ap', x, 0.55 / v]; };
 const [salida, ...pedidas] = process.argv.slice(2);
 if (!salida) { console.log('uso: node tools/animaciones/laminas.mjs salida.jpg [filas...]\nfilas:', Object.keys(FILAS).join(' ')); process.exit(1); }
@@ -49,7 +51,7 @@ await p.addInitScript(() => { window.requestAnimationFrame = () => 0; });   // e
 await p.goto(`http://localhost:${PORT}/visor.html`);
 await p.waitForFunction(() => window.VISOR, null, { timeout: 60000, polling: 200 });
 const r = await p.evaluate(async ({ S, filas, ang, traje, mochila }) => {
-  const M = await import('/js/models.js'), R = await import('/js/rig.js'), v = window.VISOR, N = 8, err = [];
+  const T = await import('three'), M = await import('/js/models.js'), R = await import('/js/rig.js'), v = window.VISOR, N = 8, err = [];
   document.getElementById('panel').style.display = 'none'; v.scene.remove(v.pj); v.scene.fog = null; v.renderer.setPixelRatio(1); v.renderer.setSize(S, S);
   const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = N * S; cv.height = filas.length * S;
   const c = v.camera, a = ang * Math.PI / 180; c.fov = 36; c.aspect = 1; c.updateProjectionMatrix();
@@ -59,6 +61,13 @@ const r = await p.evaluate(async ({ S, filas, ang, traje, mochila }) => {
       cada ||= pj.userData.acts[x0.dance].dur / N;                           // un baile: la vuelta entera
       const saca = dispara === 'saca';
       M.setHeld(pj, saca ? null : mano, '#4fa3ff');
+      const F = { sube: (x, z) => -z * 0.45, baja: (x, z) => z * 0.45, costado: (x) => x * 0.45, escalera: (x, z) => Math.floor(-z / 0.32) * 0.2 }[x0.loma]; let piso = null;
+      if (F) {
+        const G = new T.BufferGeometry(), vs = [], h = 0.32, q = (a, b, c, d) => vs.push(...a, ...b, ...c, ...b, ...d, ...c), D = -60;
+        for (let i = -14; i < 60; i++) { const z0 = -i * h, z1 = z0 - h, e = 1e-4, y = (x, z) => F(x, z) - D; q([-2, y(-2, z0 - e), z0], [2, y(2, z0 - e), z0], [-2, y(-2, z1 + e), z1], [2, y(2, z1 + e), z1]); q([-2, y(-2, z1 + e), z1], [2, y(2, z1 + e), z1], [-2, y(-2, z1 - e), z1], [2, y(2, z1 - e), z1]); }
+        G.setAttribute('position', new T.Float32BufferAttribute(vs, 3)); G.computeVertexNormals(); piso = new T.Mesh(G, new T.MeshStandardMaterial({ color: '#b98f5e', side: 2, flatShading: true })); piso.receiveShadow = true; v.scene.add(piso);
+      }
+      const suelo = F && ((x, z) => F(x, z) + 60);
       const vxz = [x0.vx || 0, x0.vz ?? (x0 === 'arranca' ? 0 : vel)];
       let t = -prep, estado = x0 === 'caida' ? 'falling' : x0 === 'paracaidas' ? 'glider' : 'ground';
       const paso = (dt) => {
@@ -68,6 +77,7 @@ const r = await p.evaluate(async ({ S, filas, ang, traje, mochila }) => {
         const ka = typeof x0 === 'string' ? 1 - Math.exp(-14 * dt) : 1; vxz[0] += (quiere[0] - vxz[0]) * ka; vxz[1] += (quiere[1] - vxz[1]) * ka;
         const va = Math.hypot(...vxz);
         pj.position.z -= vxz[1] * dt; pj.position.x += vxz[0] * dt;
+        if (F) { const g = suelo(pj.position.x, pj.position.z); pj.position.y = x0.loma === 'escalera' && pj.position.y ? pj.position.y + (g - pj.position.y) * (1 - Math.exp(-14 * dt)) : g; x.suelo = suelo; }
         if (x0 === 'cae') { x.air = t < 0; x.vy = -18 - 25 * Math.min(0, t); pj.position.y = t < 0 ? -18 * t + 12.5 * t * t * -1 : 0; if (t < -0.6) pj.position.y = 6.3; }
         if (x0 === 'saltoIzq') { x.air = t > 0 && t < 0.68; x.vy = 8.5 - 25 * t; if (t < 0 && t > -0.05) pj.userData.phase = 0.6; }
         if (x0 === 'caida') pj.position.y -= 35 * dt; else if (x0 === 'paracaidas') { pj.position.y -= 6 * dt; pj.position.z -= 12 * dt; } else if (x0 === 'gira') pj.rotation.y += 5 * dt;
@@ -90,11 +100,11 @@ const r = await p.evaluate(async ({ S, filas, ang, traje, mochila }) => {
         v.renderer.render(v.scene, c); g.drawImage(v.renderer.domElement, i * S, f * S, S, S);
       }
       g.font = 'bold 15px sans-serif'; g.lineWidth = 3; g.strokeText(nombre, 6, f * S + 18); g.fillStyle = '#fff'; g.fillText(nombre, 6, f * S + 18);
-      v.scene.remove(pj);
+      v.scene.remove(pj); if (piso) v.scene.remove(piso);
     } catch (e) { err.push(`${nombre}: ${e.stack.slice(0, 300)}`); }
   });
   return { foto: cv.toDataURL('image/jpeg', 0.88), err };
-}, { S, filas: (pedidas.length ? pedidas : Object.keys(FILAS)).map((n) => [n, FILAS[n] || (n.startsWith('hacia:') && hacia(n)) || ['', 0, false, { dance: n }, 0, null, 0]]), ang: +(process.env.ANG || 35), traje: process.env.TRAJE || null, mochila: process.env.MOCHILA || null });
+}, { S, filas: (pedidas.length ? pedidas : Object.keys(FILAS)).map((n) => [n, FILAS[n] || (n.startsWith('hacia:') && hacia(n)) || (n.startsWith('loma:') && loma(n)) || ['', 0, false, { dance: n }, 0, null, 0]]), ang: +(process.env.ANG || 35), traje: process.env.TRAJE || null, mochila: process.env.MOCHILA || null });
 await b.close();
 r.err.forEach((e) => console.log('ERROR', e));
 fs.mkdirSync(path.dirname(path.resolve(salida)), { recursive: true }); fs.writeFileSync(salida, Buffer.from(r.foto.split(',')[1], 'base64')); console.log(salida);

@@ -48,7 +48,7 @@ export function crearVida(B) {
   return {
     huesos: TOCADOS.map((n) => B[n]).filter(Boolean).map((b) => ({ b, q: b.quaternion.clone(), p: b.position.clone() })), guardado: false,
     ang: 0, rumbo: 0, cad: 0, contra: 1, parado: true, girando: false, quieto: 0, oL: 0, oR: 0, dL: 0, dR: 0, paso: null, pasoT: 0, pasoDe: 0, pasoDur: 0.2,
-    yaw: null, vx: 0, vz: 0, banco: 0, cabeceo: 0, lx: 0, lz: 0, rapido: 0, frenaT: 9, corteT: 9,
+    yaw: null, vx: 0, vz: 0, banco: 0, cabeceo: 0, lx: 0, lz: 0, rapido: 0, frenaT: 9, corteT: 9, hL: 0, hR: 0, iL: 0, iR: 0, pisoHL: 0, pisoHR: 0, pisoIL: 0, pisoIR: 0, pisoBL: 0, pisoBR: 0, baja: 0,
     aire: false, vyMin: 0, caeT: 9, caeF: 0,
     gx: 0, gz: 0, gvx: 0, gvz: 0,
   };
@@ -300,29 +300,61 @@ export function vidaCaida(u, aire, vy, dt) {
 }
 
 const mundo = (o, v) => v.setFromMatrixPosition(o.matrixWorld);
-// Baja la cadera 'm' metros dejando los pies donde están.
-export function bajarCadera(u, char, m) {
+// Baja la cadera 'm' metros dejando los pies donde están, o donde diga el piso: cada pie sube hL / hR metros y se inclina
+// iL / iR (rad, + punta arriba).
+const PATAS = ['L', 'R'].map((l) => ({ l, pie: new THREE.Vector3(), rod: new THREE.Vector3(), q: new THREE.Quaternion() }));
+export function bajarCadera(u, char, m, hL = 0, hR = 0, iL = 0, iR = 0) {
   const B = u.B;
-  if (m < 0.003 || !B.pieL) return;
+  if (!B.pieL || (Math.abs(m) < 0.003 && Math.abs(hL) < 0.003 && Math.abs(hR) < 0.003 && Math.abs(iL) < 0.02 && Math.abs(iR) < 0.02)) return;
   char.updateWorldMatrix(true, false);
   u.pivote.updateMatrixWorld(true);
-  const patas = [[B.musloL, B.piernaL, B.pieL], [B.musloR, B.piernaR, B.pieR]].map((h) => {
-    const pie = mundo(h[2], new THREE.Vector3()), rod = mundo(h[1], new THREE.Vector3());
-    return { h, pie, rod, q: quatMundo(h[2], new THREE.Quaternion()) };
-  });
+  for (const P of PATAS) { mundo(B['pie' + P.l], P.pie); mundo(B['pierna' + P.l], P.rod); quatMundo(B['pie' + P.l], P.q); }
   // bajar en el mundo, pasado a los ejes del padre de la cadera
   quatMundo(B.hips.parent, _qp).invert();
   B.hips.position.add(_a.set(0, -m, 0).applyQuaternion(_qp));
   B.hips.updateMatrixWorld(true);
-  for (const { h, pie, rod, q } of patas) {
-    const sup = mundo(h[0], _a);
-    const polo = _b.copy(rod).sub(sup);
-    ik2(h[0], h[1], h[2], pie, polo);
+  for (const { l, pie, rod, q } of PATAS) {
+    const sup = B['muslo' + l], inf = B['pierna' + l], hp = B['pie' + l], i = l === 'L' ? iL : iR;
+    const polo = _b.copy(rod).sub(mundo(sup, _a));
+    pie.y += l === 'L' ? hL : hR;
+    if (Math.abs(i) > 0.01) q.premultiply(_qa.setFromAxisAngle(_a.set(1, 0, 0).applyQuaternion(char.quaternion), i));
+    ik2(sup, inf, hp, pie, polo);
     // el pie conserva su apoyo
-    quatMundo(h[2].parent, _qp).invert();
-    h[2].quaternion.copy(_qp.multiply(q));
-    h[2].updateMatrixWorld(true);
+    quatMundo(inf, _qp).invert();
+    hp.quaternion.copy(_qp.multiply(q));
+    hp.updateMatrixWorld(true);
   }
+}
+
+// ---------- Pies en el piso de verdad ----------
+// Solo para los de cerca (main.js pasa x.suelo): en una pendiente o una escalera cada pie va a la altura del piso que tiene
+// abajo, la suela se inclina con él y la cadera baja lo que pida el pie de más abajo. Se mira un pie por cuadro, así son dos
+// consultas del piso por personaje.
+const ESCALON = 0.5;
+export function vidaPiso(u, char, dt, suelo, speed) {
+  const V = u.vida, B = u.B;
+  if (suelo) {
+    const l = (V.turno = V.turno === 'L' ? 'R' : 'L'), pie = B['pie' + l], y = char.position.y;
+    pie.getWorldPosition(_a);
+    _b.set(0, 0, -1).applyQuaternion(char.quaternion);
+    let h = suelo(_a.x, _a.z, y + ESCALON) - y, p = suelo(_a.x + _b.x * 0.2, _a.z + _b.z * 0.2, y + ESCALON) - y;
+    if (!(Math.abs(h) < ESCALON)) h = p = 0;           // un borde o el vacío: como en lo plano
+    V['pisoH' + l] = h;
+    // el pie que viene en el aire no tira de la cadera; corriendo, el de atrás despega estirado y pide menos
+    V['pisoB' + l] = Math.max(0, -h) * (1 - escalon(0.12, 0.28, _a.y - y)) * (1 - 0.5 * escalon(1, 5, speed));
+    V['pisoI' + l] = Math.abs(p - h) < 0.17 ? Math.atan2(p - h, 0.2) : 0;     // más empinado es un escalón: pie plano
+  }
+  for (const l of 'LR') {
+    V['h' + l] = suave(V['h' + l], (suelo ? 1 : 0) * V['pisoH' + l], 16, dt);
+    V['i' + l] = suave(V['i' + l], (suelo ? 1 : 0) * V['pisoI' + l], 12, dt);
+  }
+  const { hL, hR, iL, iR } = V;
+  V.baja = suave(V.baja, suelo ? Math.max(V.pisoBL, V.pisoBR) : 0, speed > 1 ? 9 : 14, dt);
+  if (Math.abs(hL) < 0.008 && Math.abs(hR) < 0.008 && Math.abs(iL) < 0.03 && Math.abs(iR) < 0.03 && V.baja < 0.008) return;
+  bajarCadera(u, char, V.baja * 0.95, hL, hR, iL, iR);
+  // cuesta arriba el cuerpo se tira hacia la loma; cuesta abajo, un poco para atrás
+  const cuesta = clamp((iL + iR) / 2, -0.6, 0.6);
+  rotar(B.spine, _a.set(1, 0, 0).applyQuaternion(char.quaternion), -cuesta * (cuesta > 0 ? 0.3 : 0.15));
 }
 // IK de dos huesos sin crear objetos: lleva la punta a 'destino' con la articulación hacia 'polo'.
 const _S = new THREE.Vector3(), _C = new THREE.Vector3(), _H = new THREE.Vector3(), _dir = new THREE.Vector3(), _per = new THREE.Vector3(), _cod = new THREE.Vector3();

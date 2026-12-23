@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ASSETS, ANIMS } from './assets.js';
-import { rotar, fijarRaiz, quatMundo, crearVida, soltarHuesos, guardarHuesos, prepararVaiven, moverVida, vidaPiernas, vidaPies, vidaTorso, vidaCarrera, cabezaQuieta, lineaHombros, vidaCaida, bajarCadera, vidaGolpe, noHundirPies, sacudir, ik2 } from './cuerpoVivo.js';
+import { rotar, fijarRaiz, quatMundo, crearVida, soltarHuesos, guardarHuesos, prepararVaiven, moverVida, vidaPiernas, vidaPies, vidaTorso, vidaCarrera, cabezaQuieta, lineaHombros, vidaCaida, bajarCadera, vidaPiso, vidaGolpe, noHundirPies, sacudir, ik2 } from './cuerpoVivo.js';
 import { moverColgantes } from './colgantes.js';
 import { WEAPONS, CONSUMABLES, CARTUCHO_ANTES, CARTUCHO_DESPUES } from './items.js';
 
@@ -359,6 +359,7 @@ function smooth(cur, target, k, dt) {
 //      vx, vz: velocidad en los ejes del personaje (derecha, adelante); sin eso se toma que va para adelante
 //      agachado, nada, trepando (0..1; 0 = no) y trepaAlto (m), derribado, reviviendo, abreCofre
 //      usando: 'venda' | 'botiquin' | 'frasco' | 'bidon', edita (una construcción), tirando (apunta una granada)
+//      suelo: (x, z, y) → altura del piso (solo los de cerca: acomoda los pies en pendientes y escaleras)
 //      victoria, pose: un clip de cuerpo entero para el menú (Posa1, Posa2, Posa3, Saludo, Senalar) }
 // dance: el nombre del clip del baile (skins.js clipBaile; true = 'Baile'). Al empezar un baile su clip arranca de 0
 // (así la música y el baile van juntos).
@@ -703,6 +704,7 @@ function animar(char, state, speed, dt, aiming, x) {
   }
   vidaPiernas(u);
   vidaPies(u, char);
+  vidaPiso(u, char, dt, libre ? x.suelo : null, s);
   // el pecho acompaña el paso aunque las manos estén ocupadas (apuntando, apenas)
   vidaTorso(u, marcha, u.phase, aiming ? 0.25 : 1.1 * (1 - corriendo));
   // peso de la carrera: hombros contra la cadera, pisada, lo de las manos con retraso y la cabeza quieta

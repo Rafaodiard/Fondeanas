@@ -175,12 +175,13 @@ console.log('Armas: retroceso, levantar a la mira, mirar arriba y abajo');
   const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), de = (u, h) => u.B[h].getWorldPosition(V());
   const canon = (u) => Math.asin(V().set(0, 1, 0).applyQuaternion(u.B.arma.getWorldQuaternion(Q())).y) * 57.3, mano = (u) => u.B.arma.worldToLocal(de(u, 'manoL'));
   const cuadro = (c, ap, x = {}, tiro = false) => { if (tiro) c.userData.recoil = 1; rig.animateRig(c, 'ground', 0, 1 / 60, ap, { vx: 0, vz: 0, ...x }); c.updateMatrixWorld(true); };
-  // parado se mueve solo cerca de 1 cm: por eso 'vuelve' no es 0
   for (const [arma, hombroCm] of [['rifle', 0.8], ['pistola', 0.3], ['escopeta', 3], ['francotirador', 3], ['lanzacohetes', 2.5]]) {
-    const c = personaje(arma), u = c.userData; for (let i = 0; i < 90; i++) cuadro(c, true);
-    const h0 = de(u, 'brazoR'), m0 = mano(u); let atras = 0, vuelve = 0, suelta = 0;
-    for (let i = 0; i < 90; i++) { cuadro(c, true, {}, i === 0); const d = (de(u, 'brazoR').z - h0.z) * 100; atras = Math.max(atras, d); if (i === 80) vuelve = Math.abs(d); suelta = Math.max(suelta, mano(u).distanceTo(m0)); }
-    ok(atras > hombroCm && vuelve < 1.6 && suelta < 0.025, `${arma}: el hombro se va ${atras.toFixed(1)} cm para atrás y vuelve (${vuelve.toFixed(1)} cm; la mano izquierda se corre ${(suelta * 100).toFixed(1)} cm)`);
+    // el testigo respira igual pero no tira
+    const c = personaje(arma), u = c.userData, t = personaje(arma), w = t.userData; w.aire = u.aire; for (const n in u.acts) w.acts[n].clock = u.acts[n].clock;
+    for (let i = 0; i < 90; i++) { cuadro(c, true); cuadro(t, true); }
+    const m0 = mano(u); let atras = 0, vuelve = 0, suelta = 0;
+    for (let i = 0; i < 90; i++) { cuadro(c, true, {}, i === 0); cuadro(t, true); const d = (de(u, 'brazoR').z - de(w, 'brazoR').z) * 100; atras = Math.max(atras, d); if (i === 80) vuelve = Math.abs(d); suelta = Math.max(suelta, mano(u).distanceTo(m0)); }
+    ok(atras > hombroCm && vuelve < 0.3 && suelta < 0.025, `${arma}: el hombro se va ${atras.toFixed(1)} cm para atrás y vuelve (${vuelve.toFixed(1)} cm; la mano izquierda se corre ${(suelta * 100).toFixed(1)} cm)`);
   }
   const c = personaje('rifle'), u = c.userData; let auto = 0; for (let i = 0; i < 60; i++) cuadro(c, true);
   for (let i = 0; i < 120; i++) { cuadro(c, true, {}, i % 6 === 0); auto = Math.max(auto, Math.abs(canon(u))); }
@@ -192,6 +193,27 @@ console.log('Armas: retroceso, levantar a la mira, mirar arriba y abajo');
   for (let i = 0; i < 90; i++) cuadro(c, false);
   const y0 = de(u, 'arma').y; let sube = []; for (let i = 0; i < 40; i++) { cuadro(c, true); sube.push(de(u, 'arma').y); } const y1 = sube.at(-1), llega = sube.findIndex((y) => y > y0 + 0.9 * (y1 - y0)) / 60;
   ok(llega > 0.05 && llega < 0.16, `levanta el arma a la mira en ${llega.toFixed(2)} s`);
+}
+
+console.log('Pies en pendientes y escaleras (x.suelo)');
+{
+  const pisos = { plano: () => 0, subida: (x, z) => -z * 0.47, bajada: (x, z) => z * 0.47, 'de costado': (x) => x * 0.47, escalera: (x, z) => Math.floor(-z / 0.32) * 0.2 };
+  for (const [vel, nombre] of [[0, 'parado'], [3.5, 'al trote'], [7, 'corriendo']]) for (const p in pisos) {
+    // cuánto se despega o se hunde el pie más bajo respecto de su propio piso, contra lo que hace en lo plano
+    const f = pisos[p], mide = (con) => {
+      const c = personaje('rifle'), u = c.userData; let peor = 0, n = 0, y = null;
+      for (let i = 0; i < 200; i++) {
+        c.position.z -= vel / 60; const g = f(c.position.x, c.position.z); y = y === null ? g : y + (g - y) * 0.21; c.position.y = p === 'escalera' ? y : g;
+        rig.animateRig(c, 'ground', vel, 1 / 60, false, { vx: 0, vz: vel, suelo: con ? f : null });
+        if (i < 60) continue; c.updateMatrixWorld(true);
+        // el pie que apoya: el más cerca de su piso
+        const a = ['pieL', 'pieR'].map((h) => { const q = u.B[h].getWorldPosition(new THREE.Vector3()); return q.y - f(q.x, q.z) - (vel ? 0.1 : 0.132); }); const m = vel ? Math.min(...a) : Math.max(...a.map(Math.abs)); peor += Math.max(0, vel ? -m : m); n++;
+      }
+      return peor / n * 100;
+    };
+    const sin = mide(false), con = mide(true);
+    ok(con < (p === 'plano' ? 2.5 : vel === 7 ? 8 : 4) && con <= sin + 0.5, `${nombre}, ${p}: el pie erra por ${con.toFixed(1)} cm (sin acomodar ${sin.toFixed(1)})`);
+  }
 }
 
 console.log('Golpe y caída');
