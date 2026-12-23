@@ -338,6 +338,7 @@ function sacarBots(room) {
 function resetPlayer(p, room) {
   p.hp = 100; p.shield = 0; p.alive = true; p.kills = 0; p.killsP = 0; p.killsB = 0; p.premiada = 0; p.state = 'bus';
   p.pos = [...room.bus.from]; p.gatillo = {}; p.nTiro = 0; p.margen = null; p.tTormenta = 0; p.recarga = null; p.abriendo = null; p.lastSwing = 0; p.debil = null; p.use = null; p.auto = null; p.marca = null;
+  p.danio = 0; p.tiros = 0; p.aciertos = 0; p.puesto = 0; p.tMuerte = 0; // para la tabla del final
   p.slots = Array(SLOTS).fill(null);
   p.ammo = { ligera: 0, media: 0, pesada: 0, cartuchos: 0, cohetes: 0 };
   p.mats = { madera: MATS_INICIALES, piedra: MATS_INICIALES, metal: MATS_INICIALES };
@@ -359,6 +360,18 @@ function stormAt(storm, now) {
     }
   }
   return ph[ph.length - 1];
+}
+
+// Aviso al que pegó, antes de aplicar el daño: cuánto, si fue al escudo o a la cabeza, si le rompe el escudo (roto) y si lo
+// elimina (mato). Guarda el golpe en el que lo recibe, para contar cómo fue la eliminación.
+function avisarGolpe(room, attacker, target, dmg, head = false, rareza = undefined) {
+  const total = target.shield + target.hp;
+  attacker.danio = (attacker.danio || 0) + Math.min(dmg, total);
+  target.ultimoGolpe = { de: attacker.id, head, rareza };
+  send(attacker.ws, {
+    t: 'hitConfirm', id: target.id, dmg: Math.round(dmg), head, shield: target.shield > 0, pos: target.pos,
+    ...(target.shield > 0 && dmg >= target.shield ? { roto: true } : {}), ...(dmg >= total ? { mato: true } : {}),
+  });
 }
 
 // Aplica daño respetando el escudo. Devuelve true si murió.
@@ -399,8 +412,28 @@ function killPlayer(room, victim, killer, cause) {
   for (const [m, n] of Object.entries(victim.mats)) if (n > 0) drops.push({ kind: 'mat', m, count: n });
   victim.slots = Array(SLOTS).fill(null);
   if (room.world) spawnAround(room, drops, victim.pos[0], victim.pos[1], victim.pos[2]);
-  broadcast(room, { t: 'death', id: victim.id, by: killer ? killer.id : null, cause, players: [...room.players.values()].map(publicPlayer) });
+  // puesto en la tabla, cómo fue y cómo quedó el que lo eliminó
+  victim.puesto = [...room.players.values()].filter((p) => p.alive).length + 1;
+  victim.tMuerte = Date.now();
+  const g = killer && killer !== victim && victim.ultimoGolpe?.de === killer.id ? victim.ultimoGolpe : null;
+  const como = {
+    puesto: victim.puesto, total: Math.max(room.jugadoresInicio || 1, victim.puesto), danio: Math.round(victim.danio), seg: segundosDe(room, victim),
+    ...(killer && killer !== victim ? { dist: Math.round(dist3(killer.pos, victim.pos)), porHp: Math.ceil(killer.hp), porEscudo: Math.ceil(killer.shield) } : {}),
+    ...(g?.head ? { head: true } : {}), ...(g?.rareza !== undefined ? { rareza: g.rareza } : {}),
+  };
+  broadcast(room, { t: 'death', id: victim.id, by: killer ? killer.id : null, cause, ...como, players: [...room.players.values()].map(publicPlayer) });
   checkWinner(room);
+}
+
+const VUELVE_MS = 9000; // de la pantalla final a la sala
+// Cuánto aguantó en la partida, en segundos (desde que salió el bus)
+const segundosDe = (room, p) => Math.max(0, Math.round(((p.tMuerte || Date.now()) - room.bus.start) / 1000));
+// Tabla del final: primero los que quedaron en pie y después por puesto
+function tablaFinal(room) {
+  const filas = [...room.players.values()].filter((p) => p.alive || p.puesto).map((p) => ({
+    id: p.id, name: p.name, puesto: p.alive ? 1 : p.puesto, kills: p.kills, danio: Math.round(p.danio), tiros: p.tiros, aciertos: p.aciertos, seg: segundosDe(room, p),
+  }));
+  return filas.sort((a, b) => a.puesto - b.puesto || b.kills - a.kills || b.danio - a.danio);
 }
 
 function checkWinner(room) {
@@ -432,7 +465,7 @@ function endMatch(room, winner, botsVivos = 0) {
   room.phase = 'ended';
   room.winner = winner;
   for (const p of room.players.values()) if (p.alive) premiar(room, p, p.id === winner);
-  broadcast(room, { t: 'matchEnd', winner, players: [...room.players.values()].map(publicPlayer), ...(botsVivos ? { botsVivos } : {}) });
+  broadcast(room, { t: 'matchEnd', winner, tabla: tablaFinal(room), vuelveMs: VUELVE_MS, players: [...room.players.values()].map(publicPlayer), ...(botsVivos ? { botsVivos } : {}) });
   const n = room.partida;
   setTimeout(seguro('volver a la sala', () => {
     if (!rooms.has(room.code) || room.partida !== n) return;
@@ -441,7 +474,7 @@ function endMatch(room, winner, botsVivos = 0) {
     room.nav = null;
     for (const p of room.players.values()) { p.state = 'lobby'; p.alive = true; p.hp = 100; }
     broadcast(room, { t: 'room', room: roomInfo(room) });
-  }), 9000);
+  }), VUELVE_MS);
 }
 
 function tick() {
@@ -750,7 +783,8 @@ function handleGame(room, player, msg) {
         break;
       }
       // Impactos: lista de { pid | key | pz | auto, n (perdigones), nh (cuántos de esos fueron a la cabeza) }
-      let quedan = def.pellets;
+      let quedan = def.pellets, acerto = false;
+      player.tiros++;
       for (const h of Array.isArray(msg.hits) ? msg.hits.slice(0, def.pellets) : []) {
         if (!h || typeof h !== 'object' || quedan <= 0) continue;
         const n = Math.min(quedan, Math.max(1, Math.round(numero(h.n, 1, def.pellets, 1))));
@@ -773,10 +807,12 @@ function handleGame(room, player, msg) {
           const nh = Math.min(n, Math.round(numero(h.nh, 0, n, h.head ? n : 0)));
           let dmg = base * (n - nh + nh * def.head);
           if (def.pellets > 1) dmg *= Math.max(0.35, 1 - dist / def.range);
-          send(player.ws, { t: 'hitConfirm', id: target.id, dmg: Math.round(dmg), head: nh > 0, shield: target.shield > 0, pos: target.pos });
+          acerto = true;
+          avisarGolpe(room, player, target, dmg, nh > 0, it.rarity);
           damagePlayer(room, target, dmg, player, it.w);
         }
       }
+      if (acerto) player.aciertos++;
       break;
     }
     case 'swing': {
@@ -787,7 +823,7 @@ function handleGame(room, player, msg) {
       if (msg.pid) {
         const target = room.players.get(msg.pid);
         if (target && target.alive && target !== player && dist3(target.pos, player.pos) < PICKAXE.range + 2) {
-          send(player.ws, { t: 'hitConfirm', id: target.id, dmg: PICKAXE.damage, head: false, shield: target.shield > 0, pos: target.pos });
+          avisarGolpe(room, player, target, PICKAXE.damage);
           damagePlayer(room, target, PICKAXE.damage, player, 'pico');
         }
       } else if (msg.key) {
@@ -974,7 +1010,7 @@ function handleGame(room, player, msg) {
       const dx = target.pos[0] - a.x, dz = target.pos[2] - a.z, d = Math.hypot(dx, dz) || 1;
       darMargen(target, 45);
       send(target.ws, { t: 'empujon', v: [+(dx / d * v * 0.45 + a.vx * 0.35).toFixed(2), 7, +(dz / d * v * 0.45 + a.vz * 0.35).toFixed(2)] });
-      send(player.ws, { t: 'hitConfirm', id: target.id, dmg, head: false, shield: target.shield > 0, pos: target.pos });
+      avisarGolpe(room, player, target, dmg);
       damagePlayer(room, target, dmg, player, 'auto');
       break;
     }
@@ -1051,7 +1087,7 @@ function explode(room, attacker, at, def, base) {
     const d = dist3(target.pos, [at[0], at[1] - 0.9, at[2]]);
     if (d > def.splash) continue;
     const dmg = base * (1 - (d / def.splash) * 0.6);
-    if (target !== attacker) send(attacker.ws, { t: 'hitConfirm', id: target.id, dmg: Math.round(dmg), head: false, shield: target.shield > 0, pos: target.pos });
+    if (target !== attacker) avisarGolpe(room, attacker, target, dmg);
     damagePlayer(room, target, target === attacker ? dmg * 0.5 : dmg, attacker, 'lanzacohetes');
   }
   for (const s of [...room.world.structs.values()]) {
@@ -1104,7 +1140,7 @@ function danarAuto(room, a, dmg, atacante) {
     const d = dist3(target.pos, [a.x, a.y + 0.6, a.z]);
     if (d > 7) continue;
     const golpe = Math.round(70 * (1 - d / 7) + 10);
-    if (atacante && target !== atacante) send(atacante.ws, { t: 'hitConfirm', id: target.id, dmg: golpe, head: false, shield: target.shield > 0, pos: target.pos });
+    if (atacante && target !== atacante) avisarGolpe(room, atacante, target, golpe);
     damagePlayer(room, target, golpe, atacante && atacante !== target ? atacante : null, 'auto');
   }
   return true;

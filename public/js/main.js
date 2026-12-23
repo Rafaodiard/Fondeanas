@@ -17,7 +17,7 @@ import { sfx, setVolumen, setCanal } from './audio.js';
 import { crearSonidoJuego, superficieEn } from './sonidoJuego.js';
 import './sonidoMenu.js';
 import { setRigEnv, rigSaltear, rigGolpeado } from './rig.js';
-import { prepararIconos, iconoDe, iconoPico } from './iconos.js';
+import { prepararIconos, iconoDe } from './iconos.js';
 import {
   estadoCaida, fisicaAire, abrirParacaidas, puedeCerrar, cerrarParacaidas, PARACAIDAS, DESLIZ,
   puedeDeslizar, empezarDeslizar, terminarDeslizar, fisicaDeslizar, paramsRed, leerParams,
@@ -31,6 +31,7 @@ import { crearManejo } from './manejar.js';
 import { crearGolpes, objetivoDe, aMensaje } from './golpes.js';
 import { crearMapa } from './mapaHud.js';
 import { crearEfectos } from './efectos.js';
+import { crearHud } from './hud.js';
 import { acelerar as acelerarRayos } from './rayos.js';
 import { precalcularDeAPoco, actualizarDetalle, sinDetalle, estadisticas as detalleStats, DETALLE } from './detalle.js';
 import { detectarEquipo, nivelInicial, crearCalidad, NIVELES } from './calidad.js';
@@ -45,11 +46,8 @@ const canvas = $('game');
 const ui = {
   menu: $('menu'), lobby: $('lobby'), hud: $('hud'), name: $('name'), code: $('code'), menuError: $('menuError'),
   roomCode: $('roomCode'), playerList: $('playerList'), btnStart: $('btnStart'), waitHost: $('waitHost'),
-  center: $('center-msg'), alive: $('alive'), kills: $('kills'), storm: $('stormInfo'), minimap: $('minimap'),
-  killfeed: $('killfeed'), hpfill: $('hpfill'), hptext: $('hptext'), shieldfill: $('shieldfill'), shieldtext: $('shieldtext'),
-  hit: $('hitmarker'), damage: $('damage'), chatlog: $('chatlog'), chatInput: $('chatInput'), click: $('clickToPlay'),
-  slots: $('slots'), itemMano: $('itemMano'), prompt: $('prompt'), usebar: $('usebar'), usefill: $('usefill'), usetext: $('usetext'),
-  pickupFeed: $('pickupFeed'), buildbar: $('buildbar'), buildhint: $('buildhint'), structhp: $('structhp'), scope: $('scope'), dmgnums: $('dmgnums'), crosshair: $('crosshair'),
+  minimap: $('minimap'), damage: $('damage'), chatlog: $('chatlog'), chatInput: $('chatInput'), click: $('clickToPlay'),
+  slots: $('slots'), buildbar: $('buildbar'), buildhint: $('buildhint'), structhp: $('structhp'), scope: $('scope'), crosshair: $('crosshair'),
   autohud: $('autohud'), autovel: $('autovel'), autovida: $('autovida'), autoturbo: $('autoturbo'), autohint: $('autohint'),
   btnBots: $('btnBots'), botsResumenMenu: $('botsResumenMenu'), botsElegir: $('botsElegir'), botsTotal: $('botsTotal'), botsDif: $('botsDif'), botsResumen: $('botsResumen'), salaMapa: $('salaMapa'),
 };
@@ -139,11 +137,16 @@ const me = {
 let bus = null;
 let mouseDown = false, mouseClicked = false, locked = false, rmbDown = false;
 const effects = [];
-const dmgNums = [];
 let interact = null;
 // Construcción (construir.js): modo construcción, vista previa, edición y su HUD.
 const cons = crearConstruccion({ scene, camera, me, getWorld: () => world, getMyId: () => myId, sendMsg, ui, sfx, feed });
 // Daño visible (grietas y barra de vida) y punto débil del pico (golpes.js).
+// HUD de la partida (hud.js)
+const hud = crearHud({
+  camera, me, nameOf: (id) => nameOf(id), infoDe: (id) => (id === myId ? me : others.get(id)?.info), foto: fotoSkin,
+  teclaDe: (id) => teclaDe(id), anunciar: (titulo, sub) => fx.anunciar(titulo, sub, 'tormenta'),
+});
+const addDmgNum = (pos, dmg, color, clase = '', clave = '') => hud.danio(pos, dmg, { color, clase, clave });
 const golpes = crearGolpes({ scene, camera, me, getWorld: () => world, ui, sfx, cons, rayo: (o, d, r, n) => castRay(o, d, r, n), mirar: mirarPico, addDmgNum, sparks });
 // Autos (manejar.js): manejo, autos de los demás, subir y bajar, pose sentado y su HUD.
 const autos = crearManejo({
@@ -158,7 +161,7 @@ const autos = crearManejo({
     if (me.reloadSlot >= 0) { me.reloading = 0; me.reloadSlot = -1; stopWeaponAction(me.mesh); }
     if (me.desliz) terminarDeslizar(me);
     me.dance = false; mouseDown = false; rmbDown = false; me.aiming = false;
-    ui.prompt.classList.add('hidden');
+    hud.interaccion(null);
     updateSlots();
   },
   alBajar: () => updateSlots(),
@@ -168,7 +171,7 @@ const mapa = crearMapa({
   scene, camera, me, hud: ui.hud, minimapa: ui.minimap, others, autos, sendMsg, sfx,
   getWorld: () => world, getRoom: () => room, getBus: () => bus, getMyId: () => myId,
   rayo: (o, d, r) => castRay(o, d, r, 0.5).dist,
-  textoTormenta: () => ui.storm.textContent,
+  textoTormenta: () => $('stormInfo').parentNode.innerText.replace(/\s+/g, ' ').trim(),
   alAbrir: () => { document.exitPointerLock?.(); ui.click.classList.add('hidden'); },
   alCerrar: () => {
     if (PLAYING.includes(me.state)) canvas.requestPointerLock()?.catch?.(() => {});
@@ -332,11 +335,10 @@ function handle(m) {
     case 'swing': { const o = others.get(m.id); if (o) { o.mesh.userData.swing = 1; sfx.whiff(o.mesh.position); } break; }
     case 'boom': explosionFx(new THREE.Vector3().fromArray(m.at)); break;
     case 'hitConfirm':
-      ui.hit.classList.toggle('head', m.head);
-      ui.hit.classList.add('show');
-      setTimeout(() => ui.hit.classList.remove('show'), 90);
+      hud.golpe(m.mato ? 'baja' : m.head ? 'cabeza' : m.shield ? 'escudo' : 'cuerpo', m.roto);
+      if (m.roto) sfx.escudoRoto(v3arr(m.pos));
       sfx.hit(m.head, m.shield);
-      addDmgNum(new THREE.Vector3(m.pos[0], m.pos[1] + 2.2, m.pos[2]), m.dmg, m.head ? '#ffd23f' : m.shield ? '#6ec6ff' : '#ffffff');
+      addDmgNum(new THREE.Vector3(m.pos[0], m.pos[1] + 2.2, m.pos[2]), m.dmg, m.head ? '#ffd23f' : m.shield ? '#6ec6ff' : '#ffffff', '', `p${m.id}`);
       fx.golpeJugador(new THREE.Vector3(m.pos[0], m.pos[1] + (m.head ? 1.9 : 1.2), m.pos[2]), m.shield, m.head);
       break;
     case 'inv': onInventory(m); break;
@@ -414,18 +416,20 @@ function handle(m) {
       // el servidor no aceptó el movimiento (demasiado lejos de golpe): se vuelve a donde estaba
       if (['falling', 'glider', 'ground'].includes(me.state) && Array.isArray(m.p)) { me.pos.fromArray(m.p); me.vel.set(0, 0, 0); me.minVy = 0; }
       break;
-    case 'lleno': sfx.error(); feed('Inventario lleno: elegí qué cambiar (no el pico)', '#ff9f1c'); break;
+    case 'lleno': feed('Inventario lleno: elegí qué cambiar (no el pico)', '#ff9f1c'); break;
     case 'chat': if (m.id !== myId) sfx.mensaje(); addChat(`<b>${escapeHtml(m.name)}:</b> ${escapeHtml(m.text)}`); break;
   }
 }
 const v3 = (o) => new THREE.Vector3(o.x, o.y, o.z);
+const v3arr = (a) => new THREE.Vector3().fromArray(a);
 
 let nTiro = 0;
 const tirosEnViaje = []; // { n, slot, w }
+let danioT = 0;
 function onInventory(m) {
   const prevHp = me.hp + me.shield;
   if (m.hp + m.shield < prevHp - 0.5) {
-    ui.damage.classList.add('show'); setTimeout(() => ui.damage.classList.remove('show'), 120);
+    ui.damage.classList.add('show'); clearTimeout(danioT); danioT = setTimeout(() => ui.damage.classList.remove('show'), 120);
     if (!m.storm) { if (me.shield > 0 && m.shield <= 0) sfx.escudoRoto(); sfx.hurt(m.shield < me.shield && m.hp >= me.hp); }
   }
   if (m.storm) fx.danioTormenta(performance.now()); // el pulso violeta y el zumbido van una vez por segundo
@@ -438,10 +442,10 @@ function onInventory(m) {
   // munición no sube y baja mientras se tira y se recibe daño a la vez.
   while (tirosEnViaje.length && tirosEnViaje[0].n <= (m.nt || 0)) tirosEnViaje.shift();
   for (const v of tirosEnViaje) { const it = me.slots[v.slot]; if (it?.kind === 'weapon' && it.w === v.w && it.mag > 0) it.mag--; }
-  if (m.picked) { sfx.pickup(m.picked); feed(itemLabel(m.picked), itemColor(m.picked)); }
+  if (m.picked) { sfx.pickup(m.picked); hud.recogido(m.picked); }
   // munición y materiales que se agarraron solos al pasar cerca
-  if (Array.isArray(m.auto) && m.auto.length) { sfx.pickup(m.auto[0]); for (const it of m.auto) feed(itemLabel(it), itemColor(it)); }
-  if (m.gained) feed(`+${m.gained[1]} ${MATERIALS[m.gained[0]].name}`, MATERIALS[m.gained[0]].color);
+  if (Array.isArray(m.auto) && m.auto.length) { sfx.pickup(m.auto[0]); for (const it of m.auto) hud.recogido(it); }
+  if (m.gained) hud.recogido({ kind: 'mat', m: m.gained[0] }, m.gained[1]);
   if (me.reloadSlot >= 0 && me.slots[me.reloadSlot]?.kind === 'weapon' && me.slots[me.reloadSlot].mag >= WEAPONS[me.slots[me.reloadSlot].w].mag) { me.reloading = 0; me.reloadSlot = -1; }
   cons.autoMaterial(); // si se terminó el material elegido, pasa solo al siguiente que alcance
   updateHp(); updateSlots();
@@ -531,6 +535,7 @@ function showLobby() {
   ui.hud.classList.add('hidden');
   ui.lobby.classList.remove('hidden');
   me.state = 'lobby';
+  hud.reiniciar();
   if (me.mesh) me.mesh.visible = false;
   for (const o of others.values()) o.mesh.visible = false;
   if (bus) bus.visible = false;
@@ -574,7 +579,7 @@ function setupMatch(snap) {
   ui.menu.classList.add('hidden');
   ui.menu.classList.remove('sobre-sala');
   ui.hud.classList.remove('hidden');
-  ui.killfeed.innerHTML = '';
+  hud.reiniciar();
   cons.cancelar();
   golpes.reiniciar();
   Object.assign(me, {
@@ -609,58 +614,14 @@ function setupMatch(snap) {
   if (!locked) ui.click.classList.remove('hidden');
 }
 
-function showCenter(text, small = '') {
-  ui.center.innerHTML = text ? `${text}${small ? `<small>${small}</small>` : ''}` : '';
-}
-
-function updateHp() {
-  const hp = Math.max(0, me.hp);
-  ui.hpfill.style.width = `${hp}%`;
-  ui.hpfill.style.background = hp > 50 ? 'linear-gradient(#7cf27c,#34b234)' : hp > 25 ? 'linear-gradient(#ffe066,#f2b705)' : 'linear-gradient(#ff7b7b,#d62828)';
-  ui.hptext.textContent = Math.ceil(hp);
-  ui.shieldfill.style.width = `${Math.max(0, me.shield)}%`;
-  ui.shieldtext.textContent = Math.ceil(me.shield);
-}
+function showCenter(titulo, sub = '') { hud.decir(titulo, sub); }
+function updateHp() { hud.vida(); }
 
 function heldItem() { return me.sel >= 0 ? me.slots[me.sel] : null; }
 
 
 function updateSlots() {
-  const cells = [];
-  const foto = (url) => (url ? `<img class="ic" src="${url}" alt="" draggable="false">` : '');
-  // con foto, el nombre no entra en el lugar: queda de título y se muestra el de lo que tenés en la mano (itemMano)
-  const conFoto = (url) => (url ? ' foto' : '');
-  cells.push(`<div class="slot${conFoto(iconoPico())} ${me.sel === -1 && !me.build ? 'active' : ''}" title="Pico"><span class="k">${escapeHtml(teclaDe('pico'))}</span>${foto(iconoPico())}<span class="n">${iconoPico() ? '' : '⛏ '}Pico</span></div>`);
-  for (let i = 0; i < SLOTS; i++) {
-    const it = me.slots[i];
-    let inner = '', clase = '', titulo = '';
-    if (it) {
-      clase = conFoto(iconoDe(it));
-      titulo = ` title="${escapeHtml(itemLabel(it))}"`;
-      const col = itemColor(it);
-      if (it.kind === 'weapon') {
-        const def = WEAPONS[it.w];
-        const ammo = me.reloadSlot === i && me.reloading > 0 ? '…' : `${it.mag}/${me.ammo[def.ammo] || 0}`;
-        inner = `<span class="rar" style="--c:${col}"></span>${foto(iconoDe(it))}<span class="a">${ammo}</span><span class="n">${def.name}</span>`;
-      } else {
-        inner = `<span class="rar" style="--c:${col}"></span>${foto(iconoDe(it))}<span class="a">×${it.count}</span><span class="n">${CONSUMABLES[it.c].name}</span>`;
-      }
-    }
-    cells.push(`<div class="slot${clase} ${me.sel === i && !me.build ? 'active' : ''}"${titulo}><span class="k">${escapeHtml(teclaDe('ranura' + (i + 1)))}</span>${inner}</div>`);
-  }
-  ui.slots.innerHTML = cells.join('');
-  // nombre de lo que tenés en la mano, al costado de la barra (con la rareza si es un arma)
-  const mano = heldItem();
-  ui.itemMano.classList.toggle('hidden', !!me.build);
-  if (!mano) ui.itemMano.innerHTML = 'Pico';
-  else if (mano.kind === 'weapon') ui.itemMano.innerHTML = `${escapeHtml(WEAPONS[mano.w].name)}<small style="--c:${RARITIES[mano.rarity].color}">${escapeHtml(RARITIES[mano.rarity].name)}</small>`;
-  else ui.itemMano.innerHTML = escapeHtml(CONSUMABLES[mano.c].name);
-  document.querySelectorAll('.mat').forEach((el) => {
-    const m = el.dataset.m;
-    el.querySelector('i').style.background = MATERIALS[m].color;
-    el.querySelector('span').textContent = me.mats[m] || 0;
-    el.classList.toggle('active', m === me.mat);
-  });
+  hud.inventario();
   cons.hud(); // barra de piezas arriba del inventario y ayuda de construcción
   // Lo que tiene en la mano
   if (me.mesh) {
@@ -672,21 +633,14 @@ function updateSlots() {
   }
 }
 
-function feed(text, color) {
-  const d = document.createElement('div');
-  d.textContent = text;
-  d.style.borderLeftColor = color;
-  ui.pickupFeed.append(d);
-  while (ui.pickupFeed.children.length > 5) ui.pickupFeed.firstChild.remove();
-  setTimeout(() => d.remove(), 3000);
-}
+// Mensaje corto para el jugador: algo que no se puede hacer, o un cambio que conviene saber
+function feed(text, color) { if (color === '#ff6b6b' || color === '#ff9f1c') sfx.error(); hud.aviso(text, color); }
 
 function nameOf(id) {
   if (id === myId) return me.name || 'Vos';
   return others.get(id)?.info?.name || '???';
 }
 
-const CAUSES = { storm: 'la tormenta', fall: 'una caída', pico: 'Pico', auto: 'un auto' };
 function onDeath(m) {
   mapa.quitar(m.id); // la marca de un eliminado se va
   {
@@ -700,19 +654,13 @@ function onDeath(m) {
     const o = others.get(p.id);
     if (o) o.info = p;
   }
-  const env = m.cause === 'storm' || m.cause === 'fall' || !m.by;
-  const how = WEAPONS[m.cause]?.name || (m.cause === 'auto' ? 'Auto' : CAUSES[m.cause]) || '';
-  const line = m.cause === 'salio' ? `${escapeHtml(nameOf(m.id))} salió de la partida` : env ? `${escapeHtml(nameOf(m.id))} fue eliminado por ${CAUSES[m.cause] || 'el entorno'}` : `${escapeHtml(nameOf(m.by))} <small>[${how}]</small> ${escapeHtml(nameOf(m.id))}`;
-  const div = document.createElement('div');
-  div.innerHTML = line;
-  ui.killfeed.prepend(div);
-  setTimeout(() => div.remove(), 7000);
-  if (m.by === myId && m.id !== myId) { sfx.elim(); showCenter(''); ui.center.innerHTML = `<small>Eliminaste a ${escapeHtml(nameOf(m.id))}</small>`; setTimeout(() => { if (ui.center.innerHTML.includes('Eliminaste')) showCenter(''); }, 2500); }
+  hud.anotar(m, myId);
+  if (m.by === myId && m.id !== myId) { sfx.elim(); hud.golpe('baja'); hud.eliminaste(m); }
   if (m.id === myId) {
     me.state = 'dead'; me.hp = 0; me.shield = 0; updateHp();
-    me.mesh.visible = false; cons.cancelar(); me.auto = null;
-    const alive = m.players.filter((p) => p.alive).length;
-    showCenter('ELIMINADO', `${env ? `Te eliminó ${CAUSES[m.cause] || 'el entorno'}` : `Te eliminó ${escapeHtml(nameOf(m.by))}`} · Puesto #${alive + 1} · Clic para ver a otro jugador`);
+    me.mesh.visible = false; cons.cancelar(); me.auto = null; me.use = null;
+    showCenter('');
+    hud.eliminado(m, myId);
     sfx.derrota();
     startSpectating(m.by);
   } else {
@@ -725,10 +673,7 @@ function onDeath(m) {
 function onMatchEnd(m) {
   for (const p of m.players) { const o = others.get(p.id); if (o) o.info = p; }
   if (m.winner === myId) sfx.victoria();
-  if (m.winner === myId) showCenter('🏆 ¡ÚLTIMO EN PIE!', `Ganaste con ${me.kills} ${me.kills === 1 ? 'eliminación' : 'eliminaciones'} · Volviendo a la sala…`);
-  else if (m.winner) showCenter(`Ganó ${escapeHtml(nameOf(m.winner))}`, 'Volviendo a la sala…');
-  else if (m.botsVivos) showCenter('Fin de la partida', `Quedaban ${m.botsVivos} ${m.botsVivos === 1 ? 'bot' : 'bots'} en pie · Volviendo a la sala…`);
-  else showCenter('Fin de la partida', 'Volviendo a la sala…');
+  hud.fin(m, myId);
   if (me.state !== 'dead') me.state = 'ended';
 }
 
@@ -755,7 +700,7 @@ const contexto = () => (me.state === 'auto' ? 'vehiculo' : cons.contexto());
 canvas.addEventListener('click', () => {
   sfx.unlock();
   if (configAbierta()) return;
-  if (me.state === 'dead') { startSpectating(); return; }
+  if (me.state === 'dead') { hud.cerrarEliminado(); startSpectating(); return; }
   if (!locked && PLAYING.includes(me.state)) canvas.requestPointerLock();
 });
 document.addEventListener('pointerlockchange', () => {
@@ -1043,22 +988,19 @@ function updateCofre() {
   }
 }
 function updatePrompt() {
-  if (abriendo) {
-    const pct = Math.min(100, (abriendo.t / CHEST_HOLD) * 100).toFixed(1);
-    ui.prompt.classList.remove('hidden');
-    ui.prompt.innerHTML = `<b>${escapeHtml(teclaDe('interactuar'))}</b> Abriendo cofre…<span class="carga"><i style="width:${pct}%"></i></span>`;
-    return;
-  }
+  const tecla = teclaDe('interactuar');
+  if (abriendo) { hud.interaccion({ tecla, icono: 'cofre', color: '#ffd23f', titulo: 'Abriendo cofre…', carga: abriendo.t / CHEST_HOLD }); return; }
   interact = findInteract();
-  if (!interact) { ui.prompt.classList.add('hidden'); return; }
-  ui.prompt.classList.remove('hidden');
-  const tecla = escapeHtml(teclaDe('interactuar'));
-  if (interact.kind === 'chest') ui.prompt.innerHTML = `<b>${tecla}</b> Mantené para abrir el cofre`;
-  else if (interact.kind === 'auto') ui.prompt.innerHTML = `<b>${tecla}</b> ${interact.maneja ? 'Manejar' : 'Subir al auto'}`;
+  if (!interact) hud.interaccion(null);
+  else if (interact.kind === 'chest') hud.interaccion({ tecla, icono: 'cofre', color: '#ffd23f', titulo: 'Mantené para abrir el cofre' });
+  else if (interact.kind === 'auto') hud.interaccion({ tecla, icono: 'auto', titulo: interact.maneja ? 'Manejar' : 'Subir al auto' });
   else {
-    const it = interact.it;
-    const full = it.kind === 'weapon' && me.slots.every(Boolean);
-    ui.prompt.innerHTML = `<b>${tecla}</b> ${full ? 'Cambiar por' : 'Agarrar'} <span style="color:${itemColor(it)}">${escapeHtml(itemLabel(it))}</span>`;
+    const it = interact.it, arma = it.kind === 'weapon';
+    hud.interaccion({
+      tecla, color: itemColor(it), url: iconoDe(it), rareza: arma ? it.rarity : undefined,
+      sub: `${arma && me.slots.every(Boolean) ? 'Cambiar por' : 'Agarrar'}${arma ? ` · ${RARITIES[it.rarity].name}` : ''}`,
+      titulo: arma ? WEAPONS[it.w].name : itemLabel(it), datos: hud.comparar(it),
+    });
   }
 }
 
@@ -1075,15 +1017,11 @@ function startUse() {
 function cancelUse() {
   me.use = null;
   sendMsg({ t: 'useCancel' });
-  ui.usebar.classList.add('hidden');
 }
 function updateUse(dt) {
-  if (!me.use) { ui.usebar.classList.add('hidden'); return; }
+  if (!me.use) return;
   me.use.t += dt;
-  ui.usebar.classList.remove('hidden');
-  ui.usefill.style.width = `${Math.min(100, (me.use.t / me.use.total) * 100)}%`;
-  ui.usetext.textContent = `${CONSUMABLES[me.use.c].name} ${Math.max(0, me.use.total - me.use.t).toFixed(1)}s`;
-  if (me.use.t >= me.use.total) { sendMsg({ t: 'useEnd' }); me.use = null; ui.usebar.classList.add('hidden'); }
+  if (me.use.t >= me.use.total) { sendMsg({ t: 'useEnd' }); me.use = null; }
 }
 
 // ---------- Disparo / pico ----------
@@ -1314,16 +1252,6 @@ function escombros(a, color) {
 }
 function sparks(at, color, n = 6) { fx.chispas(at, color, n); }
 
-function addDmgNum(pos, dmg, color, cls = '') {
-  if (!opcion('numerosDanio')) return;
-  const el = document.createElement('div');
-  el.textContent = dmg;
-  el.style.color = color;
-  if (cls) el.className = cls;
-  ui.dmgnums.append(el);
-  dmgNums.push({ el, pos: pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.8, 0, 0)), life: 0.9 });
-}
-
 function updateEffects(dt) {
   for (let i = effects.length - 1; i >= 0; i--) {
     const e = effects[i];
@@ -1332,17 +1260,6 @@ function updateEffects(dt) {
     if (e.rocket) { e.obj.position.lerpVectors(e.from, e.to, Math.min(1, k)); fx.humoCohete(e.obj.position, dt); }
     else if (e.vel) { e.vel.y -= 15 * dt; e.obj.position.addScaledVector(e.vel, dt); }
     if (e.life <= 0) { scene.remove(e.obj); effects.splice(i, 1); }
-  }
-  const w = window.innerWidth, h = window.innerHeight;
-  for (let i = dmgNums.length - 1; i >= 0; i--) {
-    const d = dmgNums[i];
-    d.life -= dt;
-    d.pos.y += dt * 1.2;
-    const p = d.pos.clone().project(camera);
-    d.el.style.left = `${(p.x * 0.5 + 0.5) * w}px`;
-    d.el.style.top = `${(-p.y * 0.5 + 0.5) * h}px`;
-    d.el.style.opacity = p.z < 1 ? Math.min(1, d.life * 2) : 0;
-    if (d.life <= 0) { d.el.remove(); dmgNums.splice(i, 1); }
   }
 }
 
@@ -1499,6 +1416,7 @@ function updateOthers(dt) {
     const recortado = o.mesh.userData.recorte && o.vis;
     o.vis = vis;
     o.mesh.visible = vis;
+    o.tag.visible = !(me.state === 'dead' && me.spectate === id); // al que mirás no le hace falta: está en la franja de abajo
     if (!vis) continue;
     // sentado en un auto: va donde está el asiento (manejar.js)
     if (autos.sentarOtro(id, o.mesh, dt)) { o.speed = 0; o.vy = 0; continue; }
@@ -1642,30 +1560,29 @@ function updateCrosshair(dt, scoped) {
 function updateStorm(t) {
   if (!room?.storm || room.phase === 'lobby') return null;
   const s = stormAt(t);
-  const sec = Math.max(0, Math.ceil(s.wait));
-  ui.storm.textContent = s.moving ? `🌀 La tormenta avanza · ${sec}s` : s.wait > 0 ? `🌀 Se cierra en ${sec}s` : '🌀 Tormenta final';
+  hud.tormenta(s);
   return s;
 }
 
+let enAire = false; // el cartel del bus o de la altura está puesto
 function updateHud(t) {
   const alive = room.players.filter((p) => (p.id === myId ? me.state !== 'dead' && me.hp > 0 : others.get(p.id)?.info?.alive !== false && others.get(p.id)?.state !== 'dead')).length;
-  ui.alive.textContent = `👤 ${alive} vivos`;
-  ui.kills.textContent = `💀 ${me.kills}`;
+  hud.topes(alive, me.kills);
   if (me.state === 'bus') {
+    enAire = true;
     const left = (room.bus.start - t) / 1000;
     const mp = room.mapa;
     const sub = mp && !mp.entera ? `${mp.nombre} para ${mp.n} jugadores · Elegí dónde caer mirando el mapa` : 'Elegí dónde caer mirando el mapa';
     if (left > 0) showCenter(`Despegue en ${Math.ceil(left)}`, sub);
-    else ui.center.innerHTML = `<small>Apretá ${escapeHtml(teclaDe('saltar').toUpperCase())} para saltar del bus</small>`;
+    else hud.decir('', 'Saltar del bus', { tecla: teclaDe('saltar'), abajo: true });
   } else if (me.state === 'falling' || me.state === 'glider') {
     // altura y qué hace la tecla de saltar; debajo del límite el paracaídas ya no se cierra
     const alt = Math.round(alturaSuelo());
-    const tecla = escapeHtml(teclaDe('saltar').toUpperCase());
-    const que = me.state === 'falling' ? `${tecla} abre el paracaídas`
-      : !me.paraBloq && alt >= PARACAIDAS.LIMITE ? `${tecla} lo cierra` : '';
-    ui.center.innerHTML = `<small class="altura">${alt} m${que ? ' · ' + que : ''}</small>`;
-  } else if ((me.state === 'ground' || me.state === 'auto') && (ui.center.innerHTML.includes('altura') || ui.center.innerHTML.includes('bus'))) showCenter('');
-  if (me.state === 'ground') updatePrompt(); else { cancelarCofre(); ui.prompt.classList.add('hidden'); }
+    const que = me.state === 'falling' ? 'Abrir el paracaídas' : !me.paraBloq && alt >= PARACAIDAS.LIMITE ? 'Cerrar el paracaídas' : '';
+    hud.decir(`${alt} m`, que, { tecla: que ? teclaDe('saltar') : '', abajo: true });
+    enAire = true;
+  } else if (enAire && (me.state === 'ground' || me.state === 'auto')) { enAire = false; showCenter(''); }
+  if (me.state === 'ground') updatePrompt(); else { cancelarCofre(); hud.interaccion(null); }
   autos.hud();
 }
 
@@ -1693,6 +1610,7 @@ function frame() {
     tormentaAhora = updateStorm(t);
     mapa.update(dt, t, tormentaAhora, NIVELES[calidad.nivel].miniHz);
     updateHud(t);
+    hud.update(dt);
     sonido.update(dt, t, tormentaAhora);
     sendTimer -= dt;
     if (sendTimer <= 0 && ['falling', 'glider', 'ground', 'auto'].includes(me.state)) {
@@ -1765,7 +1683,7 @@ import * as ITEMS from "./items.js";
 window.__WEAPONS = ITEMS.WEAPONS;
 window.__game = {
   calidad: () => calidad, fijarOpcion,
-  detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, fx, stormAt: (t) => (room?.storm ? stormAt(t ?? now()) : null), selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, autos, golpes, castRay, mapa,
+  detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, fx, stormAt: (t) => (room?.storm ? stormAt(t ?? now()) : null), selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, autos, golpes, castRay, mapa, hud,
   ruleta, empezarBaile, musica,
   get room() { return room; }, get world() { return world; }, get abriendo() { return abriendo; },
 };
