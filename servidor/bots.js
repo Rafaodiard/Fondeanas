@@ -12,6 +12,7 @@
 import { WEAPONS, CONSUMABLES, AMMO, RARITIES, GRID, PICKAXE, BUILD_COST, CHEST_HOLD, RECOGER_SOLO, seRecogeSolo, weaponReload, tirosPorSegundo } from '../public/js/items.js';
 import { cajaPieza, nivelGrilla } from '../public/js/construccion.js';
 import { alcanza, centroDe, distanciaVano } from '../public/js/puertas.js';
+import { alAlcance } from '../public/js/lugarLoot.js';
 import { CAIDA, PARACAIDAS } from '../public/js/caida.js';
 import { BOT_DIFICULTADES } from '../public/js/opcionesBots.js';
 import { Navegacion } from './navegacion.js';
@@ -529,7 +530,7 @@ function seguirMeta(room, p, ctx) {
       }
       return irA(room, p, m.punto, ctx, m.clave, 0.5);
     }
-    if (dist2(B.p, it) < RANGO_AGARRAR && Math.abs(it.y - B.p.y) < 1.6) {
+    if (dist2(B.p, it) < RANGO_AGARRAR && Math.abs(it.y - B.p.y) < 1.6 && alAlcance(room.world, B.p, it)) {
       const slot = peorSlot(p, it);
       ctx.handleGame(room, p, { t: 'pickup', id: it.id, slot });
       if (room.items.has(m.id) && room.items.get(m.id) === it) B.ignorar.set(m.clave, now + 30000);
@@ -541,7 +542,7 @@ function seguirMeta(room, p, ctx) {
   if (m.tipo === 'cofre') {
     const c = room.chests[m.idx];
     if (!c || c.open) { B.abriendo = null; B.meta = null; B.piensaEn = 0; return null; }
-    if (dist2(B.p, c) < RANGO_AGARRAR - 0.3 && Math.abs(c.y - B.p.y) < 1.6) {
+    if (dist2(B.p, c) < RANGO_AGARRAR - 0.3 && Math.abs(c.y - B.p.y) < 1.6 && alAlcance(room.world, B.p, c)) {
       // como las personas: mantiene la tecla CHEST_HOLD segundos quieto al lado del cofre
       // (si se fue a pelear en el medio, vuelve a empezar)
       if (B.abriendo?.m !== m || now - B.abriendo.visto > 300) {

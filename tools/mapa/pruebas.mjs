@@ -134,6 +134,7 @@ const llegar = (name, opts, ruta, yMin) => {
 };
 llegar('tanqueAgua', {}, [{ x: 4.2, y: 0.06, z: 5.2 }, { x: -3.6, y: 0, z: 5.2 }, { x: -4.0, y: 0, z: 4.0 }, { x: -4.0, y: 0, z: -2.3 }, { x: -2.4, y: 0, z: -2.3 }], 8.9);
 llegar('torreVigia', {}, [{ x: -1.0, y: 0.06, z: 1.5 }, { x: 0.65, y: 0, z: 1.8 }, { x: 0.65, y: 0, z: 8.0 }, { x: 2.15, y: 0, z: 8.0 }, { x: 2.15, y: 0, z: 1.5 }, { x: 0, y: 0, z: 0 }], 7.9);
+llegar('silo', {}, [{ x: -5.2, y: 0.1, z: 3.75 }, { x: 3.75, y: 0, z: 3.75 }, { x: 3.75, y: 0, z: -3.75 }, { x: -3.75, y: 0, z: -3.75 }, { x: -3.75, y: 0, z: 3.75 }], 12);
 // 5) Todo el loot y los cofres de cada estructura se alcanzan caminando (grilla de lugares donde cabe el jugador).
 const alcances = []; // [nombre, opciones, resultado] (los reusan las pruebas visuales)
 function alcance(name, opts = {}, entrada = 0) {

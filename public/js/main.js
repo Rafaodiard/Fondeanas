@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { World, makeStructMesh, MODEL } from './world.js';
 import { PUERTA, alcanza, aperturaPara, centroDe, distanciaVano } from './puertas.js';
 import { loadAssets, cloneAsset, ASSETS } from './assets.js';
+import { alAlcance } from './lugarLoot.js';
 import { createChest, abrirCofre, cofrePirata, animarLoot, dibujarLucesLoot, luzLoot, modelosJuntos } from './loot.js';
 import { createCharacter, animateCharacter, createBus, createNameTag, createItemMesh, setHeld, weaponAction, stopWeaponAction, weaponShot, vestirPersonaje } from './models.js';
 import { avanzarAspecto } from './aspecto.js';
@@ -1328,6 +1329,17 @@ function dropHeld() {
 }
 
 // ---------- Interacción (agarrar / abrir) ----------
+// Lo que está del otro lado de una pared no se ofrece (el servidor tampoco lo da). La cuenta se guarda un ratito:
+// findInteract corre en cada cuadro y alrededor puede haber varias armas tiradas.
+const alcances = new Map(); // clave -> { v, hasta }
+function llego(clave, at) {
+  const t = performance.now(), a = alcances.get(clave);
+  if (a && t < a.hasta) return a.v;
+  if (alcances.size > 60) alcances.clear();
+  const v = alAlcance(world, me.pos, at);
+  alcances.set(clave, { v, hasta: t + 120 });
+  return v;
+}
 function findInteract() {
   if (me.state !== 'ground') return null;
   if (me.caido) return puertaCerca(); // derribado solo puede abrir y cerrar puertas
@@ -1342,12 +1354,12 @@ function findInteract() {
     // Preferir lo que se está mirando.
     const to = new THREE.Vector3(e.it.x - camera.position.x, e.it.y + 0.4 - camera.position.y, e.it.z - camera.position.z).normalize();
     const score = d - to.dot(camDir) * 1.5;
-    if (score < bd) { bd = score; best = { kind: 'item', id, it: e.it }; }
+    if (score < bd && llego(id, e.it)) { bd = score; best = { kind: 'item', id, it: e.it }; }
   }
   world.chestSpots.forEach((c, idx) => {
     if (world.chestMeshes[idx].userData.open || cofrePedido(idx)) return;
     const d = Math.hypot(c.x - me.pos.x, c.z - me.pos.z);
-    if (d < PICKUP_RANGE && Math.abs(c.y - me.pos.y) < 2.5 && d - 1 < bd) { bd = d - 1; best = { kind: 'chest', idx }; }
+    if (d < PICKUP_RANGE && Math.abs(c.y - me.pos.y) < 2.5 && d - 1 < bd && llego(`c${idx}`, c)) { bd = d - 1; best = { kind: 'chest', idx }; }
   });
   const caja = suministros.cercano();
   if (caja && !cofrePedido(`s${caja.id}`) && caja.d - 1 < bd) { bd = caja.d - 1; best = { kind: 'suministro', id: caja.id }; }
@@ -1434,7 +1446,7 @@ function cancelarCofre() {
 function sigueCerca() {
   if (abriendo.sum) return suministros.cercano()?.id === abriendo.sum;
   const c = world.chestSpots[abriendo.idx];
-  return c && Math.hypot(c.x - me.pos.x, c.z - me.pos.z) < PICKUP_RANGE && Math.abs(c.y - me.pos.y) < 2.5 && !world.chestMeshes[abriendo.idx].userData.open;
+  return c && Math.hypot(c.x - me.pos.x, c.z - me.pos.z) < PICKUP_RANGE && Math.abs(c.y - me.pos.y) < 2.5 && !world.chestMeshes[abriendo.idx].userData.open && llego(`c${abriendo.idx}`, c);
 }
 function updateCofre() {
   if (!abriendo) return;
