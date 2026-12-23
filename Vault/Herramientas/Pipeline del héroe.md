@@ -1,6 +1,6 @@
 # Pipeline del héroe
 
-Volver a [[Inicio]] · resultado: `personaje.glb` ([[Modelos GLB]]) · en el juego: [[rig.js]]
+Volver a [[Inicio]] · resultado: `personaje.glb`, `cuerpos.glb` y `ropa.glb` ([[Modelos GLB]]) · en el juego: [[rig.js]]
 
 Scripts de Blender en `tools/blender/`, que se ejecutan en Blender (5.x) en el mismo espacio de nombres. Casi todos requieren [[sf_tools.py]] cargado antes (`builtins.SF`).
 
@@ -22,6 +22,33 @@ Scripts de Blender en `tools/blender/`, que se ejecutan en Blender (5.x) en el m
 | `brazos_choque.py` | Control de calidad sin render: cuánto se meten los brazos y las manos en el resto del cuerpo, cuadro por cuadro. Deforma la malla por código (skinning de 4 pesos como three.js); un vértice del brazo está adentro si los rayos en los 6 ejes chocan primero con la cara de atrás del cuerpo. Arma las mismas mezclas que [[rig.js]] (piernas de la locomoción, torso del arma, brazo izquierdo libre con pico u objeto) y dobla la columna en todo el recorrido de la mira, no solo en los topes. `control_brazos()` imprime una línea por clip y combinación (derecho, abajo y arriba) y devuelve las que pasan `LIMITE` (1,5 cm). La axila apretada da 0,6-1 cm siempre; no se ve. Requiere `heroe_clips.py` y `heroe_recargas.py`. |
 
 Para el juego, los GLB nuevos se comprimen con `gltf-transform meshopt`.
+
+## Cuerpo v2 (2026-12-23)
+
+El personaje del juego ya no sale de `heroe_export.py`: se arma por código a partir de la malla vieja (el `personaje.glb` del commit `8012f53`, que `entorno.py` saca solo de git), con **el mismo esqueleto de 53 huesos, la misma altura y los mismos clips**. Todo de cero, unos 3 minutos:
+
+    TALLER=/carpeta PYTHON=/venv/bin/python sh tools/blender/heroe_armar.sh            (o solo: ropa · cuerpos atlas guardar)
+
+Hace falta un Python con `bpy`, `numpy`, `scipy` y `pillow`, y en `TALLER` los paquetes de npm que dice `entorno.py`.
+
+| Script | Qué hace |
+|---|---|
+| `entorno.py` | Blender sin pantalla: importa el héroe viejo, carga las animaciones y `vista.py`, y ejecuta un script en ese espacio de nombres. |
+| `heroe_armar.sh`, `heroe_armar.py` | Los pasos en orden: `base`, `cuerpos`, `atlas`, `guardar`, `ropa`, y después los GLB. |
+| `heroe_viejo.py` | Piezas sueltas y pesos de la malla vieja. |
+| `cuerpo_base.py` | Ayudas de malla en numpy: soldar, cortar, suavizar, tubos, cintas, normales, pesos, guardar. |
+| `heroe_cuerpo.py` | Malla base por piezas, remera y mangas nuevas, proporciones de los cuatro cuerpos (`m`, `robusto`, `fino`, `f`). `repartir()` separa lo que puede quedar tapado (`brazo_alto`, `camiseta_atras`). |
+| `heroe_rostro.py`, `heroe_pelo.py` | Cara de cada cuerpo (`ROSTROS`), cabeza rapada, seis peinados, barba y pañuelo. |
+| `heroe_atlas.py` | UV y texturas pintadas en 3D (color con la ropa en gris, normal, ORM). |
+| `ropa.py` | Las siete prendas con piel. Al principio del archivo está cómo sumar otra. |
+| `cuerpo_malla.mjs`, `cuerpo_glb.mjs`, `ropa_glb.mjs` | (Node) `aligerar()` saca los triángulos que no se notan (cuánto se puede apartar cada pieza está en `errorDe`), y escriben los GLB cuantizados con meshopt. |
+| `vista.py` | Fotos rápidas del héroe con Workbench, para mirar poses. |
+
+Cosas aprendidas:
+- Una prenda copia los pesos de la parte del cuerpo que sigue. Los faldones (tapado, túnica) usan los del pantalón a esa altura (`pesos_falda`): con otros, el muslo asoma al correr.
+- Lo que queda tapado se **esconde** ([[piezas.js]]), no alcanza con separar la tela: en los bailes la remera asomaba por la espalda de la campera y el codo por la manga larga.
+- `_juntar_piezas` numera los vértices por orden de aparición: si se ordenan por posición, el cuerpo `f` queda con otro orden que el `m` y la prenda sale rota (comparten triángulos).
+- La remera termina en un dobladillo que da la vuelta hacia adentro: antes de estirar el borde de una prenda hay que cortarlo.
 
 Las recargas y el bombeo del héroe salen de [[Pipeline de armas]] (`heroe_recargas.py`).
 

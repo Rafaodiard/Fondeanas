@@ -63,7 +63,8 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[navegacion.js]] | `servidor/navegacion.js` | Grillas de lugares pisables y rutas para que los bots caminen por el mapa (solo servidor) |
 | [[skins.js]] | `public/js/skins.js` | Catálogo de las 95 skins (84 cosméticas y 11 bailes), rarezas y precios (compartido) |
 | [[tienda.js]] | `public/js/tienda.js` | Reglas de la economía: tienda diaria, reroll, cajas, apuestas, premios (compartido) |
-| [[aspecto.js]] | `public/js/aspecto.js` | Cómo se ve cada skin: shader de colores, patrones y efectos, accesorios colgados de los huesos |
+| [[aspecto.js]] | `public/js/aspecto.js` | Cómo se ve cada skin: cuerpo por piezas, prendas, shader de colores, patrones y efectos, accesorios colgados de los huesos |
+| [[piezas.js]] | `public/js/piezas.js` | Tabla de piezas del personaje: qué pinta cada color y qué esconde cada prenda |
 | [[vitrina.js]] | `public/js/vitrina.js` | El personaje del menú y las fotos de las tarjetas de skins |
 | [[pirata.js]] | `public/js/pirata.js` | Animaciones de la tienda pirata: medalla, cartel en la partida, pantalla de reclamar |
 | [[menu.js]] | `public/js/menu.js` | Menú con cuentas: entrar, tienda, casillero, cajas, apuestas y admin |
@@ -74,6 +75,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[api.js]] | `servidor/api.js` | API HTTP `/api/*` del menú (solo servidor) |
 | [[almacenPg.js]] | `servidor/almacenPg.js` | Guardar las cuentas en Postgres si hay `DATABASE_URL` (solo servidor) |
 | [[detalle.js]] | `public/js/detalle.js` | Detalle según la distancia (LOD) de loot, cofres, autos y personajes, sin que cambie lo que se ve |
+| [[derivadas.js]] | `public/js/derivadas.js` | Qué mallas de personaje salen de otra, para no calcular dos veces su detalle |
 | [[fusion.js]] | `public/js/fusion.js` | Junta en pocas mallas los autos, el bus y las armas del piso |
 | [[lucesLoot.js]] | `public/js/lucesLoot.js` | Luces de los cofres y del loot, todas en dos mallas |
 | [[zonaJuego.js]] | `public/js/zonaJuego.js` | Tamaño del mapa según cuántos juegan: zona de juego, bus y fases de la tormenta (compartido) |

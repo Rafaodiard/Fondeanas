@@ -14,6 +14,20 @@ Archivo: `public/js/skins.js` (2026-11-26). Catálogo de skins, compartido entre
 
 Lo interpreta [[aspecto.js]]; las reglas de la tienda están en [[tienda.js]].
 
+## Cuerpo y ropa de los trajes (2026-12-23)
+
+Además de los colores, `look` lleva: `cuerpo` (`'f'`), `complexion` (`'robusto'`, `'fino'`), `peinado` (ver `PEINADOS` en [[piezas.js]]; `null` = rapado), `barba`, `panuelo`, `mangas` y `manga`, `ocultar` (piezas o conjuntos) y `ropa` (prendas de `ropa.glb` con sus colores `A`, `B`, `C`, `Metal`). Los ids, nombres, rarezas y precios no cambiaron.
+
+| Prenda | Trajes |
+|---|---|
+| `buzo` (con la capucha caída) | oso, rana, zorro |
+| `campera` | explorador, punk, bombero, dj, lobo, gallo |
+| `tapado` | vaquero, vampiro, calavera, pinguino |
+| `tunica` | vikingo, mago, ninja, rey, calabaza |
+| `recto` | lenador, chef, gato, tele |
+| `armadura` | astronauta, caballero, robot, mecha |
+| `capucha` (puesta) | ninja |
+
 ## Bailes (2026-11-28)
 
 - Tipo `baile` (`TIPOS.baile`, último en `ORDEN_TIPOS`), con `clip` (nombre del clip en el personaje), `bpm` (tempo de su música) y `foto` (de 0 a 1: el cuadro del baile para la foto de la tienda). 11 bailes; el gratis es `paso_basico` (clip `Baile`). `PRECIOS.baile`: 150, 300, 500, 800, 1200. Ver [[Bailes]].
