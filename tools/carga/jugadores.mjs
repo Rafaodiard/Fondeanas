@@ -77,6 +77,10 @@ class Jugador {
     this.estado = 'falling';
     const f = this.sala.storm.phases[1] || this.sala.storm.phases[0], a = azar(0, 6.28), d = azar(0, f.r * 0.8);
     this.objetivo = [f.x + Math.cos(a) * d, f.z + Math.sin(a) * d];
+    if (this.i % 8 === 3) { // los que manejan caen al lado de un auto
+      const c = W.autoSpawns.map((o) => [Math.hypot(o.x - f.x, o.z - f.z), o]).sort((x, y) => x[0] - y[0])[Math.floor(this.i / 8) % 3][1];
+      this.objetivo = [c.x + 1, c.z];
+    }
   }
   piso(x, z, y) { return W.groundHeight(x, z, y); }
   // hacia el objetivo a v m/s; true si llegó

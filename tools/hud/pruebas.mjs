@@ -79,6 +79,35 @@ if (PARTE !== 'servidor') {
     const slots = await page.evaluate(() => ({ n: document.querySelectorAll('#slots .slot').length, a: [...document.querySelectorAll('#slots .slot .a')].map((e) => e.textContent) }));
     ok(slots.n === 6, `el inventario tiene ${slots.n} lugares (${slots.a.join(' ')})`);
 
+    // con el mouse suelto: primero "Hacé clic para jugar" y, si ya se jugó, la pausa
+    const pausa = await page.evaluate(() => {
+      const g = window.__game, c = document.getElementById('clickToPlay'), ver = (q) => c.querySelector(q).getClientRects().length > 0, r = {};
+      c.style.display = '';
+      r.clic = ver('.p-clic') && !ver('.p-panel');
+      g.pausa.jugando(); g.pausa.mostrar(true);
+      r.panel = !ver('.p-clic') && ver('.p-panel'); r.desafios = c.querySelectorAll('.p-desafio').length; r.teclas = c.querySelectorAll('.p-teclas kbd').length;
+      const salir = document.getElementById('btnSalirPartida');
+      salir.click(); r.seguro = salir.textContent;
+      document.getElementById('btnPausaMapa').click(); r.mapa = g.mapa.abierto && c.classList.contains('hidden'); r.volvio = salir.textContent;
+      g.mapa.cerrar(); r.vuelve = !c.classList.contains('hidden');
+      g.pausa.mostrar(false);
+      return r;
+    });
+    ok(pausa.clic && pausa.panel && pausa.teclas >= 8, `"Hacé clic para jugar" y después la pausa (${pausa.teclas} teclas, ${pausa.desafios} desafíos)`);
+    ok(/Seguro/.test(pausa.seguro) && !/Seguro/.test(pausa.volvio), `salir de la partida pide confirmar: "${pausa.seguro}"`);
+    ok(pausa.mapa && pausa.vuelve, 'el mapa se abre desde la pausa y al cerrarlo vuelve la pausa');
+
+    // brújula: al girar se corre la cinta, sin volver a dibujarla
+    const br = await page.evaluate(async () => {
+      const g = window.__game, c = document.querySelector('#brujula canvas'), ctx = c.getContext('2d');
+      let dibujos = 0; const f = ctx.fillText; ctx.fillText = function (...a) { dibujos++; return f.apply(this, a); };
+      const t = [];
+      for (const yaw of [0, -Math.PI / 2]) { g.me.yaw = yaw; g.mapa.update(0.016, performance.now(), null, 0); t.push(Number(/\((-?[\d.]+)px/.exec(c.style.transform)[1])); }
+      ctx.fillText = f;
+      return { t, dibujos, paso: (document.querySelector('.br-caja').clientWidth / 112) * 90 };
+    });
+    ok(br.dibujos === 0 && Math.abs(Math.abs(br.t[1] - br.t[0]) - br.paso) < 2, `la brújula gira corriendo la cinta (${br.t.join(' → ')} px, ${br.dibujos} dibujos)`);
+
     // vida y escudo
     const barras = await page.evaluate(() => { const m = (q) => document.querySelector(q); window.__inv({ hp: 20, shield: 60, sel: 1 }); return { v: m('#hpbar .num').textContent, e: m('#shieldbar .num').textContent, poca: m('#hpbar').classList.contains('poca'), t: m('#hpbar .lleno').style.transform }; });
     ok(barras.v === '20' && barras.e === '60' && barras.poca && barras.t === 'scaleX(0.2)', `vida ${barras.v} (en rojo) y escudo ${barras.e}`);

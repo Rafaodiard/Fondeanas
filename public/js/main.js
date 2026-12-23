@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { World, makeStructMesh, MODEL } from './world.js';
+import { PUERTA, alcanza, aperturaPara, centroDe, distanciaVano } from './puertas.js';
 import { loadAssets, cloneAsset, ASSETS } from './assets.js';
 import { createChest, abrirCofre, cofrePirata, animarLoot, dibujarLucesLoot, luzLoot, modelosJuntos } from './loot.js';
 import { createCharacter, animateCharacter, createBus, createNameTag, createItemMesh, setHeld, weaponAction, stopWeaponAction, weaponShot, vestirPersonaje } from './models.js';
@@ -7,6 +8,7 @@ import { avanzarAspecto } from './aspecto.js';
 import { iniciarMenu, sesion, ponerCuenta, avisoPavos, avanzoDesafio, abrirSobreSala, colorDelJugador, salaEnVitrina, fotoSkin } from './menu.js';
 import { clipBaile, EQUIPO_INICIAL } from './skins.js';
 import { crearRuleta } from './ruletaBailes.js';
+import { crearPausa } from './pausa.js';
 import { musica } from './musica.js';
 import { crearMusicaFondo } from './musicaFondo.js';
 import { hallazgo } from './pirata.js';
@@ -226,12 +228,21 @@ const mapa = crearMapa({
   scene, camera, me, hud: ui.hud, minimapa: ui.minimap, others, autos, sendMsg, sfx,
   getWorld: () => world, getRoom: () => room, getBus: () => bus, getMyId: () => myId,
   rayo: (o, d, r) => castRay(o, d, r, 0.5).dist, suministros: () => suministros.lista.map((e) => e.s), equipo: () => equipo.enMapa(),
-  textoTormenta: () => $('stormInfo').parentNode.innerText.replace(/\s+/g, ' ').trim(),
-  alAbrir: () => { document.exitPointerLock?.(); ui.click.classList.add('hidden'); },
+  textoTormenta: () => {
+    const que = $('stormInfo').parentNode.querySelector('small').textContent, t = $('stormInfo').textContent;
+    return que && t ? `Tormenta: ${que} ${t}` : '';
+  },
+  alAbrir: () => { document.exitPointerLock?.(); pausa.mostrar(false); },
   alCerrar: () => {
     if (PLAYING.includes(me.state)) tomarMouse();
-    ui.click.classList.toggle('hidden', locked || !PLAYING.includes(me.state));
+    pausa.mostrar(!locked && PLAYING.includes(me.state));
   },
+});
+// "Hacé clic para jugar" y la pausa: lo que se ve con el mouse suelto (pausa.js).
+const pausa = crearPausa({
+  caja: ui.click, sesion, seguir: () => { sfx.unlock(); if (PLAYING.includes(me.state)) tomarMouse(); },
+  config: () => abrirConfigDesdeJuego(), abrirMapa: () => mapa.abrir(),
+  salir: () => { saliendo = true; location.assign(location.pathname); },
 });
 // Compañeros de equipo: su vida, sus nombres en el mundo, el cartel de derribado y levantar (equipoJuego.js).
 const equipo = crearEquipo({ me, others, camera, hud: ui.hud, getRoom: () => room, getMyId: () => myId, nameOf: (id) => nameOf(id), sendMsg: (m) => sendMsg(m), sfx });
@@ -304,7 +315,7 @@ function volvi(m) {
     if (me.state !== 'bus') { me.pos.fromArray(m.yo.p); me.vel.set(0, 0, 0); me.minVy = 0; }
     showCenter('');
     feed('Volviste a la partida', '#5ad65a');
-    if (!locked) ui.click.classList.remove('hidden');
+    if (!locked) pausa.mostrar(true);
   } else if (me.state !== 'dead') {
     me.state = 'dead'; me.hp = 0;
     startSpectating();
@@ -338,7 +349,6 @@ function salirDeSala() {
   history.replaceState(null, '', location.pathname); // sin ?sala=…, para no volver a la misma al recargar
 }
 $('btnSalirSala').onclick = salirDeSala;
-$('btnSalirPartida').onclick = (e) => { e.stopPropagation(); saliendo = true; location.assign(location.pathname); };
 function sendMsg(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
 
 // conBots: "Jugar con bots" crea la sala con bots y la empieza enseguida.
@@ -451,7 +461,7 @@ function handle(m) {
         if (alCrear.empezar) sendMsg({ t: 'start' });
         alCrear = null;
       }
-      ensureWorld(!!world?.usado); // (al volver a entrar a una partida empezada, el mundo ya estaba jugado)
+      ensureWorld(!!world?.usado, room.phase === 'lobby' ? null : room.mapa?.isla); // (al volver a entrar a una partida empezada, el mundo ya estaba jugado)
       if (room.phase === 'lobby') showLobby();
       else {
         setupMatch(m.snap);
@@ -477,7 +487,7 @@ function handle(m) {
       break;
     case 'matchStart':
       setRoom(m.room);
-      ensureWorld(!!world?.usado); // el que se armó al entrar a la sala todavía está sin jugar
+      ensureWorld(!!world?.usado, room.mapa?.isla); // el que se armó al entrar a la sala todavía está sin jugar (si es la misma isla)
       setupMatch(m.snap);
       break;
     case 'phase': room.phase = m.phase; break;
@@ -597,6 +607,7 @@ function handle(m) {
       if (suena) sfx.structBreak(suena.mat, suena.pos);
       break;
     }
+    case 'puerta': puertaMovida(m); break;
     case 'chestMove': world.moveChest(m.idx, m.y); break;
     case 'pzHp': for (let i = 0; i < m.ids.length; i++) golpes.vidaPieza(m.ids[i], m.hp[i]); break;
     case 'debil': golpes.alDebil(m); break;
@@ -703,8 +714,10 @@ function markJumped(id) {
   o.seen = true;
 }
 
-function ensureWorld(fresh = false) {
-  if (world && !fresh) return; // la isla es la misma en todas las salas
+// isla: la isla chica de la partida (room.mapa.isla, ver zonaJuego.js) o null para la isla entera.
+const claveIsla = (isla) => (isla ? `${isla.x},${isla.z},${isla.r}` : 'entera');
+function ensureWorld(fresh = false, isla = null) {
+  if (world && !fresh && world.clave === claveIsla(isla)) return; // la isla entera es la misma en todas las salas
   if (world) {
     // Partida nueva en la misma sala: rehacer el mundo para resetear árboles, cofres y construcciones.
     const keep = new Set([sun, sun.target, bus, me.mesh, ...[...others.values()].map((o) => o.mesh)]);
@@ -713,7 +726,8 @@ function ensureWorld(fresh = false) {
     for (const it of items.values()) scene.remove(it.mesh);
     items.clear();
   }
-  world = new World(room.seed, room.islandSize);
+  world = new World(room.seed, room.islandSize, isla);
+  world.clave = claveIsla(isla);
   world.build(scene);
   calidad.prepararMundo(world);
   { const t0 = performance.now(); acelerarRayos(world.solidMeshes); window.__bvhMs = performance.now() - t0; } // rayos.js
@@ -864,7 +878,8 @@ function setupMatch(snap) {
   sonido.reiniciar();
   updateHp(); updateSlots();
   showCenter('');
-  if (!locked) ui.click.classList.remove('hidden');
+  pausa.reiniciar();
+  if (locked) pausa.jugando(); else pausa.mostrar(true);
 }
 // Lo que ya pasó en la partida: cofres abiertos, árboles, rocas y piezas rotas, construcciones.
 function aplicarSnap(snap) {
@@ -875,6 +890,8 @@ function aplicarSnap(snap) {
   for (const id of snap.piezas || []) world.romperPieza(id);
   for (const [id, hp] of snap.pzHp || []) golpes.vidaPieza(id, hp, false);
   for (const [i, y] of snap.cofresMovidos || []) world.moveChest(i, y);
+  for (const [id, a] of snap.puertas || []) world.puertas.poner(id, a);
+  world.puertas3d.asentar();
 }
 
 function showCenter(titulo, sub = '') { hud.decir(titulo, sub); }
@@ -1027,26 +1044,29 @@ canvas.addEventListener('click', () => {
   if (me.state === 'dead') { hud.cerrarEliminado(); startSpectating(); return; }
   if (!locked && PLAYING.includes(me.state)) tomarMouse();
 });
-// Captura el mouse. Sin aceleración si el navegador lo permite (si no, como siempre).
-function tomarMouse() {
+// Captura el mouse. Sin aceleración si el navegador lo permite (si no, como siempre). Justo después de Esc el navegador
+// no deja capturarlo por un segundo: se prueba una vez más, así el clic en "Seguir jugando" no queda en la nada.
+function tomarMouse(otraVez = true) {
   const p = canvas.requestPointerLock(opcion('mouseCrudo') ? { unadjustedMovement: true } : undefined);
-  p?.catch?.((e) => { if (e?.name === 'NotSupportedError') canvas.requestPointerLock()?.catch?.(() => {}); });
+  p?.catch?.((e) => {
+    if (e?.name === 'NotSupportedError') canvas.requestPointerLock()?.catch?.(() => {});
+    else if (otraVez) setTimeout(() => { if (!locked && !mapa.abierto && !configAbierta() && PLAYING.includes(me.state)) tomarMouse(false); }, 1300);
+  });
 }
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === canvas;
-  if (!locked) soltarEntradas();
-  ui.click.classList.toggle('hidden', locked || !PLAYING.includes(me.state) || mapa.abierto);
+  if (locked) pausa.jugando(); else soltarEntradas();
+  pausa.mostrar(!locked && PLAYING.includes(me.state) && !mapa.abierto && !configAbierta());
 });
-$('btnPausaConfig').addEventListener('click', (e) => { e.stopPropagation(); abrirConfigDesdeJuego(); });
 $('btnConfigMenu').addEventListener('click', () => abrirConfig());
 $('btnConfigSala').addEventListener('click', () => abrirConfig());
 function abrirConfigDesdeJuego() {
   document.exitPointerLock?.();
-  ui.click.classList.add('hidden');
+  pausa.mostrar(false);
   abrirConfig(() => {
     // al cerrar con un clic o una tecla se vuelve a capturar el mouse
     if (PLAYING.includes(me.state)) tomarMouse();
-    ui.click.classList.toggle('hidden', locked || !PLAYING.includes(me.state));
+    pausa.mostrar(!locked && PLAYING.includes(me.state));
   });
 }
 document.addEventListener('mousemove', (e) => {
@@ -1282,7 +1302,8 @@ function dropHeld() {
 
 // ---------- Interacción (agarrar / abrir) ----------
 function findInteract() {
-  if (me.state !== 'ground' || me.caido) return null;
+  if (me.state !== 'ground') return null;
+  if (me.caido) return puertaCerca(); // derribado solo puede abrir y cerrar puertas
   const aliado = equipo.cercano(); // levantar a un compañero va antes que cualquier otra cosa
   if (aliado) return { kind: 'levantar', id: aliado.id };
   let best = null, bd = PICKUP_RANGE;
@@ -1303,17 +1324,66 @@ function findInteract() {
   });
   const caja = suministros.cercano();
   if (caja && !cofrePedido(`s${caja.id}`) && caja.d - 1 < bd) { bd = caja.d - 1; best = { kind: 'suministro', id: caja.id }; }
+  const puerta = puertaCerca();
+  if (puerta && puerta.v < bd) { bd = puerta.v; best = puerta; }
   // autos: lo que está al lado gana (un arma tirada al lado del auto se agarra primero)
   const auto = autos.cercano();
   if (auto && (!best || auto.d < bd)) best = { kind: 'auto', i: auto.i, maneja: auto.maneja };
   return best;
 }
 function doInteract() {
-  if (!interact || me.caido) return;
+  if (!interact) return;
+  if (interact.kind === 'puerta') { usarPuerta(interact.d); return; }
+  if (me.caido) return;
   if (interact.kind === 'levantar') { if (me.use) cancelUse(); if (me.reloadSlot >= 0) { me.reloading = 0; me.reloadSlot = -1; stopWeaponAction(me.mesh); } mouseDown = false; equipo.empezar(interact.id); return; }
   if (interact.kind === 'item') sendMsg({ t: 'pickup', id: interact.id, slot: me.sel });
   else if (interact.kind === 'auto') autos.subir(interact.i);
   else empezarCofre(interact);
+}
+
+// Puertas: un toque de la tecla de interactuar las abre o las cierra. Corriendo contra una cerrada se abre sola.
+// Se mueve en el momento y el servidor avisa a los demás; si no la acepta, manda cómo quedó de verdad.
+const _aPuerta = new THREE.Vector3();
+function puertaCerca() {
+  let mejor = null;
+  camera.getWorldDirection(_dirPuerta);
+  world.puertas.cerca(me.pos.x, me.pos.z, PUERTA.ALCANCE + 0.5, (d) => {
+    if (!alcanza(d, me.pos)) return;
+    // la que se está mirando: el centro del vano o la hoja, lo que quede más de frente
+    let cos = -1;
+    for (const a of d.a ? [0, d.a] : [0]) { const c = centroDe(d, a); cos = Math.max(cos, _aPuerta.set(c.x - camera.position.x, c.y - camera.position.y, c.z - camera.position.z).normalize().dot(_dirPuerta)); }
+    if (cos < 0.55) return;
+    const v = distanciaVano(d, me.pos.x, me.pos.z) - cos * 0.6 + 0.3;
+    if (!mejor || v < mejor.v) mejor = { kind: 'puerta', d, v };
+  });
+  return mejor;
+}
+const _dirPuerta = new THREE.Vector3();
+let tPuerta = 0;
+function usarPuerta(d, corriendo = false) {
+  const t = performance.now();
+  if (t < tPuerta) return;
+  tPuerta = t + 220;
+  const a = d.a ? 0 : aperturaPara(d, me.pos.x, me.pos.z);
+  world.puertas.poner(d.id, a);
+  sfx.puertaCasa(!!a, corriendo, materialPuerta(d));
+  sendMsg({ t: 'puerta', id: d.id, a, c: corriendo ? 1 : 0 });
+}
+const materialPuerta = (d) => (d.key !== undefined ? d.mat : d.mat.includes('metal') || d.mat.includes('chapa') ? 'metal' : 'madera');
+function puertaMovida(m) {
+  const d = world.puertas.poner(m.id, m.a);
+  if (d && m.por !== myId) sfx.puertaCasa(!!m.a, !!m.c, materialPuerta(d), v3(centroDe(d, 0)));
+}
+function embestirPuertas() {
+  const v = Math.hypot(me.vel.x, me.vel.z);
+  if (!me.sprint || !me.onGround) return;
+  world.puertas.cerca(me.pos.x, me.pos.z, 1.6, (d) => {
+    if (d.a || distanciaVano(d, me.pos.x, me.pos.z) > PUERTA.EMBESTIR || !alcanza(d, me.pos)) return;
+    // de frente y queriendo pasar (al chocar la velocidad cae: manda hacia dónde se aprieta)
+    const c = centroDe(d, 0), dx = c.x - me.pos.x, dz = c.z - me.pos.z, l = Math.hypot(dx, dz) || 1;
+    const fx = v > 1 ? me.vel.x / v : -Math.sin(me.yaw), fz = v > 1 ? me.vel.z / v : -Math.cos(me.yaw);
+    if ((dx * fx + dz * fz) / l > 0.7) usarPuerta(d, true);
+  });
 }
 
 // Cofres: se abren manteniendo la tecla de interactuar CHEST_HOLD segundos, con una barra que se llena.
@@ -1358,6 +1428,7 @@ function updatePrompt() {
   if (!interact) hud.interaccion(null);
   else if (interact.kind === 'levantar') hud.interaccion({ tecla, icono: 'vida', color: '#ff5a4a', sub: 'Compañero derribado', titulo: `Mantené para levantar a ${nameOf(interact.id)}` });
   else if (interact.kind === 'chest') hud.interaccion({ tecla, icono: 'cofre', color: '#ffd23f', titulo: 'Mantené para abrir el cofre' });
+  else if (interact.kind === 'puerta') hud.interaccion({ tecla, icono: 'puerta', titulo: interact.d.a ? 'Cerrar puerta' : 'Abrir puerta' });
   else if (interact.kind === 'suministro') hud.interaccion({ tecla, icono: 'cofre', color: '#5fc4ff', titulo: 'Mantené para abrir el suministro' });
   else if (interact.kind === 'auto') hud.interaccion({ tecla, icono: 'auto', titulo: interact.maneja ? 'Manejar' : 'Subir al auto' });
   else {
@@ -1422,6 +1493,7 @@ function normalDe(h, dir) {
 
 // Primer impacto a lo largo del rayo: { dist, n (normal de la cara), pid, head, key, res, idx, pz, auto }
 // conmigo: también puede pegarme a mí (las balas que viajan de los demás).
+const DE_LA_ISLA = (d) => d.key === undefined;
 const _cabeza = new THREE.Vector3(), CABEZA = 0.16, CUERPO = [0.18, 0.44, 0.72]; // centro de la cabeza sobre su hueso; y del piso a la cabeza
 function castRay(origin, dir, range, near, conmigo = false) {
   let best = { dist: range };
@@ -1451,6 +1523,9 @@ function castRay(origin, dir, range, near, conmigo = false) {
     best = { dist: h.distance };
     break;
   }
+  // hojas de las puertas de la isla (las de las construcciones son parte de su malla): el tiro daña la pared que las sostiene
+  const pu = world.puertas.rayo(origin, dir, near, best.dist, false, DE_LA_ISLA);
+  if (pu) best = { dist: pu.dist, n: new THREE.Vector3(...pu.n), ...(pu.d.pz >= 0 && !world.piezas[pu.d.pz].fija ? { pz: pu.d.pz } : {}) };
   const tt = world.rayTerrain(origin, dir, best.dist);
   if (tt < best.dist) best = { dist: tt };
   const ra = autos.rayo(origin, dir, near, best.dist);
@@ -1758,6 +1833,7 @@ function updateMe(dt) {
       if (!swimming && activa('deslizar') && !ent.corre) me.agachado = true;
     });
     if (ev.salto) me.dance = false;
+    embestirPuertas();
     if (ev.trepa) { me.dance = false; sfx.trepar?.(); }
     // aterrizaje: polvo (o salpicadura en el agua) según lo rápido que venía cayendo. El daño por caída lo pone el servidor.
     if (ev.cayo < -7) fx.aterrizar(me.pos, me.pos.y <= SWIM_Y + 0.01, Math.min(-ev.cayo, 40) / 20);
@@ -1957,6 +2033,8 @@ function updateCamera(dt, t) {
     _camLista.length = 0; _camLista.push(...world.camMeshes, ...world.structMeshes);
     const hits = camRay.intersectObjects(_camLista, true);
     if (hits.length) len = Math.min(len, Math.max(0.2, hits[0].distance - 0.35));
+    const pu = world.puertas.rayo(focus, _cd, 0, want + 0.35, true, DE_LA_ISLA);
+    if (pu) len = Math.min(len, Math.max(0.2, pu.dist - 0.35));
     const tt = world.rayTerrain(focus, _cd, want + 0.35);
     if (tt < Infinity) len = Math.min(len, Math.max(0.2, tt - 0.35));
     camArm = camArm === null || len < camArm ? len : camArm + (len - camArm) * (1 - Math.exp(-dt * 6));
@@ -2054,6 +2132,7 @@ function frame() {
     if (mirarDespues && (mirarDespues.t -= dt) <= 0) startSpectating(mirarDespues.id);
     updateItems(t);
     world.updateStructs();
+    world.puertas3d.actualizar(dt);
     golpes.update(dt, me.state === 'ground' && (!!me.build || cons.editando || me.sel === -1));
     tormentaAhora = updateStorm(t);
     mapa.update(dt, t, tormentaAhora, NIVELES[calidad.nivel].miniHz);
@@ -2144,7 +2223,7 @@ import * as ITEMS from "./items.js";
 window.__WEAPONS = ITEMS.WEAPONS;
 window.__game = {
   calidad: () => calidad, fijarOpcion,
-  detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, fx, stormAt: (t) => (room?.storm ? stormAt(t ?? now()) : null), selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, autos, golpes, castRay, mapa, hud,
+  detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, fx, stormAt: (t) => (room?.storm ? stormAt(t ?? now()) : null), selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, pausa, autos, golpes, castRay, mapa, hud,
   ruleta, empezarBaile, musica, musicaFondo, punteria, proyectiles, granadas, suministros, updateMe, eliminaciones, equipo,
   get ws() { return ws; }, get corte() { return corte; },
   get room() { return room; }, get world() { return world; }, get abriendo() { return abriendo; },

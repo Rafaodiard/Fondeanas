@@ -106,7 +106,8 @@ export function crearSonidoJuego({ me, others, camera, sfx, getWorld, getRoom, g
   const tapado = (world, p) => {
     const o = { x: camera.position.x, y: camera.position.y, z: camera.position.z };
     const dx = p.x - o.x, dy = p.y + 1 - o.y, dz = p.z - o.z, l = Math.hypot(dx, dy, dz) || 1;
-    return world.sol.ray(o, { x: dx / l, y: dy / l, z: dz / l }, l) < l - 0.6;
+    const d = { x: dx / l, y: dy / l, z: dz / l };
+    return world.sol.ray(o, d, l) < l - 0.6 || !!world.puertas.rayo(o, d, 0, l - 0.6, true);
   };
   function ajenos(dt, world) {
     for (const [id, o] of others) {
