@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><base href="/"><script type="importmap">
+  { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/", "meshoptimizer/": "/vendor/meshoptimizer/", "three-mesh-bvh": "/vendor/three-mesh-bvh/src/index.js" } }
+</script><style>body{margin:0}</style></head><body><script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { crearMundoVisual, leerModelos } from '/juegos/obstaculos/js/mundo.js';
+import { crearRecorrido } from '/juegos/obstaculos/js/recorridos.js';
+import { crearMundo } from '/juegos/obstaculos/js/fisica.js';
+const re = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.append(re.domElement);
+re.toneMapping = THREE.NeutralToneMapping;
+const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder);
+const modelos = leerModelos((await l.loadAsync('/juegos/obstaculos/modelos/tropezon.glb')).scene);
+window.foto = (id, cam, mira, { w = 640, h = 360, pbr = true, sombra = 2048, t = 5 } = {}) => {
+  re.setSize(w, h); const calidad = { nivel: { pbr, sombra, lejos: 1, adornos: 1, efectos: 1 } };
+  if (window.W?.id !== id || window.W.pbr !== pbr) { window.W?.soltar(); window.W = crearMundoVisual({ renderer: re, modelos, calidad }); W.id = id; W.pbr = pbr; const R = crearRecorrido(id, 3), M = crearMundo(R); for (const [i, q] of R.caidas) M.caidas.set(i, q); W.armar(R, M); W.R = R; }
+  const c = new THREE.PerspectiveCamera(60, w / h, 0.1, 700); c.position.set(...cam); c.lookAt(...mira); c.updateMatrixWorld();
+  W.actualizar(t, 0.016, c, new THREE.Vector3(...mira)); re.info.autoReset = false; re.info.reset(); re.render(W.escena, c);
+  return { d: re.domElement.toDataURL('image/jpeg', 0.85), calls: re.info.render.calls, tris: re.info.render.triangles };
+};
+window.listo = true;
+</script></body></html>
