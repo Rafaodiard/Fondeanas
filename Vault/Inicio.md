@@ -55,6 +55,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[autos.js]] | `public/js/autos.js` | Autos: medidas, asientos, física de manejo, choques y estado de red (compartido) |
 | [[mapaHud.js]] | `public/js/mapaHud.js` | Minimapa que sigue al jugador, mapa grande (M), brújula y marcas en el mapa y en el mundo |
 | [[efectos.js]] | `public/js/efectos.js` | Efectos visuales: partículas, estelas de balas, fogonazos, explosiones, indicadores en pantalla y cómo se ve y se siente la tormenta |
+| [[cajasDibujo.js]] | `public/js/cajasDibujo.js` | Dibujo SVG de cada caja |
 | [[pausa.js]] | `public/js/pausa.js` | "Hacé clic para jugar" y la pausa de la partida |
 | [[hud.js]] | `public/js/hud.js` | HUD de la partida: vida, inventario, munición, golpes, avisos, eliminado y pantalla final |
 | [[golpes.js]] | `public/js/golpes.js` | Grietas de lo dañado, barra de vida de lo que golpeás o mirás y punto débil del pico |
