@@ -6,6 +6,7 @@
 //   POST /api/cajas/abrir {caja}               POST /api/apuestas/moneda {monto, lado}   POST /api/apuestas/contrato {ids}
 //   GET  /api/admin/usuarios?q=                GET  /api/admin/usuario?u=
 //   POST /api/admin/dar {usuario, pavos?, skin?, pirata?}   POST /api/admin/quitar {usuario, skin}
+//   /api/amigos y /api/amigos/… están en servidor/amigos.js
 //   POST /api/clave {actual, nueva} (la propia)            POST /api/admin/clave {usuario, clave} (a quien se la olvidó)
 // La sesión va en el encabezado Authorization: Bearer <token>.
 import { saturado } from './cuentas.js';
@@ -51,7 +52,7 @@ function limitador(max, ventanaMs, ahora) {
   return pasa;
 }
 
-export function crearApi(cuentas, { alCambiarCuenta = () => {} } = {}) {
+export function crearApi(cuentas, { alCambiarCuenta = () => {}, amigos = null } = {}) {
   const ahora = cuentas.ahora;
   // Entrar y registrarse. Una escuela entera sale a internet con la misma IP, así que por IP el tope es alto; lo que se
   // cuida es cada cuenta: pocas contraseñas mal puestas por minuto desde un lugar, y también sumando todos los lugares.
@@ -95,6 +96,7 @@ export function crearApi(cuentas, { alCambiarCuenta = () => {} } = {}) {
     const u = cuentas.deToken(tk);
     if (!u) return responder(res, 401, { ok: false, error: 'Tenés que iniciar sesión.' });
     if (!acciones(u.usuario.toLowerCase())) return responder(res, 429, { ok: false, error: 'Demasiados pedidos seguidos.' });
+    if (amigos && /^\/api\/amigos(\/|$)/.test(ruta)) return r(amigos.atender(u, req.method, ruta, cuerpo));
     const post = req.method === 'POST';
     let out;
     switch (`${req.method} ${ruta}`) {

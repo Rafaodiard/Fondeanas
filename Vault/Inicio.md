@@ -86,6 +86,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[ruletaBailes.js]] | `public/js/ruletaBailes.js` | Ruleta de bailes de la partida (mantener B, elegir con el mouse) |
 | [[cuentas.js]] | `servidor/cuentas.js` | Cuentas, pavos, skins, tienda, cajas, apuestas y admin (solo servidor) |
 | [[api.js]] | `servidor/api.js` | API HTTP `/api/*` del menú (solo servidor) |
+| [[Cuenta única y amigos]] | `public/cuenta/`, `servidor/amigos.js` | La sesión, el botón de cuenta y los amigos, iguales en todos los juegos |
 | [[almacenPg.js]] | `servidor/almacenPg.js` | Guardar las cuentas en Postgres si hay `DATABASE_URL` (solo servidor) |
 | [[detalle.js]] | `public/js/detalle.js` | Detalle según la distancia (LOD) de loot, cofres, autos y personajes, sin que cambie lo que se ve |
 | [[derivadas.js]] | `public/js/derivadas.js` | Qué mallas de personaje salen de otra, para no calcular dos veces su detalle |
@@ -106,7 +107,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 
 ## Sistemas del juego
 
-- [[Mapa de la isla]] · [[Mapa según los jugadores]] · [[Mapa y marcas]] · [[Estructuras rompibles]] · [[Daño visible y punto débil]] · [[Salas y partidas]] · [[Equipos y derribado]] · [[Bus, caída y paracaídas]] · [[Red y cortes de conexión]] · [[Moverse a pie]] · [[Deslizarse]] · [[Tormenta]] · [[Loot y rarezas]] · [[Armas y disparo]] · [[Granadas]] · [[Suministros]] · [[Construcción]] · [[Autos]] · [[Bots]] · [[Pico y recursos]] · [[Curación y escudo]] · [[Configuración y controles]] · [[Jugar online]] · [[Cuentas, tienda y skins (sistema)]] · [[Tienda pirata]] · [[Rendimiento]] · [[Bailes]]
+- [[Mapa de la isla]] · [[Mapa según los jugadores]] · [[Mapa y marcas]] · [[Estructuras rompibles]] · [[Daño visible y punto débil]] · [[Salas y partidas]] · [[Equipos y derribado]] · [[Bus, caída y paracaídas]] · [[Red y cortes de conexión]] · [[Moverse a pie]] · [[Deslizarse]] · [[Tormenta]] · [[Loot y rarezas]] · [[Armas y disparo]] · [[Granadas]] · [[Suministros]] · [[Construcción]] · [[Autos]] · [[Bots]] · [[Pico y recursos]] · [[Curación y escudo]] · [[Configuración y controles]] · [[Jugar online]] · [[Cuentas, tienda y skins (sistema)]] · [[Cuenta única y amigos]] · [[Tienda pirata]] · [[Rendimiento]] · [[Bailes]]
 
 ## Arte y herramientas
 

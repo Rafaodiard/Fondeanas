@@ -15,6 +15,8 @@ import { CAJAS, CAJA, probabilidades, poolCaja, MONEDA, CONTRATO, PAVOS_INICIALE
 import { crearVitrina } from './vitrina.js';
 import { iconoPirata, pantallaDesbloqueo, faltaPirata } from './pirata.js';
 import { sfx } from './audio.js';
+import { sesion as comun } from '../cuenta/sesion.js'; // la misma sesión que la portada y los demás juegos
+import { montarCuenta, abrirCambiarClave } from '../cuenta/panel.js';
 import { abierto as configAbierta } from './configuracion.js';
 
 const $ = (id) => document.getElementById(id);
@@ -25,14 +27,12 @@ function guardado(k, v) {
   return null;
 }
 
-let token = guardado('sf-token') || '';
 let cuenta = null;
 let vitrina = null;
 let pestana = 'jugar';
 let monto = 100;          // lo último que se apostó y de qué lado quedó la moneda (se conservan al redibujar)
 let ladoMoneda = 'cara';
 let tirando = false;
-let desfase = 0;           // hora del servidor menos la de esta compu (el reloj de la tienda no depende del de la compu)
 let seleccion = null;      // id de la skin elegida (se prueba en la vitrina)
 let tipoCasillero = 'personaje';
 let ranuraBaile = null;   // lugar de la ruleta de bailes elegido en el casillero (null = el primero libre)
@@ -40,7 +40,7 @@ let elegidasContrato = [];
 let adminSel = null;
 let colorJugador = '#ff5a5f';
 let pirataRecibida = 0;     // performance.now() cuando llegó cuenta.pirata.queda (para la cuenta regresiva)
-export const sesion = { get token() { return token; }, get cuenta() { return cuenta; } };
+export const sesion = { get token() { return comun.token; }, get cuenta() { return cuenta; } };
 const oyentes = [];
 export function alCambiarCuenta(fn) { oyentes.push(fn); }
 // la miniatura de una skin (la de la tienda): la usa la ruleta de bailes en la partida
@@ -48,20 +48,7 @@ export const fotoSkin = (id) => (vitrina ? vitrina.foto(id) : Promise.resolve(''
 
 // ---------- API ----------
 async function api(ruta, cuerpo, { diferir = false } = {}) {
-  let j;
-  try {
-    const r = await fetch(`/api/${ruta}`, {
-      method: cuerpo === undefined ? 'GET' : 'POST',
-      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
-    });
-    const hora = Date.parse(r.headers.get('Date') || '');
-    if (hora) desfase = hora + 500 - Date.now();
-    try { j = await r.json(); } catch { j = { ok: false, error: r.status === 404 ? 'El servidor no tiene cuentas: reinicialo con npm start.' : 'El servidor no respondió bien.' }; }
-    if (r.status === 401 && token && ruta !== 'entrar' && ruta !== 'registro') { salirLocal(); j.error = 'Se venció la sesión. Volvé a entrar.'; }
-  } catch {
-    j = { ok: false, error: 'No se pudo conectar con el servidor.' };
-  }
+  const j = await comun.api(ruta, cuerpo);
   if (j.cuenta && !diferir) ponerCuenta(j.cuenta);
   return j;
 }
@@ -85,6 +72,7 @@ export function ponerCuenta(c) {
   document.querySelector('#pestanas [data-p="tienda"]').classList.toggle('pirata', !!(c?.pirata?.activa || c?.pirata?.fichas));
   dibujar();
   for (const f of oyentes) f(c);
+  comun.poner(c);
   revisarPirata();
 }
 
@@ -163,12 +151,6 @@ function dibujarPerfil() {
     <div class="j-numeros"><span><b>${fmt(st.victorias)}</b>Victorias</span><span><b>${fmt(st.kills)}</b>Eliminaciones</span><span><b>${fmt(st.partidas)}</b>Partidas</span></div>`;
 }
 
-function salirLocal() {
-  token = '';
-  guardado('sf-token', null);
-  ponerCuenta(null);
-}
-
 // ---------- entrar / crear cuenta ----------
 function mostrarLogin(modo = 'entrar') {
   $('login').classList.remove('hidden');
@@ -186,11 +168,9 @@ async function enviarLogin(e) {
   const usuario = $('lgUsuario').value.trim(), clave = $('lgClave').value;
   $('lgError').textContent = '';
   $('lgOk').disabled = true;
-  const j = await api(modo === 'crear' ? 'registro' : 'entrar', { usuario, clave });
+  const j = await (modo === 'crear' ? comun.registrar(usuario, clave) : comun.entrar(usuario, clave));
   $('lgOk').disabled = false;
   if (!j.ok) { $('lgError').textContent = j.error || 'No se pudo.'; sfx.error(); return; }
-  token = j.token;
-  guardado('sf-token', token);
   $('lgClave').value = '';
   $('login').classList.add('hidden');
   if (modo === 'crear') avisar(`¡Bienvenido, ${j.cuenta.usuario}! Arrancás con ${fmt(j.cuenta.pavos)} pavos.`);
@@ -206,9 +186,11 @@ function menuCuenta() {
     <div class="cm-cab"><i class="m-nivel">${nivelDe(st).nivel}</i><b>${esc(cuenta.usuario)}</b>${cuenta.admin ? '<span class="chip adm">ADMIN</span>' : ''}</div>
     <div class="cm-stats"><span><b>${fmt(st.partidas)}</b>partidas</span><span><b>${fmt(st.victorias)}</b>victorias</span><span><b>${fmt(st.kills)}</b>eliminaciones</span><span><b>${fmt(st.ganados)}</b>pavos ganados</span></div>
     <div class="cm-hist">${(cuenta.historial || []).map((h) => `<div><span>${esc(h.texto)}</span>${h.pavos ? `<b class="${h.pavos > 0 ? 'mas' : 'menos'}">${h.pavos > 0 ? '+' : ''}${fmt(h.pavos)}</b>` : ''}</div>`).join('') || '<div>Sin movimientos todavía.</div>'}</div>
+    <button id="cmClave" class="chico">Cambiar contraseña</button>
     <button id="cmSalir" class="chico" data-son="volver">Cerrar sesión</button>`;
   m.classList.remove('hidden');
-  $('cmSalir').onclick = async () => { await api('salir', {}); salirLocal(); m.classList.add('hidden'); };
+  $('cmClave').onclick = () => { m.classList.add('hidden'); abrirCambiarClave(); };
+  $('cmSalir').onclick = async () => { m.classList.add('hidden'); await comun.salir(); };
 }
 
 // ---------- pestañas ----------
@@ -388,7 +370,7 @@ function dibujarTienda(el) {
   for (const id of t.diarios) poner($('tDia'), id, false);
   if ($('btnSaquear')) $('btnSaquear').onclick = abrirPirata;
   const reloj = () => {
-    const ms = Math.max(0, t.cambia - (Date.now() + desfase));
+    const ms = Math.max(0, t.cambia - (Date.now() + comun.desfase));
     const h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60;
     if ($('tReloj')) $('tReloj').textContent = `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     if (gratis && $('tPirata')) $('tPirata').textContent = faltaPirata(pirataQueda());
@@ -817,11 +799,16 @@ export async function iniciarMenu() {
   const obs = new MutationObserver(() => { ubicarVitrina(); revisarPirata(); });
   obs.observe($('menu'), { attributes: true, attributeFilter: ['class'] });
   obs.observe($('lobby'), { attributes: true, attributeFilter: ['class'] });
-  ponerCuenta(null);
+  ponerCuenta(comun.cuenta); // null si todavía no contestó el servidor
   abrir('jugar');
-  if (token) {
-    const j = await api('cuenta');
-    if (!j.ok && !token) mostrarLogin('entrar');
+  const teniaSesion = !!comun.token;
+  await comun.lista; // la pidió cuenta/sesion.js al cargar
+  if (comun.cuenta !== cuenta) ponerCuenta(comun.cuenta);
+  comun.alCambiar((c) => { if (c !== cuenta) ponerCuenta(c); }); // también si entra o sale en otra pestaña
+  montarCuenta($('amigosMenu'), { soloAmigos: true });
+  montarCuenta($('amigosSala'), { soloAmigos: true, texto: 'Invitar amigos' });
+  if (teniaSesion) {
+    if (!comun.token) mostrarLogin('entrar');
   } else if (!guardado('sf-invitado')) mostrarLogin('crear');
 }
 
