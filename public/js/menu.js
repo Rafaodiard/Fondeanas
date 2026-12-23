@@ -14,6 +14,8 @@ import { SKINS, SKIN, RAREZAS, TIPOS, ORDEN_TIPOS, OPCIONALES, EQUIPO_INICIAL, R
 import { CAJAS, CAJA, probabilidades, poolCaja, MONEDA, CONTRATO, PAVOS_INICIALES, precioVenta } from './tienda.js';
 import { crearVitrina } from './vitrina.js';
 import { iconoPirata, pantallaDesbloqueo, faltaPirata } from './pirata.js';
+import { DESAFIO, BONO_DESAFIOS } from './desafios.js';
+import { ICONOS } from './hud.js';
 import { sfx } from './audio.js';
 import { sesion as comun } from '../cuenta/sesion.js'; // la misma sesión que la portada y los demás juegos
 import { montarCuenta, abrirCambiarClave } from '../cuenta/panel.js';
@@ -128,9 +130,9 @@ function contarPavos(de, a) {
 }
 
 // ---------- quién sos (pestaña Jugar): nivel y números de la cuenta ----------
-// El nivel es solo para mostrar: sale de las partidas, eliminaciones y victorias que ya guarda la cuenta.
+// El nivel es solo para mostrar: sale de las partidas, eliminaciones, victorias y desafíos que ya guarda la cuenta.
 export function nivelDe(st = {}) {
-  let xp = (st.partidas || 0) * 40 + (st.kills || 0) * 25 + (st.victorias || 0) * 150, nivel = 1, falta = 120;
+  let xp = (st.partidas || 0) * 40 + (st.kills || 0) * 25 + (st.victorias || 0) * 150 + (st.xp || 0), nivel = 1, falta = 120;
   while (xp >= falta) { xp -= falta; nivel++; falta = Math.min(600, 120 + (nivel - 1) * 30); }
   return { nivel, xp, falta };
 }
@@ -138,6 +140,8 @@ function dibujarPerfil() {
   const n = $('mNivel'), el = $('jCuenta');
   n.classList.toggle('hidden', !cuenta);
   $('jNivel').parentElement.classList.toggle('hidden', !cuenta);
+  dibujarDesafios();
+  dibujarDestacada();
   if (!cuenta) {
     el.innerHTML = `<div class="j-invitado"><span>Estás como invitado. Con una cuenta arrancás con ${fmt(PAVOS_INICIALES)} pavos, ganás más en cada partida y guardás tus skins.</span><button type="button" class="chico">Crear cuenta</button></div>`;
     el.querySelector('button').onclick = () => mostrarLogin('crear');
@@ -149,6 +153,47 @@ function dibujarPerfil() {
   el.innerHTML = `<div class="j-xp"><i style="transform:scaleX(${(xp / falta).toFixed(3)})"></i></div>
     <div class="j-xptxt"><span>${fmt(xp)} de ${fmt(falta)} XP</span><span>Nivel ${nivel + 1}</span></div>
     <div class="j-numeros"><span><b>${fmt(st.victorias)}</b>Victorias</span><span><b>${fmt(st.kills)}</b>Eliminaciones</span><span><b>${fmt(st.partidas)}</b>Partidas</span></div>`;
+}
+
+// ---------- desafíos del día (servidor/desafios.js) ----------
+// cuánto falta para que cambien la tienda y los desafíos: "5 h 12 min"
+function faltaPara(cambia) {
+  const min = Math.max(0, Math.ceil((cambia - (Date.now() + comun.desfase)) / 60000));
+  return min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`;
+}
+function dibujarDesafios() {
+  const el = $('jDesafios'), d = cuenta?.desafios;
+  el.classList.toggle('hidden', !d);
+  if (!d) return;
+  const hechos = d.lista.filter((x) => x.n >= DESAFIO[x.id]?.meta).length;
+  el.innerHTML = `<div class="j-tit"><h3>Desafíos del día</h3><span title="A esa hora cambian">${faltaPara(d.cambia)}</span></div>
+    ${d.lista.map((x) => {
+      const def = DESAFIO[x.id];
+      if (!def) return '';
+      const listo = x.n >= def.meta;
+      return `<div class="j-desafio n${def.nivel}${listo ? ' listo' : ''}"><i class="ico">${ICONOS[def.icono] || ''}</i>
+        <div><b>${esc(def.texto)}</b>${listo ? '<small>Cumplido</small>' : `<span class="j-avance"><i style="transform:scaleX(${(x.n / def.meta).toFixed(3)})"></i></span><small>${fmt(x.n)} de ${fmt(def.meta)}</small>`}</div>
+        <span class="j-premio">${listo ? '✔' : precioHtml(def.pavos)}</span></div>`;
+    }).join('')}
+    <div class="j-bono${d.bono ? ' listo' : ''}"><span>${d.bono ? '¡Los tres cumplidos!' : `Los tres: ${hechos} de ${d.lista.length}`}</span>${d.bono ? '' : `<span>+${precioHtml(BONO_DESAFIOS)}</span>`}</div>`;
+}
+/** El servidor avisó que un desafío avanzó en la partida: { id, n } */
+export function avanzoDesafio({ id, n }) {
+  const x = cuenta?.desafios?.lista.find((y) => y.id === id);
+  if (x) { x.n = n; dibujarDesafios(); }
+}
+// lo más llamativo de la tienda de hoy que todavía no tenés: lleva a su ficha
+function dibujarDestacada() {
+  const el = $('jDestacada'), t = cuenta?.tienda;
+  const id = t && [...t.destacados, ...t.diarios].filter((x) => !tiene(x)).sort((a, b) => (SKIN[b].tipo === 'personaje') - (SKIN[a].tipo === 'personaje') || SKIN[b].rareza - SKIN[a].rareza)[0];
+  el.classList.toggle('hidden', !id);
+  if (!id || el.dataset.id === id) return;
+  const s = SKIN[id];
+  el.dataset.id = id;
+  el.className = `j-destacada r${s.rareza}`;
+  el.innerHTML = `<img alt=""><span><small>Hoy en la tienda</small><b>${esc(s.nombre)}</b><em>${TIPOS[s.tipo].uno} · ${RAREZAS[s.rareza].name}</em>${precioHtml(precio(s))}</span>`;
+  el.onclick = () => { abrir('tienda'); elegir(id); };
+  ponerFoto(el.querySelector('img'), id, true);
 }
 
 // ---------- entrar / crear cuenta ----------
