@@ -29,6 +29,7 @@ La página principal (`/`) es una lista de juegos: arriba el juego destacado gra
 2. Agregá un objeto a la lista `JUEGOS` de `public/portada/juegos.js`: `id`, `nombre`, `tipo`, `descripcion`, `imagen` (16:9, en `public/portada/img/`), `ruta` (`"/juegos/<id>/"`, o una ruta propia con `pagina: "archivo.html"`), `etiquetas` y `color`. `destacado: true` lo pone grande arriba y `proximamente: true` lo muestra sin dejar entrar. El servidor lee la misma lista para saber qué página sirve cada ruta.
 3. Corré `node tools/portada/pruebas.mjs` (tiene que decir "todo OK").
 4. Si es online con salas por código: su servidor va en `servidor/juegos/<id>.js` y se anota en `servidor/juegos/indice.js`. `servidor/juegos/salas.js` ya trae crear, unirse, partida rápida, anfitrión, chat, bots y volver después de un corte, y `public/juegos/comun/red.js` es la conexión del navegador (a `/ws/<id>`). Pruebas: `node tools/juegos/pruebas.mjs`.
+5. Para que use la cuenta: `montarCuenta(elemento)` de `public/cuenta/panel.js` pone el botón con usuario, pavos y amigos; y en el servidor, `premiar(sala, j, { partida, puesto, detras })` de `crearSalas` da los pavos al terminar.
 
 El nombre del sitio ("Pochoclo Arcade") y el lema se cambian en `SITIO`, en el mismo archivo; en el logo la última palabra del nombre va en dorado. La portada de Salto Final se saca del juego con `node tools/portada/captura.mjs`.
 
@@ -109,6 +110,14 @@ Para mirar una partida solo de bots: `SF_BOTS_HASTA_EL_FINAL=1 npm start` sigue 
 node tools/bots/pruebas.mjs      # rutas, llegar caminando a los cofres, salir de pisos altos, que se vea cuando se curan
 node tools/bots/partida.mjs      # una partida entera solo con bots (12 jugadores, normal; acepta total, dificultad y segundos)
 ```
+
+## Una cuenta para todos los juegos
+
+Se entra una sola vez, en la portada o en cualquier juego, y el usuario, los pavos, las skins y los amigos son los mismos en todos.
+
+- **Amigos:** se agregan por nombre de usuario y el otro tiene que aceptar. En el panel *Amigos* se ve quién está conectado y en qué juego; **Unirme** entra a su sala e **Invitar** le manda un cartel.
+- **Pavos en los demás juegos:** 20 por jugar, 12 por cada persona que queda atrás y 2 por cada bot (hasta 10 de cada uno), y 100 por ganar (25 si eran solo bots). Hay un tope de 1.500 por día entre todos esos juegos. Se cambia en `PREMIOS_JUEGO`, en `public/js/tienda.js`.
+- **Código:** `public/cuenta/` (sesión, botón y panel) y `servidor/amigos.js`. Pruebas: `node tools/cuentas/amigos.mjs` y `node tools/cuentas/navegador.mjs`.
 
 ## Cuentas, tienda y skins
 

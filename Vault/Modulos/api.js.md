@@ -2,7 +2,7 @@
 
 Volver a [[Inicio]] · sistema: [[Cuentas, tienda y skins (sistema)]]
 
-Archivo: `servidor/api.js` (2026-11-26, solo servidor). `crearApi(cuentas, { alCambiarCuenta })` devuelve el manejador de `/api/*` que usa [[server.js]]. JSON de hasta 8 KB; la sesión va en `Authorization: Bearer <token>`.
+Archivo: `servidor/api.js` (2026-11-26, solo servidor). `crearApi(cuentas, { alCambiarCuenta, amigos })` devuelve el manejador de `/api/*` que usa [[server.js]]. JSON de hasta 8 KB; la sesión va en `Authorization: Bearer <token>`.
 
 | Ruta | Qué hace |
 |---|---|
@@ -17,5 +17,6 @@ Archivo: `servidor/api.js` (2026-11-26, solo servidor). `crearApi(cuentas, { alC
 | `POST /api/apuestas/moneda` `{monto, lado}`, `/api/apuestas/contrato` `{ids}` | apuestas |
 | `GET /api/admin/usuarios?q=`, `/api/admin/usuario?u=` | admin: buscar y ver |
 | `POST /api/admin/dar` `{usuario, pavos?, skin?}`, `/api/admin/quitar` `{usuario, skin}` | admin: dar y sacar |
+| `/api/amigos`, `/api/amigos/*` | los atiende `servidor/amigos.js` ([[Cuenta única y amigos]]) |
 
 Códigos: 401 sin sesión, 402 sin pavos, 403 sin permiso, 404, 409 y 429 (demasiados intentos). Cuando algo cambia una cuenta, `alCambiarCuenta` le avisa por WebSocket a esa persona (`cuenta`) y, si está en una sala de espera, actualiza sus skins para todos.

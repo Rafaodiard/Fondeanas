@@ -9,7 +9,7 @@ Archivo: `servidor/cuentas.js` (2026-11-26, solo servidor). Clase `Cuentas`: reg
 - `registrar`, `entrar` (si el usuario no existe igual calcula un hash, para no delatar usuarios), `deToken`, `salir`, `asegurarAdmin(usuario, clave)`.
 - `publica(u)`: lo que ve el dueño (pavos, skins, equipo, tienda, estadísticas, historial y `pirata`).
 - [[Tienda pirata]] (2026-11-29): `tirarPirata(u)` (al abrir un cofre, chance `pirataChance`, por defecto `PIRATA.chance`; el servidor la cambia con `SF_PIRATA_CHANCE`), `activarPirata(u)`, `pirataActiva`, `dePirata`, `pirataPublica`. Con la tienda pirata activa `comprar` cobra 0; lo reclamado así no se vende ni va a contratos. `dar(admin, nombre, { pirata: true })` da una ficha.
-- `comprar`, `reroll`, `equipar`, `vender`, `abrirCaja`, `moneda`, `contrato`, `premiar` (pavos de la partida).
+- `comprar`, `reroll`, `equipar`, `vender`, `abrirCaja`, `moneda`, `contrato`, `premiar` (pavos de la partida del battle royale), `premiarJuego` (los de los demás juegos, con tope diario: [[Cuenta única y amigos]]).
 - Admin: `listar(q)`, `ver`, `dar(admin, usuario, { pavos, skin })`, `quitar`, con registro.
 - `hashClave` / `claveCorrecta`: scrypt con sal al azar.
 
