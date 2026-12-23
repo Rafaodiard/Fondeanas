@@ -1,4 +1,4 @@
-// Salas por código para los juegos de la portada (los que viven en /juegos/<id>/). Salto Final tiene las suyas en
+// Salas por código para los juegos de la portada (los que viven en /juegos/<id>/). Fortnine tiene las suyas en
 // server.js. Acá está lo que se repite en todos: crear, unirse, partida rápida, anfitrión, chat, volver después de un
 // corte, bots sin conexión y límites de mensajes. Las reglas de cada juego vienen en un objeto `juego`:
 //

@@ -1607,7 +1607,7 @@ function derrumbar(room, cajas = null) {
 // comprimir para cada jugador cuesta CPU: con 0,1 CPU (Render gratis) la partida se traba, por eso viene apagado.
 const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024, perMessageDeflate: process.env.SF_WS_COMPRIMIR === '1' ? { threshold: 64, zlibDeflateOptions: { level: 1 } } : false });
 latido(wss);
-// Cada juego tiene su dirección: /ws/<id> va al juego <id> (servidor/juegos/indice.js) y cualquier otra a Salto Final.
+// Cada juego tiene su dirección: /ws/<id> va al juego <id> (servidor/juegos/indice.js) y cualquier otra a Fortnine.
 const wssJuegos = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024, perMessageDeflate: false });
 latido(wssJuegos);
 server.on('upgrade', (req, socket, head) => {
