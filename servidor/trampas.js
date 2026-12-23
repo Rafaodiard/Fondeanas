@@ -34,6 +34,13 @@ export function darMargen(p, metros, now = Date.now()) {
   m.extra = Math.max(m.extra, metros); m.libre = now + 8000;
 }
 
+/** Al saltar del bus: en una PC trabada el bus se ve hasta un par de segundos atrasado, y se salta desde donde se lo ve. */
+export function margenBus(p, now = Date.now()) {
+  p.margen = nuevo(p, now);
+  p.margen.m += 90; p.margen.lado += 90; p.margen.largo += 90;
+  p.margen.junta = now + 3000;
+}
+
 // Lo que pisa en ese lugar (terreno, edificios, construcciones, agua o un auto), o -Infinity si está lejos del piso.
 function pisa(room, [x, y, z]) {
   for (const a of room.autos) if (Math.abs(a.x - x) < 4 && Math.abs(a.z - z) < 4 && Math.abs(a.y - y) < 4) return y;

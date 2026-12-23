@@ -26,7 +26,7 @@ import { JUEGOS } from './public/portada/juegos.js';
 import { SKINS, EQUIPO_INICIAL, RANURAS_BAILE, baileValido } from './public/js/skins.js';
 import { servirArchivo, salud, latido, topeBots, ipDe, rutaPagina, encabezadosSeguros, JUEGO_CON_SALAS } from './servidor/hosting.js';
 import { nombreLimpio, nombreDeCuenta } from './servidor/nombres.js';
-import { siguienteEstado, darMargen, revisarMovimiento, enElAire, anotarLugar, seVen, estabaAhi, bocaValida, vueloValido, autoValido } from './servidor/trampas.js';
+import { siguienteEstado, darMargen, margenBus, revisarMovimiento, enElAire, anotarLugar, seVen, estabaAhi, bocaValida, vueloValido, autoValido } from './servidor/trampas.js';
 import * as granadas from './servidor/granadas.js';
 import * as suministros from './servidor/suministros.js';
 import * as equipos from './servidor/equipos.js';
@@ -721,7 +721,7 @@ function saltarDelBus(room, p, now) {
   const b = busPos(room, now);
   p.state = 'falling';
   p.pos = [b.x, b.y - 3, b.z];
-  p.margen = null;
+  margenBus(p, now);
 }
 
 // ---------- Acciones de juego ----------
