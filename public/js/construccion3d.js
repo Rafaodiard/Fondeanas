@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GRID, MATERIALS } from './items.js';
+import { puertaDePared, PUERTA } from './puertas.js';
 import { T3, ALTO_TECHO, ESPESOR, sacada, triangulosTecho, BALDOSAS, superficie } from './construccion.js';
 
 const G = GRID;
@@ -265,6 +266,24 @@ function geometrias(s) {
   return s.type === 'pared' ? geoPared(s) : s.type === 'piso' ? geoPiso(s) : s.type === 'rampa' ? geoRampa(s) : geoTecho(s);
 }
 
+// Hoja de una pared con hueco de puerta (puertas.js): cuelga de la bisagra, a la izquierda del hueco, y gira con ella.
+const PICAPORTE = new THREE.MeshStandardMaterial({ color: '#e0b040', roughness: 0.35, metalness: 0.4 });
+function hojaPared(d, m) {
+  const hoja = new THREE.Group(), h = d.y1 - d.y0, g = PUERTA.GROSOR, b = 0.12;
+  hoja.position.set(d.col * T3 + (T3 - d.L) / 2, 0.03, 0);
+  const pan = juntar([caja(d.L, h, g, d.L / 2, h / 2, 0)]);
+  const mar = juntar([
+    ...[b / 2, d.L - b / 2].map((x) => caja(b, h, g + 0.05, x, h / 2, 0)),
+    ...[b / 2, h * 0.5, h - b / 2].map((y) => caja(d.L - 2 * b, b, g + 0.05, d.L / 2, y, 0)),
+  ]);
+  for (const [geo, mat] of [[pan, m.panel], [mar, m.marco], [juntar([caja(0.07, 0.1, g + 0.18, d.L - 0.2, 1.08, 0)]), PICAPORTE]]) {
+    const o = new THREE.Mesh(geo, mat);
+    o.castShadow = o.receiveShadow = true;
+    hoja.add(o);
+  }
+  return hoja;
+}
+
 // Malla de una pieza. El grupo se ubica en la esquina (i*GRID, y, j*GRID); dentro, panel y marco.
 export function makeStructMesh(s, ghost = false) {
   const g = new THREE.Group();
@@ -283,6 +302,8 @@ export function makeStructMesh(s, ghost = false) {
     if (gp) { const o = new THREE.Mesh(gp, m.panel); o.castShadow = o.receiveShadow = true; piv.add(o); g.userData.panel = o; }
     if (gm) { const o = new THREE.Mesh(gm, m.marco); o.castShadow = o.receiveShadow = true; piv.add(o); g.userData.marco = o; }
   }
+  const d = !ghost && puertaDePared(s);
+  if (d) piv.add(g.userData.hoja = hojaPared(d, materiales(s.mat || 'madera')));
   g.position.set(s.i * G, s.y, s.j * G);
   return g;
 }

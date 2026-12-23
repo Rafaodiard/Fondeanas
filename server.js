@@ -12,6 +12,7 @@ import {
   randomWeapon, randomConsumable, randomAmmo, randomMat, weaponDamage, danioTiro, weaponReload, porCartucho, tirosPorSegundo, CARTUCHO_ANTES, structKey,
 } from './public/js/items.js';
 import { TIPOS, normalizar, motivoNoEncaja, sinApoyo, vidaDe, editValida, OBRA, ALCANCE_EDICION, cajaPieza, superficie, DEBAJO, TURBO_MS } from './public/js/construccion.js';
+import { alcanza, aperturaPara, distanciaVano } from './public/js/puertas.js';
 import { MOV, danioCaida } from './public/js/movimiento.js';
 import { AUTO, nuevoAuto, aplicarRed, estadoRed, autoPublico, asientoLibre, rapidez, materialChoque, impacto, claveChoque } from './public/js/autos.js';
 import { repartirLoot, acomodarLoot, trayectoLoot, LOOT_RADIO, LOOT_ALTO } from './public/js/lugarLoot.js';
@@ -288,6 +289,7 @@ function matchSnapshot(room, para = null) {
     rocks: room.rocks.map((hp, i) => (hp <= 0 ? i : -1)).filter((i) => i >= 0),
     structs: [...room.world.structs.values()].map(structPublic),
     piezas: room.pzRotas, // piezas del mapa ya rotas (en orden)
+    puertas: room.world.puertas.abiertas(),
     pzHp: room.pzHp.flatMap((hp, id) => { const pz = room.world.piezas[id]; return !pz.fija && !pz.rota && hp < pz.hp ? [[id, Math.ceil(hp)]] : []; }), // dañadas
     cofresMovidos: room.chests.flatMap((c, i) => (c.movido ? [[i, c.y]] : [])),
     autos: room.autos.map(autoPublico),
@@ -815,7 +817,7 @@ function stripItem(it) {
 }
 
 // Derribado solo se puede mover, marcar en el mapa y esperar. Y levantar a alguien se corta con cualquier otra acción.
-const DERRIBADO_PUEDE = new Set(['state', 'marca', 'sel', 'fall', 'chestCancel', 'useCancel', 'levantarNo']);
+const DERRIBADO_PUEDE = new Set(['state', 'puerta', 'marca', 'sel', 'fall', 'chestCancel', 'useCancel', 'levantarNo']);
 const NO_CORTA = new Set(['state', 'marca', 'fall', 'chestCancel', 'useCancel', 'levantar', 'levantarNo']);
 function handleGame(room, player, msg) {
   const now = Date.now();
@@ -893,6 +895,17 @@ function handleGame(room, player, msg) {
     }
     // Cofres: se mantiene la tecla CHEST_HOLD segundos. chestStart al apretar, chestCancel al soltar o alejarse y
     // chest al terminar; el servidor sólo lo abre si pasó el tiempo desde chestStart (con margen por la latencia).
+    case 'puerta': {
+      // abrir (a distinto de 0) o cerrar una puerta de la isla o de una construcción (puertas.js)
+      const d = room.world.puertas.porId.get(typeof msg.id === 'string' ? msg.id : Number.isInteger(msg.id) ? msg.id : -1);
+      if (!d) break;
+      const [x, y, z] = player.pos;
+      if (!player.alive || player.state !== 'ground' || !alcanza(d, { x, y, z }, 1.5) || !gastar(player.puertas ||= {}, now, 5, 6)) { if (!player.bot) send(player.ws, { t: 'puerta', id: d.id, a: d.a }); break; }
+      // se abre para el lado contrario a donde está el que la abre: vale el que vio él, si estaba parado en el vano
+      const a = !msg.a ? 0 : player.bot || distanciaVano(d, x, z) > 1 ? aperturaPara(d, x, z) : msg.a > 0 ? 1 : -1;
+      if (room.world.puertas.poner(d.id, a)) broadcast(room, { t: 'puerta', id: d.id, a, por: player.id, ...(msg.c ? { c: 1 } : {}) });
+      break;
+    }
     case 'chestStart': {
       const c = elegir(room.chests, msg.idx);
       if (!c || c.open || !player.alive || player.state !== 'ground' || dist3(player.pos, [c.x, c.y, c.z]) > PICKUP_RANGE + 1) break;

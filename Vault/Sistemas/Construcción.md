@@ -23,7 +23,7 @@ Pedido en [[Encastre de la construcción]].
 
 ## Ediciones (`s.e`, un entero de bits)
 
-- Pared 3×3 (bit = fila·3 + columna, fila 0 abajo): baldosa sacada. Choca con `cajasPieza` (columnas con los mismos huecos se juntan en una caja). Una puerta (columna del medio, dos filas) deja pasar hasta 2,67 m.
+- Pared 3×3 (bit = fila·3 + columna, fila 0 abajo): baldosa sacada. Choca con `cajasPieza` (columnas con los mismos huecos se juntan en una caja). Una puerta (dos baldosas de abajo de una columna, con las de al lado enteras) deja pasar hasta 2,67 m y tiene una hoja que se abre y se cierra ([[Puertas]]).
 - Piso 2×2: cuarto sacado.
 - Rampa: 3 carriles a lo ancho (carril sacado) y la dirección `dir` en la que sube. Al editar se arrastra en la dirección nueva; lo marcado define el ancho (`resultadoEdicion`).
 - Techo 2×2: esquina levantada a la altura de la punta (las 4 = techo plano alto). Los bordes con las dos esquinas arriba frenan de costado.
