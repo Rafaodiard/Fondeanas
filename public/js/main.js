@@ -1940,7 +1940,7 @@ function updateMe(dt) {
   const cy = Math.cos(me.mesh.rotation.y), sy = Math.sin(me.mesh.rotation.y);
   animateCharacter(me.mesh, me.state, hs, dt, armado,
     { air: !me.onGround, vy: me.vel.y, vx: me.vel.x * cy - me.vel.z * sy, vz: -me.vel.x * sy - me.vel.z * cy, pitch: me.pitch, dance: clipBaile(me.dance), caida: me.caida, giro: me.giro, freno: me.freno, desliz: !!me.desliz, agachado: me.agachado, trepando: me.trepa ? me.trepa.t / me.trepa.dur : 0, trepaAlto: me.trepa ? me.trepa.a.y - me.trepa.de.y : 0,
-      nada: nadando(), usando: me.use?.c, edita: !!cons.editando, abreCofre: !!abriendo, tirando: !!tira, derribado: !!me.caido, reviviendo: !!equipo.levantando });
+      suelo, nada: nadando(), usando: me.use?.c, edita: !!cons.editando, abreCofre: !!abriendo, tirando: !!tira, derribado: !!me.caido, reviviendo: !!equipo.levantando });
   sfx.viento(me.state === 'falling' ? Math.min(1, -me.vel.y / 70) : me.state === 'glider' ? 0.25 : 0);
   if (me.desliz) sfx.deslizar(hs / DESLIZ.MAX); else sfx.deslizar(0);
   if (me.state === 'ground' && me.mesh.userData.headG) me.mesh.userData.headG.rotation.x = me.pitch * 0.5;
@@ -1969,6 +1969,7 @@ function intentarDeslizar() {
 
 // Lo que se está haciendo, en bits (campo k del mensaje 'state').
 const K_USA = 1, K_EDITA = 2, K_COFRE = 4, K_AIRE = 8, K_NADA = 16, K_AGACHADO = 32, K_TREPA = 64;
+const suelo = (x, z, y) => world.groundHeight(x, z, y); // para acomodar los pies (cuerpoVivo.js, vidaPiso)
 const nadando = () => me.state === 'ground' && !me.trepa && me.pos.y <= SWIM_Y + 0.1 && world.groundHeight(me.pos.x, me.pos.z, me.pos.y) < SWIM_Y;
 function estadoBits() {
   if (me.state !== 'ground') return 0;
@@ -2034,7 +2035,7 @@ function updateOthers(dt) {
     const k = o.k || 0;
     // en el aire: lo dice el jugador (k); los clientes viejos no lo mandan y se adivina por lo rápido que sube o baja
     const aire = o.k !== undefined ? !!(o.k & K_AIRE) : Math.abs(o.vy) > 1.6;
-    animateCharacter(o.mesh, o.state, o.speed, o.animDt, o.aiming, { air: !x.desliz && aire, vy: o.vy, vx: o.vx, vz: o.vz, pitch: o.pitch, dance: clipBaile(o.dance), agachado: !!(k & K_AGACHADO),
+    animateCharacter(o.mesh, o.state, o.speed, o.animDt, o.aiming, { air: !x.desliz && aire, vy: o.vy, vx: o.vx, vz: o.vz, pitch: o.pitch, dance: clipBaile(o.dance), agachado: !!(k & K_AGACHADO), suelo: d2 < 400 ? suelo : null,
       usando: k & K_USA ? o.enMano : null, edita: !!(k & K_EDITA), abreCofre: !!(k & K_COFRE), nada: !!(k & K_NADA), derribado: !!o.caido, reviviendo: equipo.ayudando(id), victoria: ganadores.has(id),
       trepando: k & K_TREPA ? (o.tTrepa = Math.min(1, (o.tTrepa || 0) + o.animDt / 0.45)) : (o.tTrepa = 0), ...x });
     o.animDt = 0;
