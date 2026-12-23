@@ -64,9 +64,10 @@ function pesos8(w) {
 
 function primitiva(doc, buf, m, mat, solo = false) {
   const acc = (tipo, arr, norm = false) => doc.createAccessor().setType(tipo).setArray(arr).setNormalized(norm).setBuffer(buf);
-  const p = doc.createPrimitive().setAttribute('POSITION', acc('VEC3', q16(m.pos), true)).setAttribute('NORMAL', acc('VEC3', q8(m.nor), true));
+  const p = doc.createPrimitive().setAttribute('POSITION', acc('VEC3', q16(m.pos), true));
+  if (solo) return p;                                    // las complexiones usan las normales del 'm': no se nota y pesa la mitad
+  p.setAttribute('NORMAL', acc('VEC3', q8(m.nor), true));
   if (mat) p.setMaterial(mat);
-  if (solo) return p;
   return p.setIndices(acc('SCALAR', m.idx)).setAttribute('TEXCOORD_0', acc('VEC2', Uint16Array.from(m.uv, (v) => Math.round(Math.max(0, Math.min(1, v)) * 65535)), true))
     .setAttribute('JOINTS_0', acc('VEC4', m.joints)).setAttribute('WEIGHTS_0', acc('VEC4', pesos8(m.pesos), true)).setAttribute('_PIEZA', acc('SCALAR', m.pieza));
 }
@@ -110,7 +111,7 @@ await doc.transform(prune({ keepAttributes: true, keepLeaves: true, keepExtras: 
 comprimir(doc);
 await io.write(path.join(salida, 'personaje.glb'), doc);
 
-// ---- cuerpos.glb: 'f' entero; 'robusto' y 'fino' solo posición y normal (mismos vértices que el 'm')
+// ---- cuerpos.glb: 'f' entero; 'robusto' y 'fino' solo posición (mismos vértices que el 'm')
 const d2 = new Document(), b2 = d2.createBuffer(), esc = d2.createScene('cuerpos');
 const agregar = (n, p) => esc.addChild(d2.createNode(n).setMesh(d2.createMesh(n).addPrimitive(p)));
 agregar('cuerpo_f', primitiva(d2, b2, f));

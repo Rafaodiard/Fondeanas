@@ -340,7 +340,7 @@ function geoBase(cual) {
     else {                                   // mismas caras, otras posiciones
       const o = new THREE.BufferGeometry();
       for (const k in g.attributes) o.setAttribute(k, g.attributes[k]);
-      o.setAttribute('position', gn.attributes.position); o.setAttribute('normal', gn.attributes.normal);
+      o.setAttribute('position', gn.attributes.position);
       o.setIndex(g.index); o.name = cual;
       derivarDe(o, g, (I) => I);
       g = o;
