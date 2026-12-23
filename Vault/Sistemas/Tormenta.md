@@ -7,13 +7,18 @@ Volver a [[Inicio]] · código en [[server.js]] (`startMatch`, `stormAt`, `tick`
 
 | t | radio | daño/s |
 |---|---|---|
-| 0–80 | 900 (0,75 × isla) | 1 |
-| 80–130 | se achica a 330 | 2 |
-| 190–230 | se achica a 140 | 5 |
-| 275–305 | se achica a 45 | 8 |
-| 340–370 | se cierra a 0 | 15 |
+| 0–130 | 900 (0,75 × isla) | 1 |
+| 130–185 | se achica a 330 | 2 |
+| 245–290 | se achica a 140 | 5 |
+| 335–370 | se achica a 45 | 8 |
+| 400–430 | se achica a 20 y se corre | 10 |
+| 430–455 | se achica a 8 y se corre | 10 |
+| 455–480 | se cierra a 0 | 15 |
 
-- **Zona más chica** (2 a 17 jugadores): el primer círculo es la zona de juego (radio r, de 170 a 461 m, centrado donde cayó la zona) y afuera es tormenta desde el principio. Después r → max(90, 0,66 r) → max(55, 0,28 r) → max(25, 0,09 r) → 0, con el último centro hasta 0,45 r del centro de la zona y en tierra. Los tiempos son los de la tabla por `0,6 + 0,4 · r / 500` (con 2 jugadores: se cierra en 59 s y termina a los 272 s), y el primer círculo dura al menos el bus + 35 s. Los daños por segundo son los mismos.
+- **Zona más chica** (2 a 17 jugadores): el primer círculo es la zona de juego (radio r, de 170 a 461 m, centrado donde cayó la zona) y afuera es tormenta desde el principio. Después r → max(90, 0,66 r) → max(55, 0,28 r) → max(25, 0,09 r) → max(11, 0,04 r) → 8 → 0, con el último centro en tierra. Los tiempos son los de la tabla por `0,6 + 0,4 · r / 500` (con 2 jugadores termina a los 353 s), y el primer círculo dura al menos el bus + 35 s. Los daños por segundo son los mismos.
+- **Cada círculo cae al azar adentro del anterior** y los últimos se corren de lugar mientras se achican (2026-12-23), para que haya que moverse hasta el final.
+- Con los primeros avances caen los [[Suministros]].
+- `SF_TORMENTA=0.1` hace todo diez veces más rápido, para probar.
 - Entre fases el radio y el centro se interpolan linealmente.
 - El daño **ignora el escudo** y no afecta a los que siguen en el bus.
 - El servidor manda el daño 10 veces por segundo (un `inv` con `storm: true` en cada tick de 100 ms), así que con 1 o 2 de daño por segundo cada golpe es de 0,1 o 0,2 y no llegaba a prender la viñeta roja de daño (que pide más de 0,5): por eso "no se notaba" (2026-11-29).

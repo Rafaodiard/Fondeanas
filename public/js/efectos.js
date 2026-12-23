@@ -419,6 +419,27 @@ export function crearEfectos({ scene, camera, renderer, hud, sfx }) {
       const d = at.distanceTo(camera.position);
       if (d < 45 * e) fx.sacudir((1 - d / (45 * e)) * 0.9 * e);
     },
+    // granada de impulso: un anillo de aire que se abre, brillo celeste y chispas hacia afuera (sin fuego ni humo)
+    impulso(at, color = '#4fd8ff', radio = 5) {
+      const c = colorDe(color), claro = rgb('#d8f6ff');
+      suma.emitir(at.x, at.y, at.z, 0, 0, 0, claro, 1, 1.5, radio * 1.9, 0.22);
+      suma.emitir(at.x, at.y, at.z, 0, 0, 0, c, 0.8, radio, radio * 2.3, 0.35);
+      const n = cant(40);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2, v = radio * 4.2;
+        suma.emitir(at.x, at.y + 0.1, at.z, Math.cos(a) * v, 0.3, Math.sin(a) * v, c, 0.9, 0.55, 1.1, 0.4, 0, 3.2);
+      }
+      for (let i = 0; i < cant(24); i++) {
+        const v = _v.set(azar(-1, 1), azar(0, 1), azar(-1, 1)).normalize().multiplyScalar(azar(8, 18));
+        suma.emitir(at.x, at.y, at.z, v.x, v.y, v.z, claro, 1, 0.14, 0.03, azar(0.25, 0.5), 4, 2);
+      }
+      for (let i = 0; i < cant(10); i++) {
+        const a = Math.random() * Math.PI * 2;
+        normal.emitir(at.x, at.y, at.z, Math.cos(a) * azar(3, 7), azar(0.2, 1.2), Math.sin(a) * azar(3, 7), rgb('#e8f4fa'), 0.35, 0.8, 2.6, azar(0.4, 0.8), -0.2, 2.5);
+      }
+      const d = at.distanceTo(camera.position);
+      if (d < 30) fx.sacudir((1 - d / 30) * 0.5);
+    },
     // pieza de construcción que aparece: polvo alrededor de la base y unas chispas del material
     construir(centro, color, ancho = 4) {
       const c = colorDe(color), polvo = rgb('#d9d0bf');

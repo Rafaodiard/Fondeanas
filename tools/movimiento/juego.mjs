@@ -14,11 +14,11 @@ const foto = async (n) => { if (CAP) await page.screenshot({ path: path.join(CAP
 try {
   await page.evaluate(() => {
     const g = window.__game, w = g.world;
-    for (let x = -400; x < 400; x += 8) for (let z = -400; z < 400; z += 8) {
+    for (let x = -480; x < 480 && !window.LUGAR; x += 5) for (let z = -480; z < 480; z += 5) {
       const h = [[0, 0], [8, 0], [0, 8], [-8, 0], [0, -8], [0, -20], [0, -30]].map(([a, c]) => w.terrainHeight(x + a, z + c));
       if (Math.min(...h) < 2 || Math.max(...h) - Math.min(...h) > 1) continue;
-      let libre = true; w.sol.near(x, z - 10, 26, () => { libre = false; });
-      if (!libre || w.circles.some((c) => Math.hypot(c.x - x, c.z - z + 10) < 26)) continue;
+      let libre = true; w.sol.near(x, z - 10, 20, () => { libre = false; });
+      if (!libre || w.circles.some((c) => Math.hypot(c.x - x, c.z - z + 10) < 20)) continue;
       window.LUGAR = [x + 2, z + 2]; break;
     }
     // vuelve al lugar, quieto; anda(seg, teclas): aprieta las teclas y corre la física a 60 por segundo

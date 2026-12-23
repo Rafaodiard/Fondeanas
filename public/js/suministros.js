@@ -35,7 +35,7 @@ function lugar(world, f, otros, rand) {
   for (let k = 0; k < 60; k++) {
     const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * f.r * 0.85;
     const x = Math.round((f.x + Math.cos(a) * d) * 10) / 10, z = Math.round((f.z + Math.sin(a) * d) * 10) / 10, h = world.terrainHeight(x, z);
-    if (h < 0.5 || world.slopeAt(x, z) > 0.45) continue;
+    if (h < 0.5 || world.slopeAt(x, z) > 0.25) continue;
     if ([[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].some(([i, j]) => world.groundHeight(x + i, z + j) > world.terrainHeight(x + i, z + j) + 0.35)) continue;
     if (world.circles.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 2.2)) continue;
     if (otros.some((o) => Math.hypot(o.x - x, o.z - z) < Math.min(40, f.r * 0.4))) continue;

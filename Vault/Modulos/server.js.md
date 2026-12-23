@@ -96,3 +96,10 @@ Archivo: `server.js` (raíz del repo). Se arranca con `npm start` (`node server.
 
 - `avisarGolpe(room, attacker, target, dmg, head, rareza)`: manda `hitConfirm` antes de aplicar el daño, con `roto` y `mato`, y suma el daño del que pega. Lo usan los disparos, el pico, las explosiones y los autos.
 - Cada jugador lleva `danio`, `tiros`, `aciertos`, `puesto` y `tMuerte` (se ponen en cero en `resetPlayer`). `tablaFinal(room)` arma la tabla de `matchEnd` y `VUELVE_MS` (9 s) es lo que falta para volver a la sala. Ver [[hud.js]].
+
+## Granadas, suministros y explosiones (2026-12-23)
+
+- `CTX` junta lo que necesitan [[granadas.js (servidor)]] y `servidor/suministros.js` ([[suministros.js]]) del servidor (mandar, explotar, dañar), así no se importan en círculo.
+- `explode` pregunta `granadas.llega` antes de dañar: lo que está detrás de una pared no recibe la explosión.
+- Los que mueren en el mismo cuadro por la tormenta se ordenan por vida: gana el que más tenía.
+- `SF_TORMENTA` multiplica los tiempos de las fases y `SF_ARMAS=7` arranca con las armas nuevas y las granadas, para probar.

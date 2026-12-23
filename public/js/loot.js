@@ -72,7 +72,7 @@ function texturas() {
 // dorado y el metal horneados se ven casi negros. Llamar una vez después de loadAssets, antes de clonar.
 export function luzLoot(renderer, intensity = 0.7) {
   const tex = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-  for (const name of ['cofre', 'objetos']) {
+  for (const name of ['cofre', 'objetos', 'suministro']) {
     ASSETS[name]?.traverse((o) => {
       if (!o.isMesh || !o.material.isMeshStandardMaterial) return;
       o.material.envMap = tex;
@@ -82,7 +82,10 @@ export function luzLoot(renderer, intensity = 0.7) {
   }
 }
 
-const aditivo = (map, color, opacity = 1) => new THREE.MeshBasicMaterial({
+export { texturas as texturasLoot };
+/** Otros lugares de donde acaba de saltar loot (un suministro que se abre): { position, t }. */
+export const SALTOS = [];
+export const aditivo = (map, color, opacity = 1) => new THREE.MeshBasicMaterial({
   map, color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: true,
   // suma de luz: dibujar las dos caras juntas da lo mismo que en dos pasadas (atrás y adelante) y cuesta la mitad
   forceSinglePass: true,
@@ -440,7 +443,8 @@ export function animarLoot(items, cofres, t, camera, world = null) {
       // recién llegado: si hay un cofre que se abrió hace un momento al lado, sale volando de ahí
       u.nacio = ahora;
       u.destino = mesh.position.clone();
-      const c = cofres?.find((k) => k.userData.abriendo && ahora - k.userData.abriendo < 1500 && k.position.distanceToSquared(u.destino) < 3.5 * 3.5);
+      const c = cofres?.find((k) => k.userData.abriendo && ahora - k.userData.abriendo < 1500 && k.position.distanceToSquared(u.destino) < 3.5 * 3.5)
+        || SALTOS.find((k) => ahora - k.t < 1500 && k.position.distanceToSquared(u.destino) < 3.5 * 3.5);
       if (c) u.arco = { desde: c.position.clone().add(_a.set(0, 0.35, 0)), t0: ahora, f: c.position.y, alto: alturaArco(world, c.position, u.destino) };
     }
     const d2 = (u.destino || mesh.position).distanceToSquared(cam);

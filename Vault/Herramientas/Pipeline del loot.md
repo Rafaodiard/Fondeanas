@@ -9,6 +9,8 @@ Scripts de Blender en `tools/blender/`. Diseños propios. Usan las herramientas 
 | `loot_modelos.py` | Suma a la paleta los materiales del loot (maderas del cofre, dorado, hierro, plástico, venda, pino, piedra, lingote, cajas de munición...) con su desgaste y veta. `cofre()`: cajón de tablas horizontales, zócalo y patas, esquineros, flejes y bordes dorados con remaches, cerradura con bocallave, manijas de hierro, bisagras y una tapa curva de cinco tablas con marcos, flejes, labios y aldaba (pieza móvil `tapa`, pivote en la bisagra). `objetos()`: cada objeto en su lugar sobre X para hornearlos juntos, como pieza propia con el pivote en su centro. Ajusta la oclusión y el bisel del horneado a la escala (el de las armas está calibrado para centímetros). |
 | `loot_export.py` | `exportar_loot(nombre, ruta)`: deja cada pieza como un vacío con su nombre en el pivote y la malla como hija (`<nombre>_malla`) y exporta el GLB con texturas WebP. |
 
+| `granadas_modelos.py`, `granadas_export.py` | Granada, granada de impulso, caja de suministros y globo (2026-12-23). `python3 tools/blender/granadas_export.py granadas\|suministro\|globo carpeta` hace todo solo; con `SF_FOTOS=1` saca fotos. |
+
 Materiales que no se hornean: `Tinte` (lo pinta el juego), `Vidrio`, `Escudo` (líquido que brilla) y `BrilloCofre`.
 
 ## Cómo se rehace

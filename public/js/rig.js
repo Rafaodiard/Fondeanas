@@ -140,7 +140,7 @@ export function createRigCharacter(color) {
   const bone = (n) => model.getObjectByName(n);
   const B = { hips: bone('Hips'), pieL: bone('FootL'), pieR: bone('FootR'), musloL: bone('UpperLegL'), musloR: bone('UpperLegR'), piernaL: bone('LowerLegL'), piernaR: bone('LowerLegR'),
     dedosL: bone('ToeL'), dedosR: bone('ToeR'), spine: bone('Spine'), spine1: bone('Spine1'), spine2: bone('Spine2'), neck: bone('Neck'), head: bone('Head'), arma: bone('ArmaR'),
-    brazoL: bone('UpperArmL'), brazoR: bone('UpperArmR'), manoL: bone('HandL'), manoR: bone('HandR') };
+    brazoL: bone('UpperArmL'), brazoR: bone('UpperArmR'), codoR: bone('LowerArmR'), manoL: bone('HandL'), manoR: bone('HandR') };
   const mixer = new THREE.AnimationMixer(model);
   const acts = {};
   for (const [name, c] of Object.entries(clips)) {
@@ -513,6 +513,7 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
     rotar(B.neck, _right, pitch * 0.2);
     rotar(B.head, _right, pitch * 0.3);
   }
+  lanzar(u, B, dt, !!x.tirando);
   vidaGolpe(u, dt);
   retroceso(u, B, dt, aiming);
 }
@@ -597,6 +598,26 @@ function inclinar(u, state, giro, freno, dt) {
   u.pivote.position.copy(_piv).sub(_w.copy(_piv).applyQuaternion(u.pivote.quaternion));
 }
 
+// Tirar una granada: el brazo derecho se carga arriba y atrás mientras se apunta (x.tirando) y al soltar
+// (weaponAction 'lanzar') baja de golpe hacia adelante y vuelve. Va sobre la pose que haya, con el torso acompañando.
+const LANZA = { DUR: 0.55, CARGA: 0.07, SUELTA: 0.24 };
+function lanzar(u, B, dt, apunta) {
+  u.lanzaT = Math.min(9, (u.lanzaT ?? 9) + dt);
+  u.lanzaK = smooth(u.lanzaK || 0, apunta ? 1 : 0, 14, dt);
+  let brazo = 2.35 * u.lanzaK, codo = 1.15 * u.lanzaK, giro = -0.3 * u.lanzaK;
+  if (u.lanzaT < LANZA.DUR) {
+    const t = u.lanzaT, s = THREE.MathUtils.smoothstep;
+    const carga = s(t, 0, LANZA.CARGA), suelta = s(t, LANZA.CARGA, LANZA.SUELTA), vuelve = s(t, LANZA.SUELTA, LANZA.DUR);
+    brazo = (2.5 * carga - 1.5 * suelta) * (1 - vuelve);
+    codo = (1.1 * carga - 0.95 * suelta) * (1 - vuelve);
+    giro = (-0.3 * carga + 0.65 * suelta) * (1 - vuelve);
+  }
+  if (Math.abs(brazo) < 1e-3 && Math.abs(giro) < 1e-3) return;
+  rotar(B.spine2, _up, giro);
+  rotar(B.brazoR, _right, brazo);
+  if (B.codoR) rotar(B.codoR, _right, codo);
+}
+
 // Retroceso por arma: cada tiro es un impulso a un resorte amortiguado (sube rápido y vuelve con un rebote chico,
 // y con las automáticas se acumula mientras se dispara). Con eso se inclina el pecho (el cañón sube), el torso gira
 // un poco a un lado al azar y el arma se levanta y se va atrás en la mano. Apuntando, el cuerpo lo absorbe más.
@@ -673,6 +694,7 @@ function avanceAccion(acc) {
 export function rigAction(char, kind, duration = 0, aiming = false) {
   const u = char.userData;
   if (!u.rig) return;
+  if (kind === 'lanzar') { u.lanzaT = 0; return; }
   const w = u.heldKind;
   const name = kind === 'reload' ? RECARGA[w] : BOMBEO[w]?.[aiming ? 1 : 0];
   if (!name || !u.acts[name]) { if (kind === 'reload') u.accion = null; return; }

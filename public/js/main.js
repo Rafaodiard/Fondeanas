@@ -11,7 +11,7 @@ import { musica } from './musica.js';
 import { crearMusicaFondo } from './musicaFondo.js';
 import { hallazgo } from './pirata.js';
 import {
-  WEAPONS, CONSUMABLES, AMMO, MATERIALS, MAT_ORDER, RARITIES, BUILD_COST, PICKAXE, SLOTS, GRID, DIRS, CHEST_HOLD, seRecogeSolo,
+  WEAPONS, CONSUMABLES, AMMO, MATERIALS, MAT_ORDER, RARITIES, BUILD_COST, PICKAXE, SLOTS, GRID, DIRS, CHEST_HOLD, SUMINISTRO, seRecogeSolo,
   itemLabel, itemColor, weaponReload, structKey,
 } from './items.js';
 import { sfx, setVolumen, setCanal } from './audio.js';
@@ -33,8 +33,11 @@ import { crearGolpes, objetivoDe, aMensaje } from './golpes.js';
 import { crearMapa } from './mapaHud.js';
 import { crearEfectos } from './efectos.js';
 import { crearPunteria } from './punteria.js';
+import { crearGranadas } from './granadas.js';
+import { crearSuministros } from './suministros3d.js';
 import { crearProyectiles } from './proyectiles.js';
-import { MOV, estadoPie, agacharse, moverPie } from './movimiento.js';
+import { MOV, estadoPie, agacharse, empujar, moverPie } from './movimiento.js';
+import { BOLA } from './lanzables.js';
 import { crearPista } from './interpolar.js';
 import { crearHud } from './hud.js';
 import { acelerar as acelerarRayos } from './rayos.js';
@@ -167,12 +170,15 @@ const proyectiles = crearProyectiles({
     const at = b.p.toArray().map((c) => +c.toFixed(2));
     if (!b.def.rocket && !res.pid) { fx.impacto(b.p, res.n, colorSuperficie(res)); sfx.impacto(claseImpacto(res), b.p); }
     if (!b.mio) return;
-    const h = res.pid ? { pid: res.pid, nh: res.head ? 1 : 0 } : res.key ? { key: res.key } : res.auto !== undefined ? { auto: res.auto } : res.pz !== undefined ? { pz: res.pz } : null;
+    const h = res.pid ? { pid: res.pid, nh: res.head ? 1 : 0 } : res.key ? { key: res.key } : res.auto !== undefined ? { auto: res.auto } : res.pz !== undefined ? { pz: res.pz } : res.sum !== undefined ? { sum: res.sum } : null;
     sendMsg({ t: 'impacto', n: b.n, at, h });
     const o = objetivoDe(res);
     if (o && !b.def.rocket) golpes.mostrar(o);
   },
 });
+// Granadas (granadas.js) y suministros que caen en globo (suministros3d.js).
+const granadas = crearGranadas({ scene, camera, me, getWorld: () => world, sfx, sendMsg: (m) => sendMsg(m) });
+const suministros = crearSuministros({ scene, camera, me, getWorld: () => world, now: () => now(), fx, sfx, anunciar: (a, b) => fx.anunciar(a, b, 'suministro') });
 // Construcción (construir.js): modo construcción, vista previa, edición y su HUD.
 const cons = crearConstruccion({ scene, camera, me, getWorld: () => world, getMyId: () => myId, sendMsg, ui, sfx, feed, alPoner: (s) => piezaPuesta(s) });
 // Daño visible (grietas y barra de vida) y punto débil del pico (golpes.js).
@@ -205,7 +211,7 @@ const autos = crearManejo({
 const mapa = crearMapa({
   scene, camera, me, hud: ui.hud, minimapa: ui.minimap, others, autos, sendMsg, sfx,
   getWorld: () => world, getRoom: () => room, getBus: () => bus, getMyId: () => myId,
-  rayo: (o, d, r) => castRay(o, d, r, 0.5).dist,
+  rayo: (o, d, r) => castRay(o, d, r, 0.5).dist, suministros: () => suministros.lista.map((e) => e.s),
   textoTormenta: () => $('stormInfo').parentNode.innerText.replace(/\s+/g, ' ').trim(),
   alAbrir: () => { document.exitPointerLock?.(); ui.click.classList.add('hidden'); },
   alCerrar: () => {
@@ -481,7 +487,14 @@ function handle(m) {
       break;
     }
     case 'swing': { const o = others.get(m.id); if (o) { o.mesh.userData.swing = 1; sfx.whiff(o.mesh.position); } break; }
-    case 'boom': explosionFx(new THREE.Vector3().fromArray(m.at)); break;
+    case 'boom': if (m.g) granadas.exploto(m.g); explosionFx(new THREE.Vector3().fromArray(m.at)); break;
+    case 'granada': granadas.llega(m, m.by === myId); if (m.by !== myId) { const o = others.get(m.by); if (o) weaponAction(o.mesh, 'lanzar'); } break;
+    case 'impulso': granadas.exploto(m.g); fx.impulso(_v.fromArray(m.at)); sfx.impulso(v3arr(m.at)); break;
+    case 'empujon':
+      if (me.state !== 'ground') break;
+      empujar(me, m.v); me.dance = false;
+      break;
+    case 'suministro': suministros.llega(m); break;
     case 'hitConfirm':
       musicaFondo.pelea();
       hud.golpe(m.mato ? 'baja' : m.head ? 'cabeza' : m.shield ? 'escudo' : 'cuerpo', m.roto);
@@ -744,7 +757,7 @@ function setupMatch(snap) {
     reloading: 0, reloadSlot: -1, use: null, slots: Array(SLOTS).fill(null), mats: { madera: 0, piedra: 0, metal: 0 }, ammo: {},
   });
   nTiro = 0; tirosEnViaje.length = 0;
-  punteria.reiniciar(); proyectiles.reiniciar();
+  punteria.reiniciar(); proyectiles.reiniciar(); granadas.reiniciar();
   me.vel.set(0, 0, 0);
   me.yaw = Math.atan2(-(room.bus.to[0] - room.bus.from[0]), -(room.bus.to[2] - room.bus.from[2]));
   if (me.mesh) scene.remove(me.mesh);
@@ -758,6 +771,7 @@ function setupMatch(snap) {
   }
   world.usado = true;
   autos.iniciar(snap?.autos);
+  suministros.reiniciar(snap?.suministros);
   mapa.reiniciar(snap?.marcas);
   bus.visible = true;
   fx.reiniciar();
@@ -792,7 +806,7 @@ function updateSlots() {
     if (me.build) setHeld(me.mesh, null);
     else if (!it) setHeld(me.mesh, 'pico');
     else if (it.kind === 'weapon') setHeld(me.mesh, it.w, RARITIES[it.rarity].color);
-    else setHeld(me.mesh, 'item', CONSUMABLES[it.c].color);
+    else setHeld(me.mesh, it.c, CONSUMABLES[it.c].color);
   }
 }
 
@@ -943,7 +957,7 @@ document.addEventListener('keyup', (e) => liberar(e.code));
 // En partida, cerrar la pestaña sin querer (por ejemplo Ctrl+W mientras se desliza con Ctrl) pide confirmación.
 window.addEventListener('beforeunload', (e) => { if (PLAYING.includes(me.state)) { e.preventDefault(); e.returnValue = ''; } });
 window.addEventListener('blur', soltarEntradas);
-function soltarEntradas() { soltarTodo(); if (ruleta.abierta) ruleta.cerrar(); bApretada = 0; mouseDown = false; if (!opcion('apuntarAlternar')) { rmbDown = false; me.aiming = false; } }
+function soltarEntradas() { soltarTodo(); if (ruleta.abierta) ruleta.cerrar(); bApretada = 0; mouseDown = false; tira = null; if (!opcion('apuntarAlternar')) { rmbDown = false; me.aiming = false; } }
 
 // Una tecla, botón o rueda: dispara las acciones que tenga asignadas en el contexto actual.
 function pulsar(code, e) {
@@ -1139,6 +1153,8 @@ function findInteract() {
     const d = Math.hypot(c.x - me.pos.x, c.z - me.pos.z);
     if (d < PICKUP_RANGE && Math.abs(c.y - me.pos.y) < 2.5 && d - 1 < bd) { bd = d - 1; best = { kind: 'chest', idx }; }
   });
+  const caja = suministros.cercano();
+  if (caja && !cofrePedido(`s${caja.id}`) && caja.d - 1 < bd) { bd = caja.d - 1; best = { kind: 'suministro', id: caja.id }; }
   // autos: lo que está al lado gana (un arma tirada al lado del auto se agarra primero)
   const auto = autos.cercano();
   if (auto && (!best || auto.d < bd)) best = { kind: 'auto', i: auto.i, maneja: auto.maneja };
@@ -1148,18 +1164,20 @@ function doInteract() {
   if (!interact) return;
   if (interact.kind === 'item') sendMsg({ t: 'pickup', id: interact.id, slot: me.sel });
   else if (interact.kind === 'auto') autos.subir(interact.i);
-  else empezarCofre(interact.idx);
+  else empezarCofre(interact);
 }
 
 // Cofres: se abren manteniendo la tecla de interactuar CHEST_HOLD segundos, con una barra que se llena.
 // Soltar la tecla, alejarse, dejar de estar en el piso o que otro lo abra primero lo cancela.
-let abriendo = null;   // { idx, desde, t }: t = segundos mantenidos (con el reloj real: con pocos FPS tarda lo mismo)
+// Los suministros (suministros3d.js) se abren igual, pero tardan más.
+let abriendo = null;   // { idx | sum, dura, desde, t }: t = segundos mantenidos (con el reloj real: con pocos FPS tarda lo mismo)
 let pedido = null;     // { idx, hasta }: ya se mandó abrir y se espera el chestOpen (no se vuelve a ofrecer)
 const cofrePedido = (idx) => pedido && pedido.idx === idx && performance.now() < pedido.hasta;
-function empezarCofre(idx) {
-  abriendo = { idx, desde: performance.now(), t: 0 };
-  sfx.cofreForcejeo(CHEST_HOLD);
-  sendMsg({ t: 'chestStart', idx });
+function empezarCofre({ idx, id }) {
+  const dura = id ? SUMINISTRO.abrir : CHEST_HOLD;
+  abriendo = { idx, sum: id, dura, desde: performance.now(), t: 0 };
+  sfx.cofreForcejeo(dura);
+  sendMsg(id ? { t: 'sumStart', id } : { t: 'chestStart', idx });
 }
 function cancelarCofre() {
   if (!abriendo) return;
@@ -1167,24 +1185,29 @@ function cancelarCofre() {
   sfx.cofreSuelta();
   sendMsg({ t: 'chestCancel' });
 }
+function sigueCerca() {
+  if (abriendo.sum) return suministros.cercano()?.id === abriendo.sum;
+  const c = world.chestSpots[abriendo.idx];
+  return c && Math.hypot(c.x - me.pos.x, c.z - me.pos.z) < PICKUP_RANGE && Math.abs(c.y - me.pos.y) < 2.5 && !world.chestMeshes[abriendo.idx].userData.open;
+}
 function updateCofre() {
   if (!abriendo) return;
-  const c = world.chestSpots[abriendo.idx];
-  const cerca = c && Math.hypot(c.x - me.pos.x, c.z - me.pos.z) < PICKUP_RANGE && Math.abs(c.y - me.pos.y) < 2.5;
-  if (!cerca || !activa('interactuar') || me.state !== 'ground' || world.chestMeshes[abriendo.idx].userData.open) { cancelarCofre(); return; }
+  if (!activa('interactuar') || me.state !== 'ground' || !sigueCerca()) { cancelarCofre(); return; }
   abriendo.t = (performance.now() - abriendo.desde) / 1000;
-  if (abriendo.t >= CHEST_HOLD) {
-    sendMsg({ t: 'chest', idx: abriendo.idx });
-    pedido = { idx: abriendo.idx, hasta: performance.now() + 1500 };
+  if (abriendo.t >= abriendo.dura) {
+    const { sum, idx } = abriendo;
+    sendMsg(sum ? { t: 'sum', id: sum } : { t: 'chest', idx });
+    pedido = { idx: sum ? `s${sum}` : idx, hasta: performance.now() + 1500 };
     abriendo = null;
   }
 }
 function updatePrompt() {
   const tecla = teclaDe('interactuar');
-  if (abriendo) { hud.interaccion({ tecla, icono: 'cofre', color: '#ffd23f', titulo: 'Abriendo cofre…', carga: abriendo.t / CHEST_HOLD }); return; }
+  if (abriendo) { hud.interaccion({ tecla, icono: 'cofre', color: '#ffd23f', titulo: abriendo.sum ? 'Abriendo suministro…' : 'Abriendo cofre…', carga: abriendo.t / abriendo.dura }); return; }
   interact = findInteract();
   if (!interact) hud.interaccion(null);
   else if (interact.kind === 'chest') hud.interaccion({ tecla, icono: 'cofre', color: '#ffd23f', titulo: 'Mantené para abrir el cofre' });
+  else if (interact.kind === 'suministro') hud.interaccion({ tecla, icono: 'cofre', color: '#5fc4ff', titulo: 'Mantené para abrir el suministro' });
   else if (interact.kind === 'auto') hud.interaccion({ tecla, icono: 'auto', titulo: interact.maneja ? 'Manejar' : 'Subir al auto' });
   else {
     const it = interact.it, arma = it.kind === 'weapon';
@@ -1281,6 +1304,7 @@ function castRay(origin, dir, range, near, conmigo = false) {
   if (tt < best.dist) best = { dist: tt };
   const ra = autos.rayo(origin, dir, near, best.dist);
   if (ra) best = ra;
+  best = suministros.rayo(origin, dir, near, best.dist) || best;
   if (conmigo && me.state === 'ground') {
     const t = rayVsSphere(origin, dir, _v.set(me.pos.x, me.pos.y + 1, me.pos.z), 0.8);
     if (t < best.dist) best = { dist: t, pid: myId };
@@ -1300,11 +1324,36 @@ function castRay(origin, dir, range, near, conmigo = false) {
   return best;
 }
 
+// Granadas: con el clic apretado se ve el arco y al soltarlo sale; con el clic derecho (o cambiando de mano) se cancela.
+let tira = null; // { slot, desde }: se está apuntando una
+let tTiro = 0;
+function usarGranada(it) {
+  const t = performance.now() / 1000;
+  if (mouseClicked && !tira && t - tTiro >= BOLA.CADA) tira = { slot: me.sel };
+  if (tira && rmbDown) { tira = null; rmbDown = false; }
+  if (tira && !mouseDown) {
+    tira = null; tTiro = t;
+    me.dance = false;
+    granadas.tirar(me.sel, it.c);
+    weaponAction(me.mesh, 'lanzar');
+    it.count--; // el servidor lo confirma con el inventario
+    if (it.count <= 0) me.slots[me.sel] = null;
+    updateSlots();
+  }
+  if (tira) granadas.apuntar(it.c);
+}
 function tryUseHeld() {
+  const it = me.state === 'ground' && !me.trepa && !me.build && !cons.editando ? heldItem() : null;
+  if (tira && (tira.slot !== me.sel || !CONSUMABLES[it?.c]?.tira)) tira = null;
+  usarMano();
+  if (!tira) granadas.apuntar(null);
+}
+function usarMano() {
   if (me.state !== 'ground' || me.trepa) return;
   if (me.build || cons.editando) return;
   const it = heldItem();
   if (!it) { if (mouseDown) trySwing(); return; }
+  if (CONSUMABLES[it.c]?.tira) { usarGranada(it); return; }
   if (it.kind === 'consumable') { if (mouseClicked) startUse(); return; }
   const def = WEAPONS[it.w], t = performance.now() / 1000;
   if (it.mag > 0 && punteria.enRafaga(it.w, t)) { // los tiros que faltan de la ráfaga salen solos
@@ -1391,9 +1440,9 @@ function tryShoot(it, def, sigue = false) {
       const res = castRay(camera.position, _d, def.range, near);
       const end = camera.position.clone().addScaledVector(_d, res.dist);
       if (i === 0) mainEnd = end;
-      if (res.pid || res.key || res.pz !== undefined || res.auto !== undefined) {
-        const k = res.pid ? `p${res.pid}` : res.key ? `s${res.key}` : res.auto !== undefined ? `a${res.auto}` : `z${res.pz}`;
-        const e = tally.get(k) || { pid: res.pid, key: res.key, pz: res.pz, auto: res.auto, n: 0, nh: 0 };
+      if (res.pid || res.key || res.pz !== undefined || res.auto !== undefined || res.sum !== undefined) {
+        const k = res.pid ? `p${res.pid}` : res.key ? `s${res.key}` : res.auto !== undefined ? `a${res.auto}` : res.sum !== undefined ? `g${res.sum}` : `z${res.pz}`;
+        const e = tally.get(k) || { pid: res.pid, key: res.key, pz: res.pz, auto: res.auto, sum: res.sum, n: 0, nh: 0 };
         e.n++; if (res.head) e.nh++; // nh: cuántos perdigones fueron a la cabeza
         tally.set(k, e);
       }
@@ -1584,7 +1633,7 @@ function updateMe(dt) {
   // velocidad en los ejes del cuerpo: las piernas van para el lado que se camina
   const cy = Math.cos(me.mesh.rotation.y), sy = Math.sin(me.mesh.rotation.y);
   animateCharacter(me.mesh, me.state, hs, dt, armado,
-    { air: !me.onGround, vy: me.vel.y, vx: me.vel.x * cy - me.vel.z * sy, vz: -me.vel.x * sy - me.vel.z * cy, pitch: me.pitch, dance: clipBaile(me.dance), caida: me.caida, giro: me.giro, freno: me.freno, desliz: !!me.desliz, agachado: me.agachado, trepando: me.trepa ? me.trepa.t / me.trepa.dur : 0 });
+    { air: !me.onGround, vy: me.vel.y, vx: me.vel.x * cy - me.vel.z * sy, vz: -me.vel.x * sy - me.vel.z * cy, pitch: me.pitch, dance: clipBaile(me.dance), caida: me.caida, giro: me.giro, freno: me.freno, desliz: !!me.desliz, agachado: me.agachado, trepando: me.trepa ? me.trepa.t / me.trepa.dur : 0, tirando: !!tira });
   sfx.viento(me.state === 'falling' ? Math.min(1, -me.vel.y / 70) : me.state === 'glider' ? 0.25 : 0);
   if (me.desliz) sfx.deslizar(hs / DESLIZ.MAX); else sfx.deslizar(0);
   if (me.state === 'ground' && me.mesh.userData.headG) me.mesh.userData.headG.rotation.x = me.pitch * 0.5;
@@ -1848,13 +1897,14 @@ function frame() {
     if (sendTimer <= 0 && ['falling', 'glider', 'ground', 'auto'].includes(me.state)) {
       sendTimer = Math.max(0, sendTimer + 1 / 15); // sin perder el resto: 15 por segundo parejos a cualquier FPS
       const it = heldItem();
-      const h = me.build ? [null] : !it ? ['pico'] : it.kind === 'weapon' ? [it.w, RARITIES[it.rarity].color] : ['item', CONSUMABLES[it.c].color];
+      const h = me.build ? [null] : !it ? ['pico'] : it.kind === 'weapon' ? [it.w, RARITIES[it.rarity].color] : [it.c, CONSUMABLES[it.c].color];
       sendMsg({ t: 'state', c: Math.round(performance.now()), p: [+me.pos.x.toFixed(2), +me.pos.y.toFixed(2), +me.pos.z.toFixed(2)], r: +me.mesh.rotation.y.toFixed(3), s: me.state, x: paramsRed(me), a: (me.aiming || mouseDown) && it?.kind === 'weapon', h, b: me.dance || false, rl: me.reloading > 0 ? +me.reloading.toFixed(2) : 0,
         i: Math.round(me.pitch * 100), k: estadoBits() });
     }
   }
   actualizarBailes();
-  if (world) proyectiles.update(dt);
+  if (me.state !== 'ground' && tira) { tira = null; granadas.apuntar(null); }
+  if (world) { proyectiles.update(dt); granadas.update(dt); suministros.update(dt); }
   updateEffects(dt);
   const jugando = ['falling', 'glider', 'ground', 'auto'].includes(me.state);
   const hs = Math.hypot(me.vel.x, me.vel.z);
@@ -1921,7 +1971,7 @@ window.__WEAPONS = ITEMS.WEAPONS;
 window.__game = {
   calidad: () => calidad, fijarOpcion,
   detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, fx, stormAt: (t) => (room?.storm ? stormAt(t ?? now()) : null), selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, autos, golpes, castRay, mapa, hud,
-  ruleta, empezarBaile, musica, musicaFondo, punteria, proyectiles, updateMe,
+  ruleta, empezarBaile, musica, musicaFondo, punteria, proyectiles, granadas, suministros, updateMe,
   get ws() { return ws; }, get corte() { return corte; },
   get room() { return room; }, get world() { return world; }, get abriendo() { return abriendo; },
 };
