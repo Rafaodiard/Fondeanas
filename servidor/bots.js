@@ -1,4 +1,4 @@
-// Bots de Salto Final: jugadores que maneja el servidor. Para el resto del juego son un jugador más (están en
+// Bots de Fortnine: jugadores que maneja el servidor. Para el resto del juego son un jugador más (están en
 // room.players, tienen vida, escudo, inventario y kills, la tormenta los lastima y al morir tiran todo), pero no
 // tienen conexión: en vez de mandar mensajes, server.js les pasa sus acciones a handleGame igual que si las hubiera
 // mandado un cliente (saltar, agarrar, abrir cofres, disparar, picar, construir, curarse, recargar). Así el servidor

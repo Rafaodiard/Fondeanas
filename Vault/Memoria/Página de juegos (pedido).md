@@ -6,7 +6,7 @@ Volver a [[Índice de memoria]] · resultado en [[Portada de juegos]], [[salto-f
 
 ## Qué se decidió (Claude, 2026-12-02)
 
-- La portada (`/`) lista los juegos; "Fortnite" es **Salto Final** (el nombre propio del juego, ver [[Visión del juego]]) y ahora vive en **`/salto-final`**, sin cambiar nada de cómo se juega (cuentas, tienda, salas por código, bots, online en Render).
+- La portada (`/`) lista los juegos; "Fortnite" es **Salto Final** (el nombre propio del juego en ese momento; desde el 2026-12-23 es **Fortnine**, ver [[Nombre del juego]]) y ahora vive en **`/salto-final`**, sin cambiar nada de cómo se juega (cuentas, tienda, salas por código, bots, online en Render).
 - La lista está en un solo archivo, `public/portada/juegos.js`, para que sumar un juego sea agregar un objeto. El servidor lee la misma lista para las rutas.
 - Los links de invitación de antes (`/?sala=CODIGO`) siguen andando: redirigen a `/salto-final?sala=CODIGO`.
 - El menú del juego tiene **← Juegos** para volver a la portada.

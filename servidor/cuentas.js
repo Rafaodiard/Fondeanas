@@ -1,4 +1,4 @@
-// Cuentas de Salto Final: registro, inicio de sesión, pavos (moneda virtual), skins, tienda, cajas, apuestas y admin.
+// Cuentas de Fortnine: registro, inicio de sesión, pavos (moneda virtual), skins, tienda, cajas, apuestas y admin.
 // Todo lo decide el servidor: el cliente solo pide y muestra. Las cuentas se guardan en un archivo JSON (por defecto
 // datos/cuentas.json, o la carpeta de SF_DATOS) que sobrevive a los reinicios, o en Postgres si hay DATABASE_URL
 // (servidor/almacenPg.js, para hosting sin disco fijo). Las contraseñas se guardan con scrypt

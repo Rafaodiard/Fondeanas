@@ -125,7 +125,7 @@ async function partida(env, total, dif = 'facil') {
   const srv = spawn(process.execPath, ['server.js'], { cwd: raiz, env: { ...process.env, SF_PRUEBAS: '1', PORT, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
   let errores = '';
   srv.stderr.on('data', (d) => { errores += d; });
-  await new Promise((r) => srv.stdout.on('data', (d) => { if (String(d).includes('Salto Final')) r(); }));
+  await new Promise((r) => srv.stdout.on('data', (d) => { if (String(d).includes('Fortnine')) r(); }));
   const ws = new WebSocket(`ws://localhost:${PORT}`);
   await new Promise((r) => ws.on('open', r));
   const send = (m) => ws.send(JSON.stringify(m));

@@ -1,6 +1,8 @@
-# Salto Final
+# Fortnine
 
-> **Página de juegos (2026-12-02):** la página principal (`/`) ahora es una lista de juegos y Salto Final está en **`/salto-final`**. Ver [Portada de juegos](#portada-de-juegos).
+> **Nombre nuevo (2026-12-23):** el juego se llamaba Salto Final. La dirección (`/salto-final`), el servicio de Render y los nombres internos (`sf-*`, `SF_*`) siguen igual para no romper links ni partidas guardadas.
+
+> **Página de juegos (2026-12-02):** la página principal (`/`) ahora es una lista de juegos y Fortnine está en **`/salto-final`**. Ver [Portada de juegos](#portada-de-juegos).
 
 Battle royale 3D para navegador: una isla con 10 pueblos distintos, bus volador, caída libre con planeo y picada, paracaídas que se abre y se cierra, deslizarse, tormenta que se achica, salas privadas a las que se entra con un código, bots para jugar solo o completar la sala, y cuentas con pavos, tienda, cajas, 84 skins, 11 bailes con su propia música y un acceso a la tienda pirata que toca 1 en 500 al abrir un cofre.
 
@@ -11,7 +13,7 @@ npm install
 npm start
 ```
 
-Abrí http://localhost:3000 (la portada con la lista de juegos) y tocá **Jugar** en Salto Final, o andá directo a http://localhost:3000/salto-final. Poné tu nombre y tocá **Jugar con amigos**: se crea una sala. Tus amigos entran con el código de 5 letras (o con el botón *Copiar enlace para invitar* de la sala, que da un link `http://TU-IP:3000/salto-final?sala=CODIGO` si están en tu misma red; los links viejos `/?sala=CODIGO` también siguen andando). Para jugar por internet (por ejemplo desde la escuela) mirá [Jugar online](#jugar-online-render-gratis).
+Abrí http://localhost:3000 (la portada con la lista de juegos) y tocá **Jugar** en Fortnine, o andá directo a http://localhost:3000/salto-final. Poné tu nombre y tocá **Jugar con amigos**: se crea una sala. Tus amigos entran con el código de 5 letras (o con el botón *Copiar enlace para invitar* de la sala, que da un link `http://TU-IP:3000/salto-final?sala=CODIGO` si están en tu misma red; los links viejos `/?sala=CODIGO` también siguen andando). Para jugar por internet (por ejemplo desde la escuela) mirá [Jugar online](#jugar-online-render-gratis).
 
 **Después de cada `git pull`, cerrá el servidor (Ctrl+C) y volvé a correr `npm start`.** El servidor carga su código una sola vez al arrancar: si sigue prendido, el navegador recibe los archivos nuevos pero el servidor sigue con la lógica vieja, y lo nuevo no anda (por ejemplo, los autos muestran *E Manejar* pero no te dejan subir). Si pasa, el juego muestra un cartel rojo arriba que lo avisa y la consola del servidor también.
 
@@ -19,7 +21,7 @@ Para jugar solo contra bots, tocá el botón grande **Jugar**: crea una sala con
 
 ## Portada de juegos
 
-La página principal (`/`) es una lista de juegos: arriba el juego destacado grande con su botón **Jugar**, abajo *Todos los juegos* con una tarjeta por juego y al final *Más juegos en camino*. Hoy está Salto Final, que se abre en `/salto-final`; desde su menú, **← Juegos** vuelve a la portada.
+La página principal (`/`) es una lista de juegos: arriba el juego destacado grande con su botón **Jugar**, abajo *Todos los juegos* con una tarjeta por juego y al final *Más juegos en camino*. Hoy está Fortnine, que se abre en `/salto-final`; desde su menú, **← Juegos** vuelve a la portada.
 
 ![Portada con la lista de juegos](docs/portada.jpg)
 
@@ -29,7 +31,7 @@ La página principal (`/`) es una lista de juegos: arriba el juego destacado gra
 2. Agregá un objeto a la lista `JUEGOS` de `public/portada/juegos.js`: `id`, `nombre`, `tipo`, `descripcion`, `imagen` (16:9, en `public/portada/img/`), `ruta` (`"/juegos/<id>/"`, o una ruta propia con `pagina: "archivo.html"`), `etiquetas` y `color`. `destacado: true` lo pone grande arriba y `proximamente: true` lo muestra sin dejar entrar. El servidor lee la misma lista para saber qué página sirve cada ruta.
 3. Corré `node tools/portada/pruebas.mjs` (tiene que decir "todo OK").
 
-El nombre del sitio ("Pochoclo Arcade") y el lema se cambian en `SITIO`, en el mismo archivo; en el logo la última palabra del nombre va en dorado. La portada de Salto Final se saca del juego con `node tools/portada/captura.mjs`.
+El nombre del sitio ("Pochoclo Arcade") y el lema se cambian en `SITIO`, en el mismo archivo; en el logo la última palabra del nombre va en dorado. La portada de Fortnine se saca del juego con `node tools/portada/captura.mjs`.
 
 ## Jugar online (Render gratis)
 
@@ -41,7 +43,7 @@ El juego se puede subir a [Render](https://render.com) gratis y sin tarjeta: que
 2. En el panel de Render: **New → Blueprint**. Conectá GitHub si te lo pide y dale acceso al repo `Rafaodiard/Fondeanas`. Elegilo: Render lee el archivo `render.yaml` del repo y muestra el servicio `salto-final` (plan Free). Tocá **Apply** / **Deploy Blueprint**.
    - Si en vez de eso te pide una tarjeta, cancelá y hacelo a mano con **New → Web Service**: elegí el repo, rama `main`, Language **Node**, Region **Virginia**, Build Command `npm ci`, Start Command `npm start`, Instance Type **Free**. En **Advanced** poné Health Check Path `/salud` y agregá las variables `SF_BOTS_MAX` = `4`, `SF_NAV_MS` = `2` y `NODE_VERSION` = `22`.
 3. Esperá a que el deploy diga **Live** (tarda unos minutos). Arriba a la izquierda está la dirección del juego (`https://salto-final.onrender.com` si el nombre estaba libre).
-4. Abrí la dirección (muestra la lista de juegos), tocá **Jugar** en Salto Final (o abrí `https://…onrender.com/salto-final`), poné tu nombre y tocá **Crear sala**. Pasales a tus amigos el link y el código de 5 letras (o el link `https://…onrender.com/salto-final?sala=CODIGO`, que ya entra a la sala).
+4. Abrí la dirección (muestra la lista de juegos), tocá **Jugar** en Fortnine (o abrí `https://…onrender.com/salto-final`), poné tu nombre y tocá **Crear sala**. Pasales a tus amigos el link y el código de 5 letras (o el link `https://…onrender.com/salto-final?sala=CODIGO`, que ya entra a la sala).
 5. **Probalo una vez desde la red de la escuela** antes del día que quieran jugar: abrí `https://…onrender.com/salud`. Si ves `{"ok":true,…}`, la página pasa; después creá una sala para ver que también pase el WebSocket (si la red lo cortara, el menú dice *No se pudo conectar con el servidor*). Si la escuela bloquea `onrender.com`, avisá: hay que buscar otro hosting.
 
 Cada vez que se mergea algo a `main`, Render lo sube solo (`autoDeployTrigger: commit` en `render.yaml`). Ojo: el deploy reinicia el servidor y **corta las partidas y salas que estén abiertas**. Si molesta, en Render → el servicio → **Settings → Auto-Deploy** se puede poner en *Off* y subir a mano con **Manual Deploy** cuando no haya nadie jugando.
@@ -466,7 +468,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 ## Estructura
 
 - `server.js`: servidor HTTP + WebSocket. Maneja salas por código, el tamaño del mapa según los jugadores, el recorrido del bus, la tormenta, la vida, el daño, las piezas del mapa que se rompen, los bots y quién gana.
-- `public/index.html` + `public/portada/`: la portada con la lista de juegos (`juegos.js` la lista, `portada.js` la arma, `portada.css` el estilo, `img/` las portadas). `tools/portada/pruebas.mjs`: sus pruebas y las de las rutas. `public/salto-final.html`: la página de Salto Final (`/salto-final`).
+- `public/index.html` + `public/portada/`: la portada con la lista de juegos (`juegos.js` la lista, `portada.js` la arma, `portada.css` el estilo, `img/` las portadas). `tools/portada/pruebas.mjs`: sus pruebas y las de las rutas. `public/salto-final.html`: la página de Fortnine (`/salto-final`).
 - `servidor/hosting.js`: qué página sirve cada dirección (`rutaPagina`: portada, juegos y redirecciones de los links viejos) y lo que necesita el servidor en un hosting: archivos con ETag y gzip, `/salud`, latido de los WebSocket (un ping cada 25 s) y el tope de bots. `render.yaml`: la configuración de Render. `tools/hosting/pruebas.mjs`: sus pruebas. Ver [Jugar online](#jugar-online-render-gratis).
 - `servidor/bots.js`: los bots (solo corren en el servidor): salto del bus, caída, loot, pelea, construcción, curación y tormenta. Sus acciones pasan por el mismo `handleGame` que las de los jugadores.
 - `servidor/navegacion.js`: grillas de lugares donde se puede estar parado (terreno, pisos, escaleras, techos, agua) y rutas por ellas, para que los bots caminen por el mapa.
