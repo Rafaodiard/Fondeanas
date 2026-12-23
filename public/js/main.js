@@ -2113,3 +2113,9 @@ window.__game = {
   get ws() { return ws; }, get corte() { return corte; },
   get room() { return room; }, get world() { return world; }, get abriendo() { return abriendo; },
 };
+
+// "Unirme" en la lista de amigos (cuenta/panel.js) ya eligió la sala: entra directo, sin tocar otro botón
+if (urlCode && sesion.cuenta && new URLSearchParams(location.search).has('amigo')) {
+  history.replaceState(null, '', `${location.pathname}?sala=${urlCode}`); // al recargar no vuelve a entrar solo
+  enter('join');
+}

@@ -11,7 +11,7 @@ const ok = (c, m) => { if (c) console.log('  ok ', m); else { fallas++; console.
 
 console.log('Direcciones');
 ok(juegoDe('/ws/karts') === 'karts' && juegoDe('/ws/karts/?a=1') === 'karts', '/ws/karts es del juego karts');
-ok(juegoDe('/') === null && juegoDe('/ws') === null && juegoDe('/ws/../x') === null, 'lo demás es de Salto Final');
+ok(juegoDe('/') === null && juegoDe('/ws') === null && juegoDe('/ws/../x') === null, 'lo demás es de Fortnine');
 
 console.log('Salas');
 const visto = { cerradas: 0, salieron: [], ausentes: 0, volvieron: 0 };
@@ -95,9 +95,9 @@ wss.close();
 console.log('Con el servidor de verdad');
 const s = await levantar();
 try {
-  const p = await cliente(s.PORT); // Salto Final sigue andando en la raíz
+  const p = await cliente(s.PORT); // Fortnine sigue andando en la raíz
   p.send({ t: 'create', name: 'Uno' });
-  ok(!!await p.hasta((m) => m.t === 'welcome'), 'Salto Final entra por la raíz como siempre');
+  ok(!!await p.hasta((m) => m.t === 'welcome'), 'Fortnine entra por la raíz como siempre');
   const mal = await new Promise((r) => { const w = new WebSocket(`ws://localhost:${s.PORT}/ws/no-existe`); w.on('open', () => r('abrió')); w.on('error', (x) => r(x.message)); });
   ok(/404/.test(mal), 'un juego que no existe da 404');
   const sal = await new Promise((r) => http.get(`http://localhost:${s.PORT}/salud`, (res) => { let t = ''; res.on('data', (x) => { t += x; }); res.on('end', () => r(JSON.parse(t))); }));

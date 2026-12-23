@@ -64,6 +64,23 @@ export function salud(res, datos) {
   res.end(JSON.stringify({ ok: true, ...datos, uptime: Math.round(process.uptime()) }));
 }
 
+// La IP de quien se conecta. En Render todos llegan por su proxy: la verdadera viene en un encabezado que pone Cloudflare
+// (CF-Connecting-IP) y que el navegador no puede inventar. Fuera de un proxy esos encabezados no se creen.
+// SF_PROXY=1: para otro hosting con proxy adelante.
+export function ipDe(req, env = process.env) {
+  const directa = req.socket?.remoteAddress || '?';
+  if (!env.RENDER && env.SF_PROXY !== '1') return directa;
+  const h = req.headers;
+  return String(h['cf-connecting-ip'] || h['true-client-ip'] || String(h['x-forwarded-for'] || '').split(',')[0] || directa).trim().slice(0, 45) || directa;
+}
+
+// Que ninguna otra página muestre el juego adentro de la suya ni el navegador adivine el tipo de un archivo.
+export function encabezadosSeguros(res) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+}
+
 export function latido(wss, ms = 25000) {
   wss.on('connection', (ws) => {
     ws.vivo = true;
@@ -90,12 +107,12 @@ export function topeBots(totales, valor) {
 
 // ---------- Rutas de las páginas ----------
 // "/" es la portada con la lista de juegos (public/index.html) y cada juego vive en la ruta que dice
-// public/portada/juegos.js. Salto Final está en /salto-final (public/salto-final.html): sus archivos (js/, models/,
+// public/portada/juegos.js. Fortnine está en /salto-final (public/salto-final.html): sus archivos (js/, models/,
 // style.css…) siguen en la raíz de public/, por eso la dirección va SIN barra final ("/salto-final/" redirige) para
 // que las rutas relativas del HTML sigan apuntando a la raíz. Un juego nuevo con su propia carpeta
 // (public/juegos/<id>/index.html) anda solo con ruta "/juegos/<id>/".
-// Antes Salto Final estaba en "/": los links de invitación viejos (/?sala=ABCDE) siguen entrando a la sala.
-const JUEGO_CON_SALAS = '/salto-final';
+// Antes Fortnine estaba en "/": los links de invitación viejos (/?sala=ABCDE) siguen entrando a la sala.
+export const JUEGO_CON_SALAS = '/salto-final';
 
 // url: la ruta ya decodificada y sin "?…"; crudo: req.url tal cual (para conservar el "?…" al redirigir).
 // Devuelve { url } con el archivo a servir dentro de public/, o { redirigir } con la dirección a donde mandar.
