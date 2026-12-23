@@ -2,6 +2,12 @@
 
 Volver a [[Inicio]] · pedidos en [[Optimizar el juego]] y [[Compus flojas]] · ver [[calidad.js]]
 
+## Memoria y placas escondidas (2026-12-23)
+
+Pedido en [[Compus flojas]]. Memoria de JavaScript en partida (Mínima, medida con el inspector de Chrome): objetos 263 → 61 MB, buffers 175 → 128 MB. Eran listas de [[mallas.js]] que quedaban vivas después de armar el mapa, y vértices de 44 bytes sin índice. Las texturas van a la mitad en compus flojas ([[assets.js]]). Lo de detectar la placa está en [[calidad.js]].
+
+Medido en la compu de Rafael (Radeon RX 6550M, 1920 × 918, versión publicada antes de este cambio): en Alta la placa tarda 7 a 8 ms por cuadro y el JavaScript unos 5 ms.
+
 ## Menos llamadas de dibujo (2026-12-23)
 
 - [[fusion.js]]: autos (de ~50 mallas a 7), bus (6) y armas del piso (2).

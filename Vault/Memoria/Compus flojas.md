@@ -14,3 +14,12 @@ Qué se decidió (Claude, mismo día):
 - "Lo que no ves" = fuera de la pantalla, más lejos que la distancia de dibujo o tapado por paredes y terreno. Lo tapado se recorta en lo chico (cofres, loot, autos, jugadores); las casas y el terreno se recortan por distancia y por pantalla, no por tapado.
 - En alta, el recorte no tiene que cambiar la imagen (se revisa píxel por píxel en `tools/rendimiento/recorte.mjs`).
 - Se mergeó sin regenerar el grafo de graphify, como en la tanda del 2026-11-25 (ver [[Graphify de la PC de Rafael]]).
+
+**2026-12-23 · Rafael**
+
+Pidió: "hace una optimizacion masiva, que tengo graficos decentes pero que pueda correr en masomenos cualquier compu, ponele que 6 de ram y un i3. no puede ser que en mi compu que es una buena compu vaya a 20fps con graficos al minimo, deberia poder correr dcente con graficos altos incluso".
+
+Qué se encontró (Claude, mismo día, midiendo en su compu):
+
+- Su Brave estaba dibujando **sin la placa de video**: la misma prueba tarda 29 ms ahí y 0,8 ms en el navegador de la app de Claude, que usa su Radeon RX 6550M. El juego no avisaba porque Brave esconde el nombre de la placa. Ahora se da cuenta igual (ver [[calidad.js]]).
+- El objetivo es un i3 con gráficos integrados y 6 GB: ahí la memoria de la placa sale de la RAM, así que bajar memoria importa tanto como bajar triángulos.

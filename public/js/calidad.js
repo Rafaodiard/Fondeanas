@@ -51,37 +51,89 @@ const guardar = (v) => { try { localStorage.setItem(CLAVE, JSON.stringify(v)); }
 
 // ---------- Qué compu es ----------
 const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render|microsoft basic|gdi generic/i;
-const INTEGRADA = /intel|(radeon|amd)[^,)]*\(tm\)[^,)]*graphics|radeon (r[2-7]|vega)|vega \d+|mali|adreno|powervr|videocore|apple gpu|imagination/i;
-const DEDICADA = /nvidia|geforce|quadro|rtx|gtx|radeon (rx|pro)|arc\(tm\) a|arc a\d/i;
+const INTEGRADA = /intel|(radeon|amd)[^,)]*graphics|radeon (r[2-7]|vega)|vega \d+|mali|adreno|powervr|videocore|apple gpu|imagination/i;
+const DEDICADA = /nvidia|geforce|quadro|rtx|gtx|radeon (rx|pro)(?! vega \d+ graphics)|arc a\d/i;
+
+// Prueba corta de dibujo (unos milisegundos con placa): sirve cuando el navegador no dice qué placa hay. Brave, por
+// privacidad, contesta "Brave" y además inventa los núcleos y la memoria. Medido el 2026-12-23 con esta misma cuenta: una
+// placa dedicada de notebook tarda unas 35 veces menos que el mismo navegador dibujando sin placa.
+function medirPlaca(gl) {
+  try {
+    const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+    const p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 v; void main() { gl_Position = vec4(v, 0.0, 1.0); }'));
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `precision highp float; uniform float t;
+      void main() { vec2 q = gl_FragCoord.xy * 0.01 + t; float s = 0.0; for (int i = 0; i < 40; i++) s += sin(q.x * float(i) + s) * cos(q.y + s); gl_FragColor = vec4(s); }`));
+    gl.linkProgram(p); gl.useProgram(p);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const v = gl.getAttribLocation(p, 'v'), u = gl.getUniformLocation(p, 't'), px = new Uint8Array(4);
+    gl.enableVertexAttribArray(v); gl.vertexAttribPointer(v, 2, gl.FLOAT, false, 0, 0);
+    const tanda = (n) => { for (let i = 0; i < n; i++) { gl.uniform1f(u, i); gl.drawArrays(gl.TRIANGLES, 0, 3); } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+    tanda(4); // la primera compila y despierta a la placa
+    let mejor = Infinity;
+    for (let k = 0; k < 3; k++) { const t0 = performance.now(); tanda(8); mejor = Math.min(mejor, performance.now() - t0); }
+    return mejor;
+  } catch { return null; }
+}
 
 /** Mira la placa de video con un contexto WebGL descartable. Devuelve { gpu, software, tipo, nivel }. */
 export function detectarEquipo() {
-  let gpu = '';
+  let gpu = '', sinPlaca = false, ms = null;
+  const lienzo = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 512; return cv; };
+  const soltar = (gl) => gl.getExtension('WEBGL_lose_context')?.loseContext();
   try {
-    const cv = document.createElement('canvas');
+    const cv = lienzo();
     const gl = cv.getContext('webgl2', { powerPreference: 'high-performance' }) || cv.getContext('webgl');
     if (gl) {
       const ext = gl.getExtension('WEBGL_debug_renderer_info');
       gpu = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      // El navegador se niega a dar un contexto "que no ande lento" cuando dibuja sin placa: funciona aunque esconda el nombre
+      const rapido = lienzo().getContext('webgl2', { failIfMajorPerformanceCaveat: true }) || lienzo().getContext('webgl', { failIfMajorPerformanceCaveat: true });
+      sinPlaca = !rapido;
+      if (rapido) soltar(rapido);
+      const n = gpu.replace(/\((tm|r)\)/gi, '');
+      if (!sinPlaca && !SOFTWARE.test(n) && !DEDICADA.test(n) && !INTEGRADA.test(n)) ms = medirPlaca(gl);
+      soltar(gl);
     }
   } catch { /* sin WebGL: el juego igual avisa más adelante */ }
-  const nucleos = navigator.hardwareConcurrency || 4, memoria = navigator.deviceMemory || 8;
-  const movil = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-  const software = SOFTWARE.test(gpu);
-  let tipo = 'desconocida', nivel = 'media';
+  const brave = !!navigator.brave;
+  const nucleos = (!brave && navigator.hardwareConcurrency) || 8, memoria = (!brave && navigator.deviceMemory) || 8;
+  return { ...clasificar({ gpu, sinPlaca, ms, nucleos, memoria, movil: /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) }), gpu, ms, nucleos, memoria };
+}
+
+/** Con qué nivel arrancar. ms = lo que tardó medirPlaca (solo si el nombre de la placa no dice nada). */
+export function clasificar({ gpu = '', sinPlaca = false, ms = null, nucleos = 8, memoria = 8, movil = false }) {
+  const n = gpu.replace(/\((tm|r)\)/gi, ''), justa = nucleos <= 4 || memoria <= 4; // "Radeon(TM) RX" = "Radeon RX"
+  const software = sinPlaca || SOFTWARE.test(n);
+  let tipo = DEDICADA.test(n) ? 'dedicada' : INTEGRADA.test(n) ? 'integrada' : 'desconocida', nivel = justa ? 'baja' : 'media';
   if (software) { tipo = 'software'; nivel = 'minima'; }
   else if (movil) { tipo = 'celular'; nivel = 'muybaja'; }
-  else if (DEDICADA.test(gpu)) { tipo = 'dedicada'; nivel = nucleos <= 4 || memoria <= 4 ? 'media' : 'alta'; }
-  else if (INTEGRADA.test(gpu)) { tipo = 'integrada'; nivel = nucleos <= 4 || memoria <= 4 ? 'muybaja' : 'baja'; }
-  else if (nucleos <= 4 || memoria <= 4) nivel = 'baja';
-  return { gpu, software, tipo, nivel, nucleos, memoria };
+  else if (tipo === 'dedicada') nivel = justa ? 'media' : 'alta';
+  else if (tipo === 'integrada') nivel = justa ? 'muybaja' : 'baja';
+  else if (ms !== null) nivel = ms < 6 ? (justa ? 'media' : 'alta') : ms < 14 ? (justa ? 'baja' : 'media') : ms < 40 ? (justa ? 'muybaja' : 'baja') : 'minima';
+  return { software, tipo, nivel };
+}
+
+/** ¿Texturas de los modelos a la mitad? En una placa integrada salen de la misma RAM que usa todo lo demás. */
+export const texturasALaMitad = (nivel, equipo) => ORDEN.indexOf(nivel) <= ORDEN.indexOf('baja') || equipo.memoria <= 4;
+
+/** Los hijos directos de la escena marcados con userData.sinMatriz (cofres y loot que no se ven) no recalculan sus ~12
+ *  matrices en cada cuadro. Al volver a verse, la raíz se recalcula y arrastra al resto. */
+export function matricesDeLoVisible(scene) {
+  scene.updateMatrixWorld = function (force) {
+    if (this.matrixAutoUpdate) this.updateMatrix();
+    if (this.matrixWorldNeedsUpdate || force) { this.matrixWorld.copy(this.matrix); this.matrixWorldNeedsUpdate = false; }
+    // la escena no se mueve: no hace falta forzar a los hijos
+    for (const o of this.children) if (!o.userData.sinMatriz) o.updateMatrixWorld(!!force);
+  };
 }
 
 /** Nivel con el que arranca la calidad automática: lo aprendido la última vez en esta compu, o lo detectado. */
 export function nivelInicial(equipo) {
   const g = leer();
-  if (g && g.gpu === equipo.gpu && NIVELES[g.nivel]) return g.nivel;
+  // con la aceleración recién prendida (o apagada) lo aprendido antes no sirve: es como otra compu
+  if (g && g.gpu === equipo.gpu && g.sinPlaca === equipo.software && NIVELES[g.nivel]) return g.nivel;
   return equipo.nivel;
 }
 
@@ -145,7 +197,7 @@ export function crearCalidad({ renderer, scene, camera, sun, fx, nubes, opcion, 
     } else if (i < ORDEN.length - 1 && altas >= AUTO.SUBIR_N && !(tope && reloj < tope.hasta && ORDEN.indexOf(tope.nivel) <= i + 1)) {
       auto = ORDEN[i + 1]; altas = 0; subioEn = reloj;
     } else return false;
-    guardar({ gpu: equipo.gpu, nivel: auto });
+    guardar({ gpu: equipo.gpu, sinPlaca: equipo.software, nivel: auto });
     aplicar();
     return true;
   }
@@ -192,7 +244,7 @@ export function crearCalidad({ renderer, scene, camera, sun, fx, nubes, opcion, 
    * Una vez por cuadro, antes de dibujar. grupos: [{ lista, lejos, radio, alto, tapar, propio }] (alto: metros o una
    * función del objeto, hasta dónde llega lo que se ve: el haz de luz de un arma sube varios metros) donde propio = true si el
    * código del juego vuelve a poner visible cada cuadro (loot y jugadores: acá solo se apaga), si no (cofres) también
-   * se vuelve a prender lo que se apagó acá.
+   * se vuelve a prender lo que se apagó acá. sinMatriz = mientras no se ve, tampoco se recalculan sus matrices (matricesDeLoVisible).
    */
   function recortar(world, grupos) {
     const q = NIVELES[nivel];
@@ -249,6 +301,7 @@ export function crearCalidad({ renderer, scene, camera, sun, fx, nubes, opcion, 
         }
         if (t0.oculto) { u.recorte = 3; o.visible = false; }
       }
+      if (gr.sinMatriz) for (const o of gr.lista) if (o) o.userData.sinMatriz = !o.visible;
     }
   }
 
