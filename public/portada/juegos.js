@@ -24,7 +24,7 @@ export const SITIO = {
 export const JUEGOS = [
   {
     id: 'salto-final',
-    nombre: 'Salto Final',
+    nombre: 'Fortnine',
     tipo: 'Battle royale',
     descripcion: 'Saltá del bus volador sobre una isla con 10 pueblos, juntá armas, construí para cubrirte y quedá último en pie mientras la tormenta se cierra.',
     imagen: 'portada/img/salto-final.jpg',

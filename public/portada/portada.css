@@ -1,4 +1,4 @@
-/* Portada de juegos (public/index.html). Misma fuente de títulos que Salto Final (Anton, public/fonts). */
+/* Portada de juegos (public/index.html). Misma fuente de títulos que Fortnine (Anton, public/fonts). */
 @font-face { font-family: 'Anton'; src: url('../fonts/anton.woff2') format('woff2'); font-display: swap; }
 
 :root {
@@ -39,6 +39,8 @@ ul { list-style: none; margin: 0; padding: 0; }
   filter: drop-shadow(0 3px 0 rgba(120,60,0,.6)); }
 .p-cuenta { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--p-suave);
   padding: 6px 12px; border: 1px solid var(--p-borde); border-radius: 999px; background: rgba(4,10,40,.5); }
+
+.p-usuario { margin-left: auto; min-height: 40px; }
 
 .p-main { flex: 1; width: 100%; max-width: 1240px; margin: 0 auto; padding: clamp(16px, 3vw, 32px) clamp(16px, 4vw, 48px) 40px; display: flex; flex-direction: column; gap: 36px; }
 
@@ -112,6 +114,8 @@ a.p-tarjeta:hover .p-tar-jugar, a.p-tarjeta:focus-visible .p-tar-jugar { opacity
 /* ---------- celular ---------- */
 @media (max-width: 640px) {
   .p-logo { font-size: 24px; }
+  .p-barra { flex-wrap: wrap; }
+  .p-cuenta { display: none; }
   .p-destacado { min-height: 0; flex-direction: column; align-items: stretch; }
   .p-dest-img { position: relative; inset: auto; height: auto; aspect-ratio: 16 / 9; z-index: 0; }
   .p-dest-sombra { display: none; }

@@ -186,7 +186,7 @@ function arrancar() {
   });
   return new Promise((res, rej) => {
     let out = '';
-    srv.stdout.on('data', (d) => { out += d; if (out.includes('Salto Final en')) res(srv); });
+    srv.stdout.on('data', (d) => { out += d; if (out.includes('Fortnine en')) res(srv); });
     srv.stderr.on('data', (d) => { out += d; });
     srv.on('exit', () => rej(new Error(`el servidor se cerró:\n${out}`)));
   });

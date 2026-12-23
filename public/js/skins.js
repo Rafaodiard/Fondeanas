@@ -342,7 +342,8 @@ export const SKINS = [
   ...conTipo(TRAJES, 'personaje'), ...conTipo(MOCHILAS, 'mochila'), ...conTipo(PICOS, 'pico'),
   ...conTipo(PLANEADORES, 'planeador'), ...conTipo(ENVOLTORIOS, 'envoltorio'), ...conTipo(BAILES, 'baile'),
 ];
-export const SKIN = Object.fromEntries(SKINS.map((s) => [s.id, s]));
+// sin prototipo: SKIN['constructor'] tiene que ser undefined, porque el id lo manda el cliente
+export const SKIN = Object.assign(Object.create(null), Object.fromEntries(SKINS.map((s) => [s.id, s])));
 export const GRATIS = SKINS.filter((s) => s.gratis).map((s) => s.id);
 // Ruleta de bailes: cuántos bailes se pueden llevar a la partida (se elige con B)
 export const RANURAS_BAILE = 6;

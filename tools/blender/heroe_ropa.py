@@ -1,4 +1,4 @@
-# Ropa del héroe de Salto Final, generada sobre la malla base 'Cuerpo' de heroe.blend.
+# Ropa del héroe de Fortnine, generada sobre la malla base 'Cuerpo' de heroe.blend.
 # Requiere sf_tools.py cargado (builtins.SF). Cada función rehace su prenda desde cero.
 import bpy, math
 from mathutils import Vector

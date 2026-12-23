@@ -1,0 +1,78 @@
+/* Botón de cuenta, amigos y ventana para entrar (cuenta/panel.js). Se ve igual en la portada y en todos los juegos:
+   todo empieza con c- y no usa nada de los estilos de cada juego. */
+@font-face { font-family: 'Anton'; src: url('../fonts/anton.woff2') format('woff2'); font-display: swap; }
+
+.c-cuenta, .c-capa, .c-panel, .c-invitacion {
+  --c-panel: #101a4d; --c-linea: rgba(150, 185, 255, .22); --c-texto: #f3f6ff; --c-suave: #b9c5ea; --c-amarillo: #ffd23f; --c-verde: #5fe08a; --c-rojo: #ff8a8f;
+  color: var(--c-texto); font: 500 15px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif; letter-spacing: normal; text-align: left; }
+:is(.c-cuenta, .c-capa, .c-panel, .c-invitacion) :is(*, *::before) { box-sizing: border-box; }
+:is(.c-cuenta, .c-capa, .c-panel, .c-invitacion) :is(h2, h3, p, ul) { margin: 0; padding: 0; list-style: none; }
+:is(.c-cuenta, .c-capa, .c-panel, .c-invitacion) :is(button, a, input):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* botones */
+:is(.c-cuenta, .c-capa, .c-panel, .c-invitacion) :is(button, a:where(.c-chico)) { margin: 0; width: auto; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
+  font: 700 14px/1 system-ui, -apple-system, 'Segoe UI', sans-serif; letter-spacing: normal; text-transform: none; text-decoration: none; text-shadow: none; white-space: nowrap; color: var(--c-texto);
+  height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--c-linea); background: rgba(255, 255, 255, .09); box-shadow: none; transform: none; transition: background .12s; }
+:is(.c-cuenta, .c-capa, .c-panel, .c-invitacion) :is(button, a:where(.c-chico)):where(:hover) { background: rgba(255, 255, 255, .18); }
+:is(.c-cuenta, .c-capa, .c-panel, .c-invitacion) button:disabled { opacity: .55; cursor: default; }
+:is(.c-cuenta, .c-capa, .c-panel, .c-invitacion) .c-chico { height: 34px; padding: 0 11px; font-size: 13px; }
+:is(.c-cuenta, .c-capa, .c-panel, .c-invitacion) :is(.c-principal, .c-unirme) { color: #2b1600; border-color: transparent; background: linear-gradient(180deg, #ffe466, #ffbd2b); }
+:is(.c-cuenta, .c-capa, .c-panel, .c-invitacion) :is(.c-principal, .c-unirme):hover { background: linear-gradient(180deg, #fff08f, #ffc94d); }
+.c-panel .c-chico.peligro { color: #fff; border-color: transparent; background: #c4323a; }
+
+/* el botón de la barra */
+.c-cuenta { position: relative; display: flex; align-items: center; gap: 8px; }
+.c-pavos { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 12px; border-radius: 10px; background: rgba(4, 10, 40, .55); font-variant-numeric: tabular-nums; }
+.c-pavo { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6c2, #ffd23f 45%, #e08a00); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55); }
+.c-icono svg { display: block; width: 20px; height: 20px; fill: currentColor; }
+.c-numero:empty { display: none; }
+.c-numero { min-width: 20px; padding: 3px 5px; border-radius: 10px; font-size: 12px; line-height: 14px; text-align: center; color: #06240f; background: var(--c-verde); }
+.c-numero.nuevo { color: #fff; background: #d6333c; }
+.c-usuario { max-width: 160px; }
+.c-menu { position: absolute; z-index: 60; top: calc(100% + 8px); right: 0; width: 290px; display: grid; gap: 12px; padding: 16px; border-radius: 14px; background: var(--c-panel); border: 1px solid var(--c-linea); box-shadow: 0 18px 50px rgba(0, 0, 0, .5); }
+.c-historial { display: grid; gap: 7px; font-size: 13px; }
+.c-historial div { display: flex; justify-content: space-between; gap: 12px; } .c-historial b { white-space: nowrap; } .c-historial .mas { color: var(--c-verde); }
+.c-nota { color: var(--c-suave); font-size: 14px; }
+
+.c-ancha { margin-top: 8px; } .c-ancha .c-amigos { width: 100%; }
+
+/* ventana para entrar */
+.c-capa { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 16px; overflow: auto; background: rgba(3, 7, 30, .72); }
+.c-ventana { width: min(400px, 100%); display: grid; gap: 14px; padding: 26px; border-radius: 18px; background: var(--c-panel); border: 1px solid var(--c-linea); box-shadow: 0 30px 80px rgba(0, 0, 0, .55); }
+:is(.c-ventana, .c-panel) h2 { font: 400 32px/1 'Anton', Impact, sans-serif; letter-spacing: .02em; color: var(--c-texto); }
+.c-ventana label { display: grid; gap: 6px; font-weight: 700; font-size: 14px; }
+:is(.c-ventana, .c-panel) input { width: 100%; height: 44px; margin: 0; padding: 0 12px; border-radius: 10px; border: 1px solid var(--c-linea); background: #070d30; color: var(--c-texto); font: 500 16px/1 system-ui, sans-serif; text-align: left; }
+.c-panel input::placeholder { color: #93a1cf; }
+.c-ventana .c-principal { height: 48px; font-size: 16px; }
+.c-ventana .c-link { height: 32px; border: 0; background: none; color: var(--c-suave); }
+.c-error { color: var(--c-rojo); font-size: 14px; font-weight: 700; } .c-error:empty { display: none; }
+
+/* panel de amigos */
+.c-panel { position: fixed; z-index: 900; top: 0; right: 0; bottom: 0; width: min(400px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 20px; overflow: auto; overscroll-behavior: contain;
+  background: var(--c-panel); border-left: 1px solid var(--c-linea); box-shadow: -20px 0 60px rgba(0, 0, 0, .45); animation: cEntra .18s ease-out; }
+.c-panel header { display: flex; justify-content: space-between; align-items: center; }
+.c-panel .c-cerrar { width: 40px; padding: 0; font-size: 24px; }
+.c-agregar { display: flex; gap: 8px; margin: 0; } .c-agregar input { flex: 1; min-width: 0; } .c-panel .c-agregar button { height: 44px; }
+.c-aviso { color: var(--c-verde); font-weight: 700; font-size: 14px; } .c-aviso:empty { display: none; } .c-aviso.mal { color: var(--c-rojo); }
+.c-listas { display: grid; gap: 20px; }
+.c-listas h3 { font: 700 14px/1.3 system-ui, sans-serif; color: var(--c-suave); margin-bottom: 4px; }
+.c-fila { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 8px 0; border-bottom: 1px solid var(--c-linea); }
+.c-punto { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #7886b8; }
+:is(.conectado, .jugando) > .c-punto { border-color: var(--c-verde); background: var(--c-verde); } .pedido > .c-punto { border-color: var(--c-amarillo); background: var(--c-amarillo); }
+.c-quien { flex: 1; min-width: 0; display: grid; } .c-quien b { overflow: hidden; text-overflow: ellipsis; } .c-quien small { font-size: 13px; color: var(--c-suave); }
+.c-acciones { display: flex; gap: 6px; }
+.c-panel .c-sacar { width: 34px; padding: 0; font-size: 18px; border-color: transparent; background: none; color: var(--c-suave); }
+
+/* cartel de invitación */
+.c-invitacion { position: fixed; z-index: 800; right: 20px; top: 76px; width: min(320px, calc(100% - 40px)); display: grid; gap: 12px; padding: 16px; border-radius: 14px; background: var(--c-panel); border: 1px solid var(--c-amarillo); box-shadow: 0 18px 50px rgba(0, 0, 0, .55); animation: cSube .2s ease-out; }
+body:has(.c-menu) .c-invitacion { display: none; }
+@keyframes cEntra { from { transform: translateX(30px); opacity: 0; } }
+@keyframes cSube { from { transform: translateY(-14px); opacity: 0; } }
+
+@media (max-width: 640px) {
+  .c-cuenta:not(.c-ancha) .c-amigos > span:not(.c-icono) { display: none; }
+  .c-usuario { max-width: 110px; }
+  .c-invitacion { top: auto; bottom: 20px; }
+  .c-menu { width: min(290px, calc(100vw - 32px)); }
+}
+@media (prefers-reduced-motion: reduce) { .c-panel, .c-invitacion { animation: none; } }

@@ -1,4 +1,4 @@
-// Diseño de la isla de Salto Final: pueblos, rutas, río y lugares chicos entre pueblos.
+// Diseño de la isla de Fortnine: pueblos, rutas, río y lugares chicos entre pueblos.
 // Es un mapa fijo (como en los battle royale), así todos aprenden sus lugares.
 // Coordenadas del mundo: X hacia el este, Z hacia el sur (en el minimapa el norte queda arriba).
 // rot: 0 = el frente mira al sur (+Z), 1 = al este (+X), 2 = al norte (-Z), 3 = al oeste (-X).

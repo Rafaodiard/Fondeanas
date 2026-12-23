@@ -1,4 +1,4 @@
-# Herramientas de modelado hard-surface para las armas de Salto Final (Blender 5.x, por script).
+# Herramientas de modelado hard-surface para las armas de Fortnine (Blender 5.x, por script).
 # Convención de cada arma (la misma que el hueso Arma.R del héroe): origen en el centro del puño derecho,
 # cañón hacia +Y, arriba +Z y derecha +X. Al exportar a glTF queda cañón -Z, arriba +Y.
 # Cada pieza se arma con perfiles extruidos, tornos y barridos; los cortes son booleanos y el acabado es
