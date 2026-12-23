@@ -25,7 +25,7 @@ async function partida(env) {
   const datos = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-recoger-'));
   const srv = spawn(process.execPath, ['server.js'], { cwd: raiz, env: { ...process.env, SF_PRUEBAS: '1', PORT, SF_DATOS: datos, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
   srv.stderr.on('data', (d) => process.stderr.write(d));
-  await new Promise((listo) => srv.stdout.on('data', (d) => { if (String(d).includes('Salto Final')) listo(); }));
+  await new Promise((listo) => srv.stdout.on('data', (d) => { if (String(d).includes('Fortnine')) listo(); }));
   const ws = new WebSocket(`ws://localhost:${PORT}`);
   await new Promise((listo) => ws.on('open', listo));
   const msgs = [];
@@ -222,7 +222,7 @@ if (!process.env.SIN_NAVEGADOR) {
   const PORT = 3000 + Math.floor(Math.random() * 900) + 50;
   const datos = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-recoger-'));
   const srv = spawn(process.execPath, ['server.js'], { cwd: raiz, env: { ...process.env, SF_PRUEBAS: '1', PORT, SF_DATOS: datos }, stdio: ['ignore', 'pipe', 'pipe'] });
-  await new Promise((listo) => srv.stdout.on('data', (d) => { if (String(d).includes('Salto Final')) listo(); }));
+  await new Promise((listo) => srv.stdout.on('data', (d) => { if (String(d).includes('Fortnine')) listo(); }));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: CAPTURAS ? 2 : 1 });

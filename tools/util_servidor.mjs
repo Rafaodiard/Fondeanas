@@ -13,7 +13,7 @@ export async function levantar(env = {}) {
   const PORT = 4000 + Math.floor(Math.random() * 5000);
   const datos = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-'));
   const srv = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, PORT: String(PORT), SF_DATOS: datos, SF_PRUEBAS: '1', ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
-  const s = { PORT, srv, salida: '', vivo: true, cerrar: () => { srv.kill(); fs.rmSync(datos, { recursive: true, force: true }); } };
+  const s = { PORT, srv, salida: '', vivo: true, cerrar: () => { srv.kill('SIGKILL'); fs.rmSync(datos, { recursive: true, force: true }); } };
   srv.stdout.on('data', (d) => { s.salida += d; });
   srv.stderr.on('data', (d) => { s.salida += d; });
   srv.on('exit', () => { s.vivo = false; });

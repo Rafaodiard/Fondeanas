@@ -1,4 +1,4 @@
-// Cuentas de Salto Final: registro, inicio de sesión, pavos (moneda virtual), skins, tienda, cajas, apuestas y admin.
+// Cuentas de Fortnine: registro, inicio de sesión, pavos (moneda virtual), skins, tienda, cajas, apuestas y admin.
 // Todo lo decide el servidor: el cliente solo pide y muestra. Las cuentas se guardan en un archivo JSON (por defecto
 // datos/cuentas.json, o la carpeta de SF_DATOS) que sobrevive a los reinicios, o en Postgres si hay DATABASE_URL
 // (servidor/almacenPg.js, para hosting sin disco fijo). Las contraseñas se guardan con scrypt
@@ -9,19 +9,43 @@ import crypto from 'crypto';
 import { SKIN, SKINS, GRATIS, EQUIPO_INICIAL, OPCIONALES, RANURAS_BAILE, equipoValido, precio } from '../public/js/skins.js';
 import {
   PAVOS_INICIALES, TIENDA, CAJA, MONEDA, diaDe, proximoCambio, costoReroll, rotacion, hash, tirarCaja, cintaCaja,
-  contratoValido, tirarContrato, precioVenta, reintegroRepetida, premioPartida, PIRATA,
+  contratoValido, tirarContrato, precioVenta, reintegroRepetida, premioPartida, premioJuego, PREMIOS_JUEGO, PIRATA,
 } from '../public/js/tienda.js';
+import { nombreFeo } from './nombres.js';
 
 const SCRYPT = { N: 16384, r: 8, p: 1, len: 64 };
 const SESION_DIAS = 30;
+const MAX_SESIONES = 10; // por cuenta: al pasarse se cierra la más vieja
 const MAX_PAVOS = 10_000_000;
 const HISTORIAL = 40;
 export const USUARIO_RE = /^[A-Za-z0-9_]{3,16}$/;
 export const CLAVE_MIN = 6;
+// nombres que se harían pasar por alguien del juego (la cuenta admin sale de las variables de entorno)
+const RESERVADOS = new Set(['admin', 'administrador', 'administradora', 'moderador', 'moderadora', 'soporte', 'servidor', 'sistema', 'jugador']);
+// las primeras que prueba cualquiera
+const CLAVES_FACILES = new Set(['123456', '1234567', '12345678', '123456789', '1234567890', '654321', '123123', '123321', '112233', '121212', 'abc123', 'abcdef', 'abcd1234',
+  'qwerty', 'qwerty123', 'asdfgh', 'asdasd', 'password', 'contraseña', 'contrasena', 'contraseña123', '123456a', 'a123456', 'fortnite', 'fortnine', 'argentina', 'teamo123', 'boca123', 'river123', 'messi10']);
+function motivoClave(pass, usuario) {
+  if (pass.length < CLAVE_MIN || pass.length > 200) return `La contraseña tiene que tener al menos ${CLAVE_MIN} caracteres.`;
+  const p = pass.toLowerCase();
+  if (CLAVES_FACILES.has(p) || p === String(usuario).toLowerCase() || new Set(p).size === 1) return 'Esa contraseña es muy fácil de adivinar. Elegí otra.';
+  return null;
+}
 
-const scrypt = (clave, sal) => new Promise((res, rej) => {
+// Los scrypt van de a uno: cada uno ocupa el procesador un rato, y con un curso entero entrando a la vez trababan las partidas.
+let colaScrypt = Promise.resolve(), esperandoScrypt = 0;
+function enCola(fn) {
+  esperandoScrypt++;
+  const r = colaScrypt.then(fn);
+  colaScrypt = r.catch(() => {}).then(() => { esperandoScrypt--; });
+  return r;
+}
+/** ¿Hay demasiada gente esperando para entrar? */
+export const saturado = () => esperandoScrypt >= 150;
+
+const scrypt = (clave, sal) => enCola(() => new Promise((res, rej) => {
   crypto.scrypt(clave, sal, SCRYPT.len, { N: SCRYPT.N, r: SCRYPT.r, p: SCRYPT.p, maxmem: 64 * 1024 * 1024 }, (e, k) => (e ? rej(e) : res(k)));
-});
+}));
 export async function hashClave(clave) {
   const sal = crypto.randomBytes(16);
   const k = await scrypt(clave, sal);
@@ -31,8 +55,8 @@ export async function claveCorrecta(clave, guardada) {
   const [tipo, N, r, p, sal, h] = String(guardada).split('$');
   if (tipo !== 'scrypt') return false;
   const esperado = Buffer.from(h, 'base64');
-  const k = await new Promise((res, rej) => crypto.scrypt(clave, Buffer.from(sal, 'base64'), esperado.length,
-    { N: +N, r: +r, p: +p, maxmem: 64 * 1024 * 1024 }, (e, kk) => (e ? rej(e) : res(kk))));
+  const k = await enCola(() => new Promise((res, rej) => crypto.scrypt(clave, Buffer.from(sal, 'base64'), esperado.length,
+    { N: +N, r: +r, p: +p, maxmem: 64 * 1024 * 1024 }, (e, kk) => (e ? rej(e) : res(kk)))));
   return k.length === esperado.length && crypto.timingSafeEqual(k, esperado);
 }
 const hashToken = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
@@ -63,13 +87,19 @@ export class Cuentas {
         fs.copyFileSync(this.archivo, copia);
         this.log.warn(`⚠ cuentas.json no se pudo leer (${e.message}); copia en ${copia}`);
       }
+      this.sanear();
     }
+  }
+  // un saldo que quedó sin número (se podía hasta el 2026-12-23 pidiendo una caja inventada) arranca en 0
+  sanear() {
+    for (const u of Object.values(this.datos.usuarios)) if (!Number.isFinite(u.pavos)) { u.pavos = 0; this.log.warn(`⚠ La cuenta ${u.usuario} tenía el saldo roto: quedó en 0`); }
   }
   // con almacen: trae los datos guardados (si no hay nada, arranca vacío)
   async cargar() {
     if (!this.almacen) return;
     const d = await this.almacen.cargar();
     if (d) this.datos = { ...this.datos, ...d };
+    this.sanear();
   }
 
   // ---------- guardado ----------
@@ -91,14 +121,19 @@ export class Cuentas {
     return Promise.resolve();
   }
 
-  usuario(nombre) { return this.datos.usuarios[clave(nombre)] || null; }
+  usuario(nombre) { const k = clave(nombre); return Object.hasOwn(this.datos.usuarios, k) ? this.datos.usuarios[k] : null; }
 
   // ---------- registro y sesiones ----------
   async registrar(usuario, pass, { admin = false } = {}) {
     usuario = String(usuario || '').trim();
     pass = String(pass || '');
     if (!USUARIO_RE.test(usuario)) return error('El usuario tiene que tener de 3 a 16 letras, números o _.');
-    if (pass.length < CLAVE_MIN || pass.length > 200) return error(`La contraseña tiene que tener al menos ${CLAVE_MIN} caracteres.`);
+    if (!admin) { // la admin la elige quien tiene el servidor
+      if (RESERVADOS.has(clave(usuario)) || clave(usuario) in Object.prototype || usuario in Object.prototype) return error('Ese nombre no se puede usar. Elegí otro.');
+      if (nombreFeo(usuario)) return error('Ese nombre tiene una mala palabra. Elegí otro.');
+      const no = motivoClave(pass, usuario);
+      if (no) return error(no);
+    }
     if (this.usuario(usuario)) return error('Ese usuario ya existe.', 409);
     const u = {
       usuario, clave: await hashClave(pass), creada: this.ahora(), pavos: PAVOS_INICIALES, skins: [], equipo: equipoValido(null),
@@ -123,6 +158,8 @@ export class Cuentas {
     const token = crypto.randomBytes(32).toString('base64url');
     const t = this.ahora();
     for (const [h, s] of Object.entries(this.datos.sesiones)) if (s.exp < t) delete this.datos.sesiones[h];
+    const mias = Object.entries(this.datos.sesiones).filter(([, s]) => s.u === clave(u.usuario)).sort((a, b) => a[1].exp - b[1].exp);
+    for (const [h] of mias.slice(0, Math.max(0, mias.length - MAX_SESIONES + 1))) delete this.datos.sesiones[h];
     this.datos.sesiones[hashToken(token)] = { u: clave(u.usuario), exp: t + SESION_DIAS * 86400000 };
     this.guardar();
     return token;
@@ -131,7 +168,24 @@ export class Cuentas {
     if (!token || typeof token !== 'string' || token.length > 200) return null;
     const s = this.datos.sesiones[hashToken(token)];
     if (!s || s.exp < this.ahora()) return null;
-    return this.datos.usuarios[s.u] || null;
+    return this.usuario(s.u);
+  }
+  // cierra todas las sesiones de una cuenta (menos la de `token`, si viene)
+  cerrarSesiones(u, token = null) {
+    const queda = token ? hashToken(token) : null;
+    for (const [h, s] of Object.entries(this.datos.sesiones)) if (s.u === clave(u.usuario) && h !== queda) delete this.datos.sesiones[h];
+  }
+  // Cambiar la propia contraseña: pide la actual y cierra las sesiones de los otros aparatos.
+  async cambiarClave(u, actual, nueva, token = null) {
+    nueva = String(nueva || '');
+    const no = motivoClave(nueva, u.usuario);
+    if (no) return error(no);
+    if (!(await claveCorrecta(String(actual || ''), u.clave))) return error('La contraseña actual no es esa.', 401);
+    u.clave = await hashClave(nueva);
+    this.cerrarSesiones(u, token);
+    this.anotar(u, 'cuenta', 'Cambiaste la contraseña', 0);
+    this.guardar();
+    return { ok: true };
   }
   salir(token) {
     delete this.datos.sesiones[hashToken(token)];
@@ -146,12 +200,22 @@ export class Cuentas {
     if (!u) {
       const r = await this.registrar(usuario, pass, { admin: true });
       if (!r.ok) this.log.warn(`⚠ No se pudo crear la cuenta admin: ${r.error}`);
+      if (r.ok) this.soloAdmin(this.usuario(usuario));
       return r.ok ? this.usuario(usuario) : null;
     }
+    const misma = await claveCorrecta(pass, u.clave);
+    if (!misma) u.clave = await hashClave(pass);
+    // si la cuenta era de otro (alguien registró ese nombre antes) o cambió la clave, que no quede nadie adentro
+    if (!misma || !u.admin) this.cerrarSesiones(u);
     u.admin = true;
-    if (!(await claveCorrecta(pass, u.clave))) u.clave = await hashClave(pass);
+    this.soloAdmin(u);
     this.guardar();
     return u;
+  }
+
+  // la única admin es la de las variables de entorno: si se cambió por otra, la anterior deja de serlo
+  soloAdmin(u) {
+    for (const o of Object.values(this.datos.usuarios)) if (o.admin && o !== u) { o.admin = false; this.log.warn(`La cuenta ${o.usuario} dejó de ser admin (ahora es ${u.usuario})`); }
   }
 
   // ---------- vista pública de la cuenta ----------
@@ -171,7 +235,7 @@ export class Cuentas {
     return {
       usuario: u.usuario, pavos: u.pavos, admin: !!u.admin, skins: [...GRATIS, ...u.skins], equipo: equipoValido(u.equipo, (id) => this.tiene(u, id)),
       tienda: { destacados: t.destacados, diarios: t.diarios, rerolls: t.rerolls, costoReroll: costoReroll(t.rerolls), cambia: proximoCambio(this.ahora()) },
-      stats: u.stats, historial: u.historial.slice(-15).reverse(), pirata: this.pirataPublica(u),
+      stats: u.stats, juegos: u.juegos || {}, historial: u.historial.slice(-15).reverse(), pirata: this.pirataPublica(u),
     };
   }
 
@@ -381,6 +445,24 @@ export class Cuentas {
     return p;
   }
 
+  // Lo mismo para los demás juegos de la página (lo llama servidor/juegos/salas.js). u.juegos[id] guarda sus números y
+  // u.juegosDia cuánto lleva ganado hoy entre todos, para el tope diario.
+  premiarJuego(u, { juego, nombre = juego, puesto, personas = 0, bots = 0 }) {
+    const p = premioJuego({ puesto, personas, bots }), dia = diaDe(this.ahora());
+    if (u.juegosDia?.dia !== dia) u.juegosDia = { dia, pavos: 0 };
+    const total = Math.min(p.total, Math.max(0, PREMIOS_JUEGO.topeDia - u.juegosDia.pavos)), tope = total < p.total;
+    u.juegosDia.pavos += total;
+    this.sumar(u, total);
+    u.juegos ||= {};
+    const s = (u.juegos[juego] ||= { partidas: 0, victorias: 0, ganados: 0 });
+    s.partidas++;
+    if (p.gano) s.victorias++;
+    s.ganados += total;
+    this.anotar(u, 'partida', p.gano ? `¡Ganaste en ${nombre}!` : `${nombre}: puesto ${puesto}`, total);
+    this.guardar();
+    return { total, detalle: tope ? [...p.detalle, ['Tope de hoy', total - p.total]] : p.detalle, tope };
+  }
+
   // ---------- admin ----------
   listar(q = '') {
     q = String(q || '').toLowerCase();
@@ -439,6 +521,23 @@ export class Cuentas {
     this.registroAdmin(admin, 'quitar', u.usuario, s.nombre);
     this.guardar();
     return { ok: true, usuario: this.ver(u.usuario).usuario };
+  }
+
+  // Ponerle una contraseña nueva a quien se la olvidó (las cuentas no tienen mail). Cierra sus sesiones.
+  async ponerClave(admin, nombre, nueva) {
+    if (!admin?.admin) return error('Solo la cuenta admin puede hacer eso.', 403);
+    const u = this.usuario(nombre);
+    if (!u) return error('No existe ese usuario.', 404);
+    if (u.admin) return error('La contraseña de la cuenta admin se cambia en las variables del servidor.');
+    nueva = String(nueva || '');
+    const no = motivoClave(nueva, u.usuario);
+    if (no) return error(no);
+    u.clave = await hashClave(nueva);
+    this.cerrarSesiones(u);
+    this.anotar(u, 'admin', `${admin.usuario} te cambió la contraseña`, 0);
+    this.registroAdmin(admin, 'clave', u.usuario, 'contraseña nueva');
+    this.guardar();
+    return { ok: true };
   }
 
   registroAdmin(admin, accion, usuario, detalle) {

@@ -1,6 +1,8 @@
-# Salto Final
+# Fortnine
 
-> **Página de juegos (2026-12-02):** la página principal (`/`) ahora es una lista de juegos y Salto Final está en **`/salto-final`**. Ver [Portada de juegos](#portada-de-juegos).
+> **Nombre nuevo (2026-12-23):** el juego se llamaba Salto Final. La dirección (`/salto-final`), el servicio de Render y los nombres internos (`sf-*`, `SF_*`) siguen igual para no romper links ni partidas guardadas.
+
+> **Página de juegos (2026-12-02):** la página principal (`/`) ahora es una lista de juegos y Fortnine está en **`/salto-final`**. Ver [Portada de juegos](#portada-de-juegos).
 
 Battle royale 3D para navegador: una isla con 10 pueblos distintos, bus volador, caída libre con planeo y picada, paracaídas que se abre y se cierra, deslizarse, tormenta que se achica, salas privadas a las que se entra con un código, bots para jugar solo o completar la sala, y cuentas con pavos, tienda, cajas, 84 skins, 11 bailes con su propia música y un acceso a la tienda pirata que toca 1 en 500 al abrir un cofre.
 
@@ -11,7 +13,7 @@ npm install
 npm start
 ```
 
-Abrí http://localhost:3000 (la portada con la lista de juegos) y tocá **Jugar** en Salto Final, o andá directo a http://localhost:3000/salto-final. Poné tu nombre y tocá **Jugar con amigos**: se crea una sala. Tus amigos entran con el código de 5 letras (o con el botón *Copiar enlace para invitar* de la sala, que da un link `http://TU-IP:3000/salto-final?sala=CODIGO` si están en tu misma red; los links viejos `/?sala=CODIGO` también siguen andando). Para jugar por internet (por ejemplo desde la escuela) mirá [Jugar online](#jugar-online-render-gratis).
+Abrí http://localhost:3000 (la portada con la lista de juegos) y tocá **Jugar** en Fortnine, o andá directo a http://localhost:3000/salto-final. Poné tu nombre y tocá **Jugar con amigos**: se crea una sala. Tus amigos entran con el código de 5 letras (o con el botón *Copiar enlace para invitar* de la sala, que da un link `http://TU-IP:3000/salto-final?sala=CODIGO` si están en tu misma red; los links viejos `/?sala=CODIGO` también siguen andando). Para jugar por internet (por ejemplo desde la escuela) mirá [Jugar online](#jugar-online-render-gratis).
 
 **Después de cada `git pull`, cerrá el servidor (Ctrl+C) y volvé a correr `npm start`.** El servidor carga su código una sola vez al arrancar: si sigue prendido, el navegador recibe los archivos nuevos pero el servidor sigue con la lógica vieja, y lo nuevo no anda (por ejemplo, los autos muestran *E Manejar* pero no te dejan subir). Si pasa, el juego muestra un cartel rojo arriba que lo avisa y la consola del servidor también.
 
@@ -19,7 +21,7 @@ Para jugar solo contra bots, tocá el botón grande **Jugar**: crea una sala con
 
 ## Portada de juegos
 
-La página principal (`/`) es una lista de juegos: arriba el juego destacado grande con su botón **Jugar**, abajo *Todos los juegos* con una tarjeta por juego y al final *Más juegos en camino*. Hoy está Salto Final, que se abre en `/salto-final`; desde su menú, **← Juegos** vuelve a la portada.
+La página principal (`/`) es una lista de juegos: arriba el juego destacado grande con su botón **Jugar**, abajo *Todos los juegos* con una tarjeta por juego y al final *Más juegos en camino*. Hoy está Fortnine, que se abre en `/salto-final`; desde su menú, **← Juegos** vuelve a la portada.
 
 ![Portada con la lista de juegos](docs/portada.jpg)
 
@@ -29,8 +31,9 @@ La página principal (`/`) es una lista de juegos: arriba el juego destacado gra
 2. Agregá un objeto a la lista `JUEGOS` de `public/portada/juegos.js`: `id`, `nombre`, `tipo`, `descripcion`, `imagen` (16:9, en `public/portada/img/`), `ruta` (`"/juegos/<id>/"`, o una ruta propia con `pagina: "archivo.html"`), `etiquetas` y `color`. `destacado: true` lo pone grande arriba y `proximamente: true` lo muestra sin dejar entrar. El servidor lee la misma lista para saber qué página sirve cada ruta.
 3. Corré `node tools/portada/pruebas.mjs` (tiene que decir "todo OK").
 4. Si es online con salas por código: su servidor va en `servidor/juegos/<id>.js` y se anota en `servidor/juegos/indice.js`. `servidor/juegos/salas.js` ya trae crear, unirse, partida rápida, anfitrión, chat, bots y volver después de un corte, y `public/juegos/comun/red.js` es la conexión del navegador (a `/ws/<id>`). Pruebas: `node tools/juegos/pruebas.mjs`.
+5. Para que use la cuenta: `montarCuenta(elemento)` de `public/cuenta/panel.js` pone el botón con usuario, pavos y amigos; y en el servidor, `premiar(sala, j, { partida, puesto, detras })` de `crearSalas` da los pavos al terminar.
 
-El nombre del sitio ("Pochoclo Arcade") y el lema se cambian en `SITIO`, en el mismo archivo; en el logo la última palabra del nombre va en dorado. La portada de Salto Final se saca del juego con `node tools/portada/captura.mjs`.
+El nombre del sitio ("Pochoclo Arcade") y el lema se cambian en `SITIO`, en el mismo archivo; en el logo la última palabra del nombre va en dorado. La portada de Fortnine se saca del juego con `node tools/portada/captura.mjs`.
 
 ## Jugar online (Render gratis)
 
@@ -42,7 +45,7 @@ El juego se puede subir a [Render](https://render.com) gratis y sin tarjeta: que
 2. En el panel de Render: **New → Blueprint**. Conectá GitHub si te lo pide y dale acceso al repo `Rafaodiard/Fondeanas`. Elegilo: Render lee el archivo `render.yaml` del repo y muestra el servicio `salto-final` (plan Free). Tocá **Apply** / **Deploy Blueprint**.
    - Si en vez de eso te pide una tarjeta, cancelá y hacelo a mano con **New → Web Service**: elegí el repo, rama `main`, Language **Node**, Region **Virginia**, Build Command `npm ci`, Start Command `npm start`, Instance Type **Free**. En **Advanced** poné Health Check Path `/salud` y agregá las variables `SF_BOTS_MAX` = `4`, `SF_NAV_MS` = `2` y `NODE_VERSION` = `22`.
 3. Esperá a que el deploy diga **Live** (tarda unos minutos). Arriba a la izquierda está la dirección del juego (`https://salto-final.onrender.com` si el nombre estaba libre).
-4. Abrí la dirección (muestra la lista de juegos), tocá **Jugar** en Salto Final (o abrí `https://…onrender.com/salto-final`), poné tu nombre y tocá **Crear sala**. Pasales a tus amigos el link y el código de 5 letras (o el link `https://…onrender.com/salto-final?sala=CODIGO`, que ya entra a la sala).
+4. Abrí la dirección (muestra la lista de juegos), tocá **Jugar** en Fortnine (o abrí `https://…onrender.com/salto-final`), poné tu nombre y tocá **Crear sala**. Pasales a tus amigos el link y el código de 5 letras (o el link `https://…onrender.com/salto-final?sala=CODIGO`, que ya entra a la sala).
 5. **Probalo una vez desde la red de la escuela** antes del día que quieran jugar: abrí `https://…onrender.com/salud`. Si ves `{"ok":true,…}`, la página pasa; después creá una sala para ver que también pase el WebSocket (si la red lo cortara, el menú dice *No se pudo conectar con el servidor*). Si la escuela bloquea `onrender.com`, avisá: hay que buscar otro hosting.
 
 Cada vez que se mergea algo a `main`, Render lo sube solo (`autoDeployTrigger: commit` en `render.yaml`). Ojo: el deploy reinicia el servidor y **corta las partidas y salas que estén abiertas**. Si molesta, en Render → el servicio → **Settings → Auto-Deploy** se puede poner en *Off* y subir a mano con **Manual Deploy** cuando no haya nadie jugando.
@@ -110,6 +113,14 @@ node tools/bots/pruebas.mjs      # rutas, llegar caminando a los cofres, salir d
 node tools/bots/partida.mjs      # una partida entera solo con bots (12 jugadores, normal; acepta total, dificultad y segundos)
 ```
 
+## Una cuenta para todos los juegos
+
+Se entra una sola vez, en la portada o en cualquier juego, y el usuario, los pavos, las skins y los amigos son los mismos en todos.
+
+- **Amigos:** se agregan por nombre de usuario y el otro tiene que aceptar. En el panel *Amigos* se ve quién está conectado y en qué juego; **Unirme** entra a su sala e **Invitar** le manda un cartel.
+- **Pavos en los demás juegos:** 20 por jugar, 12 por cada persona que queda atrás y 2 por cada bot (hasta 10 de cada uno), y 100 por ganar (25 si eran solo bots). Hay un tope de 1.500 por día entre todos esos juegos. Se cambia en `PREMIOS_JUEGO`, en `public/js/tienda.js`.
+- **Código:** `public/cuenta/` (sesión, botón y panel) y `servidor/amigos.js`. Pruebas: `node tools/cuentas/amigos.mjs` y `node tools/cuentas/navegador.mjs`.
+
 ## Cuentas, tienda y skins
 
 Al abrir el juego podés **crear una cuenta** (arrancás con **1000 pavos**, la moneda del juego) o seguir como invitado. Los pavos son virtuales: no se compran ni se cambian por plata.
@@ -121,6 +132,7 @@ Al abrir el juego podés **crear una cuenta** (arrancás con **1000 pavos**, la 
 - **Cajas:** ruleta como en los shooters. Recluta (300), Arsenal (400, picos y envoltorios), Salvaje (600, monstruos, animales, robots y mochilas), Fiesta (350, solo bailes) y Leyenda (1200, de Rara para arriba). El menú muestra la probabilidad de cada rareza. Si sale una repetida, devuelve la mitad de lo que vale.
 - **Apuestas:** cara o cruz (de 10 a 2000 pavos, 50 y 50) y contrato (5 skins de una rareza por 1 de la siguiente).
 - **Pavos por partida:** 20 por jugar, 25 por eliminar a una persona, 10 por un bot (hasta 20), y 150 por ganar contra personas o 60 si eran solo bots.
+- **Seguridad:** las contraseñas se guardan cifradas y no se aceptan las más comunes; probar contraseñas a lo bruto se frena por cuenta, sin bloquear al resto de la escuela (que sale a internet con la misma IP). Los nombres con malas palabras no se pueden registrar, y un invitado que lo intenta aparece como *Jugador NN* (la lista está en `servidor/nombres.js`). Si alguien se olvidó la contraseña, la cuenta admin le pone una nueva desde la pestaña *Admin*.
 - **Cuenta admin:** la crean las variables de entorno al arrancar (nunca hay una contraseña en el repo). Tiene la pestaña *Admin* para buscar usuarios y darles o sacarles pavos y skins (y darles un acceso a la tienda pirata, para probarla).
 - **Tienda pirata:** cada cofre que abrís en una partida con cuenta tiene **1 chance en 500** de darte el **acceso a la tienda pirata**. Aparece el cartel dorado *ACCESO PIRATA · ENCONTRASTE* con rayos y chispas, y el cofre larga un haz dorado que ve toda la sala. Al volver al menú se abre *¡Acceso a la tienda pirata desbloqueado!*: al tocar **Reclamar**, por **14 días** todo lo de tu tienda del día sale **gratis** (con la cuenta regresiva en la tienda). Se guarda en la cuenta y no se transfiere; lo reclamado gratis no se vende ni va a contratos; volver a sortear, las cajas y las apuestas siguen costando. Otro acceso con la tienda activa suma 14 días más.
 
@@ -130,15 +142,17 @@ SF_ADMIN_USUARIO=Rafael SF_ADMIN_CLAVE='una-clave-larga' npm start
 
 | Variable | Para qué |
 |---|---|
-| `SF_ADMIN_USUARIO`, `SF_ADMIN_CLAVE` | crea la cuenta admin (o le pone esa clave y le da admin si ya existía) |
+| `SF_ADMIN_USUARIO`, `SF_ADMIN_CLAVE` | crea la cuenta admin (o le pone esa clave y le da admin si ya existía). Es la única admin: si la cambiás por otra, la anterior deja de serlo |
 | `DATABASE_URL` | guarda las cuentas en Postgres (para hostings sin disco fijo, como Render gratis con Neon). Si está pero la base no responde, el servidor no arranca, para no perder cuentas |
 | `SF_DATOS` | sin `DATABASE_URL`, carpeta donde va `cuentas.json` (por defecto `datos/`, que no se sube a git) |
-| `SF_LIMITE_LOGIN` | intentos de entrar o registrarse por minuto y por IP (12) |
+| `SF_LIMITE_LOGIN` | contraseñas mal puestas por minuto para una cuenta desde un mismo lugar (8) |
+| `SF_PROXY` | `1` si el hosting tiene un proxy adelante, para leer la IP de verdad (en Render se detecta solo) |
 | `SF_PIRATA_CHANCE` | chance de encontrar el acceso a la tienda pirata por cofre, de 0 a 1 (1 en 500 si no está). Para probar la animación: `SF_PIRATA_CHANCE=1` |
 
 Las contraseñas se guardan con scrypt y las sesiones como hash, todo lo que cambia pavos o skins lo decide el servidor. Para ver todas las skins: `/skins.html`. Pruebas:
 
 ```bash
+node tools/seguridad/cuentas.mjs # malas palabras, saldos, sesiones, contraseñas a lo bruto y permisos del admin
 node tools/cuentas/pruebas.mjs   # cuentas, tienda, probabilidades de las cajas, apuestas, admin, API y pavos por partida
 node tools/menu/pruebas.mjs      # el menú en el navegador: crear cuenta, comprar, equipar, caja, cara o cruz, admin, sala de espera en 3D y partida
 node tools/skins/pruebas.mjs     # la vitrina de skins carga sin errores, los accesorios van en su lugar y cada baile se baila
@@ -467,7 +481,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 ## Estructura
 
 - `server.js`: servidor HTTP + WebSocket. Maneja salas por código, el tamaño del mapa según los jugadores, el recorrido del bus, la tormenta, la vida, el daño, las piezas del mapa que se rompen, los bots y quién gana.
-- `public/index.html` + `public/portada/`: la portada con la lista de juegos (`juegos.js` la lista, `portada.js` la arma, `portada.css` el estilo, `img/` las portadas). `tools/portada/pruebas.mjs`: sus pruebas y las de las rutas. `public/salto-final.html`: la página de Salto Final (`/salto-final`).
+- `public/index.html` + `public/portada/`: la portada con la lista de juegos (`juegos.js` la lista, `portada.js` la arma, `portada.css` el estilo, `img/` las portadas). `tools/portada/pruebas.mjs`: sus pruebas y las de las rutas. `public/salto-final.html`: la página de Fortnine (`/salto-final`).
 - `servidor/hosting.js`: qué página sirve cada dirección (`rutaPagina`: portada, juegos y redirecciones de los links viejos) y lo que necesita el servidor en un hosting: archivos con ETag y gzip, `/salud`, latido de los WebSocket (un ping cada 25 s) y el tope de bots. `render.yaml`: la configuración de Render. `tools/hosting/pruebas.mjs`: sus pruebas. Ver [Jugar online](#jugar-online-render-gratis).
 - `servidor/juegos/`: los demás juegos online de la portada. `salas.js`: salas por código compartidas; `indice.js`: la lista de juegos con salas. `public/juegos/comun/red.js`: su conexión en el navegador (reloj sincronizado y reconexión sola). `tools/juegos/pruebas.mjs`: sus pruebas.
 - `servidor/bots.js`: los bots (solo corren en el servidor): salto del bus, caída, loot, pelea, construcción, curación y tormenta. Sus acciones pasan por el mismo `handleGame` que las de los jugadores.
@@ -527,7 +541,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/menu.js`: el menú con cuentas (tienda, casillero, cajas, apuestas, admin) y quién lleva la vitrina a la sala de espera. `public/js/vitrina.js`: el personaje del menú, los de la sala de espera en 3D (modo sala) y las fotos de las tarjetas.
 - `public/fonts/`: la fuente Anton de los títulos y botones (licencia OFL en `OFL-anton.txt`). `public/menu.css`: todo el estilo de la pantalla de carga, el menú, la tienda, las cajas y la sala. `public/style.css`: lo que queda en común (base, miras, HUD del auto, configuración y ruleta de bailes).
 - `public/js/pirata.js` y `public/pirata.css`: la tienda pirata (medalla, cartel en la partida, pantalla de reclamar, tienda gratis).
-- `servidor/cuentas.js`: cuentas, pavos, skins, tienda (y tienda pirata), cajas, apuestas y admin. `servidor/api.js`: la API `/api/*`. `servidor/almacenPg.js`: guardar en Postgres con `DATABASE_URL`.
+- `servidor/cuentas.js`: cuentas, pavos, skins, tienda (y tienda pirata), cajas, apuestas y admin. `servidor/api.js`: la API `/api/*`. `servidor/almacenPg.js`: guardar en Postgres con `DATABASE_URL`. `servidor/nombres.js`: limpia los nombres y frena las malas palabras.
 - `public/js/controles.js`: registro central de acciones y teclas (con contexto: siempre, combate, construcción o vehículo) y de las opciones del juego, guardados en `localStorage`. Cualquier control u opción nueva se agrega acá con `registrarAccion` / `registrarOpcion`.
 - `public/js/configuracion.js`: el panel de configuración (pestañas Juego, Video, Sonido y Controles).
 - `tools/controles/pruebas.mjs`: pruebas del registro de controles y opciones.

@@ -1,4 +1,4 @@
-// Servidor de Salto Final: sirve el cliente y maneja salas por código vía WebSocket.
+// Servidor de Fortnine: sirve el cliente y maneja salas por código vía WebSocket.
 // El cliente decide su movimiento; el servidor decide inventario, loot, daño, construcciones, tormenta y ganador.
 import http from 'http';
 import fs from 'fs';
@@ -21,8 +21,11 @@ import { nuevoBot, nombresBots, prepararBots, actualizarBots, alRecibirDanio, al
 import { Cuentas } from './servidor/cuentas.js';
 import { almacenPostgres } from './servidor/almacenPg.js';
 import { crearApi } from './servidor/api.js';
+import { Amigos } from './servidor/amigos.js';
+import { JUEGOS } from './public/portada/juegos.js';
 import { SKINS, EQUIPO_INICIAL, RANURAS_BAILE, baileValido } from './public/js/skins.js';
-import { servirArchivo, salud, latido, topeBots, rutaPagina } from './servidor/hosting.js';
+import { servirArchivo, salud, latido, topeBots, rutaPagina, encabezadosSeguros, JUEGO_CON_SALAS } from './servidor/hosting.js';
+import { nombreLimpio, nombreDeCuenta } from './servidor/nombres.js';
 import * as granadas from './servidor/granadas.js';
 import * as suministros from './servidor/suministros.js';
 import * as equipos from './servidor/equipos.js';
@@ -97,9 +100,25 @@ function alCambiarCuenta(nombre) {
       if (room.phase === 'lobby') { p.sk = cuentas.publica(u).equipo; broadcast(room, { t: 'room', room: roomInfo(room) }); }
     }
   }
+  for (const juego of juegos.values()) juego.cambioCuenta?.(nombre.toLowerCase());
 }
-const api = crearApi(cuentas, { alCambiarCuenta });
 const juegos = crearJuegos({ cuentas }); // los demás juegos de la portada, con sus propias salas (servidor/juegos/)
+// En qué sala está cada cuenta, en cualquiera de los juegos: así los amigos se ven y se unen (servidor/amigos.js)
+function lugares() {
+  const m = new Map(), principal = JUEGOS.find((j) => j.ruta === JUEGO_CON_SALAS);
+  for (const room of rooms.values()) {
+    const personas = [...room.players.values()].filter((p) => !p.bot);
+    const lugar = { juego: principal.id, nombre: principal.nombre, ruta: `${principal.ruta}?sala=${room.code}&amigo=1`, sala: room.code, entra: personas.length < MAX_PLAYERS };
+    for (const p of personas) if (p.cuenta) m.set(p.cuenta, lugar);
+  }
+  for (const [id, juego] of juegos) {
+    const j = JUEGOS.find((x) => x.id === id), ruta = j?.ruta || `/juegos/${id}/`;
+    for (const [cuenta, l] of juego.lugares?.() || []) m.set(cuenta, { juego: id, nombre: j?.nombre || id, ruta: `${ruta}?sala=${l.sala}&amigo=1`, ...l });
+  }
+  return m;
+}
+const amigos = new Amigos(cuentas, { lugares });
+const api = crearApi(cuentas, { alCambiarCuenta, amigos });
 
 // ---------- HTTP estático ----------
 const MIME = {
@@ -132,8 +151,9 @@ const ROOTS = {
   '/': path.join(__dirname, 'public/'),
 };
 // Portada de juegos y la ruta de cada juego (servidor/hosting.js rutaPagina): "/" es la lista de juegos
-// (public/index.html) y Salto Final vive en /salto-final (public/salto-final.html).
+// (public/index.html) y Fortnine vive en /salto-final (public/salto-final.html).
 const server = http.createServer((req, res) => {
+  encabezadosSeguros(res);
   if (req.url.startsWith('/api/')) {
     let u;
     try { u = new URL(req.url, 'http://x'); } catch { res.writeHead(400); return res.end(); }
@@ -1607,7 +1627,7 @@ function derrumbar(room, cajas = null) {
 // comprimir para cada jugador cuesta CPU: con 0,1 CPU (Render gratis) la partida se traba, por eso viene apagado.
 const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024, perMessageDeflate: process.env.SF_WS_COMPRIMIR === '1' ? { threshold: 64, zlibDeflateOptions: { level: 1 } } : false });
 latido(wss);
-// Cada juego tiene su dirección: /ws/<id> va al juego <id> (servidor/juegos/indice.js) y cualquier otra a Salto Final.
+// Cada juego tiene su dirección: /ws/<id> va al juego <id> (servidor/juegos/indice.js) y cualquier otra a Fortnine.
 const wssJuegos = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024, perMessageDeflate: false });
 latido(wssJuegos);
 server.on('upgrade', (req, socket, head) => {
@@ -1640,8 +1660,8 @@ wss.on('connection', (ws) => {
       }
       // con sesión iniciada: el nombre es el de la cuenta y se ponen sus skins; sin sesión, invitado con lo básico
       const cu = cuentas.deToken(texto(msg.token, 200) || undefined);
-      let name = texto(msg.name, 40).replace(/[<>]/g, '').trim().slice(0, 16) || 'Jugador';
-      if (cu) name = cu.usuario;
+      let name = nombreLimpio(msg.name);
+      if (cu) name = nombreDeCuenta(cu.usuario);
       else if (cuentas.usuario(name)) name = `${name.slice(0, 15)}*`; // un invitado no puede usar el nombre de una cuenta
       const used = new Set([...room.players.values()].map((p) => p.color));
       player = {
@@ -1718,6 +1738,6 @@ server.on('error', (e) => { console.error(`No se pudo abrir el puerto ${PORT}: $
 process.on('uncaughtException', (e) => console.error('Error sin atrapar:', e));
 process.on('unhandledRejection', (e) => console.error('Promesa sin atrapar:', e));
 
-server.listen(PORT, () => { console.log(`Salto Final en http://localhost:${PORT}`); setTimeout(islaLista, 20); });
+server.listen(PORT, () => { console.log(`Fortnine en http://localhost:${PORT}`); setTimeout(islaLista, 20); });
 
 export { DIRS };

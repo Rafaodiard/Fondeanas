@@ -1,4 +1,4 @@
-# Granadas y caja de suministro de Salto Final (diseños propios). Requiere armas_base.py, armas_horneado.py y
+# Granadas y caja de suministro de Fortnine (diseños propios). Requiere armas_base.py, armas_horneado.py y
 # loot_modelos.py antes. Medidas en metros, arriba +Z, frente +Y (en glTF: arriba +Y, frente -Z).
 #
 # granadas(): 'objetos_granada' (explosiva: piña verde con espoleta, palanca y anillo) y 'objetos_impulso' (núcleo que

@@ -1,4 +1,4 @@
-# Cofre y objetos del piso de Salto Final (diseños propios). Requiere armas_base.py y armas_horneado.py antes.
+# Cofre y objetos del piso de Fortnine (diseños propios). Requiere armas_base.py y armas_horneado.py antes.
 # Medidas en metros, arriba +Z, frente +Y (en glTF queda arriba +Y y frente -Z, como espera el juego).
 #
 # cofre(): cofre de tablas con herrajes dorados. La tapa es la pieza móvil 'tapa' con el pivote en la bisagra de
