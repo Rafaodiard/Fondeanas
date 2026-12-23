@@ -99,7 +99,7 @@ export function prepararBots(room) {
   const b = room.bus;
   const A = { x: b.from[0], z: b.from[2] }, B = { x: b.to[0], z: b.to[2] };
   const L = Math.hypot(B.x - A.x, B.z - A.z), ux = (B.x - A.x) / L, uz = (B.z - A.z) / L;
-  // solo los cofres de la zona de juego (los de afuera ya salen abiertos: ver zonaJuego.js)
+  // los cofres que siguen cerrados (en la isla de la partida: ver zonaJuego.js)
   const cofres = room.chests.map((c, idx) => ({ ...c, idx })).filter((c) => !c.open);
   const elegidos = [];
   for (const p of bots) {
