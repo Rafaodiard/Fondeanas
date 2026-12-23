@@ -242,7 +242,10 @@ Para recorrer la isla sin jugar, con el servidor levantado abrí http://localhos
   - Objetos del piso modelados uno por uno: vendas, botiquín, frasco y bidón de escudo (vidrio con líquido que brilla), una caja por tipo de munición (con la franja del color de la munición y balas arriba), cohete, y pilas de madera, piedra y metal. Flotan y giran despacio sobre un anillo del color del objeto; las armas suman un haz de luz más alto y chispas más numerosas cuanto más rara es el arma.
   - Para verlo todo junto: `/loot.html` (vitrina del loot).
   - **El loot no atraviesa paredes.** Lo que sale de un cofre, lo que soltás y lo que deja alguien al morir sale para los lados que estén libres y frena antes de las paredes, ventanas, muebles altos, construcciones, árboles y rocas: un cofre contra la pared nunca tira cosas al cuarto de al lado ni afuera de la casa. Si sale por el borde de un balcón o una escalera cae al piso de abajo, y en el agua queda flotando. Si alguien construye una pared encima de un objeto, el objeto sale para su lado; si un piso o una rampa lo atraviesa, queda arriba; si se rompe lo que tenía abajo, cae. El salto desde el cofre tampoco pasa techos bajos. Las pruebas: `node tools/loot/pruebas.mjs` (con el reparto de antes, 1164 de 2640 objetos de los cofres del mapa salían del otro lado de una pared; ahora ninguno).
-- **Armas:** pistola, subfusil, rifle de asalto, escopeta, francotirador con mira y lanzacohetes con daño en área. Cada una usa su tipo de munición. **El daño baja con la distancia**, el primer tiro apuntando quieto va justo al centro y en ráfaga la mira se abre y la cámara patea (y vuelve sola). La escopeta carga de a un cartucho y se puede cortar la recarga disparando. La bala del francotirador y el cohete **viajan**: hay que adelantarse, y una pared levantada a tiempo los frena. Cambiar de arma lleva un momento. Cada arma tiene su propio retroceso al disparar (sube, patea y se corre hacia atrás) y sus recargas animadas, revisadas para que el arma no atraviese el cuerpo.
+- **Armas:** pistola, revólver, subfusil, rifle de asalto, rifle de ráfaga (tres tiros por toque), escopeta, escopeta táctica (pega menos y tira casi el doble de rápido), francotirador con mira y lanzacohetes con daño en área. Cada una usa su tipo de munición. **El daño baja con la distancia**, el primer tiro apuntando quieto va justo al centro y en ráfaga la mira se abre y la cámara patea (y vuelve sola). La escopeta carga de a un cartucho y se puede cortar la recarga disparando. La bala del francotirador y el cohete **viajan**: hay que adelantarse, y una pared levantada a tiempo los frena. Cambiar de arma lleva un momento. Cada arma tiene su propio retroceso al disparar (sube, patea y se corre hacia atrás) y sus recargas animadas, revisadas para que el arma no atraviese el cuerpo. Al revólver se le abre el tambor, se le meten las seis balas juntas y se cierra con la palma; con cada tiro cae el martillo y el tambor gira.
+
+  ![Escopeta táctica, rifle de ráfaga y revólver en la mano, y la recarga del revólver](docs/armas_nuevas.jpg)
+
 - **Personaje animado** con esqueleto: camina, trota, corre y esprinta mezclando los ciclos según la velocidad, con los brazos al costado del cuerpo (sin meterse en la cadera, el cinturón ni el chaleco) y el pico sostenido al costado mientras corre. Las piernas van hacia donde caminás (de costado, en diagonal y para atrás) mientras el pecho sigue la mira; el cuerpo se ladea en las curvas, amortigua al caer de un salto y se sacude al recibir un golpe. Parado, los pies quedan clavados y se acomodan con un pasito al girar. Los demás ven adónde mirás, también para arriba y para abajo.
 - **Inventario** con 5 slots y el pico fijo. Cada lugar muestra la **foto del arma u objeto**, sacada al cargar el juego del mismo modelo 3D que se ve en la mano (con la franja del color de la rareza), sobre el fondo de su rareza, con la munición o la cantidad arriba. Arriba de la barra se lee el nombre de lo que tenés en la mano y, si es un arma, su rareza. Las pruebas (necesitan Playwright): `node tools/iconos/pruebas.mjs` (con `CAPTURAS=carpeta` guarda una hoja con todas las fotos).
 
@@ -374,6 +377,21 @@ node tools/controles/pruebas.mjs
 
 ## Rendimiento
 
+### Menos llamadas de dibujo (2026-12-23)
+
+- **Autos, bus y armas del piso en pocas mallas** (`public/js/fusion.js`): un auto venía partido en unas 50 mallas, una por color de cada parte; ahora son 7 (carrocería, vidrios, cuatro ruedas y volante). El bus son 6 y un arma del piso 2. Se ven igual.
+- **Luces del loot en dos mallas** (`public/js/lucesLoot.js`): los anillos, halos, haces y chispas de todos los cofres y objetos se dibujan juntos.
+- **Detalle fino de cerca**: las molduras, patas de mesa y otras partes chicas de los edificios no se dibujan cuando ocuparían menos de 1,6 píxeles. Con la mira puesta se ven desde más lejos.
+- En Baja, Muy baja y Mínima los modelos se simplifican un poco más.
+
+Medido el 2026-12-23 en la nube (`tools/rendimiento/escena.mjs`; Alta en 4 pueblos y desde arriba, Mínima en 5 y desde arriba). En Altoplaza, en Alta, las llamadas bajaron de 752 a 351:
+
+| | Antes, Alta | Ahora, Alta | Antes, Mínima | Ahora, Mínima |
+|---|---|---|---|---|
+| Llamadas de dibujo por cuadro | 396 | 259 (−34 %) | 121 | 116 |
+| Triángulos por cuadro | 1,14 millones | 0,96 millones (−16 %) | 452 mil | 313 mil (−31 %) |
+| Tiempo por cuadro con GPU simulada | 264 ms | 236 ms (−11 %) | 59 ms | 49 ms (−17 %) |
+
 ### Calidad automática y compus flojas
 
 Desde el 2026-12-01 el juego se adapta a la compu (`public/js/calidad.js`) y no dibuja lo que no se ve:
@@ -426,7 +444,7 @@ node tools/rendimiento/escena.mjs       # llamadas de dibujo, triángulos y tiem
                                         # (DESGLOSE=1 separa por tipo de objeto, CALIDAD=alta|media|baja|muybaja|minima fija el nivel)
 node tools/rendimiento/detalle.mjs      # el detalle según la distancia no cambia lo que se ve (CAPTURAS=carpeta guarda imágenes)
 node tools/rendimiento/recorte.mjs      # el recorte de lo que no se ve no cambia la imagen y la calidad automática baja y sube
-node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y huella (tiene que dar 5ceca610…)
+node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y huella (la vigente está en `Vault/Sistemas/Rendimiento.md`)
 ```
 
 ## Estructura
@@ -477,7 +495,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/main.js`: el juego en sí (cámara en tercera persona, física, disparo, red).
 - `public/js/hud.js` y `public/hud.css`: la pantalla de la partida (vida, inventario, munición, golpes, números de daño, avisos, eliminado, victoria con tabla). `tools/hud/pruebas.mjs`: sus pruebas (`PARTE=servidor` o `PARTE=pantalla`, `CAPTURAS=carpeta`).
 - `public/js/ambiente.js`: luz, cielo, nubes y tono de la imagen. `public/js/terreno.js`: materiales del terreno, las calles y el agua. `public/js/vegetacion.js`: árboles, arbustos, cactus y rocas. `public/js/pasto.js`: pasto, flores y juncos.
-- `public/js/calidad.js`: calidad gráfica según la compu, automática según los FPS, y recorte de lo que no se ve (lejos, fuera de la pantalla o tapado). `public/js/detalle.js`: detalle según la distancia de los modelos (LOD) sin que cambie lo que se ve. `public/js/rayos.js`: rayos rápidos con BVH. `tools/rendimiento/`: mediciones y pruebas del rendimiento (ver [Rendimiento](#rendimiento)).
+- `public/js/calidad.js`: calidad gráfica según la compu, automática según los FPS, y recorte de lo que no se ve (lejos, fuera de la pantalla o tapado). `public/js/detalle.js`: detalle según la distancia de los modelos (LOD) sin que cambie lo que se ve. `public/js/rayos.js`: rayos rápidos con BVH. `public/js/fusion.js`: junta en pocas mallas los modelos de muchas piezas. `public/js/lucesLoot.js`: luces de cofres y loot en dos mallas. `tools/rendimiento/`: mediciones y pruebas del rendimiento (ver [Rendimiento](#rendimiento)).
 - `public/js/mapaHud.js`: minimapa que sigue al jugador, mapa grande (M), brújula y marcas (en el mapa y en el mundo, compartidas con la sala). Pinta la isla una vez por partida con los datos del mundo (relieve, agua, río, calles, casas). Estilos en `public/mapaHud.css`. Pruebas (Node, servidor y navegador): `node tools/mapaHud/pruebas.mjs`.
 - `public/js/construccion.js`: reglas de la construcción, compartidas por el cliente y el servidor: grilla de encastre (bordes de cada pieza, qué va donde, dónde cae la vista previa), ediciones válidas, superficie que se pisa y cajas que chocan de cada pieza editada, apoyo, derrumbes, vida que crece y qué baldosa se mira al editar.
 - `public/js/construccion3d.js`: mallas de las construcciones (texturas de tablas, bloques de piedra y chapa con remaches, marcos que rodean también los huecos editados), holograma de la vista previa, grilla de edición y el relleno de la pieza mientras se levanta.

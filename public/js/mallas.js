@@ -15,9 +15,30 @@ function colorOf(m) {
   return colorCache[m];
 }
 
+// Tamaño aparente de una parte (m): la raíz del largo por el grosor. Un caño largo y fino se pierde de lejos antes que
+// un cajón del mismo largo.
+export function tamanoParte(q) {
+  let d;
+  if (q.t === 'tube') { const g = 2 * q.r; d = [g, g, Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1], q.b[2] - q.a[2]) + g]; }
+  else if (q.t === 'cyl') { const g = 2 * Math.max(q.r, q.r2 ?? 0); d = [g, g, q.h]; }
+  else if (q.t === 'sph') d = [2 * q.r, 2 * q.r, 2 * q.r];
+  else if (q.t === 'arc' || q.t === 'slope') return Infinity;
+  else d = [q.a[3] - q.a[0], q.a[4] - q.a[1], q.a[5] - q.a[2]];
+  d.sort((a, b) => a - b);
+  return Math.sqrt(d[1] * d[2]);
+}
+// Tandas de detalle: cada malla guarda primero lo grande, después lo mediano y al final lo chico, y de lejos se dibuja
+// solo el principio (setDrawRange: ni una llamada más). Ver World.detalleFino.
+export const TANDAS = [Infinity, 0.9, 0.4]; // tamaño máximo (m) de cada tanda
+
 export class Lote {
-  constructor({ porTri = false } = {}) {
-    this.b = {}; for (const k of KINDS) this.b[k] = { p: [], n: [], c: [], ao: [], pat: [], tp: [] };
+  // tandas: separar lo chico al final de cada malla (TANDAS) para no dibujarlo de lejos
+  constructor({ porTri = false, tandas = false } = {}) {
+    this.conTandas = tandas;
+    const bufs = () => Object.fromEntries(KINDS.map((k) => [k, { p: [], n: [], c: [], ao: [], pat: [], tp: [] }]));
+    this.b = bufs();
+    this.finos = [bufs(), bufs()]; // lo mediano y lo chico: van al final de cada malla (TANDAS)
+    this.tanda = 0;
     this.curPat = 0; this.useAo = true;
     this.piso = 0; // altura del piso donde nace lo que se está agregando
     // Piezas rompibles: qué vértices de cada malla son de cada pieza (para sacarlos cuando se rompe).
@@ -86,11 +107,12 @@ export class Lote {
   }
 
   part(q, M, jitter) {
+    if (this.conTandas) { const t = tamanoParte(q); this.tanda = t < TANDAS[2] ? 2 : t < TANDAS[1] ? 1 : 0; }
     const { c: base, k, pat } = colorOf(q.m);
     this.curPat = pat;
     const col = _c.copy(base);
     if (jitter) col.offsetHSL(0, 0, jitter);
-    const buf = this.b[k];
+    const buf = this.tanda ? this.finos[this.tanda - 1][k] : this.b[k];
     const v0 = buf.p.length / 3;
     this.dibujar(q, buf, col, M, jitter);
     this.anotar(k, v0, buf.p.length / 3);
@@ -101,7 +123,7 @@ export class Lote {
     let r = this.rangos.get(this.marca);
     if (!r) this.rangos.set(this.marca, (r = []));
     const u = r[r.length - 1];
-    if (u && u[0] === k && u[2] === v0) u[2] = v1; else r.push([k, v0, v1]);
+    if (u && u[0] === k && u[2] === v0 && u[3] === this.tanda) u[2] = v1; else r.push([k, v0, v1, this.tanda]);
   }
 
   // Saca de las mallas los triángulos de una pieza (quedan aplastados en un punto).
@@ -125,7 +147,7 @@ export class Lote {
 
   dibujar(q, buf, col, M, jitter = 0) {
     // Sombreado de contacto: las caras verticales se oscurecen cerca del piso de cada nivel.
-    const shade = buf === this.b.s || buf === this.b.m ? aoShade : null;
+    const shade = [this.b, ...this.finos].some((b) => buf === b.s || buf === b.m) ? aoShade : null;
     switch (q.t) {
       case 'box': {
         const [x0, y0, z0, x1, y1, z1] = q.a;
@@ -246,9 +268,14 @@ export class Lote {
 
   // Convierte el lote en mallas (una por tipo de material).
   meshes(mats) {
-    const out = [];
+    const out = [], desde = {}; // desde: en qué vértice arranca cada tanda de cada malla
     for (const k of KINDS) {
-      const b = this.b[k];
+      const b = this.b[k], fin = [b.p.length / 3];
+      for (const f of this.finos) {
+        for (const c in b) for (const x of f[k][c]) b[c].push(x);
+        fin.push(b.p.length / 3); f[k] = null;
+      }
+      desde[k] = [0, fin[0], fin[1]];
       if (!b.p.length) continue;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));
@@ -261,9 +288,11 @@ export class Lote {
       m.castShadow = k !== 'v' && k !== 'e';
       m.receiveShadow = true;
       if (this.porTri) m.userData.triPz = Int32Array.from(b.tp);
+      m.userData.tandas = fin;
       this.mallas[k] = m;
       out.push(m);
     }
+    for (const r of this.rangos.values()) for (const u of r) { const o = desde[u[0]][u[3]]; u[1] += o; u[2] += o; u[3] = 0; }
     return out;
   }
 }

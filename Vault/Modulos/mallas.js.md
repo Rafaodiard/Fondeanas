@@ -10,3 +10,5 @@ Archivo: `public/js/mallas.js`. Convierte los planos de [[planos.js]] en pocas m
 - Desde el 2026-12-23 los dibujos tienen relieve pintado y se borran con la distancia (`sfCerca`, de 60 a 170 m) para que no titilen. El patrón 13 pinta la pared de adentro (zócalo, friso de madera y pintura) y el 16 el cielorraso, los dos más claros porque adentro casi no entra luz. `aoY` se mide desde el piso donde nace cada parte (`P.niveles`).
 - `hexa` acepta `caras` (material por cara) y `caras.corte`: los cantos entre dos pedazos de una misma pared van 1 cm metidos para que no se vea una rayita en la unión.
 - `materialesMapa()`: materiales mate (Lambert, más barato en compus sin placa), metal, vidrio y emisivo.
+
+Tandas (2026-12-23): `new Lote({ tandas: true })` ordena cada malla de más grande a más chico según `tamanoParte` (`TANDAS`: todo, menos de 0,9 m, menos de 0,4 m) y deja en `userData.tandas` dónde termina cada una. Los rangos de las piezas rompibles se corrigen al armar la malla.

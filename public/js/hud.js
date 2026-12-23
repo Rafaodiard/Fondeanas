@@ -5,7 +5,7 @@
 // opacity (nada de innerHTML por cuadro). Las medidas van en rem: 1rem = 10 px en una pantalla de 1600 × 900 y se
 // achica o agranda con la ventana y con la opción "Tamaño del HUD".
 import * as THREE from 'three';
-import { WEAPONS, CONSUMABLES, MATERIALS, RARITIES, AMMO, SLOTS, itemLabel, itemColor, weaponDamage } from './items.js';
+import { WEAPONS, CONSUMABLES, MATERIALS, RARITIES, AMMO, SLOTS, itemLabel, itemColor, weaponDamage, tirosPorSegundo } from './items.js';
 import { opcion, registrarOpcion, alCambiar } from './controles.js';
 import { iconoDe, iconoPico } from './iconos.js';
 
@@ -295,7 +295,7 @@ export function crearHud({ camera, me, nameOf, infoDe, foto, teclaDe, anunciar }
   function comparar(it) {
     if (it.kind !== 'weapon') return null;
     const otra = me.sel >= 0 && me.slots[me.sel]?.kind === 'weapon' ? me.slots[me.sel] : null;
-    const d = (x) => Math.round(weaponDamage(x) * WEAPONS[x.w].pellets), porSeg = (x) => Math.round(d(x) / WEAPONS[x.w].cooldown);
+    const d = (x) => Math.round(weaponDamage(x)), porSeg = (x) => Math.round(d(x) * tirosPorSegundo(WEAPONS[x.w]));
     const cmp = (a, b) => (!otra || a === b ? 0 : a > b ? 1 : -1);
     return [['Daño', d(it), otra ? cmp(d(it), d(otra)) : 0], ['Por segundo', porSeg(it), otra ? cmp(porSeg(it), porSeg(otra)) : 0], ['Cargador', WEAPONS[it.w].mag, 0]];
   }

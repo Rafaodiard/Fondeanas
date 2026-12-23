@@ -49,6 +49,9 @@
     <option value="francotirador">Francotirador</option>
     <option value="pistola">Pistola</option>
     <option value="lanzacohetes">Lanzacohetes</option>
+    <option value="tactica">Escopeta táctica</option>
+    <option value="revolver">Revólver</option>
+    <option value="rafaga">Rifle de ráfaga</option>
     <option value="item">Objeto</option>
     <option value="">Nada (construcción)</option>
   </select>
@@ -67,7 +70,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { setRigEnv, rigGolpeado } from './js/rig.js';
 import { loadAssets } from './js/assets.js';
 import { createCharacter, animateCharacter, setHeld, weaponAction, weaponShot } from './js/models.js';
-import { WEAPONS } from './js/items.js';
+import { WEAPONS, weaponReload } from './js/items.js';
 
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
@@ -112,7 +115,7 @@ const $ = (id) => document.getElementById(id);
 let pj = createCharacter($('color').value);
 scene.add(pj);
 const S = { estado: 'ground', vel: 0, mano: 'pico', apunta: false, pitch: 0, dir: 0, t: 0, vy: 0, caida: 0, giro: 0, freno: 0 };
-const recargar = () => { if (WEAPONS[S.mano]) weaponAction(pj, 'reload', WEAPONS[S.mano].reload); };
+const recargar = () => { if (WEAPONS[S.mano]) weaponAction(pj, 'reload', weaponReload({ w: S.mano, rarity: 0 }, 3)); };
 const disparar = () => { if (WEAPONS[S.mano]) { pj.userData.recoil = 1; weaponShot(pj, S.mano, S.apunta); } };
 window.VISOR = { S, get pj() { return pj; }, THREE, scene, camera, renderer, controls, golpe: () => { pj.userData.swing = 1; }, recargar, disparar };
 $('recargar').onclick = recargar;

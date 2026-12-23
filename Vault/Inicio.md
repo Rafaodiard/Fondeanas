@@ -74,6 +74,8 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[api.js]] | `servidor/api.js` | API HTTP `/api/*` del menú (solo servidor) |
 | [[almacenPg.js]] | `servidor/almacenPg.js` | Guardar las cuentas en Postgres si hay `DATABASE_URL` (solo servidor) |
 | [[detalle.js]] | `public/js/detalle.js` | Detalle según la distancia (LOD) de loot, cofres, autos y personajes, sin que cambie lo que se ve |
+| [[fusion.js]] | `public/js/fusion.js` | Junta en pocas mallas los autos, el bus y las armas del piso |
+| [[lucesLoot.js]] | `public/js/lucesLoot.js` | Luces de los cofres y del loot, todas en dos mallas |
 | [[zonaJuego.js]] | `public/js/zonaJuego.js` | Tamaño del mapa según cuántos juegan: zona de juego, bus y fases de la tormenta (compartido) |
 | [[rayos.js]] | `public/js/rayos.js` | Rayos rápidos con BVH (pico, disparos, cámara) |
 | [[calidad.js]] | `public/js/calidad.js` | Calidad gráfica según la compu, automática según los FPS, y recorte de lo que no se ve |

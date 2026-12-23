@@ -157,7 +157,10 @@ const ESTELA = { // velocidad m/s, largo m, ancho mínimo m, color
   normal: { v: 520, largo: 7, ancho: 0.035, color: '#ffe08a' },
   escopeta: { v: 420, largo: 3.2, ancho: 0.03, color: '#ffb35c' },
   francotirador: { v: 950, largo: 16, ancho: 0.05, color: '#f4f8ff' },
+  revolver: { v: 600, largo: 9, ancho: 0.042, color: '#ffd27a' },
 };
+ESTELA.tactica = ESTELA.escopeta;
+const FOGONAZO = { escopeta: 1.5, tactica: 1.4, francotirador: 1.35, revolver: 1.25, pistola: 0.85 }; // tamaño
 class Estelas {
   constructor() {
     const n = MAX_ESTELAS;
@@ -383,10 +386,10 @@ export function crearEfectos({ scene, camera, renderer, hud, sfx }) {
         suma.emitir(at.x, at.y, at.z, azar(-4, 4), azar(-1, 4), azar(-4, 4), c, 1, azar(0.05, 0.1), 0.02, azar(0.25, 0.45), 8, 2);
       }
     },
-    estela(a, b, arma) { estelas.agregar(a, b, arma === 'escopeta' || arma === 'francotirador' ? arma : 'normal'); },
+    estela(a, b, arma) { estelas.agregar(a, b, ESTELA[arma] ? arma : 'normal'); },
     // fogonazo en la boca del arma: destello, dos lenguas hacia adelante, chispas y un poquito de humo
     fogonazo(at, dir, arma) {
-      const grande = arma === 'escopeta' ? 1.5 : arma === 'francotirador' ? 1.35 : arma === 'pistola' ? 0.85 : 1;
+      const grande = FOGONAZO[arma] || 1;
       const c = rgb('#ffcf6b'), c2 = rgb('#ff9b3d');
       suma.emitir(at.x, at.y, at.z, 0, 0, 0, c, 1, 0.5 * grande, 0.3 * grande, 0.05);
       suma.emitir(at.x + dir.x * 0.25, at.y + dir.y * 0.25, at.z + dir.z * 0.25, dir.x * 3, dir.y * 3, dir.z * 3, c2, 0.9, 0.34 * grande, 0.15, 0.045);

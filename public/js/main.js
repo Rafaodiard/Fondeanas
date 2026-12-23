@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { World, makeStructMesh, MODEL } from './world.js';
 import { loadAssets, cloneAsset, ASSETS } from './assets.js';
-import { createChest, abrirCofre, cofrePirata, animarLoot, luzLoot } from './loot.js';
+import { createChest, abrirCofre, cofrePirata, animarLoot, dibujarLucesLoot, luzLoot, modelosJuntos } from './loot.js';
 import { createCharacter, animateCharacter, createBus, createNameTag, createItemMesh, setHeld, weaponAction, stopWeaponAction, weaponShot, vestirPersonaje } from './models.js';
 import { avanzarAspecto } from './aspecto.js';
 import { iniciarMenu, sesion, ponerCuenta, avisoPavos, abrirSobreSala, colorDelJugador, salaEnVitrina, fotoSkin } from './menu.js';
@@ -80,7 +80,7 @@ await loadAssets((k) => {
 // niveles de detalle según la distancia (detalle.js): se calculan de a poco mientras se está en el menú
 {
   const t0 = performance.now();
-  window.__detalleListo = precalcularDeAPoco(['cofre', 'armas', 'objetos', 'auto', 'personaje', 'cuerpos', 'ropa', 'skins', 'bus'].map((n) => ASSETS[n]))
+  window.__detalleListo = precalcularDeAPoco([...['cofre', 'armas', 'objetos', 'personaje', 'cuerpos', 'ropa', 'skins'].map((n) => ASSETS[n]), ...modelosJuntos()])
     .then(() => { window.__detalleMs = performance.now() - t0; });
 }
 MODEL.clone = cloneAsset; MODEL.cofre = createChest; MODEL.abrirCofre = abrirCofre; MODEL.cofrePirata = cofrePirata;
@@ -1307,6 +1307,10 @@ function tryUseHeld() {
   if (!it) { if (mouseDown) trySwing(); return; }
   if (it.kind === 'consumable') { if (mouseClicked) startUse(); return; }
   const def = WEAPONS[it.w], t = performance.now() / 1000;
+  if (it.mag > 0 && punteria.enRafaga(it.w, t)) { // los tiros que faltan de la ráfaga salen solos
+    while (it.mag > 0 && me.reloading <= 0 && punteria.tocaRafaga(it.w, t)) tryShoot(it, def, true);
+    return;
+  }
   if (def.auto ? !mouseDown : !punteria.hayClic(t)) return;
   tryShoot(it, def);
 }
@@ -1349,7 +1353,7 @@ function mirarPico() {
   return castRay(camera.position, camDir, near + 10, Math.max(0, near - 0.8));
 }
 
-function tryShoot(it, def) {
+function tryShoot(it, def, sigue = false) {
   const t = performance.now() / 1000;
   if (me.reloading > 0) {
     // de a un cartucho: con algo cargado se puede cortar la recarga y tirar
@@ -1357,7 +1361,7 @@ function tryShoot(it, def) {
     me.reloading = 0; me.reloadSlot = -1;
     stopWeaponAction(me.mesh);
   }
-  if (!punteria.puede(it.w, t)) return;
+  if (!sigue && !punteria.puede(it.w, t)) return;
   if (it.mag <= 0) { punteria.olvidarClic(); startReload(); return; }
   it.mag--;
   tirosEnViaje.push({ n: ++nTiro, slot: me.sel, w: it.w });
@@ -1401,7 +1405,7 @@ function tryShoot(it, def) {
   }
   sfx.shot(it.w);
   musicaFondo.pelea();
-  punteria.tiro(it.w, t);
+  punteria.tiro(it.w, t, sigue);
   updateSlots();
   if (it.mag === 0) setTimeout(startReload, 150);
 }
@@ -1764,7 +1768,7 @@ function updateCamera(dt, t) {
 }
 
 // Mira según lo que hay en la mano; la apertura sigue a la dispersión real del disparo (en píxeles de pantalla)
-const CROSS = { rifle: 'rifle', subfusil: 'smg', pistola: 'pistola', escopeta: 'escopeta', francotirador: 'franco', lanzacohetes: 'cohete' };
+const CROSS = { rifle: 'rifle', subfusil: 'smg', pistola: 'pistola', escopeta: 'escopeta', francotirador: 'franco', lanzacohetes: 'cohete', tactica: 'escopeta', revolver: 'pistola', rafaga: 'rifle' };
 let crossType = '', crossGap = 8, crossKick = 0;
 function updateCrosshair(dt, scoped) {
   const it = heldItem();
@@ -1868,18 +1872,21 @@ function frame() {
   camera.updateMatrixWorld();
   { const q = NIVELES[calidad.nivel]; world?.actualizarVista(camera.position, { arboles: q.arboles, pasto: q.pasto, jugador: me.pos }); }
   calidad.recortar(world, enPartida ? gruposRecorte : []);
+  if (world) { dibujarLucesLoot(scene, items, world.chestMeshes, t, camera); world.detalleFino(camera, renderer.getDrawingBufferSize(_tamDibujo).y); }
+  DETALLE.UMBRAL_PX = NIVELES[calidad.nivel].umbral;
   if (world) actualizarDetalle(camera, renderer, raicesDetalle());
   calidad.antesDeDibujar(enPartida);
   renderer.render(scene, camera);
 }
 // Lo chico que calidad.js recorta (lejos, fuera de la pantalla o tapado por paredes y terreno). lejos = clave del nivel
 // (o metros), radio y alto en metros; propio = el juego lo vuelve a prender en cada cuadro.
+const _tamDibujo = new THREE.Vector2();
 const listaLoot = { *[Symbol.iterator]() { for (const e of items.values()) yield e.mesh; } };
 const listaOtros = { *[Symbol.iterator]() { for (const o of others.values()) yield o.mesh; } };
 const listaAutos = { *[Symbol.iterator]() { for (const e of autos.autos) yield e.mesh; } };
 const gruposRecorte = [
   { lista: { [Symbol.iterator]: () => (world?.chestMeshes || [])[Symbol.iterator]() }, lejos: 'cofres', radio: 1.2, alto: 1.1, tapar: true, propio: false },
-  { lista: listaLoot, lejos: 'loot', radio: 0.9, alto: (o) => o.userData.loot?.haz?.geometry.parameters.height || 0.9, tapar: true, propio: true, sombra: 'sombraLoot' },
+  { lista: listaLoot, lejos: 'loot', radio: 0.9, alto: (o) => o.userData.loot?.haz || 0.9, tapar: true, propio: true, sombra: 'sombraLoot' },
   { lista: listaAutos, lejos: 'autos', radio: 3, alto: 1.6, tapar: true, propio: true },
   { lista: listaOtros, lejos: 2000, radio: 1.3, alto: 2, tapar: true, propio: true },
 ];

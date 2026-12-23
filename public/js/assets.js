@@ -6,10 +6,18 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 export const ASSETS = {};
 export const ANIMS = {};
 // Clips del héroe en archivos aparte: recargas y bombeo (heroe_recargas.py), caída, paracaídas y deslizarse
-// (heroe_caida.py) y bailes de la tienda (heroe_bailes.py).
-export const CLIPS_HEROE = ['animaciones_armas', 'animaciones_caida', 'animaciones_bailes'];
+// (heroe_caida.py), bailes de la tienda (heroe_bailes.py) y recarga del revólver (heroe_recargas_nuevas.py).
+export const CLIPS_HEROE = ['animaciones_armas', 'animaciones_caida', 'animaciones_bailes', 'animaciones_revolver'];
 // cuerpos: el cuerpo femenino y las complexiones; ropa: prendas con piel (las viste aspecto.js)
-const FILES = ['personaje', 'cuerpos', 'ropa', ...CLIPS_HEROE, 'bus', 'auto', 'paracaidas', 'cofre', 'armas', 'objetos', 'skins'];
+const FILES = ['personaje', 'cuerpos', 'ropa', ...CLIPS_HEROE, 'bus', 'auto', 'paracaidas', 'cofre', 'armas', 'armas_nuevas', 'objetos', 'skins'];
+
+// La segunda tanda de armas (armas_nuevas.py) va a la misma bolsa que la primera: el resto del juego las busca en 'armas'.
+export function juntarArmas() {
+  if (!ASSETS.armas_nuevas) return;
+  if (ASSETS.armas) ASSETS.armas.add(...ASSETS.armas_nuevas.children); else ASSETS.armas = ASSETS.armas_nuevas;
+  ANIMS.armas = [...(ANIMS.armas || []), ...ANIMS.armas_nuevas];
+  delete ASSETS.armas_nuevas;
+}
 
 export async function loadAssets(onProgress) {
   const loader = new GLTFLoader();
@@ -27,6 +35,7 @@ export async function loadAssets(onProgress) {
     }
     onProgress?.(++done / FILES.length);
   }));
+  juntarArmas();
   // los clips del héroe que vienen aparte se suman a los suyos (las pistas se enganchan por nombre de hueso)
   if (ANIMS.personaje) for (const n of CLIPS_HEROE) if (ANIMS[n]?.length) ANIMS.personaje.push(...ANIMS[n]);
   return ASSETS;

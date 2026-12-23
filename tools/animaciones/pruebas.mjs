@@ -137,5 +137,36 @@ console.log('Costo');
   mide('quietos', 'pico', (c) => rig.animateRig(c, 'ground', 0, DT, false, {}));
 }
 
+{
+  console.log('Piezas de las armas nuevas');
+  const { ASSETS } = await import('../../public/js/assets.js');
+  const con = (w) => {
+    const c = personaje(w), m = ASSETS.armas.getObjectByName(w).clone(true);
+    c.userData.gun.add(m); c.userData.weapon = rig.weaponRig(m, w);
+    rig.animateRig(c, 'ground', 0, DT, false, {});
+    return c;
+  };
+  const pasa = (c, s) => { for (let i = 0; i < s / DT; i++) rig.animateRig(c, 'ground', 0, DT, false, {}); };
+  for (const [w, pieza, dist] of [['tactica', 'cartucho', 0.08], ['revolver', 'cargador', 0.1], ['rafaga', 'cargador', 0.15]]) {
+    const c = con(w), P = c.userData.weapon.parts;
+    const reposo = P[pieza].position.clone();
+    rig.rigAction(c, 'reload', 2.1);
+    let lejos = 0, enMano = 9;
+    for (let i = 0; i < 2 / DT; i++) {
+      rig.animateRig(c, 'ground', 0, DT, false, {});
+      lejos = Math.max(lejos, P[pieza].position.distanceTo(reposo));
+      if (P[pieza].scale.x > 0.9) enMano = Math.min(enMano, lugar(c, 'HandL').distanceTo(P[pieza].getWorldPosition(new THREE.Vector3())));
+    }
+    ok(lejos > dist && enMano < 0.2, `${w}: la pieza de la recarga se mueve (${lejos.toFixed(2)} m) y pasa por la mano izquierda (${enMano.toFixed(2)} m)`);
+    pasa(c, 0.4);
+    ok(P[pieza].position.distanceTo(reposo) < 1e-3, `${w}: y al terminar vuelve a su lugar`);
+  }
+  const c = con('revolver'), P = c.userData.weapon.parts;
+  pasa(c, 1); const z0 = P.tambor.rotation.z, x0 = P.martillo.rotation.x;
+  rig.rigShot(c, 'revolver'); rig.animateRig(c, 'ground', 0, DT, false, {});
+  ok(P.martillo.rotation.x < x0 - 0.4, 'revólver: el martillo cae con el tiro');
+  pasa(c, 1); ok(Math.abs(P.tambor.rotation.z - z0 - Math.PI / 3) < 1e-3, 'y el tambor gira una recámara');
+}
+
 console.log(fallas ? `${fallas} fallas` : 'todo OK');
 process.exit(fallas ? 1 : 0);
