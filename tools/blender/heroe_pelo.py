@@ -174,7 +174,7 @@ def pelo_jopo(q):
     # arriba: de la frente a la coronilla, barridos apenas hacia un costado
     for x, w, al, fin in ((-50, .0190, .020, (-118, 55)), (-31, .0195, .031, (-138, 60)), (-11, .0205, .034, (-158, 63)), (10, .0205, .036, (178, 62)), (30, .0195, .033, (152, 58)), (49, .0190, .020, (128, 54))):
         fa, fe = fin; a1 = np.radians(x); y = _dir(x, 38); z = _dir(fa, fe)
-        g([(x, 34, -.001), (x * 0.98, 41, al * .42), (x * 0.96, 50, al * .74), (x * 0.90, 63, al * 1.05), (x * 0.4, 84, al * .92), (fa, fe + 14, al * .62 + .006), (fa, fe, .024)], w, .0110, seg=9, raiz=0.22, panza=0.26, cerrado=True)
+        g([(x, 38, .001), (x * 0.98, 44, al * .50), (x * 0.96, 52, al * .78), (x * 0.90, 63, al * 1.05), (x * 0.4, 84, al * .92), (fa, fe + 14, al * .62 + .006), (fa, fe, .024)], w, .0110, seg=9, raiz=0.22, panza=0.26, cerrado=True)
     # remolino: tres mechones cortos que giran alrededor de la coronilla
     for i in range(3):
         a = 40 + i * 120; c = lambda ang, rr: (176 + rr * np.sin(np.radians(ang)) / np.cos(np.radians(66)), 66 + rr * np.cos(np.radians(ang)), .0)

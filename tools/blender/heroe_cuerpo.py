@@ -551,6 +551,7 @@ def armar(m0, cual):
     # cuerpo entero ('m' o 'f') sin agrandar: ropa y brazos comunes + cabeza + rapado + peinados
     comun = recortar(m0, ~np.isin(m0['P'], [PZ['cara'], PZ['pelo_jopo'], PZ['bufanda'], PZ['correa_antiparras']]))
     i = np.unique(comun['T'][np.isin(comun['P'], [PZ['antiparras'], PZ['lentes']])]); comun['V'][i] += [0, 0.009, -0.004]      # apoyadas en el pelo nuevo
+    s = comun['P'] == PZ['ribete']; i = np.unique(comun['T'][s]); comun['V'][i] += normales_vertice(comun['V'], comun['T'][s])[i] * 0.0025      # el ribete, más gordo: con menos triángulos el chaleco lo atravesaba
     comun = unir(comun, bufanda_nueva(m0))
     q = ROSTROS[cual]
     ps = [comun, cabeza(m0, cual), pelo_rapado(q, cual == 'f'), correa_nueva(q), *[f(q) for f in PEINADOS[cual]]]
