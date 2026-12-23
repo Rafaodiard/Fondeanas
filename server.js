@@ -26,8 +26,9 @@ import { crearApi } from './servidor/api.js';
 import { Amigos } from './servidor/amigos.js';
 import { JUEGOS } from './public/portada/juegos.js';
 import { SKINS, EQUIPO_INICIAL, RANURAS_BAILE, baileValido } from './public/js/skins.js';
-import { servirArchivo, salud, latido, topeBots, rutaPagina, encabezadosSeguros, JUEGO_CON_SALAS } from './servidor/hosting.js';
+import { servirArchivo, salud, latido, topeBots, ipDe, rutaPagina, encabezadosSeguros, JUEGO_CON_SALAS } from './servidor/hosting.js';
 import { nombreLimpio, nombreDeCuenta } from './servidor/nombres.js';
+import { siguienteEstado, darMargen, margenBus, revisarMovimiento, enElAire, anotarLugar, seVen, estabaAhi, bocaValida, vueloValido, autoValido } from './servidor/trampas.js';
 import * as granadas from './servidor/granadas.js';
 import * as suministros from './servidor/suministros.js';
 import * as equipos from './servidor/equipos.js';
@@ -61,6 +62,9 @@ const MATS_INICIALES = Math.max(0, Math.min(MAX_MATS, Number(process.env.SF_MATS
 const ARMAS_INICIALES = Number(process.env.SF_ARMAS) || 0;
 // Sólo para probar la tormenta: SF_TORMENTA=0.1 la hace ir diez veces más rápido.
 const TIEMPO_TORMENTA = Number(process.env.SF_TORMENTA) || 1;
+
+// Para que uno solo no llene el servidor. Toda una escuela puede salir por la misma dirección: por eso es alto.
+const CONEXIONES_POR_IP = Number(process.env.SF_CONEXIONES) || 120, SALAS_MAX = 200;
 
 // ---------- Cuentas (servidor/cuentas.js) ----------
 // Se guardan en Postgres si existe DATABASE_URL (hosting sin disco fijo, servidor/almacenPg.js) y si no en
@@ -467,7 +471,7 @@ function sacarBots(room) {
 function resetPlayer(p, room) {
   reparto.olvidar(p); p.visto = p.vistoAutos = p.mira = null;
   p.hp = 100; p.shield = 0; p.alive = true; p.kills = 0; p.killsP = 0; p.killsB = 0; p.premiada = 0; p.state = 'bus';
-  p.pos = [...room.bus.from]; p.gatillo = {}; p.obra = {}; p.pico = null; p.sacaHasta = 0; p.enVuelo = new Map(); p.nTiro = 0; p.margen = null; p.tTormenta = 0; p.recarga = null; p.abriendo = null; p.lastSwing = 0; p.debil = null; p.use = null; p.auto = null; p.marca = null; p.volo = 0; p.caido = null; p.levanta = null; p.claveEq = '';
+  p.pos = [...room.bus.from]; p.gatillo = {}; p.obra = {}; p.pico = null; p.sacaHasta = 0; p.enVuelo = new Map(); p.nTiro = 0; p.margen = null; p.hist = []; p.tTormenta = 0; p.recarga = null; p.abriendo = null; p.lastSwing = 0; p.debil = null; p.use = null; p.auto = null; p.marca = null; p.volo = 0; p.caido = null; p.levanta = null; p.claveEq = '';
   p.danio = 0; p.tiros = 0; p.aciertos = 0; p.puesto = 0; p.tMuerte = 0; // para la tabla del final
   p.slots = Array(SLOTS).fill(null);
   p.ammo = { ligera: 0, media: 0, pesada: 0, cartuchos: 0, cohetes: 0 };
@@ -632,11 +636,12 @@ function premiar(room, p, gano) {
   const u = cuentas.usuario(p.cuenta);
   if (!u) return;
   p.premiada = room.partida;
-  if (segundosDe(room, p) >= PARTIDA_MINIMA) desafio(p, 'partida');
+  const seg = segundosDe(room, p);
+  if (seg >= PARTIDA_MINIMA) desafio(p, 'partida');
   if (room.equiposInicio > 3 && (gano || (p.puesto && p.puesto <= 3))) desafio(p, 'top3');
-  if (gano) desafio(p, 'victoria');
-  const r = cuentas.premiar(u, { killsPersonas: p.killsP || 0, killsBots: p.killsB || 0, gano, contraPersonas: (room.personasInicio || 1) > 1 });
-  send(p.ws, { t: 'pavos', ganados: r.total, detalle: r.detalle, cuenta: cuentas.publica(u) });
+  if (gano && seg >= PARTIDA_MINIMA) desafio(p, 'victoria');
+  const r = cuentas.premiar(u, { killsPersonas: p.killsP || 0, killsBots: p.killsB || 0, gano, contraPersonas: (room.personasInicio || 1) > 1, seg });
+  send(p.ws, { t: 'pavos', ganados: r.total, detalle: r.detalle, ...(r.tope ? { tope: true } : {}), cuenta: cuentas.publica(u) });
 }
 
 function endMatch(room, winner, botsVivos = 0) {
@@ -686,6 +691,7 @@ const tickSala = seguro('tick', (room, now) => {
   const s = stormAt(room.storm, now), caen = [];
   for (const p of room.players.values()) {
     if (!p.alive || p.state === 'bus') continue;
+    anotarLugar(p, now);
     const dx = p.pos[0] - s.x, dz = p.pos[2] - s.z;
     if (dx * dx + dz * dz > s.r * s.r) {
       // La tormenta ignora el escudo.
@@ -751,34 +757,14 @@ setInterval(() => {
 }, BOT_MS);
 
 // ---------- Movimiento ----------
-// Cada uno simula su personaje; el servidor solo frena los teletransportes. Cada jugador junta metros a la velocidad
-// máxima de lo que está haciendo (con un resto para la red a los saltos y los empujones) y los gasta al moverse.
-const VEL_MAX = { ground: 24, falling: 88, glider: 40 }; // m/s: el deslizamiento llega a 17, la picada a 72
-const RESTO_MAX = 30;                                   // m que se pueden juntar
+// Cada uno simula su personaje; el servidor revisa que lo que dice sea posible (servidor/trampas.js).
 const LIMITE_MAPA = ISLAND_SIZE * 0.75 + 5;             // el cliente no deja salir de size * 0,75
-function movimientoValido(player, p, now) {
-  if (player.bot || player.auto || PRUEBAS) return true;
-  const m = player.margen || (player.margen = { m: RESTO_MAX, t: now });
-  m.m = Math.min(RESTO_MAX + (m.extra || 0), m.m + (VEL_MAX[player.state] || 24) * Math.min(3, (now - m.t) / 1000));
-  m.t = now;
-  // caer a pie (de un techo o una construcción) puede ser más rápido que correr: hacia abajo cuenta la mitad
-  const dy = p[1] - player.pos[1];
-  const d = Math.hypot(p[0] - player.pos[0], player.state === 'ground' && dy < 0 ? dy * 0.4 : dy, p[2] - player.pos[2]);
-  if (d > m.m) return false;
-  m.m -= d;
-  if (m.extra) m.extra = Math.max(0, m.extra - d);
-  return true;
-}
-// Un empujón (auto, explosión) lo mueve más rápido que corriendo: le suma metros.
-function darMargen(player, metros) {
-  const m = player.margen || (player.margen = { m: RESTO_MAX, t: Date.now() });
-  m.extra = metros; m.m += metros;
-}
+const elegirEstado = (pide, actual) => (['falling', 'glider', 'ground'].includes(pide) ? pide : actual);
 // Daño por caída: se acuerda del punto más alto mientras está en el aire (bit 8 de k) y al tocar el piso saca la cuenta.
 // Trepar (64), el paracaídas, un auto y el agua no lastiman.
 function caida(room, p, k) {
   if (p.state !== 'ground' || k & 64) { p.pico = null; return; }
-  if (k & 8) { p.pico = Math.max(p.pico ?? -Infinity, p.pos[1]); return; }
+  if (k & 8 || (!p.bot && enElAire(p))) { p.pico = Math.max(p.pico ?? -Infinity, p.pos[1]); return; }
   if (p.pico === null || p.pico === undefined) return;
   const volo = p.volo && Date.now() - p.volo < 15000; // lo mandó a volar una granada de impulso: esa caída no lastima
   p.volo = 0;
@@ -792,7 +778,7 @@ function saltarDelBus(room, p, now) {
   const b = busPos(room, now);
   p.state = 'falling';
   p.pos = [b.x, b.y - 3, b.z];
-  p.margen = null;
+  margenBus(p, now);
 }
 
 // ---------- Acciones de juego ----------
@@ -854,10 +840,14 @@ function handleGame(room, player, msg) {
       break;
     case 'state': {
       if (!player.alive || player.state === 'bus') break;
-      const p = punto(msg.p, LIMITE_MAPA);
+      const a = player.auto && room.autos[player.auto.a];
+      const p = a ? [a.x, a.y + 0.6, a.z] : punto(msg.p, LIMITE_MAPA); // en un auto está donde está el auto
       if (!p) break;
-      if (!movimientoValido(player, p, now)) {
-        // no se movió: se lo devuelve a donde estaba (a lo sumo 4 veces por segundo)
+      const estado = player.auto ? 'auto' : player.bot || PRUEBAS ? elegirEstado(msg.s, player.state) : siguienteEstado(player.state, msg.s);
+      const mal = player.auto || player.bot || PRUEBAS ? null : revisarMovimiento(room, player, p, estado, now);
+      if (mal) {
+        // no puede ser: se lo devuelve a donde estaba (a lo sumo 4 veces por segundo)
+        player.pos = mal.a;
         if (now - (player.tCorregido || 0) > 250) { player.tCorregido = now; send(player.ws, { t: 'corregir', p: player.pos }); }
         break;
       }
@@ -865,8 +855,7 @@ function handleGame(room, player, msg) {
       if (player.tState) player.velEst = Math.min(30, Math.hypot(p[0] - player.pos[0], p[2] - player.pos[2]) / Math.max(0.03, (now - player.tState) / 1000));
       player.tState = now;
       player.pos = p;
-      if (player.auto) player.state = 'auto';
-      else if (['falling', 'glider', 'ground'].includes(msg.s)) player.state = msg.s;
+      player.state = estado;
       if (!player.bot) caida(room, player, numero(msg.k, 0, 255));
       if (!player.alive) break;
       const rl = numero(msg.rl, 0, 8);
@@ -925,7 +914,10 @@ function handleGame(room, player, msg) {
       if (!player.alive || player.state !== 'ground' || !alcanza(d, { x, y, z }, 1.5) || !gastar(player.puertas ||= {}, now, 5, 6)) { if (!player.bot) send(player.ws, { t: 'puerta', id: d.id, a: d.a }); break; }
       // se abre para el lado contrario a donde está el que la abre: vale el que vio él, si estaba parado en el vano
       const a = !msg.a ? 0 : player.bot || distanciaVano(d, x, z) > 1 ? aperturaPara(d, x, z) : msg.a > 0 ? 1 : -1;
-      if (room.world.puertas.poner(d.id, a)) broadcast(room, { t: 'puerta', id: d.id, a, por: player.id, ...(msg.c ? { c: 1 } : {}) });
+      if (room.world.puertas.poner(d.id, a)) {
+        d.cambio = now; // trampas.js: un tiro que ya venía no choca con la que se acaba de cerrar
+        broadcast(room, { t: 'puerta', id: d.id, a, por: player.id, ...(msg.c ? { c: 1 } : {}) });
+      }
       break;
     }
     case 'chestStart': {
@@ -1039,9 +1031,9 @@ function handleGame(room, player, msg) {
       if (def.vel && !player.bot) {
         // bala o cohete que viaja: lo simula el que tira y avisa con 'impacto' dónde pegó. Acá queda anotado.
         const v = punto(msg.v, def.vel * 1.1);
-        if (!v) break;
+        if (!v || !bocaValida(room, player, from, now)) { no(); break; }
         for (const [k, o] of player.enVuelo) if (now - o.t > 15000) player.enVuelo.delete(k);
-        player.enVuelo.set(player.nTiro, { it: tiro, from, t: now });
+        player.enVuelo.set(player.nTiro, { it: tiro, from, v, t: now });
         broadcast(room, { t: 'shot', id: player.id, from, to, w: it.w, v }, player.id);
         break;
       }
@@ -1069,9 +1061,8 @@ function handleGame(room, player, msg) {
       const o = player.enVuelo?.get(msg.n), at = punto(msg.at);
       if (!o || !at || room.phase !== 'playing') break;
       player.enVuelo.delete(msg.n);
-      const def = WEAPONS[o.it.w], d = dist3(o.from, at);
-      // no puede haber llegado más lejos que lo que viaja en ese tiempo (con margen por la red)
-      if (d > def.range + 8 || d > def.vel * 1.15 * ((now - o.t) / 1000 + 0.3) + 5) break;
+      const def = WEAPONS[o.it.w];
+      if (!vueloValido(room, o, at, def, now)) break; // tiene que haber podido llegar: a esa velocidad, por ese camino y sin atravesar nada
       if (def.rocket) explode(room, player, at, def, weaponDamage(o.it));
       else if (msg.h && typeof msg.h === 'object') { if (aplicarImpacto(room, player, o.it, msg.h, 1, at)) player.aciertos++; }
       break;
@@ -1083,7 +1074,7 @@ function handleGame(room, player, msg) {
       broadcast(room, { t: 'swing', id: player.id }, player.id);
       if (msg.pid) {
         const target = room.players.get(msg.pid);
-        if (target && target.alive && target !== player && dist3(target.pos, player.pos) < PICKAXE.range + 2) {
+        if (target && target.alive && target !== player && dist3(target.pos, player.pos) < PICKAXE.range + 2 && (player.bot || seVen(room, player, target, now))) {
           avisarGolpe(room, player, target, PICKAXE.damage);
           damagePlayer(room, target, PICKAXE.damage, player, 'pico');
         }
@@ -1155,8 +1146,6 @@ function handleGame(room, player, msg) {
       // grilla de encastre (construccion.js): lugar libre, misma grilla que lo que toca y apoyada en el piso,
       // en el mapa o en el borde de otra construcción. Lo mismo que pinta de verde la vista previa.
       if (motivoNoEncaja(room.world, s)) { no(); break; }
-      const sube = superficie(s, player.pos[0], player.pos[2]);
-      if (sube !== null && sube > player.pos[1]) darMargen(player, GRID + 1); // la pieza lo levanta
       s.born = Date.now(); s.dano = 0;
       s.owner = player.id;
       room.world.addStruct(s);
@@ -1250,12 +1239,11 @@ function handleGame(room, player, msg) {
       // estado del auto que simula este jugador (el conductor, o el último que lo manejó mientras frena solo)
       const a = elegir(room.autos, msg.a);
       if (!a || a.ctrl !== player.id || !player.alive) break;
-      const antes = [a.x, a.y, a.z], t = a.tRed || 0;
+      const antes = [a.x, a.y, a.z];
       const prueba = { ...a };
       if (!aplicarRed(prueba, msg)) break;
-      // sin teletransportes: a lo sumo lo que se puede recorrer a toda velocidad desde el último estado
-      const dtR = t ? Math.min(2, (now - t) / 1000) : 2;
-      if (dist3(antes, [prueba.x, prueba.y, prueba.z]) > AUTO.TURBO_MAX * 1.6 * dtR + 4) break;
+      // sin teletransportes: a lo sumo lo que se puede recorrer a toda velocidad
+      if (!PRUEBAS && !autoValido(a, dist3(antes, [prueba.x, prueba.y, prueba.z]), now)) break;
       a.vAntes = rapidez(a); // para validar las embestidas (la velocidad pudo bajar justo al chocar)
       aplicarRed(a, msg);
       a.tRed = now;
@@ -1380,7 +1368,9 @@ function aplicarImpacto(room, player, it, h, n, at = null) {
     const target = room.players.get(h.pid);
     if (!target || !target.alive || target === player || target.state === 'bus' || equipos.esAliado(room, player, target)) return;
     const dist = dist3(target.pos, player.pos);
-    if (dist > alcance || (at && dist3(target.pos, at) > 8)) return;
+    if (dist > alcance ) return;
+    // que lo pueda tener a la vista (o que haya estado donde pegó la bala)
+    if (!player.bot && !(at ? estabaAhi(target, at, Date.now()) : seVen(room, player, target, Date.now()))) return;
     // solo los perdigones que dieron en la cabeza cuentan como cabeza
     const nh = Math.min(n, Math.round(numero(h.nh, 0, n, h.head ? n : 0)));
     const dmg = Math.round(danioTiro(it, n, nh, dist));
@@ -1451,7 +1441,7 @@ function avisarAsientos(room, a) {
 function bajarDelAuto(room, p) {
   const a = room.autos[p.auto.a];
   if (a && a.seats[p.auto.k] === p.id) a.seats[p.auto.k] = null;
-  p.auto = null;
+  p.auto = null; p.margen = null;
   if (p.state === 'auto') p.state = 'ground';
   if (a) avisarAsientos(room, a);
 }
@@ -1710,7 +1700,12 @@ latido(wss);
 // Cada juego tiene su dirección: /ws/<id> va al juego <id> (servidor/juegos/indice.js) y cualquier otra a Fortnine.
 const wssJuegos = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024, perMessageDeflate: false });
 latido(wssJuegos);
+const conexiones = new Map(); // ip → cuántas tiene abiertas
 server.on('upgrade', (req, socket, head) => {
+  const ip = ipDe(req), n = conexiones.get(ip) || 0;
+  if (n >= CONEXIONES_POR_IP) { socket.end('HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n'); return; }
+  conexiones.set(ip, n + 1);
+  socket.once('close', () => { const q = conexiones.get(ip) - 1; if (q > 0) conexiones.set(ip, q); else conexiones.delete(ip); });
   const id = juegoDe(req.url);
   if (id === null) return wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
   const juego = juegos.get(id);
@@ -1721,7 +1716,7 @@ server.on('upgrade', (req, socket, head) => {
 wss.on('connection', (ws) => {
   let player = null;
   let room = null;
-  const mensajes = {}, chat = {}; // límites por conexión (validar.js gastar)
+  const mensajes = {}, chat = {}, entradas = {}; // límites por conexión (validar.js gastar)
 
   ws.on('error', () => ws.terminate()); // mensaje gigante o mal armado: se corta esa conexión (sin esto se cerraba el servidor)
   ws.on('message', seguro('mensaje', (raw) => {
@@ -1732,8 +1727,11 @@ wss.on('connection', (ws) => {
 
     if (msg.t === 'create' || msg.t === 'join') {
       if (room) return;
-      if (msg.t === 'create') room = createRoom();
-      else {
+      if (msg.t === 'create') {
+        if (rooms.size >= SALAS_MAX) return send(ws, { t: 'error', message: 'Hay demasiadas salas abiertas. Probá en un rato.' });
+        room = createRoom();
+      } else {
+        if (!gastar(entradas, Date.now(), 0.5, 6)) return send(ws, { t: 'error', message: 'Demasiados intentos seguidos: esperá unos segundos.' });
         room = rooms.get(texto(msg.code, 12).toUpperCase().trim());
         if (!room) return send(ws, { t: 'error', message: 'No existe una sala con ese código.' });
         if (personas(room).length >= MAX_PLAYERS) { room = null; return send(ws, { t: 'error', message: 'La sala está llena.' }); }
@@ -1766,7 +1764,7 @@ wss.on('connection', (ws) => {
       if (!p) return send(ws, { t: 'noVuelve', sala: !!sala });
       room = sala; player = p;
       const vieja = p.ws;
-      p.ws = ws; p.bin = msg.bin === 1; p.visto = p.vistoAutos = null; p.ausente = 0; p.margen = null; p.pico = null;
+      p.ws = ws; p.bin = msg.bin === 1; p.visto = p.vistoAutos = null; p.ausente = 0; p.pico = null;
       if (vieja && vieja !== ws) vieja.terminate(); // la conexión anterior seguía a medio cerrar
       send(ws, { t: 'volviste', id: p.id, room: roomInfo(room), snap: room.world && room.phase !== 'lobby' ? matchSnapshot(room, p) : null, yo: { p: p.pos, s: p.state, vivo: p.alive } });
       if (room.phase !== 'lobby') send(ws, invMsg(p));

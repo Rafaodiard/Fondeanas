@@ -6,6 +6,16 @@ import {
 import { sfx } from './audio.js';
 
 const PESTANAS = [['Juego', 'Juego'], ['Video', 'Video'], ['Sonido', 'Sonido'], ['Controles', 'Controles']];
+// Dentro de cada pestaña, las opciones van juntas por tema. Una que no esté acá queda al final, en "Más".
+const SECCIONES = {
+  Juego: [['Mouse', ['sens', 'sensApunta', 'sensMira', 'mouseCrudo', 'invertirY']],
+    ['Movimiento y puntería', ['correrSiempre', 'apuntarAlternar', 'agacharAlternar']],
+    ['Construcción', ['construirSeguido', 'editarAlSoltar', 'reiniciarPieza']],
+    ['Pantalla', ['tamanoHud', 'numerosDanio', 'sumarDanio', 'minimapaZoom', 'compartirMarcas']],
+    ['Salas que creás', ['modoEquipos', 'botsTotal', 'botsDificultad']]],
+  Video: [['Rendimiento', ['calidad', 'resolucion', 'efectos', 'fps']], ['Imagen', ['fov', 'colorMira', 'sacudida']]],
+  Sonido: [['Volumen', ['volumen', 'volEfectos', 'volAmbiente', 'volInterfaz']], ['Música', ['volMusica', 'musicaBailes']]],
+};
 let raiz = null, cuerpo = null, aviso = null, pestana = 'Juego', alCerrar = null;
 let enFila = false; // un deslizador cambia su propia fila: no hace falta rehacer el panel (se perdería el arrastre)
 let volverFoco = null;
@@ -60,18 +70,33 @@ function dibujar() {
     b.classList.toggle('activa', on);
     b.setAttribute('aria-selected', on);
   });
+  const arriba = cuerpo.dataset.p === pestana ? cuerpo.scrollTop : 0;
+  cuerpo.dataset.p = pestana;
   cuerpo.replaceChildren(...(pestana === 'Controles' ? filasControles() : filasOpciones(pestana)));
+  cuerpo.scrollTop = arriba;
   if (foco >= 0) cuerpo.querySelectorAll('button, input')[foco]?.focus();
 }
 
 function filasOpciones(grupo) {
-  return listaOpciones().filter((o) => o.grupo === grupo).map((o) => {
+  const todas = listaOpciones().filter((o) => o.grupo === grupo), usadas = new Set();
+  const out = [];
+  for (const [titulo, ids] of [...(SECCIONES[grupo] || []), ['Más', null]]) {
+    const de = ids ? ids.map((id) => todas.find((o) => o.id === id)).filter(Boolean) : todas.filter((o) => !usadas.has(o));
+    de.forEach((o) => usadas.add(o));
+    if (de.length) out.push(el('h3', {}, titulo), ...filas(de));
+  }
+  return out;
+}
+function filas(lista) {
+  return lista.map((o) => {
     let ctrl;
     if (o.tipo === 'rango') {
       const valor = el('output', {}, (o.fmt || String)(o.valor));
       const r = el('input', { type: 'range', min: o.min, max: o.max, step: o.paso, value: o.valor, 'aria-label': o.nombre });
+      const llenar = () => r.style.setProperty('--lleno', `${((Number(r.value) - o.min) / (o.max - o.min)) * 100}%`);
+      llenar();
       const poner = () => { enFila = true; fijarOpcion(o.id, Number(r.value)); enFila = false; };
-      r.addEventListener('input', () => { valor.textContent = (o.fmt || String)(Number(r.value)); if (o.grupo === 'Sonido') poner(); }); // el volumen se escucha mientras se mueve
+      r.addEventListener('input', () => { llenar(); valor.textContent = (o.fmt || String)(Number(r.value)); if (o.grupo === 'Sonido') poner(); }); // el volumen se escucha mientras se mueve
       r.addEventListener('change', () => { poner(); if (o.grupo === 'Sonido') sfx.click(); });
       ctrl = el('div', { class: 'cfg-rango' }, r, valor);
     } else if (o.tipo === 'si-no') {
