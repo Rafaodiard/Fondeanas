@@ -391,6 +391,9 @@ float sfPattern(float pat, vec3 P, vec3 N) {
   float v = P.y;
   vec2 uv = flat_ ? P.xz : vec2(h, v);
   float f = 1.0, media = 0.93;
+  // de lejos el dibujo ya se borró: se devuelve el promedio de cada patrón (el mismo valor) sin hacer la cuenta
+  if (sfCerca <= 0.0 && pat > 0.5 && (pat < 12.5 || (pat > 13.5 && pat < 15.5)))
+    return pat > 2.5 && pat < 3.5 ? 0.88 : pat > 3.5 && pat < 4.5 ? 0.90 : pat > 5.5 && pat < 6.5 ? 0.86 : (pat > 8.5 && pat < 9.5) || pat > 13.5 && pat < 14.5 ? 0.88 : 0.93;
   float grain = sfNoise(uv * 3.1) * 0.5 + sfNoise(uv * 11.0) * 0.5;
   if (pat < 0.5) return 0.97 + 0.03 * grain;
   if (pat < 1.5) { // ladrillo

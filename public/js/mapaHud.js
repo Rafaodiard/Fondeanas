@@ -8,7 +8,7 @@
 // - Se usa desde main.js: crearMapa({...}) → preparar(world) al armar el mundo, reiniciar(marcas) al empezar la
 //   partida, update(dt, t, tormenta, hz) en cada cuadro y mensaje(m) para los 'marca' del servidor.
 import * as THREE from 'three';
-import { RIO, TELEFERICO } from './isla.js';
+import { RIO } from './isla.js';
 import { registrarAccion, registrarOpcion, opcion, alCambiar, teclaDe } from './controles.js';
 
 registrarAccion('mapa', 'Abrir / cerrar el mapa', 'Otros', ['KeyM'], 'siempre');
@@ -163,6 +163,7 @@ export function pintarVectores(ctx, world, k, vista = null) {
     }
   }
   // teleférico: cable con las torres
+  const TELEFERICO = world.teleferico; // (en una isla chica puede no estar)
   if (TELEFERICO?.length > 1) {
     linea(TELEFERICO);
     ctx.strokeStyle = 'rgba(30,30,36,.85)'; ctx.lineWidth = Math.max(1, k * 0.5); ctx.setLineDash([3 * Math.max(1, k), 2 * Math.max(1, k)]); ctx.stroke(); ctx.setLineDash([]);
@@ -274,7 +275,7 @@ export function crearMapa(opts) {
   // ---------- DOM ----------
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
   const capaEt = el('div'); capaEt.id = 'marcasMundo';
-  const brujula = el('canvas'); brujula.id = 'brujula';
+  const brujula = el('div', '', '<div class="br-caja"><canvas></canvas><i class="br-zona hidden"></i></div><i class="br-aguja"></i>'); brujula.id = 'brujula';
   const raiz = el('div', 'hidden'); raiz.id = 'mapaGrande';
   raiz.setAttribute('role', 'dialog'); raiz.setAttribute('aria-label', 'Mapa de la isla');
   raiz.innerHTML = `
@@ -305,9 +306,9 @@ export function crearMapa(opts) {
   }));
   function textoAyuda() {
     const t = (id) => `<kbd>${teclaDe(id)}</kbd>`;
-    ayuda.innerHTML = `<p><kbd>Clic</kbd> poner o mover tu marca · <kbd>Clic der.</kbd> sacarla</p>
-      <p><kbd>Rueda</kbd> zoom · <kbd>Arrastrar</kbd> mover el mapa</p>
-      <p>${t('marcar')} sin el mapa: marcar donde apuntás · ${t('mapa')} cerrar</p>
+    ayuda.innerHTML = `<dl><dt><kbd>Clic</kbd></dt><dd>poner o mover tu marca</dd><dt><kbd>Clic der.</kbd></dt><dd>sacarla</dd>
+      <dt><kbd>Rueda</kbd></dt><dd>acercar o alejar</dd><dt><kbd>Arrastrar</kbd></dt><dd>mover el mapa</dd>
+      <dt>${t('marcar')}</dt><dd>marcar donde apuntás, sin abrir el mapa</dd><dt>${t('mapa')}</dt><dd>cerrar</dd></dl>
       <p class="mg-compartir">${opcion('compartirMarcas') ? 'Tu marca la ve toda la sala.' : 'Tu marca la ves solo vos.'} Se cambia en Configuración.</p>`;
   }
   textoAyuda();
@@ -333,7 +334,7 @@ export function crearMapa(opts) {
     ctx.save(); ctx.translate(PIXELES_BASE / 2, PIXELES_BASE / 2);
     pintarVectores(ctx, w, k);
     ctx.restore();
-    vista.cx = 0; vista.cz = 0; vista.zoom = 1;
+    vista.cx = marco().x; vista.cz = marco().z; vista.zoom = 1;
     sucio = true;
   }
   // Pedazo de la isla (base) dibujado con el mundo en (x, z) → (x * k + ox, z * k + oy). Afuera de la isla es mar.
@@ -441,7 +442,7 @@ export function crearMapa(opts) {
     for (const id of [...marcas.keys()]) quitarMarca(id, false);
     for (const [id, p] of lista || []) mensaje({ t: 'marca', id, p });
     radioMini = null;
-    vista.zoom = 1; vista.cx = 0; vista.cz = 0;
+    vista.zoom = 1; vista.cx = marco().x; vista.cz = marco().z;
     sucio = true;
   }
 
@@ -454,11 +455,11 @@ export function crearMapa(opts) {
     return pie;
   }
   function dibujarMinimapa(t, dt) {
-    const css = minimapa.clientWidth || 180, W = Math.round(css * dpr());
+    const css = anchoMini || minimapa.clientWidth || 180, W = Math.round(css * dpr());
     if (minimapa.width !== W) { minimapa.width = W; minimapa.height = W; }
     const ctx = minimapa.getContext('2d');
-    const p = posicionMia() || { x: 0, z: 0 };
-    const objetivo = posicionMia() ? radioMinimapa() : world.size / 2;
+    const p = posicionMia() || marco();
+    const objetivo = posicionMia() ? radioMinimapa() : marco().half;
     radioMini = radioMini === null ? objetivo : radioMini + (objetivo - radioMini) * Math.min(1, dt * 3);
     const R = radioMini, k = W / (2 * R);
     const ox = W / 2 - p.x * k, oy = W / 2 - p.z * k;
@@ -555,14 +556,16 @@ export function crearMapa(opts) {
     const css = lienzo.clientWidth || 600, W = Math.round(css * dpr());
     if (lienzo.width !== W) { lienzo.width = W; lienzo.height = W; sucio = true; }
     vista.W = W;
-    vista.k = (W / (world.size * 1.04)) * vista.zoom;
+    vista.k = (W / (marco().half * 2.08)) * vista.zoom;
     vista.ox = W / 2 - vista.cx * vista.k; vista.oy = W / 2 - vista.cz * vista.k;
   }
+  // Lo que muestra el mapa grande sin zoom: la isla de la partida (la chica, con pocos jugadores) o el mundo entero.
+  const marco = () => world?.marco || { x: 0, z: 0, half: (world?.size || 1200) / 2 };
   function limitarVista() {
     vista.zoom = Math.max(1, Math.min(ZOOM_MAX, vista.zoom));
-    const lim = Math.max(0, world.size / 2 - world.size / 2 / vista.zoom) + 20;
-    vista.cx = Math.max(-lim, Math.min(lim, vista.cx)); vista.cz = Math.max(-lim, Math.min(lim, vista.cz));
-    if (vista.zoom === 1) { vista.cx = 0; vista.cz = 0; }
+    const m = marco(), lim = Math.max(0, m.half - m.half / vista.zoom) + 20;
+    vista.cx = Math.max(m.x - lim, Math.min(m.x + lim, vista.cx)); vista.cz = Math.max(m.z - lim, Math.min(m.z + lim, vista.cz));
+    if (vista.zoom === 1) { vista.cx = m.x; vista.cz = m.z; }
   }
   function zoomEn(f, px = null, py = null) {
     medir();
@@ -570,7 +573,7 @@ export function crearMapa(opts) {
     const ax = px ?? W / 2, ay = py ?? W / 2;
     const wx = (ax - vista.ox) / vista.k, wz = (ay - vista.oy) / vista.k;
     vista.zoom = Math.max(1, Math.min(ZOOM_MAX, vista.zoom * f));
-    const k = (W / (world.size * 1.04)) * vista.zoom;
+    const k = (W / (marco().half * 2.08)) * vista.zoom;
     // el punto bajo el mouse queda en el mismo lugar
     vista.cx = wx - (ax - W / 2) / k; vista.cz = wz - (ay - W / 2) / k;
     limitarVista();
@@ -722,13 +725,7 @@ export function crearMapa(opts) {
     // se abre centrado en el jugador con un poco de zoom (en el bus, la isla entera para elegir dónde caer)
     const yo = posicionMia();
     vista.zoom = me.state === 'bus' || !yo ? 1 : 1.8;
-    vista.cx = yo?.x || 0; vista.cz = yo?.z || 0;
-    // con un mapa más chico que la isla (pocos jugadores, ver zonaJuego.js), en el bus se abre sobre la zona entera
-    const mp = getRoom()?.mapa;
-    if (me.state === 'bus' && mp && !mp.entera) {
-      vista.zoom = (world.size * 1.04) / (mp.r * 2.7);
-      vista.cx = mp.x; vista.cz = mp.z;
-    }
+    vista.cx = yo?.x ?? marco().x; vista.cz = yo?.z ?? marco().z;
     limitarVista();
     raiz.classList.remove('hidden');
     minimapa.classList.add('hidden');
@@ -746,61 +743,81 @@ export function crearMapa(opts) {
   }
 
   // ---------- Brújula ----------
+  // La cinta con los rumbos se dibuja una sola vez por tamaño y después solo se corre con transform; las marcas y la
+  // zona segura son elementos que también se corren. Así, girar no obliga a volver a dibujar nada.
   const PUNTOS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
-  function dibujarBrujula() {
-    const cssW = brujula.clientWidth || 420, cssH = brujula.clientHeight || 42;
-    const W = Math.round(cssW * dpr()), H = Math.round(cssH * dpr());
-    if (brujula.width !== W || brujula.height !== H) { brujula.width = W; brujula.height = H; }
-    const ctx = brujula.getContext('2d');
-    ctx.clearRect(0, 0, W, H);
-    const yo = posicionMia();
-    if (!yo || abierto) { brujula.classList.add('apagada'); return; }
-    brujula.classList.remove('apagada');
-    const cara = giroMio(), campo = Math.PI * 0.62; // grados visibles de lado a lado
-    const aX = (ang) => { let d = ang - cara; d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.abs(d) > campo / 2 ? null : W / 2 + (d / campo) * W; };
-    const g = ctx.createLinearGradient(0, 0, W, 0);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.15, 'rgba(0,0,0,.42)'); g.addColorStop(0.85, 'rgba(0,0,0,.42)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H * 0.56);
+  const CAMPO = 112; // grados que se ven de lado a lado
+  const caja = brujula.querySelector('.br-caja'), cinta = caja.querySelector('canvas'), zonaBr = brujula.querySelector('.br-zona');
+  const pines = new Map(); // id de la marca → { e, txt, x, d }
+  let anchoBr = 0, anchoMini = 0, corrida = null, apagada = null;
+  const girar = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  function dibujarCinta() {
+    const alto = caja.clientHeight, porGrado = anchoBr / CAMPO, total = (360 + CAMPO) * porGrado;
+    if (!alto) return;
+    const e = Math.min(dpr(), 4000 / total); // sin pasar de lo que aguanta una textura en cualquier placa
+    cinta.width = Math.round(total * e); cinta.height = Math.round(alto * e);
+    cinta.style.width = `${total}px`; cinta.style.height = `${alto}px`;
+    const ctx = cinta.getContext('2d');
+    ctx.scale(e, e);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    for (let gr = 0; gr < 360; gr += 5) {
-      const x = aX((gr * Math.PI) / 180);
-      if (x === null) continue;
-      const alfa = 1 - Math.abs(x - W / 2) / (W / 2);
-      if (gr % 45 === 0) {
-        ctx.font = `900 ${Math.round(13 * dpr())}px system-ui, sans-serif`;
-        ctx.fillStyle = gr === 0 ? `rgba(255,210,63,${alfa})` : `rgba(255,255,255,${alfa})`;
-        ctx.fillText(PUNTOS[gr / 45], x, H * 0.28);
-      } else if (gr % 15 === 0) {
-        ctx.font = `700 ${Math.round(9 * dpr())}px system-ui, sans-serif`;
-        ctx.fillStyle = `rgba(255,255,255,${alfa * 0.75})`;
-        ctx.fillText(String(gr), x, H * 0.28);
+    for (let gr = -60; gr <= 420; gr += 5) {
+      const x = (gr + CAMPO / 2) * porGrado, g = (gr + 360) % 360;
+      if (g % 45 === 0) {
+        ctx.font = `400 ${alto * (g % 90 ? 0.5 : 0.62)}px Anton, system-ui, sans-serif`;
+        ctx.fillStyle = g === 0 ? '#ffd23f' : '#fff';
+        ctx.fillText(PUNTOS[g / 45], x, alto * 0.55); // Anton queda alta en su caja
+      } else if (g % 15 === 0) {
+        ctx.font = `700 ${Math.max(10, alto * 0.36)}px system-ui, sans-serif`;
+        ctx.fillStyle = 'rgba(255,255,255,.8)';
+        ctx.fillText(String(g), x, alto * 0.5);
       } else {
-        ctx.fillStyle = `rgba(255,255,255,${alfa * 0.5})`;
-        ctx.fillRect(x - 0.5 * dpr(), H * 0.22, 1 * dpr(), H * 0.12);
+        ctx.fillStyle = 'rgba(255,255,255,.45)';
+        ctx.fillRect(x - 0.75, alto * 0.38, 1.5, alto * 0.24);
       }
     }
-    // marcas en la brújula, con la distancia abajo
-    for (const m of marcas.values()) {
-      const x = aX(rumbo(m.x - yo.x, m.z - yo.z));
-      if (x === null) continue;
-      pin(ctx, x, H * 0.62, 6.5 * dpr(), m.color);
-      ctx.font = `800 ${Math.round(9.5 * dpr())}px system-ui, sans-serif`; ctx.fillStyle = '#fff';
-      ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 3 * dpr(); ctx.lineJoin = 'round';
+    corrida = null;
+  }
+  // los tamaños llegan solos cuando cambian (ventana, tamaño del HUD): no se miden en cada cuadro
+  const mirarTamano = new ResizeObserver(() => {
+    anchoMini = minimapa.clientWidth || anchoMini;
+    const w = caja.clientWidth;
+    if (w && w !== anchoBr) { anchoBr = w; dibujarCinta(); }
+  });
+  mirarTamano.observe(brujula); mirarTamano.observe(minimapa);
+  document.fonts?.load('400 20px Anton').then(() => { if (anchoBr) dibujarCinta(); }).catch(() => {});
+
+  // corre un elemento de la brújula al rumbo dado (rad); los que quedan afuera se apoyan en el borde
+  function ponerEnBrujula(e, rum, cara) {
+    const lim = CAMPO / 2 - 2, gr = (girar(rum - cara) * 180) / Math.PI;
+    const x = Math.round(((Math.max(-lim, Math.min(lim, gr)) + CAMPO / 2) / CAMPO) * anchoBr);
+    if (e.x === x) return;
+    e.x = x;
+    e.style.transform = `translate(${x}px, 0)`;
+    e.classList.toggle('afuera', Math.abs(gr) > lim);
+  }
+  function moverBrujula() {
+    const yo = posicionMia(), no = !yo || abierto;
+    if (no !== apagada) { apagada = no; brujula.classList.toggle('apagada', no); }
+    if (no || !anchoBr) return;
+    const cara = giroMio(), gr = (((cara * 180) / Math.PI) % 360 + 360) % 360;
+    const x = Math.round(gr * (anchoBr / CAMPO) * 2) / 2;
+    if (x !== corrida) { corrida = x; cinta.style.transform = `translate3d(${-x}px, 0, 0)`; }
+    for (const [id, m] of marcas) {
+      let p = pines.get(id);
+      if (!p) {
+        p = el('span', 'br-pin', '<i></i><b></b>'); p.txt = p.lastChild;
+        pines.set(id, p); brujula.append(p);
+      }
+      if (p.color !== m.color) { p.color = m.color; p.style.setProperty('--c', m.color); }
+      ponerEnBrujula(p, rumbo(m.x - yo.x, m.z - yo.z), cara);
       const d = textoDistancia(Math.hypot(m.x - yo.x, m.z - yo.z));
-      ctx.strokeText(d, x, H * 0.84); ctx.fillText(d, x, H * 0.84);
+      if (p.d !== d) { p.d = d; p.txt.textContent = d; }
     }
-    // zona segura si se está afuera
-    const n = tormentaActual?.next;
-    if (n && Math.hypot(yo.x - n.x, yo.z - n.z) > n.r) {
-      const x = aX(rumbo(n.x - yo.x, n.z - yo.z));
-      if (x !== null) {
-        ctx.beginPath(); ctx.arc(x, H * 0.62 - 4 * dpr(), 4.5 * dpr(), 0, Math.PI * 2);
-        ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#8a4dff'; ctx.lineWidth = 2 * dpr(); ctx.stroke();
-      }
-    }
-    // hacia dónde se mira
-    ctx.fillStyle = '#ffd23f';
-    ctx.beginPath(); ctx.moveTo(W / 2 - 5 * dpr(), H * 0.5); ctx.lineTo(W / 2 + 5 * dpr(), H * 0.5); ctx.lineTo(W / 2, H * 0.5 - 6 * dpr()); ctx.fill();
+    for (const [id, p] of pines) if (!marcas.has(id)) { p.remove(); pines.delete(id); }
+    // hacia dónde queda la zona segura, si se está afuera
+    const n = tormentaActual?.next, fuera = !!n && Math.hypot(yo.x - n.x, yo.z - n.z) > n.r;
+    if (fuera !== zonaBr.fuera) { zonaBr.fuera = fuera; zonaBr.classList.toggle('hidden', !fuera); }
+    if (fuera) ponerEnBrujula(zonaBr, rumbo(n.x - yo.x, n.z - yo.z), cara);
   }
 
   // ---------- Haces y etiquetas en el mundo ----------
@@ -826,10 +843,12 @@ export function crearMapa(opts) {
       if (atras) { x = -x; y = -y; }
       const mg = 0.92, fuera = atras || Math.abs(x) > mg || Math.abs(y) > mg;
       if (fuera) { const f = mg / Math.max(Math.abs(x), Math.abs(y), 1e-3); x *= f; y *= f; if (atras && Math.abs(y) < 0.5) y = -0.5; }
-      m.et.style.transform = `translate(${((x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-y * 0.5 + 0.5) * h).toFixed(1)}px)`;
+      const lugar = `translate(${((x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-y * 0.5 + 0.5) * h).toFixed(1)}px)`;
+      if (lugar !== m.lugar) { m.lugar = lugar; m.et.style.transform = lugar; }
       m.et.classList.toggle('borde', fuera);
       const d = yo ? Math.hypot(m.x - yo.x, m.z - yo.z) : dCam;
-      m.et.querySelector('b').textContent = textoDistancia(d);
+      const txt = textoDistancia(d);
+      if (txt !== m.txt) { m.txt = txt; (m.etB ||= m.et.querySelector('b')).textContent = txt; }
       m.et.classList.toggle('cerca', d < 8);
     }
   }
@@ -843,7 +862,7 @@ export function crearMapa(opts) {
     acumMini += dt;
     if (abierto) dibujarGrande(t);
     else if (!hz || acumMini >= 1 / hz) { dibujarMinimapa(t, acumMini); acumMini = 0; }
-    dibujarBrujula();
+    moverBrujula();
     actualizarMundo();
   }
 

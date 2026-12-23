@@ -39,12 +39,12 @@ Los procesa `handle(m)` en [[main.js]]:
 - `matchStart` y `welcome` (si la partida ya empezó) llevan un snapshot de la partida (`matchSnapshot`), con las piezas del mapa ya rotas (`piezas`), las dañadas con su vida (`pzHp`: `[[id, vida], ...]`) y los cofres que bajaron (`cofresMovidos`), los autos (`autos`: posición, vida, si está roto, asientos y color) y las marcas de los vivos (`marcas`: `[[id, [x, y, z]], ...]`).
 - `pzRota` (`ids`): piezas del mapa que se rompieron; la primera es la que recibió el golpe y las demás se cayeron por quedar sin apoyo. `chestMove` (`idx`, `y`): un cofre bajó porque se rompió el piso donde estaba.
 
-- `room` lleva `mapa` (2026-11-29, [[Mapa según los jugadores]]): `{ n, id, nombre, entera, x, z, r }`, el tamaño del mapa de la partida (`null` antes de la primera). Con menos jugadores, el snapshot de `matchStart` ya trae abiertos los cofres de afuera de la zona.
+- `room` lleva `mapa` (2026-11-29, [[Mapa según los jugadores]]): `{ n, id, nombre, entera, x, z, r, isla }`, el tamaño del mapa de la partida (`null` antes de la primera). Desde 2026-12-23, con menos jugadores trae `isla: { x, z, r }` y el cliente arma esa isla chica con `new World(seed, size, isla)` ([[world.js]]); `r` es el radio del primer círculo de la tormenta.
 - `room` lleva `botsMax` (el tope de bots del servidor, `SF_BOTS_MAX`, o `null`; ver [[hosting.js]]) y `bots` (`{ total, dif }`) y cada jugador de la lista puede traer `bot: true`. Los bots mandan su estado con el mismo `state` que los jugadores (lo arma el servidor, ver [[Bots]]).
 - `matchEnd` puede traer `botsVivos`: la partida terminó porque no quedaba ninguna persona viva.
 
 - Tiros e inventario (2026-12-22): `shoot` lleva `n` (número de tiro) y cada impacto `{ pid, n, nh }` (perdigones y cuántos a la cabeza). `inv` lleva `nt` (el último tiro que contó el servidor): el cliente descuenta los que siguen en viaje. `sel` (`slot`): cambió lo que tiene en la mano, corta la recarga y el consumible.
-- `corregir` (`p`): el servidor no aceptó el movimiento, volver a esa posición. `lleno`: no se agarró porque el inventario está lleno y tiene el pico en la mano. `death` puede traer `cause: 'salio'` (se desconectó).
+- `corregir` (`p`): el servidor no aceptó el movimiento ([[trampas.js]]), volver a esa posición. `pavos` puede traer `tope: true` (llegó al máximo del día). `lleno`: no se agarró porque el inventario está lleno y tiene el pico en la mano. `death` puede traer `cause: 'salio'` (se desconectó).
 
 ## Carteles del HUD (2026-12-23)
 

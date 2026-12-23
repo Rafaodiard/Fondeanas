@@ -172,10 +172,14 @@ try {
     for (let i = 0; i < 200; i++) if (c.medir(0.1, true)) pasos.push(c.nivel);
     const bajo = c.nivel;
     for (let i = 0; i < 20 * 60 * 2; i++) if (c.medir(1 / 60, true)) pasos.push(c.nivel);
+    // a 32 FPS (por poco) primero baja la nitidez y recién después el nivel
+    c.fijarAuto('baja'); const porPoco = [];
+    for (let i = 0; i < 32 * 14 && porPoco.length < 2; i++) if (c.medir(1 / 32, true)) porPoco.push([c.nivel, c.nitidez]);
     g.fijarOpcion('calidad', antes);
-    return { pasos, bajo, final: c.nivel, historial: c.historial.slice(-5) };
+    return { porPoco, pasos, bajo, final: c.nivel, historial: c.historial.slice(-5) };
   });
   ok(auto.bajo === 'minima', `a 10 FPS baja de a un nivel hasta mínima (${auto.pasos.join(' → ')})`);
+  ok(JSON.stringify(auto.porPoco) === '[["baja",0.8],["muybaja",1]]', `a 32 FPS baja primero la nitidez y después el nivel (${JSON.stringify(auto.porPoco)})`);
   ok(auto.final !== 'minima', `a 60 FPS vuelve a subir (${auto.final})`);
   ok(!errores.length, `sin errores en la página${errores.length ? ': ' + errores.slice(0, 3).join(' | ') : ''}`);
 } finally {

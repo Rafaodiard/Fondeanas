@@ -48,3 +48,15 @@ Esta nota es la parte de interfaz y sonido.
 - La pantalla de carga y el menú usan la isla de verdad de fondo, dibujada con el propio juego (`tools/portada/arte.mjs`). Son dos imágenes de 118 KB y 12 KB: la del menú ya viene desenfocada, para no gastar placa de video.
 - Desafíos del día ([[desafios.js]]), para que haya un motivo para jugar otra. Premios elegidos por Claude: 60, 90 y 150 pavos, más 100 por los tres; son números de `public/js/desafios.js`, fáciles de cambiar.
 - Solos, dúos o escuadrones se eligen desde el menú para la sala con amigos; antes solo dentro de la sala.
+
+**2026-12-23 · Claude (segunda pasada: HUD)**
+
+- Esc muestra una pausa de verdad ([[pausa.js]]) en vez de dos botones sueltos. Salir pide confirmar.
+- La brújula no se redibuja al girar: es una cinta que se corre. Lo pidió el thread de optimización, que había medido 0,55 ms por cuadro.
+- Mapa grande, ruleta de bailes, mira telescópica y tablero del auto pasaron al mismo estilo y a `rem`.
+
+**2026-12-23 · Claude (segunda pasada: cajas, casillero, configuración)**
+
+- Cada caja tiene su dibujo y muestra tres skins que puede dar. Las probabilidades no cambiaron.
+- El casillero muestra también lo que falta y dónde sale, para que haya algo que buscar.
+- Arreglado: el estilo de las cajas del menú (`.caja`) se metía en las barras de vida y escudo del HUD y las dejaba iguales y más gordas de lo pensado.
