@@ -9,7 +9,7 @@ import { WebSocketServer } from 'ws';
 import { World } from './public/js/world.js';
 import {
   WEAPONS, CONSUMABLES, AMMO, MATERIALS, BUILD_COST, MAX_MATS, PICKAXE, PUNTO_DEBIL, SLOTS, GRID, DIRS, CHEST_HOLD, RECOGER_SOLO, seRecogeSolo,
-  randomWeapon, randomConsumable, randomAmmo, randomMat, weaponDamage, danioTiro, weaponReload, porCartucho, CARTUCHO_ANTES, structKey,
+  randomWeapon, randomConsumable, randomAmmo, randomMat, weaponDamage, danioTiro, weaponReload, porCartucho, tirosPorSegundo, CARTUCHO_ANTES, structKey,
 } from './public/js/items.js';
 import { TIPOS, normalizar, motivoNoEncaja, sinApoyo, vidaDe, editValida, OBRA, ALCANCE_EDICION, cajaPieza, superficie, DEBAJO, TURBO_MS } from './public/js/construccion.js';
 import { MOV, danioCaida } from './public/js/movimiento.js';
@@ -856,7 +856,7 @@ function handleGame(room, player, msg) {
       if (!from || !to || dist3(from, player.pos) > 6 || now < player.sacaHasta) { no(); break; }
       // cadencia por arma, con lugar para tiros que llegan amontonados
       const g = player.gatillo[it.w] || (player.gatillo[it.w] = {});
-      if (!gastar(g, now, 1.05 / def.cooldown, def.cooldown < 0.3 ? 4 : 1.3)) { no(); break; }
+      if (!gastar(g, now, 1.05 * tirosPorSegundo(def), def.rafaga ? def.rafaga[0] + 1 : def.cooldown < 0.3 ? 4 : 1.3)) { no(); break; }
       player.recarga = null;
       player.use = null;
       it.mag--;

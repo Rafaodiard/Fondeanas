@@ -20,18 +20,22 @@ export const AMMO = {
 // rarities: rarezas en las que puede aparecer. dmg: daño por tiro según la rareza (en las escopetas, el de todos los
 // perdigones juntos). head: cuánto multiplica la cabeza. tope: daño máximo de un tiro a una persona.
 // lejos: [metros, cuánto queda del daño]: entre un punto y el siguiente baja parejo; después del último queda igual.
-// cooldown: segundos entre tiros. saca: segundos hasta poder tirar después de cambiar a esta arma.
+// cooldown: segundos entre tiros. rafaga: [tiros, segundos entre ellos]: cada disparo son varios seguidos y el cooldown
+// cuenta de ráfaga a ráfaga. saca: segundos hasta poder tirar después de cambiar a esta arma.
 // spread / aimSpread: dispersión sin apuntar y apuntando (rad). flor: la dispersión crece con cada tiro:
 // [cuánto suma, máximo, cuánto baja por segundo]. retro: cuánto patea la cámara [arriba, costado] (rad).
 // cartucho: segundos por cartucho (se cargan de a uno y se puede cortar tirando). vel / cae: bala o cohete que viaja (m/s
 // y m/s² de caída); sin vel el tiro llega en el momento. peso: cuánto sale en el piso y en los cofres.
 export const WEAPONS = {
-  pistola: { name: 'Pistola', dmg: [25, 26, 27, 28, 29], head: 1.75, cooldown: 0.15, mag: 16, reload: 1.5, ammo: 'ligera', range: 160, lejos: [[25, 1], [45, 0.75], [70, 0.55]], spread: 0.014, aimSpread: 0.007, flor: [0.004, 0.02, 0.07], retro: [0.011, 0.003], saca: 0.25, pellets: 1, auto: false, struct: 25, rarities: [0, 1, 2, 3], size: 0.45, peso: [20, 13] },
-  subfusil: { name: 'Subfusil', dmg: [17, 18, 19, 20, 21], head: 1.6, cooldown: 0.083, mag: 30, reload: 2.1, ammo: 'ligera', range: 130, lejos: [[20, 1], [35, 0.72], [55, 0.5]], spread: 0.026, aimSpread: 0.016, flor: [0.0022, 0.022, 0.09], retro: [0.0058, 0.0035], saca: 0.25, pellets: 1, auto: true, struct: 17, rarities: [0, 1, 2, 3, 4], size: 0.6, peso: [24, 22] },
-  rifle: { name: 'Rifle de asalto', dmg: [30, 31, 33, 35, 36], head: 1.5, cooldown: 0.18, mag: 30, reload: 2.4, ammo: 'media', range: 300, lejos: [[50, 1], [80, 0.8], [120, 0.66]], spread: 0.017, aimSpread: 0.0035, flor: [0.0028, 0.016, 0.055], retro: [0.0085, 0.0028], saca: 0.35, pellets: 1, auto: true, struct: 30, rarities: [0, 1, 2, 3, 4], size: 0.8, peso: [32, 34] },
-  escopeta: { name: 'Escopeta', dmg: [92, 101, 110, 119, 128], head: 1.75, tope: 170, cooldown: 1.2, mag: 5, reload: 0, cartucho: 0.75, ammo: 'cartuchos', range: 40, lejos: [[6, 1], [10, 0.8], [15, 0.52], [25, 0.25], [40, 0.08]], spread: 0.06, aimSpread: 0.05, flor: [0, 0, 1], retro: [0.045, 0.009], saca: 0.55, pellets: 10, auto: false, struct: 60, rarities: [0, 1, 2, 3, 4], size: 0.75, peso: [21, 23] },
+  pistola: { name: 'Pistola', dmg: [25, 26, 27, 28, 29], head: 1.75, cooldown: 0.15, mag: 16, reload: 1.5, ammo: 'ligera', range: 160, lejos: [[25, 1], [45, 0.75], [70, 0.55]], spread: 0.014, aimSpread: 0.007, flor: [0.004, 0.02, 0.07], retro: [0.011, 0.003], saca: 0.25, pellets: 1, auto: false, struct: 25, rarities: [0, 1, 2, 3], size: 0.45, peso: [17, 9] },
+  subfusil: { name: 'Subfusil', dmg: [17, 18, 19, 20, 21], head: 1.6, cooldown: 0.083, mag: 30, reload: 2.1, ammo: 'ligera', range: 130, lejos: [[20, 1], [35, 0.72], [55, 0.5]], spread: 0.026, aimSpread: 0.016, flor: [0.0022, 0.022, 0.09], retro: [0.0058, 0.0035], saca: 0.25, pellets: 1, auto: true, struct: 17, rarities: [0, 1, 2, 3, 4], size: 0.6, peso: [21, 19] },
+  rifle: { name: 'Rifle de asalto', dmg: [30, 31, 33, 35, 36], head: 1.5, cooldown: 0.18, mag: 30, reload: 2.4, ammo: 'media', range: 300, lejos: [[50, 1], [80, 0.8], [120, 0.66]], spread: 0.017, aimSpread: 0.0035, flor: [0.0028, 0.016, 0.055], retro: [0.0085, 0.0028], saca: 0.35, pellets: 1, auto: true, struct: 30, rarities: [0, 1, 2, 3, 4], size: 0.8, peso: [27, 27] },
+  escopeta: { name: 'Escopeta', dmg: [92, 101, 110, 119, 128], head: 1.75, tope: 170, cooldown: 1.2, mag: 5, reload: 0, cartucho: 0.75, ammo: 'cartuchos', range: 40, lejos: [[6, 1], [10, 0.8], [15, 0.52], [25, 0.25], [40, 0.08]], spread: 0.06, aimSpread: 0.05, flor: [0, 0, 1], retro: [0.045, 0.009], saca: 0.55, pellets: 10, auto: false, struct: 60, rarities: [0, 1, 2, 3, 4], size: 0.75, peso: [16, 16] },
   francotirador: { name: 'Francotirador', dmg: [95, 100, 105, 110, 116], head: 2.5, cooldown: 1.5, mag: 1, reload: 2.5, ammo: 'pesada', range: 700, vel: 260, cae: 9, spread: 0.06, aimSpread: 0, flor: [0, 0, 1], retro: [0.055, 0.008], saca: 0.6, pellets: 1, auto: false, struct: 105, rarities: [2, 3, 4], size: 1.0, scope: true, peso: [3, 5] },
   lanzacohetes: { name: 'Lanzacohetes', dmg: [95, 97, 100, 110, 121], head: 1, cooldown: 1.3, mag: 1, reload: 2.8, ammo: 'cohetes', range: 320, vel: 50, cae: 0, spread: 0.01, aimSpread: 0.004, flor: [0, 0, 1], retro: [0.045, 0.01], saca: 0.6, pellets: 1, auto: false, struct: 300, rarities: [2, 3, 4], size: 1.1, rocket: true, splash: 5, peso: [0, 3] },
+  tactica: { name: 'Escopeta táctica', dmg: [72, 76, 80, 84, 88], head: 1.5, tope: 132, cooldown: 0.67, mag: 8, reload: 0, cartucho: 0.6, ammo: 'cartuchos', range: 40, lejos: [[5, 1], [9, 0.8], [14, 0.5], [22, 0.24], [40, 0.06]], spread: 0.068, aimSpread: 0.056, flor: [0, 0, 1], retro: [0.03, 0.008], saca: 0.45, pellets: 10, auto: false, struct: 45, rarities: [0, 1, 2, 3, 4], size: 0.7, peso: [11, 13] },
+  revolver: { name: 'Revólver', dmg: [66, 70, 76, 80, 84], head: 2, cooldown: 1.05, mag: 6, reload: 2.1, ammo: 'pesada', range: 240, lejos: [[30, 1], [55, 0.8], [90, 0.62]], spread: 0.022, aimSpread: 0.008, flor: [0.014, 0.028, 0.045], retro: [0.036, 0.007], saca: 0.4, pellets: 1, auto: false, struct: 60, rarities: [2, 3, 4], size: 0.5, peso: [4, 8] },
+  rafaga: { name: 'Rifle de ráfaga', dmg: [27, 29, 30, 32, 33], head: 1.5, cooldown: 0.56, rafaga: [3, 0.07], mag: 30, reload: 2.3, ammo: 'media', range: 300, lejos: [[50, 1], [80, 0.8], [120, 0.66]], spread: 0.015, aimSpread: 0.003, flor: [0.0025, 0.012, 0.06], retro: [0.0075, 0.0022], saca: 0.35, pellets: 1, auto: true, struct: 28, rarities: [0, 1, 2, 3, 4], size: 0.85, peso: [12, 14] },
 };
 // Recargas de a un cartucho: segundos para girar el arma antes del primero y para volver después del último.
 export const CARTUCHO_ANTES = 0.3, CARTUCHO_DESPUES = 0.3;
@@ -143,6 +147,8 @@ export function danioTiro(it, n, nh, d) {
   const dmg = (weaponDamage(it) / def.pellets) * (n - nh + nh * def.head) * factorDistancia(def, d);
   return Math.min(def.tope || Infinity, dmg);
 }
+/** Tiros por segundo que puede hacer esta arma (contando las ráfagas enteras). */
+export const tirosPorSegundo = (def) => (def.rafaga?.[0] || 1) / def.cooldown;
 /** Segundos por cartucho de esta arma, o 0 si cambia el cargador entero. */
 export function porCartucho(it) {
   return (WEAPONS[it.w].cartucho || 0) * RARITIES[it.rarity].reload;

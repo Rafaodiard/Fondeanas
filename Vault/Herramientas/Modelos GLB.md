@@ -9,6 +9,8 @@ Carpeta `public/models/`. Los carga [[assets.js]]; si alguno falla, [[models.js]
 | `personaje.glb` | Héroe con esqueleto y clips | [[rig.js]], [[models.js]] | `Ropa` (color del jugador) |
 | `animaciones_armas.glb` | Solo esqueleto + clips de recarga y bombeo | se suman a los clips de `personaje` en [[assets.js]] | |
 | `armas.glb` | Seis armas + pico (nodo por arma, piezas móviles como nodos propios) | [[models.js]], [[rig.js]] | `Rareza` |
+| `armas_nuevas.glb` | Escopeta táctica, revólver y rifle de ráfaga (2026-12-23), con sus piezas y los clips que las mueven | se suma a `armas` en [[assets.js]] | `Rareza` |
+| `animaciones_revolver.glb` | Solo esqueleto + `RecargaRevolver` | se suma a los clips de `personaje` en [[assets.js]] | |
 | `bus.glb` | Bus volador: nodos `Carroceria`, `Helice_D`, `Helice_I` bajo `Bus` | [[models.js]] | (ninguno; `Baliza` y `Destello` destellan) |
 | `auto.glb` | Auto: nodos `Carroceria`, `Rueda_DI`, `Rueda_DD`, `Rueda_TI`, `Rueda_TD` (pivote en el buje) y `Volante` (inclinado, gira sobre su Z) bajo `Auto` | [[models.js]] (`createAuto`), [[manejar.js]] | `Pintura` (color de cada auto) |
 | `animaciones_caida.glb` | Solo esqueleto + clips de caída libre, paracaídas, aterrizaje y deslizarse | se suman a los clips de `personaje` en [[assets.js]] | |
@@ -25,6 +27,7 @@ Los árboles y las rocas ya no son GLB: los arma [[vegetacion.js]] (2026-12-23).
 
 - `personaje.glb`: `heroe_export.py` → [[Pipeline del héroe]].
 - `armas.glb` y `animaciones_armas.glb`: `armas_export.py` → [[Pipeline de armas]].
+- `armas_nuevas.glb` y `animaciones_revolver.glb`: `armas_nuevas_export.py` → [[Pipeline de armas]].
 - `bus.glb`: `bus.py` → [[Pipeline del bus]].
 - `auto.glb`: `auto.py` → [[Pipeline del auto]].
 - `cofre.glb` y `objetos.glb`: `loot_modelos.py` + `loot_export.py` → [[Pipeline del loot]].

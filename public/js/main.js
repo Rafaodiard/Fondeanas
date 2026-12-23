@@ -1307,6 +1307,10 @@ function tryUseHeld() {
   if (!it) { if (mouseDown) trySwing(); return; }
   if (it.kind === 'consumable') { if (mouseClicked) startUse(); return; }
   const def = WEAPONS[it.w], t = performance.now() / 1000;
+  if (it.mag > 0 && punteria.enRafaga(it.w, t)) { // los tiros que faltan de la ráfaga salen solos
+    while (it.mag > 0 && me.reloading <= 0 && punteria.tocaRafaga(it.w, t)) tryShoot(it, def, true);
+    return;
+  }
   if (def.auto ? !mouseDown : !punteria.hayClic(t)) return;
   tryShoot(it, def);
 }
@@ -1349,7 +1353,7 @@ function mirarPico() {
   return castRay(camera.position, camDir, near + 10, Math.max(0, near - 0.8));
 }
 
-function tryShoot(it, def) {
+function tryShoot(it, def, sigue = false) {
   const t = performance.now() / 1000;
   if (me.reloading > 0) {
     // de a un cartucho: con algo cargado se puede cortar la recarga y tirar
@@ -1357,7 +1361,7 @@ function tryShoot(it, def) {
     me.reloading = 0; me.reloadSlot = -1;
     stopWeaponAction(me.mesh);
   }
-  if (!punteria.puede(it.w, t)) return;
+  if (!sigue && !punteria.puede(it.w, t)) return;
   if (it.mag <= 0) { punteria.olvidarClic(); startReload(); return; }
   it.mag--;
   tirosEnViaje.push({ n: ++nTiro, slot: me.sel, w: it.w });
@@ -1401,7 +1405,7 @@ function tryShoot(it, def) {
   }
   sfx.shot(it.w);
   musicaFondo.pelea();
-  punteria.tiro(it.w, t);
+  punteria.tiro(it.w, t, sigue);
   updateSlots();
   if (it.mag === 0) setTimeout(startReload, 150);
 }
@@ -1764,7 +1768,7 @@ function updateCamera(dt, t) {
 }
 
 // Mira según lo que hay en la mano; la apertura sigue a la dispersión real del disparo (en píxeles de pantalla)
-const CROSS = { rifle: 'rifle', subfusil: 'smg', pistola: 'pistola', escopeta: 'escopeta', francotirador: 'franco', lanzacohetes: 'cohete' };
+const CROSS = { rifle: 'rifle', subfusil: 'smg', pistola: 'pistola', escopeta: 'escopeta', francotirador: 'franco', lanzacohetes: 'cohete', tactica: 'escopeta', revolver: 'pistola', rafaga: 'rifle' };
 let crossType = '', crossGap = 8, crossKick = 0;
 function updateCrosshair(dt, scoped) {
   const it = heldItem();
