@@ -36,7 +36,8 @@ export const CAJAS = [
   { id: 'leyenda', nombre: 'Caja Leyenda', precio: 1200, pesos: [0, 0, 55, 33, 12], color: '#ffb02e',
     desc: 'Solo Raras, Épicas y Legendarias.', filtro: (s) => true },
 ];
-export const CAJA = Object.fromEntries(CAJAS.map((c) => [c.id, c]));
+// sin prototipo: CAJA['constructor'] tiene que ser undefined (con eso se conseguían pavos infinitos)
+export const CAJA = Object.assign(Object.create(null), Object.fromEntries(CAJAS.map((c) => [c.id, c])));
 
 // lo que puede salir en una caja (nunca las gratis)
 export function poolCaja(caja) {

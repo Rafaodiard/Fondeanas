@@ -704,6 +704,7 @@ async function verUsuario(msg = '') {
     <div class="row"><input id="admPavos" type="number" placeholder="Pavos (ej: 500 o -200)"><button class="primary chico" id="admDarPavos">Dar pavos</button></div>
     <div class="row"><select id="admSkin">${opciones}</select><button class="primary chico" id="admDarSkin">Dar skin</button></div>
     <div class="row"><span class="hint">Tienda pirata: ${u.pirata?.activa ? `activa (${faltaPirata(u.pirata.queda)})` : 'no activa'} · ${u.pirata?.fichas || 0} sin reclamar</span><button class="chico btn-pirata" id="admDarPirata">${iconoPirata()} Dar acceso pirata</button></div>
+    ${u.admin ? '' : '<div class="row"><input id="admClave" type="text" placeholder="Contraseña nueva (si se la olvidó)" autocomplete="off"><button class="chico" id="admPonerClave">Cambiar contraseña</button></div>'}
     <p id="admMsg" class="${msg.startsWith('!') ? 'error' : 'ok'}">${esc(msg.replace(/^!/, ''))}</p>
     <h3>Skins (${u.skins.length})</h3>
     <div class="adm-skins">${u.skins.map((id) => SKIN[id] ? `<span class="chip r${SKIN[id].rareza}">${esc(SKIN[id].nombre)}<button type="button" title="Sacar" data-q="${id}">✕</button></span>` : '').join('') || '<span class="hint">Ninguna</span>'}</div>`;
@@ -715,6 +716,11 @@ async function verUsuario(msg = '') {
   $('admDarPavos').onclick = async () => { const r = await api('admin/dar', { usuario: adminSel, pavos: $('admPavos').value }); despues(r, `Listo: ${r.cambios?.join(', ')}`); };
   $('admDarPirata').onclick = async () => { const r = await api('admin/dar', { usuario: adminSel, pirata: true }); despues(r, `Listo: le diste ${r.cambios?.join(', ')}`); };
   $('admDarSkin').onclick = async () => { const r = await api('admin/dar', { usuario: adminSel, skin: $('admSkin').value }); despues(r, `Listo: le diste ${r.cambios?.join(', ')}`); };
+  if ($('admPonerClave')) $('admPonerClave').onclick = async () => {
+    if (!seguro($('admPonerClave'), '¿Cambiarla?')) return;
+    const r = await api('admin/clave', { usuario: adminSel, clave: $('admClave').value });
+    despues(r, 'Listo: ya puede entrar con la contraseña nueva');
+  };
   for (const b of f.querySelectorAll('[data-q]')) b.onclick = async () => {
     if (!seguro(b, '¿Sacar?')) return;
     const r = await api('admin/quitar', { usuario: adminSel, skin: b.dataset.q });

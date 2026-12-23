@@ -72,6 +72,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[equipos.js (servidor)]] | `servidor/equipos.js` | Compañeros, derribar, levantar y puestos por equipo (solo servidor) |
 | [[equipoJuego.js]] | `public/js/equipoJuego.js` | Compañeros en pantalla, cartel de derribado y levantar |
 | [[validar.js]] | `servidor/validar.js` | Valida lo que mandan los clientes y pone los límites (cadencia, mensajes, movimiento) |
+| [[nombres.js]] | `servidor/nombres.js` | Limpia los nombres y frena las malas palabras |
 | [[navegacion.js]] | `servidor/navegacion.js` | Grillas de lugares pisables y rutas para que los bots caminen por el mapa (solo servidor) |
 | [[skins.js]] | `public/js/skins.js` | Catálogo de las 95 skins (84 cosméticas y 11 bailes), rarezas y precios (compartido) |
 | [[tienda.js]] | `public/js/tienda.js` | Reglas de la economía: tienda diaria, reroll, cajas, apuestas, premios (compartido) |
