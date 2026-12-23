@@ -212,6 +212,9 @@ try {
   e1 = await enSala(s1);
   ok(e1.nombres[0] === 'Uno' && e1.nombres[1] === 'Dos', `cuando entra otro aparece al lado (${e1.nombres})`);
   ok(/2 personas/.test(await s1.textContent('#salaCuenta')), 'la sala cuenta a las personas');
+  const saluda = await s1.waitForFunction(() => { const p = window.__menu.vitrina.poses; return p.length === 2 && p[1] === 'Saludo' && p; }, null, { polling: 100, timeout: 60000 }).then((h) => h.jsonValue(), () => null);
+  ok(saluda, `el que llega saluda y el que estaba sigue en su pose (${saluda})`);
+  ok(await s1.waitForFunction(() => window.__menu.vitrina.poses.every((p) => /^Posa[123]$/.test(p)), null, { polling: 200, timeout: 90000 }).then(() => true, () => false), 'después del saludo los dos quedan en pose');
   // el cartel dura 1,4 s: con swiftshader la página puede tardar más que eso en contestar, así que se mira en el mismo paso
   ok(await s1.evaluate(() => { const c = document.getElementById('roomCode'); c.click(); return c.classList.contains('copiado'); }), 'tocar el código muestra "¡Copiado!"');
   await s1.click('#btnSkinsSala');

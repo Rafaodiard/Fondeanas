@@ -23,3 +23,10 @@ Archivo: `public/js/vitrina.js` (2026-11-26). El personaje del menú parado en u
 - `foto(id, { grande: true })`: 448 × 600, para las destacadas y el festejo.
 - En la sala siempre hay al menos 3 lugares: los libres son una plataforma vacía con el botón *+ Invitar* (`.sala-libre`, llama a `alInvitar`). El nombre se ubica según el alto de la cabeza, así no tapa cascos ni sombreros.
 - En la pestaña Jugar el personaje no gira solo: así se le ve siempre la cara.
+
+## Poses (2026-12-23)
+
+- Usa los clips `Posa1`, `Posa2`, `Posa3` y `Saludo` de [[rig.js]] (opción `pose` de `animateCharacter`). En el menú alterna `Posa2` y `Posa3` cada 16 s; un toque sin arrastrar lo hace saludar. Probando un pico, una mochila, un envoltorio o un planeador no posa, así se ve bien lo que se prueba.
+- En la sala cada jugador tiene una pose fija según su `id` (vos, `Posa2`) y el que recién llega saluda una vez.
+- Las fotos de los trajes salen en `Posa3` (`ponerEnPose` lo deja ya acomodado).
+- `poses`: qué clip de pose tiene cada uno, para las pruebas.

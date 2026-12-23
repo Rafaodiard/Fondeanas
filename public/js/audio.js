@@ -382,6 +382,9 @@ export const sfx = {
   elim() { tocar('eliminacion', { vol: 0.9, prio: 10, demora: 0.05 }); },
   elimLejos(pos) { tocar('eliminacionLejos', { pos, vol: 0.8, dist: 'pico', prio: 6 }); },
 
+  /** El dron que se lleva al eliminado (dura lo que eliminacion.js). */
+  dron(pos) { tocar('dron', { pos, vol: 0.8, dist: 'obra', prio: 5, max: 2, varia: 0 }); },
+
   // --- pico, construir, romper. kind: 'madera' | 'piedra' | 'metal' (o tree, rock, house, struct)
   pickaxe(kind, pos = null) { tocar('pico' + (CLASE[kind] || 'Piedra'), { pos, vol: 0.75, dist: 'pico', prio: pos ? 4 : 8, grupo: pos ? 'picoOtro' : 'pico', max: 3 }); },
   picoCarne(pos = null) { tocar('picoCarne', { pos, vol: 0.8, dist: 'pico', prio: 8 }); },
