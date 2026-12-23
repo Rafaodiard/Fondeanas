@@ -280,6 +280,10 @@ def relieve(n, P, c):
         h += 0.0011 * np.sin(np.arctan2(y - 0.01, np.where(ax > 0.24, ax - 0.33, x)) * np.where(ax > 0.24, 26, 90)); s += 0.16 * (0.5 - 0.5 * np.sin(np.arctan2(y - 0.01, np.where(ax > 0.24, ax - 0.33, x)) * np.where(ax > 0.24, 26, 90)))
     elif n in ('dobladillos', 'bocamangas', 'sisas', 'punos'):
         h += 0.0008 * np.sin(np.arctan2(y - 0.01, x) * 120) if n == 'dobladillos' else 0.0008 * arrugas(P, 40, 91)
+    elif n in ('placa_a', 'placa_b'):             # chapa: martillada apenas, con rayones y una línea grabada junto al canto
+        h += 0.0005 * fractal(P, 60, 2, 95)
+        if n == 'placa_a':
+            s += raya(db - 0.0095, 0.0012) * 0.55; h -= 0.0010 * raya(db - 0.0095, 0.0018)
     elif n == 'ribete':
         hi += 0
     elif n.startswith(('pelo_', 'barba')) or n == 'rapado':
@@ -294,11 +298,11 @@ def relieve(n, P, c):
     return h, np.clip(s, 0, 1), np.clip(hi, 0, 1)
 
 
-RUGOSO = dict(cara=0.62, brazos=0.64, manos=0.62, brazo_alto=0.64, hombros=0.64, ojos=0.22, iris=0.16, brillo_ojos=0.2, cejas=0.75, pestanas=0.6, rapado=0.85, camiseta=0.88, mangas=0.88, dobladillos=0.88, bocamangas=0.88, sisas=0.88, panuelo=0.86, prenda_a=0.90, prenda_b=0.92, prenda_c=0.85, prenda_metal=0.35, punos=0.88, mangas_largas=0.88,
+RUGOSO = dict(cara=0.62, brazos=0.64, manos=0.62, brazo_alto=0.64, hombros=0.64, ojos=0.22, iris=0.16, brillo_ojos=0.2, cejas=0.75, pestanas=0.6, rapado=0.85, camiseta=0.88, mangas=0.88, dobladillos=0.88, bocamangas=0.88, sisas=0.88, panuelo=0.86, prenda_a=0.90, prenda_b=0.92, prenda_c=0.85, prenda_metal=0.35, placa_a=0.42, placa_b=0.36, punos=0.88, mangas_largas=0.88,
               chaleco=0.62, ribete=0.66, arnes=0.62, hebillas=0.34, bufanda=0.92, guantes=0.58, pantalon=0.86, cinturon=0.52, trabillas=0.86, hebilla_cinturon=0.30, bolsillos=0.74, radio=0.45, funda=0.55,
               correas_pierna=0.7, cargo=0.86, rodilleras=0.48, correas_rodilla=0.7, botas=0.52, suelas=0.88, cordones=0.8, antiparras=0.40, lentes=0.10, correa_antiparras=0.8, coletero=0.7, coletero_trenza=0.7)
-METAL = dict(hebillas=1.0, hebilla_cinturon=1.0, lentes=0.35)
-DUROS = {'arnes', 'cinturon', 'guantes', 'bolsillos', 'radio', 'funda', 'rodilleras', 'botas', 'suelas', 'antiparras', 'hebillas', 'hebilla_cinturon', 'ribete', 'correas_pierna', 'correas_rodilla'}
+METAL = dict(placa_a=0.55, placa_b=0.75, prenda_metal=0.8, hebillas=1.0, hebilla_cinturon=1.0, lentes=0.35)
+DUROS = {'arnes', 'cinturon', 'guantes', 'bolsillos', 'radio', 'funda', 'rodilleras', 'botas', 'suelas', 'antiparras', 'hebillas', 'hebilla_cinturon', 'ribete', 'correas_pierna', 'correas_rodilla', 'placa_a', 'placa_b'}
 PIEL = np.array([224, 160, 122]) / 255.0      # piezas.js: COLOR_PIEL
 
 
@@ -478,6 +482,8 @@ def preparar(m, permanentes=('cara', 'brazos', 'manos', 'camiseta', 'mangas', 'p
             oc = T[s | (P == PZ['cara'])]
         if nom[p].startswith('prenda'):
             oc = T[s | (P == PZ['prenda_a'])]
+        if nom[p].startswith('placa'):
+            oc = T[P == PZ['placa_a']]
         if nom[p] in ('hombros', 'mangas', 'mangas_largas', 'punos', 'bocamangas', 'sisas', 'camiseta'):      # que el hombro desnudo no se oscurezca por la manga que lo tapa
             oc = T[s | np.isin(P, [PZ['brazos'], PZ['pantalon']])]
         if nom[p] in ('pantalon', 'brazos', 'brazo_alto', 'manos'):

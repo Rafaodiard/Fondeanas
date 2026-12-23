@@ -3,7 +3,7 @@
 // CENTRO, medio lado MEDIO metros), igual para todos los cuerpos y prendas.
 import fs from 'fs';
 import path from 'path';
-import { MeshoptEncoder } from 'meshoptimizer';
+import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 
 export const CENTRO = [0, 1, 0], MEDIO = 1.1;
 
@@ -16,6 +16,22 @@ export function leer(dir, nombre) {
     r[k] = new C(b.buffer.slice(b.byteOffset + a.desde, b.byteOffset + a.desde + n * C.BYTES_PER_ELEMENT));
   }
   return r;
+}
+
+// Saca los triángulos que no se notan: ninguno se aparta más de 'error' metros ni tuerce el sombreado. Se decide sobre el
+// cuerpo 'm' y las complexiones usan los mismos triángulos. La cara, el pelo y las manos se cuidan más; las correas,
+// hebillas y bolsillos (chicos y con mucho bisel), menos.
+export const NOMBRES = Object.fromEntries([...fs.readFileSync(new URL(process.env.PIEZAS || '../../public/js/piezas.js', import.meta.url), 'utf8').split('PIEZAS = {')[1].split('};')[0].matchAll(/(\w+): (\d+)/g)].map((x) => [x[2], x[1]]));
+const FINO = /^(cara|ojos|iris|cejas|pestanas|brillo_ojos|manos|rapado|pelo_|barba|coletero)/, CHICO = /^(arnes|hebilla|bolsillos|radio|funda|correa|cargo|rodilleras|cinturon|trabillas|cordones|suelas|antiparras|lentes|ribete|bufanda)/, MEDIO_ = /^(botas|guantes|chaleco|panuelo|pantalon)/;
+const errorDe = (p) => { const n = NOMBRES[p] || ''; return FINO.test(n) ? 0.0009 : CHICO.test(n) ? 0.0032 : MEDIO_.test(n) ? 0.0024 : 0.0012; };
+export async function aligerar(m, error = errorDe, peso = 0.004) {
+  await MeshoptSimplifier.ready;
+  const n = m.pos.length / 3, A = new Float32Array(n * 5), P = Float32Array.from(m.pos), I = [], grupos = new Map();
+  for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) A[i * 5 + k] = m.nor[i * 3 + k]; A[i * 5 + 3] = m.uv[i * 2]; A[i * 5 + 4] = m.uv[i * 2 + 1]; }
+  for (let i = 0; i < m.idx.length; i += 3) { const e = typeof error === 'function' ? error(m.pieza[m.idx[i]]) : error; if (!grupos.has(e)) grupos.set(e, []); grupos.get(e).push(m.idx[i], m.idx[i + 1], m.idx[i + 2]); }
+  for (const [e, idx] of grupos) for (const v of MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(idx), P, 3, A, 5, [peso, peso, peso, peso, peso], null, 0, e, ['ErrorAbsolute'])[0]) I.push(v);
+  console.log('triángulos', m.idx.length / 3, '->', I.length / 3);
+  return { ...m, idx: Uint32Array.from(I) };
 }
 
 // Orden bueno para la placa: caché de vértices, y los vértices en el orden en que se usan

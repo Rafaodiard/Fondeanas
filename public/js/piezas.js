@@ -23,6 +23,7 @@ export const PIEZAS = {
   hombros: 42, bocamangas: 43, manos: 44, coletero_trenza: 45, brillo_ojos: 46, sisas: 47,
   // prendas de ropa.glb: tela principal, tela secundaria, detalles, herrajes
   prenda_a: 48, prenda_b: 49, prenda_c: 50, prenda_metal: 51,
+  placa_a: 57, placa_b: 58,   // chapas de la armadura (mismo color que prenda_a y prenda_b, pintadas como metal)
   // mangas hasta la muñeca con su puño (look.mangas: 'largas')
   mangas_largas: 52, punos: 53,
   barba: 55, panuelo: 56, // look.barba y look.panuelo (el color)
@@ -65,9 +66,15 @@ export const CONJUNTOS = {
   cinturon: ['cinturon', 'trabillas', 'hebilla_cinturon'], tactico: ['chaleco', 'ribete', 'arnes', 'hebillas', 'bolsillos', 'radio', 'funda', 'correas_pierna', 'rodilleras', 'correas_rodilla', 'bufanda'],
 };
 // Lo que tapa cada prenda de ropa.glb (look.ropa): se esconde solo, así no asoma al moverse
+const _REMERA = ['camiseta', 'dobladillos', 'mangas', 'bocamangas', 'mangas_largas', 'punos', 'hombros', 'sisas', 'brazo_alto'], _MANGAS = ['mangas', 'bocamangas', 'mangas_largas', 'punos', 'hombros', 'sisas', 'brazo_alto'];
 export const PRENDAS = {
-  buzo: ['chaleco', 'bufanda', 'cinturon', 'camiseta', 'dobladillos', 'mangas', 'bocamangas', 'mangas_largas', 'punos', 'hombros', 'sisas', 'brazo_alto'],
+  buzo: ['chaleco', 'bufanda', 'cinturon', ..._REMERA],
   capucha: ['antiparras'],
+  campera: ['chaleco', 'cinturon', ..._MANGAS],               // debajo se ve la remera
+  tapado: ['chaleco', 'cinturon', 'funda', 'cargo', ..._MANGAS],
+  tunica: ['chaleco', 'cinturon', 'funda', 'cargo'],          // las mangas son las del cuerpo
+  recto: ['pantalon', 'cargo', 'rodilleras', 'funda'],
+  armadura: ['chaleco', 'cinturon', 'funda', 'cargo', 'rodilleras', 'cordones'],
 };
 // Peinados de cada cuerpo (el primero es el de siempre)
 export const PEINADOS = { m: ['jopo', 'corto', 'largo'], f: ['cola', 'bob', 'trenza'] };

@@ -15,7 +15,7 @@ import { ALL_EXTENSIONS, EXTMeshoptCompression, EXTTextureWebP, KHRMeshQuantizat
 import { prune } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
-import { CENTRO, MEDIO, leer, ordenar, primitiva, inversa } from './cuerpo_malla.mjs';
+import { CENTRO, MEDIO, aligerar, leer, ordenar, primitiva, inversa } from './cuerpo_malla.mjs';
 
 const [crudo, dir, salida] = process.argv.slice(2);
 if (!salida) { console.log('uso: node cuerpo_glb.mjs personaje_crudo.glb carpeta_de_blender public/models'); process.exit(1); }
@@ -28,7 +28,7 @@ const comprimir = (doc) => {
 };
 
 const M = leer(dir, 'cuerpo_m'), F = leer(dir, 'cuerpo_f');
-const m = ordenar(M, ['robusto', 'fino'].map((n) => leer(dir, 'cuerpo_' + n))), f = ordenar(F);
+const m = ordenar(await aligerar(M), ['robusto', 'fino'].map((n) => leer(dir, 'cuerpo_' + n))), f = ordenar(await aligerar(F));
 
 // ---- personaje.glb
 const doc = await io.read(crudo), R = doc.getRoot(), buf = R.listBuffers()[0];

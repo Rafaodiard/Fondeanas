@@ -465,12 +465,12 @@ function materialPrenda(o, traje, colores) {
   }
   const T = new Float32Array(MAX_PIEZAS * 4).fill(1);
   for (let i = 0; i < MAX_PIEZAS; i++) T[i * 4 + 3] = 0;
-  const DEF = { prenda_a: 'A', prenda_b: 'B', prenda_c: 'C', prenda_metal: 'Metal' };
+  const DEF = { prenda_a: 'A', prenda_b: 'B', prenda_c: 'C', prenda_metal: 'Metal', placa_a: 'A', placa_b: 'B' };
   for (const [p, k] of Object.entries(DEF)) {
     const c = new THREE.Color(colores[k] || (k === 'Metal' ? COLORES.metal : colores.A || '#888888'));
     T.set([c.r / _gris.r, c.g / _gris.g, c.b / _gris.b, 0], PIEZAS[p] * 4);
   }
-  T[PIEZAS.prenda_a * 4 + 3] = (ef.patron ? 1 : 0) + (ef.brillo ? 2 : 0) + (ef.acabado ? 4 : 0);
+  T[PIEZAS.prenda_a * 4 + 3] = T[PIEZAS.placa_a * 4 + 3] = (ef.patron ? 1 : 0) + (ef.brillo ? 2 : 0) + (ef.acabado ? 4 : 0);
   o.updateWorldMatrix(true, false);
   return materialSkin(o.material, { deq: deqDe(o), ref: 0.72, piezas: T, ...ef });
 }

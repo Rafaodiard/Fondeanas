@@ -9,7 +9,7 @@ import { Document, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression, EXTTextureWebP, KHRMeshQuantization } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
-import { CENTRO, MEDIO, leer, ordenar, primitiva, inversa } from './cuerpo_malla.mjs';
+import { CENTRO, MEDIO, aligerar, leer, ordenar, primitiva, inversa } from './cuerpo_malla.mjs';
 
 const [dir, crudo, salida] = process.argv.slice(2);
 if (!salida) { console.log('uso: node ropa_glb.mjs carpeta personaje_crudo.glb public/models'); process.exit(1); }
@@ -46,7 +46,7 @@ const mat = doc.createMaterial('Prenda').setBaseColorTexture(await tex('color', 
   .setMetallicRoughnessTexture(orm).setOcclusionTexture(orm).setRoughnessFactor(1).setMetallicFactor(1).setDoubleSided(true);
 
 for (const n of nombres) {
-  const m = ordenar(leer(dir, `${n}_m`), VAR.slice(1).map((v) => leer(dir, `${n}_${v}`)));
+  const m = ordenar(await aligerar(leer(dir, `${n}_m`)), VAR.slice(1).map((v) => leer(dir, `${n}_${v}`)));
   const p = primitiva(doc, buf, m, mat);
   esc.addChild(doc.createNode(`ropa_${n}`).setMesh(doc.createMesh(`ropa_${n}`).addPrimitive(p)).setSkin(piel));
   m.extras.forEach((e, i) => {

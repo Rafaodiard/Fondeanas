@@ -98,6 +98,16 @@ def lazos(T):
     return sorted(r, key=len, reverse=True)
 
 
+def tapar(m, pieza=None, hasta=20, lado=0.075):
+    # cierra con un abanico los agujeros chicos de una pieza (o de toda la malla)
+    s = np.ones(len(m['T']), bool) if pieza is None else m['P'] == PZ[pieza]; m = dict(m); pz_ = m['P'][s][0]
+    for l in lazos(m['T'][s]):
+        if len(l) <= hasta and np.ptp(m['V'][l], axis=0).max() < lado:
+            n = len(m['V']); m['V'] = np.concatenate([m['V'], m['V'][l].mean(0)[None]]); m['W'] = np.concatenate([m['W'], m['W'][l].mean(0)[None]]); T = np.stack([l, np.roll(l, -1), np.full(len(l), n)], 1)
+            m['T'] = np.concatenate([m['T'], T]); m['P'] = np.concatenate([m['P'], np.full(len(l), pz_)]); m['U'] = np.concatenate([m['U'], np.zeros((len(l), 3, 2))])
+    return {k: m[k] for k in ('V', 'T', 'P', 'W', 'U')}
+
+
 def tubo(filas, cerrado=False):
     # triángulos de una pila de anillos de igual cantidad de puntos (filas: k x n índices)
     F = np.asarray(filas); G = np.roll(F, -1, 1); T = []
@@ -170,7 +180,7 @@ def remera(m):
     q['W'] = suavizar(q['V'], q['T'], 1.0, 3, campo=q['W'])
     f = SISA(q['V']); f = np.where(q['V'][:, 2] > 1.28, f, -1); q = cortar(q, f, np.ones(len(T), bool)); f = SISA(q['V']); f = np.where(q['V'][:, 2] > 1.28, f, -1)
     q = recortar(q, f[q['T']].mean(1) < 0)
-    q = cuello_remera(q)
+    q = tapar(cuello_remera(q), 'camiseta')
     # ---- mangas: anillos que giran desde el plano de la sisa hasta el ruedo
     for s, l in ((1, 'L'), (-1, 'R')):
         a, e = HL['UpperArm.' + l], HL['LowerArm.' + l]; eje = (e - a) / np.linalg.norm(e - a); V = q['V']
