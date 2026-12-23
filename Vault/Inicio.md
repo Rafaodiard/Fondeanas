@@ -25,6 +25,8 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[colision.js]] | `public/js/colision.js` | Sólidos del mapa en grilla espacial: piso, techo y paredes |
 | [[ambiente.js]] | `public/js/ambiente.js` | Luz, cielo, nubes y tono de la imagen (juego y visor del mapa) |
 | [[terreno.js]] | `public/js/terreno.js` | Materiales del terreno, las calles y el agua |
+| [[vegetacion.js]] | `public/js/vegetacion.js` | Árboles de nueve especies, arbustos, cactus y rocas |
+| [[pasto.js]] | `public/js/pasto.js` | Pasto, flores y juncos alrededor de la cámara |
 | [[mallas.js]] | `public/js/mallas.js` | Junta los planos en pocas mallas y les da texturas procedurales |
 | [[items.js]] | `public/js/items.js` | Armas, rarezas, munición, consumibles, materiales, construcciones (compartido) |
 | [[assets.js]] | `public/js/assets.js` | Carga de los GLB y clonado con tintes |
@@ -35,7 +37,6 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[rig.js]] | `public/js/rig.js` | Esqueleto y animaciones del personaje por capas, paracaídas colgado de los hombros |
 | [[cuerpoVivo.js]] | `public/js/cuerpoVivo.js` | Capas por código sobre los clips: dirección de las piernas, ladeo, caída, golpes |
 | [[movimiento.js]] | `public/js/movimiento.js` | Moverse a pie: sprint con energía, agacharse, saltar, trepar, daño por caída |
-| [[hojas.js]] | `public/js/hojas.js` | Los árboles pegados a la cámara se vuelven transparentes |
 | [[caida.js]] | `public/js/caida.js` | Física de la caída libre (planeo / picada), el paracaídas y deslizarse |
 | [[audio.js]] | `public/js/audio.js` | Motor de sonido: canales de volumen, posición, distancia, tope de voces y `sfx` |
 | [[sonidos.js]] | `public/js/sonidos.js` | Banco de sonidos hechos por código, calculados una vez |

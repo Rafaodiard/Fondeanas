@@ -64,7 +64,7 @@ try {
   }
   await page.evaluate(() => { const g = __game; const t = g.world.trees.filter((q) => q.alive !== false && !q.pine && q.y > 2)[40]; g.me.pos.set(t.x, g.world.groundHeight(t.x, t.z - 2.2), t.z - 2.2); g.me.yaw = 0; });
   await espera(CAP ? 9000 : 2500); await foto('arbol');
-  ok(await page.evaluate(() => __game.world.instancias.some((im) => im.material.customProgramCacheKey?.()?.startsWith('hojasPunteadas'))), 'con un árbol al lado de la cámara no la tapa');
+  ok(await page.evaluate(() => (({ mallas, punteados }) => mallas.some((im) => im.visible && punteados.includes(im.material)))(__game.world.bosque)), 'con un árbol al lado de la cámara no la tapa');
   ok(!G.errores.length, `sin errores en la página ${G.errores.join(' | ')}`);
 } catch (e) { console.error(e); fallas++; }
 await G.cerrar();

@@ -27,7 +27,7 @@ A pie: `MOV`, `ENERGIA` y `TREPAR` de [[movimiento.js]] (`SWIM_Y = MOV.AGUA`). `
 
 - `onSpace`: salta del bus, abre el paracaídas en la caída, lo cierra si `puedeCerrar` (arriba de 80 m y sin bloquear) o salta (y corta el deslizamiento conservando la velocidad).
 - `alturaSuelo()`: altura sobre el terreno, un techo o el agua; manda la apertura automática y el cartel de altura.
-- Cámara: en caída libre a 7,5 m; con el paracaídas a 9 m y más alta para que entre la vela; deslizándose baja a 1,18 m y agachado a 1,2. Las copas y troncos pegados a la cámara se vuelven transparentes ([[hojas.js]]). `tomarMouse` captura el mouse sin aceleración (opción `mouseCrudo`; si el navegador no puede, como siempre). El campo de visión se abre más en picada y un poco en sprint.
+- Cámara: en caída libre a 7,5 m; con el paracaídas a 9 m y más alta para que entre la vela; deslizándose baja a 1,18 m y agachado a 1,2. Las copas y troncos pegados a la cámara se vuelven transparentes (`Bosque.despejar` de [[vegetacion.js]]). `tomarMouse` captura el mouse sin aceleración (opción `mouseCrudo`; si el navegador no puede, como siempre). El campo de visión se abre más en picada y un poco en sprint.
 - Cartel del centro: altura y qué hace la tecla de saltar (abrir / cerrar el paracaídas).
 - El mensaje `state` manda `r` con hacia dónde mira el cuerpo (al deslizarse, hacia donde va) y `x` con `paramsRed`. Los demás jugadores lo leen con `leerParams` y lo pasan a `animateCharacter`.
 - En partida, `beforeunload` pide confirmación (Ctrl+W cierra la pestaña y Ctrl es la tecla de deslizarse).
@@ -38,7 +38,7 @@ Ver [[Bus, caída y paracaídas]] y [[Deslizarse]].
 
 [[world.js]] · [[caida.js]] · [[assets.js]] · [[models.js]] · [[items.js]] · [[audio.js]] · [[rig.js]] (`setRigEnv`) · [[iconos.js]] (`prepararIconos`, `iconoDe`, `iconoPico`) · [[loot.js]] (`luzLoot`, `animarLoot`, `createChest`, `abrirCofre`) · [[controles.js]] · [[configuracion.js]] · [[construir.js]]
 
-Al arrancar completa `MODEL.clone` y `MODEL.baked` de [[world.js]] con las funciones de [[assets.js]].
+Al arrancar completa `MODEL.clone` de [[world.js]] con la función de [[assets.js]].
 
 ## Autos (2026-11-26)
 
