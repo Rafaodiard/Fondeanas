@@ -25,7 +25,7 @@ export const PARACAIDAS = {
 };
 
 export const DESLIZ = {
-  MIN_VEL: 6.5,             // hay que venir corriendo (la caminata es 6)
+  MIN_VEL: 8,               // hay que venir en sprint (correr es 7, movimiento.js)
   IMPULSO: 1.3,             // multiplica la velocidad al empezar
   MIN_IMPULSO: 11,          // y como mínimo sale con esto
   MAX: 17,
