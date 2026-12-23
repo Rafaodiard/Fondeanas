@@ -1,0 +1,295 @@
+// Capas de animación por código que van encima de los clips (rig.js las llama después del mezclador):
+//   - las piernas van hacia donde se camina y el pecho sigue mirando a la mira (la cadera gira y la columna compensa);
+//   - parado, los pies quedan clavados mientras se gira la cámara y dan un pasito cuando el giro es grande;
+//   - el pecho acompaña el paso aunque tenga un arma en las manos (la pose del arma es fija);
+//   - el cuerpo se ladea en las curvas y se inclina al arrancar y al frenar;
+//   - al caer de un salto se amortigua con las rodillas, sin frenar la carrera;
+//   - al recibir un golpe el torso se sacude hacia donde iba la bala.
+// Todo se guarda en userData.vida. Los huesos que se tocan acá se devuelven a lo que dejó el mezclador antes de la
+// próxima vuelta (soltarHuesos): el mezclador de three.js no vuelve a escribir un hueso si su valor no cambió, y los
+// giros se irían sumando.
+import * as THREE from 'three';
+
+const _q = new THREE.Quaternion(), _qp = new THREE.Quaternion(), _qa = new THREE.Quaternion();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3();
+const _r = new THREE.Vector3(), _s = new THREE.Vector3();
+const ARRIBA = new THREE.Vector3(0, 1, 0);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const suave = (cur, obj, k, dt) => cur + (obj - cur) * Math.min(1, dt * k);
+const escalon = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+export const envolver = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+// Giro de un objeto en el mundo multiplicando los giros de sus padres (sin pasar por las matrices).
+export function quatMundo(o, out) {
+  out.copy(o.quaternion);
+  for (let p = o.parent; p; p = p.parent) out.premultiply(p.quaternion);
+  return out;
+}
+// Gira un hueso alrededor de un eje del mundo, sin tocar las matrices (las rehace quien las necesite, o el dibujo).
+export function rotar(bone, axis, ang) {
+  if (!bone || !ang) return;
+  quatMundo(bone.parent, _qp);
+  _qa.setFromAxisAngle(axis, ang);
+  _q.copy(_qp).invert().multiply(_qa).multiply(_qp);
+  bone.quaternion.premultiply(_q);
+}
+
+const TOCADOS = ['hips', 'spine', 'spine1', 'spine2', 'neck', 'head', 'brazoL', 'brazoR', 'musloL', 'musloR', 'piernaL', 'piernaR', 'pieL', 'pieR'];
+export function crearVida(B) {
+  return {
+    huesos: TOCADOS.map((n) => B[n]).filter(Boolean).map((b) => ({ b, q: b.quaternion.clone(), p: b.position.clone() })), guardado: false,
+    ang: 0, cad: 0, contra: 1, parado: true, pie: null, girando: false, quieto: 0, pisa: 0,
+    yaw: null, vel: 0, vx: 0, vz: 0, banco: 0, cabeceo: 0,
+    aire: false, vyMin: 0, caeT: 9, caeF: 0,
+    gx: 0, gz: 0, gvx: 0, gvz: 0,
+  };
+}
+export function soltarHuesos(u) {
+  const V = u.vida;
+  if (!V.guardado) return;
+  for (const h of V.huesos) { h.b.quaternion.copy(h.q); h.b.position.copy(h.p); }
+}
+export function guardarHuesos(u) {
+  const V = u.vida;
+  for (const h of V.huesos) { h.q.copy(h.b.quaternion); h.p.copy(h.b.position); }
+  V.guardado = true;
+}
+
+// ---------- Vaivén del pecho ----------
+// Cuánto giran Spine1 y Spine2 en cada ciclo respecto de su promedio, para sumarlo a las poses de arma.
+const N = 24;
+const VAIVEN = {};
+export function prepararVaiven(clips) {
+  for (const c of clips) {
+    const T = {};
+    for (const h of ['Spine1', 'Spine2']) {
+      const tr = c.tracks.find((t) => t.name === h + '.quaternion');
+      if (!tr) continue;
+      const it = tr.createInterpolant(new Float32Array(4));
+      const qs = [], media = new THREE.Quaternion(0, 0, 0, 0);
+      for (let i = 0; i < N; i++) {
+        const q = new THREE.Quaternion().fromArray(it.evaluate((i / N) * c.duration));
+        if (i && q.dot(qs[0]) < 0) q.set(-q.x, -q.y, -q.z, -q.w);
+        qs.push(q);
+        media.set(media.x + q.x, media.y + q.y, media.z + q.z, media.w + q.w);
+      }
+      media.normalize().invert();
+      const out = new Float32Array(N * 3);
+      qs.forEach((q, i) => {
+        q.premultiply(media);
+        if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w);
+        const s = Math.hypot(q.x, q.y, q.z), k = s > 1e-6 ? (2 * Math.atan2(s, q.w)) / s : 2;
+        out.set([q.x * k, q.y * k, q.z * k], i * 3);
+      });
+      T[h] = out;
+    }
+    if (T.Spine2) VAIVEN[c.name] = T;
+  }
+}
+function sumarVaiven(out, tabla, fase, w) {
+  const f = (((fase % 1) + 1) % 1) * N, i = Math.floor(f) % N, j = (i + 1) % N, t = f - Math.floor(f);
+  for (const [k, eje] of [[0, 'x'], [1, 'y'], [2, 'z']]) out[eje] += w * (tabla[i * 3 + k] * (1 - t) + tabla[j * 3 + k] * t);
+}
+function girarLocal(bone, v) {
+  const ang = v.length();
+  if (ang > 1e-5) bone.quaternion.multiply(_qa.setFromAxisAngle(_e.copy(v).divideScalar(ang), ang));
+}
+// faltan: función (clip) → cuánto de ese ciclo tapó la pose de arriba (peso en las piernas menos peso en el torso)
+export function vidaTorso(u, ciclos, faltan, fase, fuerza) {
+  _r.set(0, 0, 0); _s.set(0, 0, 0);
+  let hay = false;
+  for (const n of ciclos) {
+    const w = faltan(n), T = VAIVEN[n];
+    if (w <= 0.01 || !T) continue;
+    hay = true;
+    if (T.Spine1) sumarVaiven(_r, T.Spine1, fase, w * fuerza);
+    sumarVaiven(_s, T.Spine2, fase, w * fuerza);
+  }
+  if (!hay) return;
+  girarLocal(u.B.spine1, _r);
+  girarLocal(u.B.spine2, _s);
+}
+
+// ---------- Hacia dónde se camina ----------
+const RAD = Math.PI / 180;
+const CADERA_MAX = 74 * RAD;
+// Antes del mezclador: saca del movimiento el ángulo (0 adelante, + a la derecha), cuánto gira la cadera y si se camina
+// para atrás. vx, vz: velocidad en los ejes del personaje (derecha, adelante). Devuelve { ang, atras, pisa }.
+export function moverVida(u, char, dt, { speed, vx, vz, piso, libre, cuerpoEntero }) {
+  const V = u.vida;
+  const yaw = char.rotation.y;
+  const dYaw = V.yaw === null ? 0 : envolver(yaw - V.yaw);
+  V.yaw = yaw;
+  // ---- dirección, suavizada como vector (así pasa de izquierda a derecha por el medio)
+  if (speed > 0.3) {
+    const l = Math.hypot(vx, vz) || 1;
+    V.vx = suave(V.vx, vx / l, 13, dt); V.vz = suave(V.vz, vz / l, 13, dt);
+    if (Math.hypot(V.vx, V.vz) > 0.15) V.ang = Math.atan2(V.vx, V.vz);
+  }
+  const ang = V.ang, abs = Math.abs(ang);
+  // para atrás: el ciclo va al revés. Entra pasado el costado y no sale hasta volver bien al costado
+  if (speed > 0.3) V.atras = V.atras ? abs > 84 * RAD : abs > 100 * RAD;
+  const parado = piso && libre && speed < 0.4;
+  let obj;
+  if (parado) {
+    // pies clavados: la cadera se queda donde estaba y el pecho sigue a la cámara
+    if (!V.parado || V.pie === null) { V.pie = yaw + V.cad; V.quieto = 0; }
+    let d = envolver(yaw - V.pie);
+    V.quieto = Math.abs(dYaw) < 0.002 ? V.quieto + dt : 0;
+    if (!V.girando && (Math.abs(d) > 55 * RAD || (Math.abs(d) > 12 * RAD && V.quieto > 0.45))) V.girando = true;
+    if (V.girando) {
+      V.pie += d * Math.min(1, dt * 9);
+      d = envolver(yaw - V.pie);
+      if (Math.abs(d) < 3 * RAD) V.girando = false;
+    }
+    // giro de golpe (la cámara dio media vuelta): los pies acompañan
+    const tope = 80 * RAD;
+    if (Math.abs(d) > tope) { V.pie = yaw - Math.sign(d) * tope; d = Math.sign(d) * tope; }
+    V.cad = -d;
+  } else {
+    V.pie = null; V.girando = false;
+    const giro = !piso || !libre ? 0 : V.atras ? envolver(ang - Math.PI) : ang;
+    obj = -clamp(giro, -CADERA_MAX, CADERA_MAX);
+    V.cad = suave(V.cad, obj, 11, dt);
+  }
+  V.parado = parado;
+  V.pisa = suave(V.pisa, V.girando ? 1 : 0, 12, dt);
+  // sin apuntar y corriendo a fondo el cuerpo entero se va hacia donde corre
+  V.contra = suave(V.contra, cuerpoEntero ? 0.5 : 1, 8, dt);
+  // ---- ladeo en las curvas y al arrancar o frenar
+  const wz = clamp(dYaw / Math.max(dt, 1e-3), -8, 8);
+  const ax = clamp((vx - V.velX || 0) / Math.max(dt, 1e-3), -40, 40), az = clamp((vz - V.velZ || 0) / Math.max(dt, 1e-3), -40, 40);
+  V.velX = vx; V.velZ = vz;
+  const enPiso = piso && libre;
+  const k = enPiso ? 1 : 0;
+  V.banco = suave(V.banco, k * clamp(wz * speed * 0.0045 - ax * 0.0022, -0.17, 0.17), 7, dt);
+  V.cabeceo = suave(V.cabeceo, k * clamp(-az * 0.0028, -0.1, 0.1), 7, dt);
+  return V;
+}
+
+// Después del mezclador: gira la cadera y devuelve el pecho a su lugar.
+export function vidaPiernas(u) {
+  const V = u.vida, B = u.B;
+  if (Math.abs(V.cad) < 0.003) return;
+  rotar(B.hips, ARRIBA, V.cad);
+  const c = -V.cad * V.contra;
+  rotar(B.spine, ARRIBA, c * 0.3);
+  rotar(B.spine1, ARRIBA, c * 0.35);
+  rotar(B.spine2, ARRIBA, c * 0.35);
+  const resto = -V.cad * (1 - V.contra);
+  if (Math.abs(resto) > 0.003) { rotar(B.neck, ARRIBA, resto * 0.4); rotar(B.head, ARRIBA, resto * 0.6); }
+}
+
+// ---------- Caída de un salto ----------
+// Se llama en el piso o en el aire con la velocidad vertical; al tocar el piso baja la cadera y los pies quedan donde
+// estaban (IK), sumado a lo que esté haciendo.
+const CAE_DUR = 0.34;
+export function vidaCaida(u, aire, vy, dt) {
+  const V = u.vida;
+  if (aire) { V.vyMin = Math.min(V.vyMin, vy); V.aireT = V.aire ? V.aireT + dt : 0; } else if (V.aire) {
+    if (V.aireT > 0.12 && V.vyMin < -3) { V.caeT = 0; V.caeF = clamp(-V.vyMin / 13, 0.3, 1.35); }
+    V.vyMin = 0;
+  }
+  V.aire = aire;
+  V.caeT += dt;
+  if (V.caeT >= CAE_DUR) return 0;
+  const t = V.caeT / CAE_DUR;
+  // baja rápido (el primer cuarto) y sube suave
+  const f = t < 0.26 ? Math.sin((t / 0.26) * Math.PI / 2) : 1 - escalon(0.26, 1, t);
+  return f * V.caeF;
+}
+
+const mundo = (o, v) => v.setFromMatrixPosition(o.matrixWorld);
+// Baja la cadera 'm' metros dejando los pies donde están.
+export function bajarCadera(u, char, m) {
+  const B = u.B;
+  if (m < 0.003 || !B.pieL) return;
+  char.updateWorldMatrix(true, false);
+  u.pivote.updateMatrixWorld(true);
+  const patas = [[B.musloL, B.piernaL, B.pieL], [B.musloR, B.piernaR, B.pieR]].map((h) => {
+    const pie = mundo(h[2], new THREE.Vector3()), rod = mundo(h[1], new THREE.Vector3());
+    return { h, pie, rod, q: quatMundo(h[2], new THREE.Quaternion()) };
+  });
+  // bajar en el mundo, pasado a los ejes del padre de la cadera
+  quatMundo(B.hips.parent, _qp).invert();
+  B.hips.position.add(_a.set(0, -m, 0).applyQuaternion(_qp));
+  B.hips.updateMatrixWorld(true);
+  for (const { h, pie, rod, q } of patas) {
+    const sup = mundo(h[0], _a);
+    const polo = _b.copy(rod).sub(sup);
+    ik2(h[0], h[1], h[2], pie, polo);
+    // el pie conserva su apoyo
+    quatMundo(h[2].parent, _qp).invert();
+    h[2].quaternion.copy(_qp.multiply(q));
+    h[2].updateMatrixWorld(true);
+  }
+}
+// IK de dos huesos sin crear objetos: lleva la punta a 'destino' con la articulación hacia 'polo'.
+const _S = new THREE.Vector3(), _C = new THREE.Vector3(), _H = new THREE.Vector3(), _dir = new THREE.Vector3(), _per = new THREE.Vector3(), _cod = new THREE.Vector3();
+export function ik2(sup, inf, punta, destino, polo) {
+  mundo(sup, _S); mundo(inf, _C); mundo(punta, _H);
+  const l1 = _C.distanceTo(_S), l2 = _H.distanceTo(_C);
+  _dir.copy(destino).sub(_S);
+  const d = clamp(_dir.length(), 0.05, l1 + l2 - 1e-3);
+  _dir.normalize();
+  const cosA = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1);
+  _per.copy(polo).addScaledVector(_dir, -polo.dot(_dir));
+  if (_per.lengthSq() < 1e-8) _per.set(0, -1, 0);
+  _per.normalize();
+  _cod.copy(_S).addScaledVector(_dir, l1 * cosA).addScaledVector(_per, l1 * Math.sqrt(1 - cosA * cosA));
+  alinear(sup, _c.copy(_C).sub(_S), _d.copy(_cod).sub(_S));
+  mundo(inf, _C); mundo(punta, _H);
+  alinear(inf, _c.copy(_H).sub(_C), _d.copy(_S).addScaledVector(_dir, d).sub(_C));
+}
+// Gira un hueso (en el mundo) para que el vector a pase a apuntar como b.
+function alinear(bone, a, b) {
+  a.normalize(); b.normalize();
+  _e.crossVectors(a, b);
+  const s = _e.length();
+  if (s < 1e-6) return;
+  const ang = Math.atan2(s, a.dot(b));
+  _r.copy(_e).divideScalar(s);
+  rotar(bone, _r, ang);
+  bone.updateMatrixWorld(true);
+}
+
+// Levanta el cuerpo si en la mezcla de dos poses (al tirarse al piso y al levantarse) un pie queda debajo del suelo.
+export function noHundirPies(u, char) {
+  const B = u.B;
+  char.updateWorldMatrix(true, false);
+  u.pivote.updateMatrixWorld(true);
+  const piso = char.matrixWorld.elements[13];
+  let falta = 0;
+  for (const [h, alto] of [[B.pieL, 0.085], [B.pieR, 0.085], [B.dedosL, 0.035], [B.dedosR, 0.035]]) {
+    if (h) falta = Math.max(falta, piso + alto - h.matrixWorld.elements[13]);
+  }
+  if (falta > 0.002) u.pivote.position.y += falta;
+}
+
+// ---------- Golpe recibido ----------
+// dx, dz: hacia dónde empuja, en el mundo; fuerza de 0 a 1. Es un resorte: no corta ninguna otra animación.
+export function sacudir(char, dx, dz, fuerza = 0.6) {
+  const V = char.userData.vida;
+  if (!V) return;
+  const l = Math.hypot(dx, dz) || 1;
+  V.gvx += (dx / l) * fuerza * 7;
+  V.gvz += (dz / l) * fuerza * 7;
+}
+const G_W = 2 * Math.PI * 3.6, G_Z = 0.5;
+export function vidaGolpe(u, dt) {
+  const V = u.vida, B = u.B;
+  if (!V.gx && !V.gz && !V.gvx && !V.gvz) return;
+  const n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n;
+  for (let i = 0; i < n; i++) {
+    V.gvx += (-G_W * G_W * V.gx - 2 * G_Z * G_W * V.gvx) * h; V.gx += V.gvx * h;
+    V.gvz += (-G_W * G_W * V.gz - 2 * G_Z * G_W * V.gvz) * h; V.gz += V.gvz * h;
+  }
+  const g = Math.hypot(V.gx, V.gz);
+  if (g < 5e-4 && Math.hypot(V.gvx, V.gvz) < 5e-3) { V.gx = V.gz = V.gvx = V.gvz = 0; return; }
+  const ang = Math.min(g, 0.3);
+  _r.set(V.gz / (g || 1), 0, -V.gx / (g || 1));   // arriba × empuje: el torso se va hacia el empuje
+  _s.copy(_r);
+  rotar(B.spine1, _s, ang * 0.5);
+  rotar(B.spine2, _s, ang * 0.6);
+  rotar(B.head, _s, ang * 0.55);
+}

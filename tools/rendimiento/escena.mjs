@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url);
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PORT = 3000 + Math.floor(Math.random() * 900) + 50;
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
-const server = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
+const server = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, SF_PRUEBAS: '1', PORT: String(PORT) }, stdio: 'ignore' });
 process.on('exit', () => server.kill());
 await espera(900);
 const { chromium } = require('playwright');

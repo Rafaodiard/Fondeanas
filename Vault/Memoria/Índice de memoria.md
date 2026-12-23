@@ -41,4 +41,7 @@ Memoria secundaria del proyecto: decisiones, reglas y hechos que dijo Rafael. Un
 - [[Lobby con estilo]]: el pedido de mejorar cómo se ve el lobby y lo que se decidió (fuente Anton guardada en el repo, personajes de la sala en 3D, sin efectos caros).
 - [[Página de juegos (pedido)]]: el pedido de que la página principal sea una lista de juegos y Salto Final quede en su propia ruta, y lo que se decidió (2026-12-02).
 - [[Tienda pirata (pedido)]]: el pedido del acceso a la tienda pirata (1 en 500, tienda gratis 14 días) y lo que se decidió (por cofre, solo con cuenta, qué entra en "gratis").
-- [[Mejorar mucho el juego]]: el pedido de mejorar modelos, animaciones y jugabilidad con agentes que analicen, y las decisiones del frente del mundo (2026-12-22).
+- [[Mejora grande de personajes]]: el pedido del 2026-12-22 de mejorar muchísimo el juego, lo que encontró el análisis de personajes y animaciones y el orden de trabajo.
+- [[Mejora grande de interfaz y sonido]]: la parte de interfaz y sonido del pedido del 2026-12-22, lo que encontró el análisis y el orden de trabajo.
+- [[Mejora grande de la jugabilidad]]: el mismo pedido del 2026-12-22 en combate, construcción, movimiento, red y partida: qué encontró el análisis y el orden de trabajo.
+- [[Mejora grande del mundo]]: el mismo pedido del 2026-12-22 en el mapa: dirección de arte propia, qué se decidió y qué tiene que costar en compus flojas.

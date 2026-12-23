@@ -32,7 +32,7 @@ ok(C.listaOpciones().some((o) => o.id === 'sacudida') && C.opcion('sacudida') ==
 
 // ---------- 2) Navegador ----------
 console.log('Navegador');
-const server = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
+const server = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, SF_PRUEBAS: '1', PORT: String(PORT) }, stdio: 'ignore' });
 process.on('exit', () => server.kill());
 await espera(900);
 const { chromium } = require('playwright');

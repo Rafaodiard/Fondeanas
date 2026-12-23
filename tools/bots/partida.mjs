@@ -15,7 +15,7 @@ if (!totalValido(total) || total === 0 || !dificultadValida(dif)) {
   process.exit(1);
 }
 const PORT = 3000 + Math.floor(Math.random() * 900) + 50;
-const srv = spawn(process.execPath, ['server.js'], { cwd: raiz, env: { ...process.env, PORT, SF_BOTS_HASTA_EL_FINAL: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
+const srv = spawn(process.execPath, ['server.js'], { cwd: raiz, env: { ...process.env, SF_PRUEBAS: '1', PORT, SF_BOTS_HASTA_EL_FINAL: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
 // SF_BOTS_DEBUG=1 muestra qué hace cada bot cada 10 s
 srv.stdout.on('data', (d) => { if (process.env.SF_BOTS_DEBUG) process.stdout.write(String(d).split('\n').filter((l) => l.startsWith('[bot]')).map((l) => l + '\n').join('')); });
 let errores = '';

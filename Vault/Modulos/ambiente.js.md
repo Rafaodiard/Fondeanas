@@ -1,6 +1,6 @@
 # ambiente.js
 
-Volver a [[Inicio]] · lo usan [[main.js]] y [[mapa.html]] · pedido en [[Mejorar mucho el juego]]
+Volver a [[Inicio]] · lo usan [[main.js]] y [[mapa.html]] · pedido en [[Mejora grande del mundo]]
 
 Archivo: `public/js/ambiente.js` (2026-12-22). Luz, cielo y nubes de la isla en un solo lugar: el juego y el visor del mapa se ven igual.
 

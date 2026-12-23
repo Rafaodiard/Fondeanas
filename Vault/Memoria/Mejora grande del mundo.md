@@ -1,4 +1,4 @@
-# Mejorar mucho el juego
+# Mejora grande del mundo
 
 Volver a [[Índice de memoria]]
 

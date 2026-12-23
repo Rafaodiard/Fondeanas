@@ -22,7 +22,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const server = spawn(process.execPath, ['server.js'], {
   cwd: RAIZ, stdio: 'ignore',
-  env: { ...process.env, PORT: String(PORT), SF_DATOS: DATOS, SF_ADMIN_USUARIO: 'Admin', SF_ADMIN_CLAVE: 'clave-admin-123', SF_LIMITE_LOGIN: '1000' },
+  env: { ...process.env, SF_PRUEBAS: '1', PORT: String(PORT), SF_DATOS: DATOS, SF_ADMIN_USUARIO: 'Admin', SF_ADMIN_CLAVE: 'clave-admin-123', SF_LIMITE_LOGIN: '1000' },
 });
 let cerrado = false;
 const cerrar = () => { if (cerrado) return; cerrado = true; server.kill(); };

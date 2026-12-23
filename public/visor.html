@@ -38,6 +38,8 @@
   <input id="freno" type="range" min="0" max="1" step="0.05" value="0">
   <label>Velocidad: <span id="vtxt">0</span> m/s</label>
   <input id="vel" type="range" min="0" max="9.5" step="0.1" value="0">
+  <label>Hacia dónde camina: <span id="dtxt">0</span>° (0 adelante, 90 derecha, 180 atrás)</label>
+  <input id="dir" type="range" min="-180" max="180" step="5" value="0">
   <label>En la mano</label>
   <select id="mano">
     <option value="pico">Pico</option>
@@ -51,7 +53,7 @@
     <option value="">Nada (construcción)</option>
   </select>
   <label><input id="apunta" type="checkbox" style="width:auto"> Apuntando</label>
-  <div style="display:flex; gap:6px; margin-top:6px"><button id="recargar">Recargar (R)</button><button id="disparar">Disparar (F)</button></div>
+  <div style="display:flex; gap:6px; margin-top:6px"><button id="recargar">Recargar (R)</button><button id="disparar">Disparar (F)</button><button id="pegar">Recibir golpe</button></div>
   <label>Mirar arriba/abajo</label>
   <input id="pitch" type="range" min="-1.2" max="1.2" step="0.05" value="0">
   <label>Color de la ropa</label>
@@ -62,7 +64,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { setRigEnv } from './js/rig.js';
+import { setRigEnv, rigGolpeado } from './js/rig.js';
 import { loadAssets } from './js/assets.js';
 import { createCharacter, animateCharacter, setHeld, weaponAction, weaponShot } from './js/models.js';
 import { WEAPONS } from './js/items.js';
@@ -108,12 +110,13 @@ setRigEnv(renderer);
 const $ = (id) => document.getElementById(id);
 let pj = createCharacter($('color').value);
 scene.add(pj);
-const S = { estado: 'ground', vel: 0, mano: 'pico', apunta: false, pitch: 0, t: 0, vy: 0, dist: 0, caida: 0, giro: 0, freno: 0 };
+const S = { estado: 'ground', vel: 0, mano: 'pico', apunta: false, pitch: 0, dir: 0, t: 0, vy: 0, caida: 0, giro: 0, freno: 0 };
 const recargar = () => { if (WEAPONS[S.mano]) weaponAction(pj, 'reload', WEAPONS[S.mano].reload); };
 const disparar = () => { if (WEAPONS[S.mano]) { pj.userData.recoil = 1; weaponShot(pj, S.mano, S.apunta); } };
 window.VISOR = { S, get pj() { return pj; }, THREE, scene, camera, renderer, controls, golpe: () => { pj.userData.swing = 1; }, recargar, disparar };
 $('recargar').onclick = recargar;
 $('disparar').onclick = disparar;
+$('pegar').onclick = () => { const a = Math.random() * 6.28; rigGolpeado(pj, Math.sin(a), Math.cos(a), 0.8); };
 
 $('estado').onchange = (e) => {
   S.t = 0;
@@ -126,6 +129,7 @@ for (const [id, k, t] of [['caida', 'caida', 'ctxt'], ['giro', 'giro', 'gtxt'], 
   $(id).oninput = (e) => { S[k] = +e.target.value; $(t).textContent = S[k].toFixed(2); };
 }
 $('vel').oninput = (e) => { S.vel = +e.target.value; $('vtxt').textContent = S.vel.toFixed(1); };
+$('dir').oninput = (e) => { S.dir = +e.target.value; $('dtxt').textContent = S.dir; };
 $('mano').onchange = (e) => { S.mano = e.target.value; setHeld(pj, S.mano || null, '#4fa3ff'); };
 $('apunta').onchange = (e) => { S.apunta = e.target.checked; };
 $('pitch').oninput = (e) => { S.pitch = +e.target.value; };
@@ -159,10 +163,11 @@ function frame() {
     state = 'ground';
   } else pj.position.y = state === 'falling' ? 0.5 : 0;
   // el piso se mueve debajo para que se note si los pies patinan
-  S.dist += S.vel * dt;
-  floor.position.z = grid.position.z = (S.dist % 1);
+  const rad = S.dir * Math.PI / 180;
+  S.dx = ((S.dx || 0) - S.vel * Math.sin(rad) * dt) % 1; S.dz = ((S.dz || 0) + S.vel * Math.cos(rad) * dt) % 1;
+  floor.position.x = grid.position.x = S.dx; floor.position.z = grid.position.z = S.dz;
   animateCharacter(pj, state === 'baile' ? 'ground' : state, S.vel, dt, S.apunta && !!S.mano && S.mano !== 'pico' && S.mano !== 'item',
-    { air, vy: S.vy, pitch: S.pitch, dance: state === 'baile', caida: S.caida, giro: S.giro, freno: S.freno, desliz });
+    { air, vy: S.vy, vx: S.vel * Math.sin(rad), vz: S.vel * Math.cos(rad), pitch: S.pitch, dance: state === 'baile', caida: S.caida, giro: S.giro, freno: S.freno, desliz });
   controls.update();
   renderer.render(scene, camera);
   requestAnimationFrame(frame);

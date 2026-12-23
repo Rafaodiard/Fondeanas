@@ -1,0 +1,17 @@
+# cuerpoVivo.js
+
+Volver a [[Inicio]] · lo usa [[rig.js]] después del mezclador de clips
+
+Archivo: `public/js/cuerpoVivo.js` (2026-12-22). Capas de animación por código que van encima de los clips. El estado vive en `userData.vida` (`crearVida`).
+
+- **Hacia dónde se camina** (`moverVida`, `vidaPiernas`): con `x.vx` y `x.vz` (velocidad en los ejes del cuerpo: derecha, adelante) la cadera gira hasta `CADERA_MAX` (74°) hacia el lado que se camina y la columna devuelve el pecho a la mira. Pasados los 100° se camina para atrás (el ciclo va al revés) hasta volver a menos de 84°. Corriendo a fondo sin apuntar ni arma, el pecho se va la mitad con la cadera.
+- **Parado** los pies quedan clavados al girar la cámara; con más de 55° (o 12° y medio segundo quieto) dan un pasito y se acomodan (`V.pie`, `V.pisa`).
+- **Vaivén del pecho** (`prepararVaiven`, `vidaTorso`): cuánto giran `Spine1` y `Spine2` en cada ciclo de la locomoción, medido de los clips al cargar, sumado a las poses de arma, que son fijas. Apuntando, el 25 %.
+- **Ladeo**: hacia adentro de las curvas y al arrancar o frenar (lo aplica `inclinar` de [[rig.js]] sobre los pies).
+- **Caída de un salto** (`vidaCaida`, `bajarCadera`): la cadera baja hasta 15 cm y los pies quedan donde están con IK (`ik2`), sin cortar la carrera.
+- **Golpe recibido** (`sacudir`, exportada por [[rig.js]] como `rigGolpeado`): resorte en el torso y la cabeza hacia donde empuja. Lo dispara el mensaje `golpe` ([[Protocolo de red]]).
+- **Deslizarse**: `noHundirPies` levanta el cuerpo si en la mezcla de entrada o salida un pie queda bajo el piso.
+- `soltarHuesos` / `guardarHuesos`: antes de cada vuelta del mezclador los huesos tocados vuelven a su valor, porque three.js no reescribe un hueso si el clip no cambió y los giros se acumularían.
+- `rotar` y `quatMundo` giran huesos con cuaterniones, sin recalcular matrices.
+
+Pruebas: `node tools/animaciones/pruebas.mjs` (en Node, con los GLB: pesos, patinaje de los pies, pies clavados, puntería, golpe, caída y costo) y `node tools/animaciones/juego.mjs` (partida en el navegador con otro jugador por red).

@@ -1,6 +1,6 @@
 # terreno.js
 
-Volver a [[Inicio]] · lo usa [[world.js]] · pedido en [[Mejorar mucho el juego]]
+Volver a [[Inicio]] · lo usa [[world.js]] · pedido en [[Mejora grande del mundo]]
 
 Archivo: `public/js/terreno.js` (2026-12-22). Materiales del terreno, las calles y el agua. Solo en el cliente.
 

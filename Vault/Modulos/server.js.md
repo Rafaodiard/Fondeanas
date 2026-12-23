@@ -80,3 +80,12 @@ Archivo: `server.js` (raíz del repo). Se arranca con `npm start` (`node server.
 
 - `state`: `b` pasa por `baileValido(player.sk, msg.b)` ([[skins.js]]): solo un baile de la ruleta del jugador o el Paso Básico; se reenvía el id o `false`.
 - `skinsBot()` también le da a cada bot una ruleta de 6 bailes al azar. Ver [[Bailes]].
+
+## Robustez y límites (2026-12-22)
+
+- Cada mensaje, cada `tickSala`, los bots y los temporizadores van envueltos en `seguro` de [[validar.js]]; los campos se validan ahí. Mensajes de hasta 16 KB, 90 por segundo por conexión (240 seguidos) y chat 1 por segundo (5 seguidos).
+- `movimientoValido` frena los teletransportes: cada jugador junta metros a la velocidad máxima de su estado (`VEL_MAX`) y los gasta al moverse; si se pasa, no se acepta y le llega `corregir` con su posición. `darMargen` suma metros a quien recibe un empujón. `SF_PRUEBAS=1` lo apaga (lo usan las pruebas y las capturas). `saltarDelBus` pone la posición en la del bus.
+- `gastar` controla la cadencia por arma con lugar para tiros amontonados. `player.recarga` es un objeto por recarga: `sel`, tirar el arma o empezar otra la cortan.
+- `room.jugadoresInicio`: con cuántos empezó. El que se desconecta en medio de la partida queda eliminado (`cause: 'salio'`) y deja lo suyo.
+- `SF_ARMAS=1` arranca con las 5 primeras armas de [[items.js]] (2: desde la segunda), para probar.
+- Pruebas: `node tools/combate/servidor.mjs`; `tools/util_servidor.mjs` levanta el servidor y arma partidas para cualquier prueba por red.

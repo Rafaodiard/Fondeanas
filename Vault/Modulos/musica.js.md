@@ -10,6 +10,6 @@ Archivo: `public/js/musica.js` (2026-11-28). La música de cada baile, sintetiza
 - `eventos(id)`: el tema pasado a pasos con sus golpes y notas (se guarda). `frecuencia('A4')` → 440.
 - Agenda por adelantado (`ADELANTO` 0,12 s, cada 25 ms) para que el tempo no dependa de los cuadros.
 - `musica.tocar(id, { clave, vol })`: arranca el tema; si ya suena con esa `clave`, solo cambia el volumen. `musica.volumen(v)`, `musica.parar(prefijo?)` (con prefijo solo corta si la clave actual empieza así), `musica.sonando` (la clave o `null`).
-- Volumen: opción `musicaBailes` de [[controles.js]] × el volumen general (`salidaAudio()` de [[audio.js]] da el contexto y la ganancia maestra).
+- Volumen: opción `musicaBailes` de [[controles.js]] × el volumen general (`salidaAudio()` de [[audio.js]] da el contexto y el canal de los bailes).
 
 Lo usan [[vitrina.js]] (clave `vitrina:…`, al probar un baile en el menú) y [[main.js]] (claves `juego:yo:…` y `juego:<id del otro>:…`).

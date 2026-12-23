@@ -86,6 +86,11 @@ Ver [[calidad.js]] y [[Compus flojas]].
 
 - Al arrancar: `detectarEquipo()` y el nivel de arranque deciden el suavizado de bordes (solo en media y alta) y el dibujante pide la placa buena (`powerPreference: 'high-performance'`). `crearCalidad(...)` se arma después de los efectos; `avisoSinPlaca` muestra `#avisoPlaca` (una vez por sesión) si el navegador dibuja sin placa de video.
 - En cada cuadro: `calidad.medir(rawDt, enPartida)` (si cambia de nivel, `resize()`), y antes de dibujar `calidad.recortar(world, gruposRecorte)` y `calidad.antesDeDibujar`. `gruposRecorte`: cofres (no propios: el recorte los vuelve a prender), loot (alto = haz del arma), autos y los otros jugadores. Con el menú principal abierto (fondo opaco) no se dibuja el juego.
-- Jugadores: `o.vis` = está en el juego; `mesh.visible` además puede apagarlo el recorte. Disparos (`castRay`), música de bailes, espectar y marcas usan `o.vis`. A un jugador recortado a más de 15 m no se le llama `animateCharacter`.
+- Jugadores: `o.vis` = está en el juego; `mesh.visible` además puede apagarlo el recorte. Disparos (`castRay`), música de bailes, espectar y marcas usan `o.vis`. A un jugador recortado a más de 15 m no se le llama `animateCharacter` (se llama `rigSaltear`, para que sus tiros y recargas no aparezcan atrasados).
+- Los demás jugadores se animan a menos cuadros por segundo de lejos: todos hasta 30 m, 32 hasta 70 m, 16 hasta 140 m y 9 más allá (`o.animDt`). `vx` y `vz` salen de cómo se mueven y `pitch` y `k` de su `state`.
 - El contador de FPS dice también el nivel (`45 FPS · Media`). `mapa.update(..., NIVELES[nivel].miniHz)` redibuja el minimapa menos seguido en las calidades bajas.
 - `window.__game.calidad()` y `fijarOpcion` para las pruebas.
+
+## Sonido (2026-12-22)
+
+`crearSonidoJuego` ([[sonidoJuego.js]]) se llama en cada cuadro después del HUD (`sonido.update`) y se reinicia al volver a la sala y al empezar una partida. Los sonidos de los mensajes de red (`shot`, `swing`, `hitConfirm`, `chestOpen`, `structAdd`, `structDel`, `pzRota`, muertes y fin de partida) salen desde acá con su posición.
