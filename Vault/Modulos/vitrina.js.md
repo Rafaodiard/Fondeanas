@@ -30,3 +30,5 @@ Archivo: `public/js/vitrina.js` (2026-11-26). El personaje del menú parado en u
 - En la sala cada jugador tiene una pose fija según su `id` (vos, `Posa2`) y el que recién llega saluda una vez (si en ese momento entra otro y la fila se rearma, sigue el saludo por donde iba).
 - Las fotos de los trajes salen en `Posa3` (`ponerEnPose` lo deja ya acomodado).
 - `poses`: qué clip de pose tiene cada uno, para las pruebas.
+
+Desde el 2026-12-23, cuando el lienzo no se ve (en la partida) se achica a 1 × 1 y suelta su mapa de sombras; al volver al menú se rehace solo.

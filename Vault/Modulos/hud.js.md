@@ -17,3 +17,5 @@ Reglas: los nodos se crean una vez, solo se escribe lo que cambió, se anima con
 Pruebas: `node tools/hud/pruebas.mjs` (`PARTE=servidor` o `PARTE=pantalla`, `CAPTURAS=carpeta`, `ANCHO`, `ALTO`).
 
 Equipos (2026-12-23): `derribo(m, yo)` anota el derribo en la lista, `eliminaste(m, 'Derribaste a')`, `eliminado(m, yo, enEquipo)` muestra el puesto del equipo o cuántos siguen, `equipoFuera(m)` lo completa cuando cae el último y `fin` nombra al equipo ganador. Ver [[Equipos y derribado]].
+
+- `desafio(m)` (2026-12-23): aviso a la izquierda (`#desafioHud`) cuando avanza o se cumple un desafío del día ([[desafios.js]]); si llegan varios, van de a uno.

@@ -38,3 +38,13 @@ Esta nota es la parte de interfaz y sonido.
 **2026-12-23 · Claude (poses y dron)**
 
 - Con las animaciones nuevas del thread de personajes, el menú, la tienda y la sala muestran a los personajes posando en vez de parados, y el que entra a la sala saluda. El dron de eliminación tiene sonido propio.
+
+**2026-12-23 · Rafael**
+
+"ese es tu primer borrador, llevalo al limitee". Segunda pasada sobre toda la interfaz y el sonido.
+
+**2026-12-23 · Claude (segunda pasada: menú y carga)**
+
+- La pantalla de carga y el menú usan la isla de verdad de fondo, dibujada con el propio juego (`tools/portada/arte.mjs`). Son dos imágenes de 118 KB y 12 KB: la del menú ya viene desenfocada, para no gastar placa de video.
+- Desafíos del día ([[desafios.js]]), para que haya un motivo para jugar otra. Premios elegidos por Claude: 60, 90 y 150 pavos, más 100 por los tres; son números de `public/js/desafios.js`, fáciles de cambiar.
+- Solos, dúos o escuadrones se eligen desde el menú para la sala con amigos; antes solo dentro de la sala.

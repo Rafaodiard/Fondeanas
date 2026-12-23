@@ -154,6 +154,7 @@ Las contraseñas se guardan con scrypt y las sesiones como hash, todo lo que cam
 ```bash
 node tools/seguridad/cuentas.mjs # malas palabras, saldos, sesiones, contraseñas a lo bruto y permisos del admin
 node tools/cuentas/pruebas.mjs   # cuentas, tienda, probabilidades de las cajas, apuestas, admin, API y pavos por partida
+node tools/desafios/pruebas.mjs  # desafíos del día: sorteo, cuenta, premio, y el aviso en una partida de verdad
 node tools/menu/pruebas.mjs      # el menú en el navegador: crear cuenta, comprar, equipar, caja, cara o cruz, admin, sala de espera en 3D y partida
 node tools/skins/pruebas.mjs     # la vitrina de skins carga sin errores, los accesorios van en su lugar y cada baile se baila
 node tools/skins/laminas.mjs trajes hoja.jpg   # fotos de los trajes para mirarlos (también cara, torso, poses) y medir: triángulos y llamadas de cada uno
@@ -185,12 +186,14 @@ node tools/bailes/pruebas_navegador.mjs   # en el navegador: la ruleta con B, el
 
 ## Menú y sala de espera
 
-- **Pantalla de carga:** barra de avance y un consejo del juego mientras bajan los modelos; si algo falla, lo dice y ofrece recargar.
-- **Menú:** fondo azul con rayos de luz que giran, logo y botones con la fuente Anton (guardada en `public/fonts/`, no se baja de otro sitio). En *Jugar* tu personaje posa grande al medio (se gira arrastrando y, si lo tocás, saluda); a la izquierda tu nombre, tu **nivel** y tus números (victorias, eliminaciones y partidas), y a la derecha la tarjeta del modo, el botón **Jugar** (contra bots), **Jugar con amigos** y unirse con un código. El nivel sale de las estadísticas de la cuenta y es solo para mostrar.
+- **Pantalla de carga:** la isla con tres personajes, el bus y los paracaídas de fondo (una imagen de 118 KB sacada del juego), barra de avance y consejos que van cambiando; si algo falla, lo dice y ofrece recargar.
+- **Menú:** la isla de fondo, logo y botones con la fuente Anton (guardada en `public/fonts/`, no se baja de otro sitio). En *Jugar* tu personaje posa grande al medio (se gira arrastrando y, si lo tocás, saluda); a la izquierda tu nombre, tu **nivel** y tus números (victorias, eliminaciones y partidas), y a la derecha la tarjeta del modo (cuántos juegan y qué tan difíciles son los bots), el botón **Jugar** (contra bots), **Jugar con amigos** en solos, dúos o escuadrones, y unirse con un código. Abajo de tu perfil, los **desafíos del día** y lo destacado de la tienda. El nivel sale de las estadísticas de la cuenta y es solo para mostrar.
+- **Desafíos del día:** tres por cuenta, uno fácil, uno intermedio y uno difícil (abrir cofres, eliminar con escopeta, ganar…). Dan 60, 90 y 150 pavos, más 100 si hacés los tres, y la misma cantidad de XP. Cambian a la misma hora que la tienda. En la partida un aviso a la izquierda dice cuánto llevás. Los sortea, cuenta y paga el servidor.
 - **Sala de espera:** de fondo la isla y, adelante, los de la sala en 3D uno al lado del otro (hasta 5, vos al medio), cada uno con sus skins, su pose y su nombre arriba (👑 el anfitrión), y el que llega saluda; los lugares libres tienen un **+ Invitar** que copia el enlace. Abajo a la izquierda, el **chat de la sala**. A la derecha el código grande (tocalo para copiarlo), **Copiar enlace para invitar**, la lista de jugadores, los bots, **Empezar** y **Salir**, que vuelve al menú sin recargar la página. En la partida, *Salir de la partida* está en la pantalla de pausa.
 - En el celular las pestañas se deslizan de costado y el personaje queda arriba del panel. Si la compu tiene activado *reducir movimiento*, el fondo y los botones no se animan.
 
-![Menú: el personaje al medio, tu nivel y el botón Jugar](docs/lobby_menu.jpg)
+![Pantalla de carga con la isla y los personajes](docs/carga.jpg)
+![Menú: el personaje al medio, los desafíos del día y el botón Jugar](docs/lobby_menu.jpg)
 ![Sala de espera con los jugadores en 3D y el chat](docs/lobby_sala.jpg)
 
 ## El mapa
@@ -300,6 +303,10 @@ Para recorrer la isla sin jugar, con el servidor levantado abrí http://localhos
 
   ![Levantar a un compañero derribado](docs/equipos.jpg)
 
+- **Puertas.** Las 177 puertas de las casas arrancan cerradas y se abren y se cierran con un toque de **E**; corriendo contra una cerrada se abre de un empujón, con más ruido. Siempre se abren para el lado contrario al tuyo. Cerradas frenan balas, granadas, explosiones y la vista, así que sirven para esconderse y curarse. Una pared construida y editada con hueco de puerta también tiene su puerta, y la puede abrir cualquiera. Los derribados pueden abrirlas. Pruebas: `node tools/puertas/pruebas.mjs` y `node tools/puertas/navegador.mjs`.
+
+  ![Una puerta recién abierta](docs/puertas.jpg)
+
 - **Granadas.** La granada explota a los 2,6 segundos, rebota y hace hasta 100 de daño; lo que está detrás de una pared no lo recibe. La de impulso explota al tocar algo y manda a volar a todos los que están cerca (también al que la tiró), sin daño por la caída que viene después. Con el botón apretado se ve el arco de por dónde va a ir; al soltar se tira y con el otro botón te arrepentís.
 
 - **Suministros.** Cuando la tormenta empieza a cerrarse caen cajas en globo adentro de la próxima zona, marcadas en el mapa y con un haz de luz. Traen un arma épica o legendaria, curaciones, munición y materiales, y se abren manteniendo **E** 2,5 segundos. Si le tirás al globo, la caja cae de golpe.
@@ -334,7 +341,7 @@ Como en los battle royale del género:
 - **Apoyo y derrumbes:** una pieza nueva tiene que apoyarse en el suelo o en una estructura del mapa, o compartir un borde con otra construcción. Si se rompe lo que sostiene algo (una pieza tuya o una pieza del mapa), todo lo que deja de llegar al piso pasando de borde en borde se cae.
 - **Para construir rápido** (opciones en la pestaña Juego de la configuración): *Confirmar la edición al soltar la tecla* (prendida de fábrica: mantenés F, marcás y al soltar se confirma; un toque corto deja la edición abierta como antes), *Construir seguido manteniendo el clic* (prendida) y *Volver a la pared al entrar a construir* (apagada: Q vuelve a la última pieza). Si una rampa o un piso aparece donde estás parado, te sube arriba en vez de dejarte adentro.
 - **Edición** (F mirando una construcción tuya): aparece la grilla de la pieza y se marcan baldosas con clic (manteniendo apretado se marcan varias). F otra vez (o soltar F, si la mantuviste) confirma; clic derecho la deja como nueva. Una pieza editada sigue sosteniendo lo que tiene arriba.
-  - Pared (3×3): lo marcado se saca. Así se hacen puertas, ventanas, arcos o media pared, y se puede pasar y disparar por el hueco.
+  - Pared (3×3): lo marcado se saca. Así se hacen puertas (con hoja que se abre y se cierra), ventanas, arcos o media pared, y se puede pasar y disparar por el hueco.
   - Piso (2×2): lo marcado se saca y se cae por el hueco.
   - Rampa (3×3, vista desde arriba): se arrastra en la dirección en que tiene que subir, y si marcás solo una o dos columnas queda una rampa angosta.
   - Techo (2×2): las esquinas marcadas se levantan (una esquina, medio techo inclinado, o las cuatro para un techo plano alto).
@@ -408,6 +415,22 @@ node tools/controles/pruebas.mjs
 
 ## Rendimiento
 
+### Menos memoria y aviso cuando falta la placa (2026-12-23)
+
+Pensado para una compu con un i3 y 6 GB de RAM, donde la memoria de la placa sale de la misma RAM:
+
+- **Edificios** (`public/js/mallas.js`): los vértices ocupan 28 bytes en vez de 44 y las caras comparten los repetidos (1,1 millones en vez de 2). Además quedaban guardadas toda la partida unas listas de más de 200 MB que solo servían para armar el mapa. La imagen de los edificios es idéntica.
+- **Texturas a la mitad** en Baja, Muy baja y Mínima, o con 4 GB o menos según el navegador (`public/js/assets.js`): ocupan un cuarto. Se elige al abrir el juego.
+- El personaje del menú suelta su imagen y sus sombras durante la partida.
+- Los cofres y el loot que no se ven no recalculan su posición en cada cuadro.
+
+| Memoria de JavaScript en partida (Mínima, sin contar la placa) | Antes | Ahora |
+|---|---|---|
+| Objetos | 263 MB | 61 MB |
+| Mallas, sonidos y animaciones | 175 MB | 128 MB |
+
+**Brave y otros navegadores que esconden la placa:** el juego ya no depende solo del nombre. Le pregunta al navegador si está dibujando sin placa y, si no sabe cuál es, hace una prueba corta de dibujo. El aviso dice qué dirección abrir en cada navegador (`brave://settings/system`, `chrome://settings/system`…). También reconoce los nombres con marca en el medio, como "Radeon(TM) RX".
+
 ### Menos llamadas de dibujo (2026-12-23)
 
 - **Autos, bus y armas del piso en pocas mallas** (`public/js/fusion.js`): un auto venía partido en unas 50 mallas, una por color de cada parte; ahora son 7 (carrocería, vidrios, cuatro ruedas y volante). El bus son 6 y un arma del piso 2. Se ven igual.
@@ -430,7 +453,7 @@ Desde el 2026-12-01 el juego se adapta a la compu (`public/js/calidad.js`) y no 
 - **Calidad Automática (por defecto):** al abrir el juego mira qué placa de video tenés y arranca en un nivel acorde (placa integrada → Baja, dedicada → Alta). En la partida mide los FPS: si van por debajo de 40 baja un nivel solo, y si sobran (más de 57 durante 10 s) sube uno. Lo que aprendió queda guardado para la próxima vez. Si elegís un nivel a mano, se respeta.
 - **Niveles:** Alta (como siempre), Media (sombras más chicas), Baja (sin sombras), **Muy baja** y **Mínima** (además menos resolución, niebla más cerca, sin las nubes de cerca, menos partículas, cofres y loot solo de cerca y el minimapa se redibuja menos seguido). Con *Mostrar FPS* el contador dice en qué nivel estás.
 - **Lo que no se ve no se dibuja:** el terreno va en 36 trozos (antes era una sola malla de 180 mil triángulos que se dibujaba entera aunque miraras al piso), lo que queda más lejos que la distancia de dibujo no se dibuja, y los cofres, el loot, los autos y los otros jugadores se apagan si están fuera de la pantalla o **tapados** por paredes o el terreno (rayos desde la cámara, de a poco en cada cuadro). En Alta, eso no cambia ni un píxel de la imagen (lo revisa `tools/rendimiento/recorte.mjs`).
-- **Sin placa de video:** si el navegador dibuja por software (aceleración por hardware apagada, que da 0-10 FPS en cualquier compu) aparece un aviso con cómo prenderla: en Chrome o Edge, *Configuración → Sistema → Usar aceleración de gráficos cuando esté disponible*, y reiniciar el navegador. El juego también le pide al navegador la placa buena en las notebooks que tienen dos.
+- **Sin placa de video:** si el navegador dibuja por software (aceleración por hardware apagada, que da 0-10 FPS en cualquier compu) aparece un aviso con cómo prenderla: la dirección de los ajustes de ese navegador, prender la aceleración gráfica y reiniciarlo. El juego también le pide al navegador la placa buena en las notebooks que tienen dos.
 - Con el menú principal abierto no se dibuja la isla de fondo (el menú la tapa entera).
 
 Medido el 2026-12-01 en la nube (`node tools/rendimiento/escena.mjs`, mismos 11 lugares; GPU simulada por la CPU, sirve para comparar):
@@ -473,6 +496,7 @@ Para medir y revisar:
 ```bash
 node tools/rendimiento/escena.mjs       # llamadas de dibujo, triángulos y tiempo por cuadro en 10 pueblos y desde arriba
                                         # (DESGLOSE=1 separa por tipo de objeto, CALIDAD=alta|media|baja|muybaja|minima fija el nivel)
+node tools/rendimiento/equipo.mjs       # con qué calidad arranca cada compu, también si el navegador esconde la placa
 node tools/rendimiento/detalle.mjs      # el detalle según la distancia no cambia lo que se ve (CAPTURAS=carpeta guarda imágenes)
 node tools/rendimiento/recorte.mjs      # el recorte de lo que no se ve no cambia la imagen y la calidad automática baja y sube
 node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y huella (la vigente está en `Vault/Sistemas/Rendimiento.md`)
@@ -510,6 +534,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/musicaFondo.js`: la música de fondo (temas, arreglos y cuándo suena cada uno). `tools/audio/musica.mjs`: sus pruebas (`WAV=carpeta` guarda cada tema para escucharlo).
 - `public/js/punteria.js`: dispersión, retroceso, cadencia y cambio de arma del jugador propio. `public/js/proyectiles.js`: balas y cohetes que viajan. `public/js/lanzables.js`: cómo vuela y rebota una granada (la misma cuenta en el servidor y en el juego), `public/js/granadas.js`: el arco y las granadas en pantalla, `servidor/granadas.js`: tirarlas, explotar y empujar. `public/js/suministros.js` (dónde y cuándo caen, compartido), `public/js/suministros3d.js` (cómo se ven) y `servidor/suministros.js` (globo, abrir y qué traen): las cajas en globo. `tools/granadas/`: sus pruebas, contra el servidor (`pruebas.mjs`) y en el juego (`navegador.mjs`). `tools/combate/`: pruebas del servidor (`servidor.mjs`) y de las armas en el juego (`juego.mjs`).
 - `public/js/equipos.js`: modos de equipo y reglas del derribado (compartido). `servidor/equipos.js`: compañeros, derribar, levantar y puestos. `public/js/equipoJuego.js`: los compañeros en pantalla y el cartel de derribado. `tools/equipos/`: sus pruebas, contra el servidor (`pruebas.mjs`) y en el juego (`navegador.mjs`).
+- `public/js/puertas.js`: las puertas que se abren y se cierran, de la isla y de las construcciones (compartido con el servidor). `public/js/puertas3d.js`: su dibujo y el giro de la hoja. `tools/puertas/`: sus pruebas.
 - `public/js/efectos.js` (y `public/efectos.css`): efectos visuales del cliente: partículas (dos sistemas de puntos con tope), estelas de las balas, fogonazos, impactos, explosiones, polvo, escombros, brillos, sacudida de cámara, daño direccional, poca vida y todo lo de la tormenta (pared con shader, bruma violeta, viñeta, motas, relámpagos, sonido, aviso y anuncio). `tools/efectos/pruebas.mjs`: sus pruebas (necesitan Playwright).
 - `public/js/musica.js`: la música de cada baile, sintetizada al tempo de su animación. `public/js/ruletaBailes.js`: la ruleta de bailes de la partida. `tools/bailes/`: sus pruebas.
 - `public/models/*.glb`: modelos 3D hechos en Blender (personaje, `cuerpos.glb` con el cuerpo femenino y las complexiones, `ropa.glb` con las prendas, bus volador, auto, paracaídas, armas y pico, cofre y objetos del piso). El color de la ropa y de las rarezas se tiñe en el juego.
@@ -541,6 +566,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/menu.js`: el menú con cuentas (tienda, casillero, cajas, apuestas, admin) y quién lleva la vitrina a la sala de espera. `public/js/vitrina.js`: el personaje del menú, los de la sala de espera en 3D (modo sala) y las fotos de las tarjetas.
 - `public/fonts/`: la fuente Anton de los títulos y botones (licencia OFL en `OFL-anton.txt`). `public/menu.css`: todo el estilo de la pantalla de carga, el menú, la tienda, las cajas y la sala. `public/style.css`: lo que queda en común (base, miras, HUD del auto, configuración y ruleta de bailes).
 - `public/js/pirata.js` y `public/pirata.css`: la tienda pirata (medalla, cartel en la partida, pantalla de reclamar, tienda gratis).
+- `public/js/desafios.js`: catálogo de los desafíos del día. `servidor/desafios.js`: los sortea, los cuenta y paga el premio.
 - `servidor/cuentas.js`: cuentas, pavos, skins, tienda (y tienda pirata), cajas, apuestas y admin. `servidor/api.js`: la API `/api/*`. `servidor/almacenPg.js`: guardar en Postgres con `DATABASE_URL`. `servidor/nombres.js`: limpia los nombres y frena las malas palabras.
 - `public/js/controles.js`: registro central de acciones y teclas (con contexto: siempre, combate, construcción o vehículo) y de las opciones del juego, guardados en `localStorage`. Cualquier control u opción nueva se agrega acá con `registrarAccion` / `registrarOpcion`.
 - `public/js/configuracion.js`: el panel de configuración (pestañas Juego, Video, Sonido y Controles).

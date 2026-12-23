@@ -63,7 +63,7 @@ ok(totalValido(12) && !totalValido(13) && dificultadValida('dificil') && !dificu
     Object.assign(p.bot, { enBus: false, p: { ...desde }, piensaEn: Infinity, meta: { tipo: 'cofre', clave: 'c' + c.idx, idx: c.idx, punto: { x: c.x, y: c.y, z: c.z } } });
     let abierto = false;
     const ctx = {
-      dt: 0.05, handleGame: (r, q, m) => { if (m.t === 'chest' && m.idx === c.idx) { abierto = true; r.chests[m.idx].open = true; } },
+      dt: 0.05, handleGame: (r, q, m) => { if (m.t === 'puerta') r.world.puertas.poner(m.id, 1); if (m.t === 'chest' && m.idx === c.idx) { abierto = true; r.chests[m.idx].open = true; } },
       broadcast: () => {}, stormAt: (st) => st.phases[0], busPos: () => ({ x: 0, y: 260, z: 0 }),
     };
     let t = 0;
