@@ -187,8 +187,8 @@ const server = http.createServer((req, res) => {
 const rooms = new Map();
 let isla = null; // la isla entera, sin tocar: cada partida juega en una copia. Se arma apenas abre el servidor
 const islaLista = () => (isla ||= new World(0, ISLAND_SIZE));
-// Islas chicas (pocos jugadores, ver zonaJuego.js): se arman al empezar la partida (tardan unos 150 ms) y se guardan las
-// últimas por si vuelve a tocar la misma.
+// Islas chicas (pocos jugadores, ver zonaJuego.js): se arman al empezar la partida (tardan unos 150 ms). Se guardan
+// solo las 2 últimas (cada una ocupa de 10 a 20 MB) por si vuelve a tocar la misma.
 const islasChicas = new Map();
 function mundoPara(mapa) {
   if (!mapa.isla) return islaLista().copia();
@@ -197,7 +197,7 @@ function mundoPara(mapa) {
   if (!w) {
     w = new World(0, ISLAND_SIZE, mapa.isla);
     islasChicas.set(clave, w);
-    if (islasChicas.size > 6) islasChicas.delete(islasChicas.keys().next().value);
+    if (islasChicas.size > 2) islasChicas.delete(islasChicas.keys().next().value);
   }
   return w.copia();
 }
