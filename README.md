@@ -256,7 +256,9 @@ Para recorrer la isla sin jugar, con el servidor levantado abrí http://localhos
 
 - **Efectos en todo el juego:** las balas dejan estelas que viajan hasta donde pegan, cada tiro tiene fogonazo y cada impacto chispas y polvo del color de lo que golpeaste (azules si le pegás al escudo de alguien, amarillas en la cabeza). Las explosiones tienen bola de fuego, humo, chispas y sacuden la cámara si estás cerca; los cohetes dejan estela de humo. Al construir sale polvo de la base, al romper algo saltan pedazos y polvo, al juntar loot brilla del color del objeto, al aterrizar se levanta polvo (o salpica el agua), al correr sale polvito de los pasos, al curarte o ponerte escudo suben brillitos, y el que es eliminado se desarma en luz de su color. En pantalla: arcos rojos que marcan de dónde te pegaron y bordes rojos que laten con poca vida. Todo está pensado para no pesar: las partículas son dos dibujos por cuadro con tope fijo y las estelas uno. En Configuración (Video) hay *Efectos visuales* (Altos / Bajos) y *Sacudida de cámara*. Las pruebas: `node tools/efectos/pruebas.mjs` (con `CAPTURAS=carpeta` guarda capturas).
 
-- Al morir, el jugador tira todo lo que tenía. También hay daño por caída, tormenta por fases, números de daño, killfeed, chat, modo espectador y sonidos sintetizados.
+- **Sonido que te ubica.** Los tiros, los pasos, los cofres, los autos y las construcciones suenan desde donde pasan: por el lado que corresponde, más bajos y más apagados de lejos. Cada arma, cada material y cada piso (pasto, arena, ruta, madera, piedra, metal, agua) tiene su propio sonido. Se oyen los pasos de los rivales cerca y el zumbido de un cofre cerrado, hay ambiente según la zona (viento, mar, pájaros, grillos) y sonidos distintos para pegar en el cuerpo, en el escudo y en la cabeza, romper el escudo, eliminar, ganar y perder. Todo se calcula en el navegador: no se descarga ningún archivo de audio. Pruebas: `node tools/audio/pruebas.mjs`.
+
+- Al morir, el jugador tira todo lo que tenía. También hay daño por caída, tormenta por fases, números de daño, killfeed, chat y modo espectador.
 
 ## Construcción
 
@@ -331,7 +333,7 @@ El panel tiene cuatro pestañas y todo se guarda en el navegador (`localStorage`
 
 - **Juego:** sensibilidad del mouse, sensibilidad apuntando y con mira telescópica, invertir el eje vertical, apuntar manteniendo o alternando, correr siempre, números de daño, las opciones de construcción (confirmar la edición al soltar, construir seguido, volver a la pared al entrar a construir), compartir tus marcas con la sala, zoom del minimapa (cerca, medio o lejos), y los bots de las salas que crees (hasta cuántos jugadores completan y su dificultad).
 - **Video:** calidad gráfica (Automática por defecto, Mínima, Muy baja, Baja, Media o Alta; ver [Calidad automática](#calidad-automática-y-compus-flojas)), resolución 3D, campo de visión, color de la mira, contador de FPS, efectos visuales (altos o bajos: menos partículas) y sacudida de cámara.
-- **Sonido:** volumen general y música de los bailes.
+- **Sonido:** volumen general y, por separado, efectos, ambiente, interfaz y música de los bailes. Se escuchan mientras movés el deslizador.
 - **Controles:** cambiar cualquier tecla. Si elegís una que ya usaba otra acción, se la saca a esa y te avisa. Una tecla puede repetirse entre combate y construcción (por ejemplo, R recarga y en modo construcción gira la rampa) porque no se usan a la vez. Lo mismo con los controles del auto (grupo *Vehículos*): solo valen sentado en un auto, así que repiten las de a pie.
 
 Las pruebas del registro de controles y opciones:
@@ -420,7 +422,10 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/items.js`: armas, rarezas, munición, consumibles y materiales, y el punto débil del pico (`PUNTO_DEBIL`) (lo usan el cliente y el servidor).
 - `public/js/golpes.js`: daño visible en el cliente: grietas encima de las piezas dañadas (shader procedural), barra de vida de lo que golpeás o mirás y el punto débil del pico (círculo, crítico, número, aro y sonido). El servidor elige el punto débil y decide si un golpe fue crítico.
 - `tools/golpes/pruebas.mjs`: pruebas del punto débil y la vida de lo dañado contra el servidor de verdad (por WebSocket): `node tools/golpes/pruebas.mjs`.
-- `public/js/audio.js`: efectos de sonido sintetizados (también los de la tormenta: ruido y viento en loop, golpe, trueno, entrar y salir, y el aviso de que se cierra).
+- `public/js/sonidos.js`: el banco de sonidos: más de 100 efectos hechos por código (sin archivos de audio), que se calculan una sola vez al entrar.
+- `public/js/audio.js`: el motor de sonido: reproduce los sonidos del banco según de dónde vienen y a qué distancia, con un volumen por canal (efectos, ambiente, interfaz, música y bailes) y un tope de sonidos a la vez para compus flojas.
+- `public/js/sonidoJuego.js`: los sonidos que salen de lo que pasa en la partida: pasos según el piso (también los de los demás), recarga por etapas, bus, cofres cercanos y ambiente de cada zona. `public/js/sonidoMenu.js`: los sonidos de los botones del menú y la configuración.
+- `tools/audio/pruebas.mjs`: pruebas del sonido (`PARTE=banco` o `PARTE=partida` para correr una mitad; `WAV=carpeta` guarda los sonidos para escucharlos).
 - `public/js/efectos.js` (y `public/efectos.css`): efectos visuales del cliente: partículas (dos sistemas de puntos con tope), estelas de las balas, fogonazos, impactos, explosiones, polvo, escombros, brillos, sacudida de cámara, daño direccional, poca vida y todo lo de la tormenta (pared con shader, bruma violeta, viñeta, motas, relámpagos, sonido, aviso y anuncio). `tools/efectos/pruebas.mjs`: sus pruebas (necesitan Playwright).
 - `public/js/musica.js`: la música de cada baile, sintetizada al tempo de su animación. `public/js/ruletaBailes.js`: la ruleta de bailes de la partida. `tools/bailes/`: sus pruebas.
 - `public/models/*.glb`: modelos 3D hechos en Blender (personaje, bus volador, auto, paracaídas, armas y pico, pino, árbol, roca, cofre y objetos del piso). El color de la ropa y de las rarezas se tiñe en el juego.

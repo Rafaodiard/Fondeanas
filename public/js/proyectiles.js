@@ -6,7 +6,7 @@ import { WEAPONS } from './items.js';
 
 const PASO = 1 / 60;
 
-export function crearProyectiles({ scene, camera, fx, sfx, castRay, getMe, alPegar }) {
+export function crearProyectiles({ scene, camera, fx, sfx, castRay, alPegar }) {
   const vivos = [];
   const geoCohete = new THREE.CylinderGeometry(0.07, 0.11, 0.62, 10).rotateX(Math.PI / 2);
   const matCohete = new THREE.MeshStandardMaterial({ color: '#c9d3c0', emissive: '#ff8a2a', emissiveIntensity: 0.6, roughness: 0.5 });
@@ -54,7 +54,7 @@ export function crearProyectiles({ scene, camera, fx, sfx, castRay, getMe, alPeg
       b.m.position.copy(b.p);
       b.m.lookAt(_p.copy(b.p).add(b.v));
       if (b.def.rocket) fx.humoCohete(b.p, dt);
-      else if (!b.mio && !b.silbo && b.p.distanceTo(camera.position) < 6 && getMe()) { b.silbo = true; sfx.silbido?.(); }
+      else if (!b.mio && !b.silbo && b.p.distanceTo(camera.position) < 7) { b.silbo = true; sfx.balaCerca(b.p); }
     }
   }
   const reiniciar = () => { for (const b of vivos) scene.remove(b.m); vivos.length = 0; };

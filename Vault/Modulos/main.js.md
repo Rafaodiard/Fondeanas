@@ -90,3 +90,7 @@ Ver [[calidad.js]] y [[Compus flojas]].
 - Los demás jugadores se animan a menos cuadros por segundo de lejos: todos hasta 30 m, 32 hasta 70 m, 16 hasta 140 m y 9 más allá (`o.animDt`). `vx` y `vz` salen de cómo se mueven y `pitch` y `k` de su `state`.
 - El contador de FPS dice también el nivel (`45 FPS · Media`). `mapa.update(..., NIVELES[nivel].miniHz)` redibuja el minimapa menos seguido en las calidades bajas.
 - `window.__game.calidad()` y `fijarOpcion` para las pruebas.
+
+## Sonido (2026-12-22)
+
+`crearSonidoJuego` ([[sonidoJuego.js]]) se llama en cada cuadro después del HUD (`sonido.update`) y se reinicia al volver a la sala y al empezar una partida. Los sonidos de los mensajes de red (`shot`, `swing`, `hitConfirm`, `chestOpen`, `structAdd`, `structDel`, `pzRota`, muertes y fin de partida) salen desde acá con su posición.

@@ -2,30 +2,23 @@
 
 Volver a [[Inicio]]
 
-Archivo: `public/js/audio.js`. Efectos de sonido sintetizados con WebAudio, sin archivos de audio.
+Archivo: `public/js/audio.js`. El motor de sonido: reproduce los sonidos de [[sonidos.js]] (rehecho el 2026-12-22). No hay archivos de audio.
 
-- `ac()` crea el `AudioContext` la primera vez.
-- `noiseBuffer`, `burst` (ruido filtrado) y `tone` (tono con barrido) son los bloques base.
-- `SHOTS`: sonido por arma. `sfx`: objeto exportado con los efectos que usa [[main.js]]. `sfx.critico()`: golpe de pico en el punto débil ([[golpes.js]]).
-- `setVolumen(v)`: volumen general de 0 a 1 (ganancia maestra `0.35 × v`); lo llama [[main.js]] con la opción `volumen` de [[controles.js]].
-- Sonidos en loop (`loop`, `nivelLoop`): ruido filtrado que se crea una vez y solo cambia el volumen. `sfx.viento(v)` (viento de la caída libre, más fuerte en picada) y `sfx.deslizar(v)` (roce al deslizarse). Además `sfx.deslizarInicio()` y `sfx.paracaidasCierra()`; abrir el paracaídas usa `sfx.glider()`.
+## Volumen
 
-## Autos (2026-11-26)
+- `setVolumen(v)`: volumen general. `setCanal(nombre, v)`: volumen de un canal (`efectos`, `ambiente`, `interfaz`, `musica`, `bailes`). Los llama [[main.js]] con las opciones de [[controles.js]].
+- `salidaAudio()` da el contexto y el canal de los bailes para [[musica.js]]. `salidaMusica()` da el canal de música.
+- A la salida hay un compresor, para que muchos sonidos juntos no saturen.
 
-- `sfx.motor(v, rpm)`: dos osciladores (diente de sierra y cuadrada al doble) por un pasabajos; el tono y el filtro suben con `rpm`. Lo llama [[manejar.js]] cada cuadro: el auto propio a pleno, o el auto andando más cercano (hasta 50 m) más bajo.
-- `sfx.derrape(v)` (loop), `sfx.bocina(dist)`, `sfx.choque(fuerza, dist)`, `sfx.puerta()`, `sfx.turbo()`.
+## Posición
 
-## Marcas del mapa (2026-11-26)
+- `oyente({ camara, donde, max })`: desde dónde se escucha y cuántas voces a la vez como máximo (menos en calidades bajas).
+- `tocar(nombre, opts)`: con `pos` calcula el lado, el volumen y un filtro que apaga los agudos de lejos. Lo que está fuera de alcance no se reproduce. Con el tope lleno, entra lo más importante.
 
-- `sfx.marca()` (dos tonos que suben) al poner una marca y `sfx.quitarMarca()` (tono que baja) al sacarla. Los usa [[mapaHud.js]].
+## Lo que se usa desde el juego
 
-## Tormenta (2026-11-29)
+- `sfx`: un método por sonido (armas, golpes, escudo roto, recarga, cofres, autos, tormenta, tienda pirata, interfaz). `sfx.reload` devuelve una función que corta la recarga.
+- Continuos: motor, derrape, viento, deslizarse y tormenta reciben un nivel en cada cuadro; `sfx.callar()` apaga todos.
+- `estadoAudio()`: para las pruebas.
 
-- `sfx.tormenta(k, cerca)`: dos loops, ruido grave (pasabajos) y viento (pasabanda), según cuánto estás adentro (`k`) o qué tan cerca del borde desde la zona segura (`cerca`). Lo llama [[efectos.js]] cada cuadro.
-- `sfx.tormentaGolpe()` (zumbido eléctrico + golpe grave, una vez por segundo con el daño), `sfx.trueno(lejos)`, `sfx.entrarTormenta()`, `sfx.salirTormenta()` y `sfx.tormentaAvanza()` (cuando empieza a cerrarse). Ver [[Tormenta]].
-
-- `sfx.pirata()` (golpe grave, fanfarria que sube y campanitas) y `sfx.pirataReclamar()` (lluvia de monedas), con los ayudantes `campana(f)` y `brillo()`. Los usa [[pirata.js]] ([[Tienda pirata]]).
-
-## Bailes (2026-11-28)
-
-- `salidaAudio()` → `{ ctx, master }` (o `null`): el contexto y la ganancia maestra, para que [[musica.js]] conecte la música de los bailes al mismo volumen general.
+Pruebas: `node tools/audio/pruebas.mjs`. Lo usan [[main.js]], [[sonidoJuego.js]], [[sonidoMenu.js]], [[construir.js]], [[manejar.js]], [[mapaHud.js]], [[efectos.js]], [[golpes.js]] y [[pirata.js]].
