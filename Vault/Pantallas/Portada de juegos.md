@@ -17,6 +17,7 @@ Desde el 2026-12-02 la página principal (`/`) es una lista de juegos y Salto Fi
 1. Poner sus archivos en `public/juegos/<id>/` con su `index.html` (ruta `"/juegos/<id>/"`), o un HTML suelto en `public/` con `pagina` y una ruta sin barra final.
 2. Agregar su objeto en `JUEGOS` con una imagen en `public/portada/img/`.
 3. Correr `node tools/portada/pruebas.mjs`: revisa ids únicos, rutas, que la imagen y la página existan y que el servidor las sirva.
+4. Si tiene salas online, su servidor va en `servidor/juegos/<id>.js` y se anota en `servidor/juegos/indice.js` (ver [[Salas de los juegos]]).
 
 ## Volver desde el juego
 
