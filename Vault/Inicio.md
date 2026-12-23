@@ -71,6 +71,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[equipos.js]] | `public/js/equipos.js` | Solos, dúos y escuadrones, y las reglas del derribado (compartido) |
 | [[equipos.js (servidor)]] | `servidor/equipos.js` | Compañeros, derribar, levantar y puestos por equipo (solo servidor) |
 | [[equipoJuego.js]] | `public/js/equipoJuego.js` | Compañeros en pantalla, cartel de derribado y levantar |
+| [[puertas.js]] | `public/js/puertas.js`, `public/js/puertas3d.js` | Puertas que se abren y se cierran: reglas (compartido) y dibujo |
 | [[validar.js]] | `servidor/validar.js` | Valida lo que mandan los clientes y pone los límites (cadencia, mensajes, movimiento) |
 | [[desafios.js]] | `public/js/desafios.js`, `servidor/desafios.js` | Desafíos del día: catálogo, sorteo, cuenta y premios |
 | [[nombres.js]] | `servidor/nombres.js` | Limpia los nombres y frena las malas palabras |
@@ -108,7 +109,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 
 ## Sistemas del juego
 
-- [[Mapa de la isla]] · [[Mapa según los jugadores]] · [[Mapa y marcas]] · [[Estructuras rompibles]] · [[Daño visible y punto débil]] · [[Salas y partidas]] · [[Equipos y derribado]] · [[Bus, caída y paracaídas]] · [[Red y cortes de conexión]] · [[Moverse a pie]] · [[Deslizarse]] · [[Tormenta]] · [[Loot y rarezas]] · [[Armas y disparo]] · [[Granadas]] · [[Suministros]] · [[Construcción]] · [[Autos]] · [[Bots]] · [[Pico y recursos]] · [[Curación y escudo]] · [[Configuración y controles]] · [[Jugar online]] · [[Cuentas, tienda y skins (sistema)]] · [[Cuenta única y amigos]] · [[Tienda pirata]] · [[Rendimiento]] · [[Bailes]]
+- [[Mapa de la isla]] · [[Mapa según los jugadores]] · [[Mapa y marcas]] · [[Estructuras rompibles]] · [[Daño visible y punto débil]] · [[Salas y partidas]] · [[Equipos y derribado]] · [[Bus, caída y paracaídas]] · [[Red y cortes de conexión]] · [[Moverse a pie]] · [[Deslizarse]] · [[Tormenta]] · [[Loot y rarezas]] · [[Armas y disparo]] · [[Granadas]] · [[Suministros]] · [[Construcción]] · [[Puertas]] · [[Autos]] · [[Bots]] · [[Pico y recursos]] · [[Curación y escudo]] · [[Configuración y controles]] · [[Jugar online]] · [[Cuentas, tienda y skins (sistema)]] · [[Cuenta única y amigos]] · [[Tienda pirata]] · [[Rendimiento]] · [[Bailes]]
 
 ## Arte y herramientas
 
@@ -131,6 +132,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 - `tools/movimiento/pruebas.mjs`, `servidor.mjs` y `juego.mjs`: pruebas de moverse a pie y del daño por caída (ver [[movimiento.js]]).
 - `tools/granadas/pruebas.mjs` y `navegador.mjs`: pruebas de las granadas, los suministros y las explosiones (ver [[Granadas]]).
 - `tools/equipos/pruebas.mjs` y `navegador.mjs`: pruebas de los equipos, el derribado y levantar (ver [[Equipos y derribado]]).
+- `tools/puertas/pruebas.mjs` y `navegador.mjs`: pruebas de las puertas (ver [[Puertas]]).
 - `tools/caida/pruebas.mjs`: pruebas de la caída libre, el paracaídas y deslizarse (ver [[caida.js]]).
 - `tools/controles/pruebas.mjs`: pruebas del registro de controles y opciones (ver [[controles.js]]).
 - [[render.yaml]]: el Blueprint de Render (plan gratis) y sus variables. Pruebas: `node tools/hosting/pruebas.mjs` (ver [[hosting.js]]).

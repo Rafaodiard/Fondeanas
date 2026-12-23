@@ -6,6 +6,8 @@ import './planosDetalle.js'; // suma sus planos a PLANOS
 import { PLANOS, Plano, piezasDe, vecinasDe, sinApoyo } from './planos.js';
 import { PUEBLOS, RUTAS, RIO, SUELTOS, TELEFERICO, DETALLES } from './isla.js';
 import { Solidos, STEP } from './colision.js';
+import { Puertas, puertaDePared } from './puertas.js';
+import { Puertas3d } from './puertas3d.js';
 import { sueloAuto, empujarDeAuto, COLORES } from './autos.js';
 import { superficie, cajasPieza, DEBAJO, ESCALON_PARED } from './construccion.js';
 import { makeStructMesh, empezarObra, avanzarObra, liberar } from './construccion3d.js';
@@ -102,6 +104,7 @@ export class World {
     this.cacti = [];
     this.signs = [];
     this.autoSpawns = []; // autos manejables estacionados en las calles {x, y, z, yaw, color}
+    this.puertas = new Puertas(); // hojas que se abren y se cierran (puertas.js)
     this.dinamicos = []; // cosas que se mueven y chocan (autos, ver autos.js): suelo y empuje
     this.layout();
   }
@@ -118,6 +121,7 @@ export class World {
     const conCirculo = (l) => l.map((o) => ({ ...o, circle: circ.get(o.circle) }));
     w.trees = conCirculo(this.trees); w.rocks = conCirculo(this.rocks); w.cacti = conCirculo(this.cacti);
     w.chestSpots = this.chestSpots.map((c) => ({ ...c }));
+    w.puertas = this.puertas.copia();
     w.structs = new Map(); w.celdas = new Map(); w.obras = new Set();
     w.structMeshes = []; w.dinamicos = []; w.solidMeshes = []; w.camMeshes = [];
     return w;
@@ -456,6 +460,11 @@ export class World {
       const [cx, cz] = rot2(cy.x, cy.z, r);
       dePieza(this.sol.addCyl(x + cx, z + cz, cy.r, base + cy.y0, base + cy.y1, name), cy.g);
     }
+    for (const { g, ...d } of P.puertas || []) {
+      const [hx, hz] = rot2(d.hx, d.hz, r), pz = ids.get(g) ?? -1;
+      if (pz >= 0) (this.piezas[pz].puertas ||= []).push(this.puertas.porId.size);
+      this.puertas.agregar({ ...d, id: this.puertas.porId.size, pz, hx: x + hx, hz: z + hz, y0: base + d.y0, y1: base + d.y1, u: rot2(d.u[0], d.u[1], r).map(Math.round), n: rot2(d.n[0], d.n[1], r).map(Math.round) });
+    }
     for (const l of P.loot) { const [lx, lz] = rot2(l.x, l.z, r); this.lootSpots.push({ x: x + lx, y: base + l.y, z: z + lz }); }
     for (const g of P.signs || []) { const [lx, lz] = rot2(g.x, g.z, r); this.signs.push({ ...g, x: x + lx, y: base + g.y, z: z + lz, r, pz: ids.get(g.g) ?? -1 }); }
     for (const ch of P.chests) { const [lx, lz] = rot2(ch.x, ch.z, r); this.chestSpots.push({ x: x + lx, y: base + ch.y, z: z + lz, rot: ((ch.rot + r) * Math.PI) / 2 }); }
@@ -472,6 +481,7 @@ export class World {
     for (const s of pz.solids) this.sol.remove(s);
     if (this.lotePz) { this.lotePz.get(id)?.ocultar(id); for (const L of this.lotesChoque) L.ocultar(id); }
     this.ocultarCarteles(id);
+    if (pz.puertas) for (const p of pz.puertas) { const d = this.puertas.quitar(p); if (d) this.puertas3d?.sacar(d); }
     return pz;
   }
 
@@ -1147,6 +1157,7 @@ export class World {
       }
       L.plano(p.P, M, { jitter: (rand() - 0.5) * 0.04, piezaDe });
     }
+    this.puertas3d = new Puertas3d(scene, this, mats);
     this.mallasFinas = [];
     for (const L of chunks.values()) for (const m of L.meshes(mats)) {
       scene.add(m);
@@ -1448,6 +1459,7 @@ export class World {
     s.e = s.e || 0;
     s.boxes = cajasPieza(s);
     this.structs.set(s.key, s);
+    this.puertaStruct(s);
     const c = `${s.i},${s.j}`;
     if (this.celdas.has(c)) this.celdas.get(c).push(s); else this.celdas.set(c, [s]);
     if (this.scene) this.mallaStruct(s, s.crece || 0);
@@ -1457,6 +1469,7 @@ export class World {
     if (s.mesh) { this.scene.remove(s.mesh); this.structMeshes.splice(this.structMeshes.indexOf(s.mesh), 1); liberar(s.mesh); }
     s.mesh = makeStructMesh(s);
     s.mesh.userData.structKey = s.key;
+    if (s.mesh.userData.hoja) s.mesh.userData.hoja.rotation.y = -(this.puertas.porId.get(s.key)?.a || 0) * Math.PI / 2;
     this.scene.add(s.mesh);
     this.structMeshes.push(s.mesh);
     if (crece > 0) { empezarObra(s.mesh, s, s.obra || crece, crece); this.obras.add(s); }
@@ -1470,6 +1483,7 @@ export class World {
     if (s.type === 'rampa' && Number.isInteger(dir)) s.dir = dir;
     s.boxes = cajasPieza(s);
     s.caja = null;
+    this.puertaStruct(s);
     if (this.scene) {
       const falta = s.mesh?.userData.obra ? Math.max(0, (s.mesh.userData.obra.fin - performance.now()) / 1000) : 0;
       this.mallaStruct(s, falta);
@@ -1477,9 +1491,16 @@ export class World {
     return s;
   }
 
+  // Hoja de una pared construida con hueco de puerta. Si ya tenía una en el mismo lugar, queda como estaba.
+  puertaStruct(s) {
+    const antes = this.puertas.quitar(s.key), d = puertaDePared(s);
+    if (d) this.puertas.agregar({ ...d, a: antes?.col === d.col ? antes.a : 0 });
+  }
+
   removeStruct(key) {
     const s = this.structs.get(key);
     if (!s) return;
+    this.puertas.quitar(key);
     this.structs.delete(key);
     const c = `${s.i},${s.j}`, l = this.celdas.get(c);
     if (l.length > 1) l.splice(l.indexOf(s), 1); else this.celdas.delete(c);
@@ -1521,6 +1542,15 @@ export class World {
         const dx = pos.x - x, dz = pos.z - z, d = Math.hypot(dx, dz);
         if (d > 1e-9 && choque({ key: s.key }, dx / d, dz / d)) { pos.x = x; pos.z = z; }
       }
+    });
+    // puertas cerradas (el auto las trata como la pared que las sostiene)
+    this.puertas.cerca(pos.x, pos.z, radius + 0.1, (d) => {
+      if (d.a) return;
+      if (!choque) { pushOut(pos, d.cajas[0], radius, height); return; }
+      const x = pos.x, z = pos.z;
+      pushOut(pos, d.cajas[0], radius, height);
+      const dx = pos.x - x, dz = pos.z - z, l = Math.hypot(dx, dz);
+      if (l > 1e-9 && (d.key !== undefined ? choque({ key: d.key }, dx / l, dz / l) : d.pz >= 0 && choque({ pz: d.pz }, dx / l, dz / l))) { pos.x = x; pos.z = z; }
     });
     for (const d of this.dinamicos) if (d !== ignorar) empujarDeAuto(d, pos, radius, height);
   }
