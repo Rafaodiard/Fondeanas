@@ -75,6 +75,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[puertas.js]] | `public/js/puertas.js`, `public/js/puertas3d.js` | Puertas que se abren y se cierran: reglas (compartido) y dibujo |
 | [[validar.js]] | `servidor/validar.js` | Valida lo que mandan los clientes y pone los límites (cadencia, mensajes, movimiento) |
 | [[desafios.js]] | `public/js/desafios.js`, `servidor/desafios.js` | Desafíos del día: catálogo, sorteo, cuenta y premios |
+| [[trampas.js]] | `servidor/trampas.js` | Revisa que moverse, tirar y manejar sea posible (solo servidor) |
 | [[nombres.js]] | `servidor/nombres.js` | Limpia los nombres y frena las malas palabras |
 | [[navegacion.js]] | `servidor/navegacion.js` | Grillas de lugares pisables y rutas para que los bots caminen por el mapa (solo servidor) |
 | [[skins.js]] | `public/js/skins.js` | Catálogo de las 95 skins (84 cosméticas y 11 bailes), rarezas y precios (compartido) |

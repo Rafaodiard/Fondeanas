@@ -44,7 +44,7 @@ Los procesa `handle(m)` en [[main.js]]:
 - `matchEnd` puede traer `botsVivos`: la partida terminó porque no quedaba ninguna persona viva.
 
 - Tiros e inventario (2026-12-22): `shoot` lleva `n` (número de tiro) y cada impacto `{ pid, n, nh }` (perdigones y cuántos a la cabeza). `inv` lleva `nt` (el último tiro que contó el servidor): el cliente descuenta los que siguen en viaje. `sel` (`slot`): cambió lo que tiene en la mano, corta la recarga y el consumible.
-- `corregir` (`p`): el servidor no aceptó el movimiento, volver a esa posición. `lleno`: no se agarró porque el inventario está lleno y tiene el pico en la mano. `death` puede traer `cause: 'salio'` (se desconectó).
+- `corregir` (`p`): el servidor no aceptó el movimiento ([[trampas.js]]), volver a esa posición. `pavos` puede traer `tope: true` (llegó al máximo del día). `lleno`: no se agarró porque el inventario está lleno y tiene el pico en la mano. `death` puede traer `cause: 'salio'` (se desconectó).
 
 ## Carteles del HUD (2026-12-23)
 

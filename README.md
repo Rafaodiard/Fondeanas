@@ -69,7 +69,8 @@ Cada vez que se mergea algo a `main`, Render lo sube solo (`autoDeployTrigger: c
 | `DATABASE_URL` | Postgres donde se guardan las cuentas. Sin la variable van a `datos/cuentas.json`, que en Render se borra. Si está pero la base no responde, el servidor no arranca. | la de Neon |
 | `SF_ADMIN_USUARIO`, `SF_ADMIN_CLAVE` | Crean la cuenta admin al arrancar (ver [Cuentas, tienda y skins](#cuentas-tienda-y-skins)). | las que elijas |
 | `SF_JUGADORES_MAPA` | Fija para cuántos jugadores es el mapa (ver [el mapa según los jugadores](#mecánicas)), para probar. Sin la variable se cuentan las personas y los bots de la partida. | sin poner |
-| `SF_PRUEBAS` | `1` deja mover a un jugador de golpe a cualquier lado (lo usan las pruebas y las capturas). Sin la variable el servidor frena los teletransportes. | sin poner |
+| `SF_PRUEBAS` | `1` deja mover a un jugador de golpe a cualquier lado (lo usan las pruebas y las capturas). Sin la variable el servidor revisa cada movimiento (`servidor/trampas.js`). | sin poner |
+| `SF_CONEXIONES` | Conexiones de juego abiertas a la vez desde una misma dirección de internet (120 si no está; toda una escuela suele salir por la misma). | sin poner |
 | `SF_ARMAS` | `1` arranca cada partida con 5 armas y munición, para probar (otro número: empieza por esa arma de `items.js`; `7` trae las nuevas y las granadas). | sin poner |
 | `SF_TORMENTA` | Multiplica los tiempos de la tormenta, para probar el final sin esperar (`0.1` = diez veces más rápido). | sin poner |
 | `SF_WS_COMPRIMIR` | `1` comprime los mensajes del WebSocket (permessage-deflate): gastan unas 5 veces menos datos, pero en 0,1 CPU traba la partida. Apagado si no está. | sin poner |
@@ -131,8 +132,9 @@ Al abrir el juego podés **crear una cuenta** (arrancás con **1000 pavos**, la 
 - **Casillero:** equipar lo que tenés (también con doble clic) y vender (devuelve el 40 %; pide tocar dos veces). En la sala de espera, *Cambiar skins*.
 - **Cajas:** ruleta como en los shooters. Recluta (300), Arsenal (400, picos y envoltorios), Salvaje (600, monstruos, animales, robots y mochilas), Fiesta (350, solo bailes) y Leyenda (1200, de Rara para arriba). El menú muestra la probabilidad de cada rareza. Si sale una repetida, devuelve la mitad de lo que vale.
 - **Apuestas:** cara o cruz (de 10 a 2000 pavos, 50 y 50) y contrato (5 skins de una rareza por 1 de la siguiente).
-- **Pavos por partida:** 20 por jugar, 25 por eliminar a una persona, 10 por un bot (hasta 20), y 150 por ganar contra personas o 60 si eran solo bots.
+- **Pavos por partida:** 20 por jugar, 25 por eliminar a una persona, 10 por un bot (hasta 20), y 150 por ganar contra personas o 60 si eran solo bots. Ganar en menos de un minuto no da los de la victoria, y las partidas dan hasta 5000 pavos por día.
 - **Seguridad:** las contraseñas se guardan cifradas y no se aceptan las más comunes; probar contraseñas a lo bruto se frena por cuenta, sin bloquear al resto de la escuela (que sale a internet con la misma IP). Los nombres con malas palabras no se pueden registrar, y un invitado que lo intenta aparece como *Jugador NN* (la lista está en `servidor/nombres.js`). Si alguien se olvidó la contraseña, la cuenta admin le pone una nueva desde la pestaña *Admin*.
+- **Trampas en la partida:** el servidor revisa que nadie vuele, corra de más, se meta abajo del piso, pegue a través de una pared o una puerta cerrada, ni mande una bala a donde no iba; al que se mueve mal lo devuelve a donde estaba. Lo que no puede saber es si apunta un programa o si alguien modificó su navegador para ver a los demás a través de las paredes.
 - **Cuenta admin:** la crean las variables de entorno al arrancar (nunca hay una contraseña en el repo). Tiene la pestaña *Admin* para buscar usuarios y darles o sacarles pavos y skins (y darles un acceso a la tienda pirata, para probarla).
 - **Tienda pirata:** cada cofre que abrís en una partida con cuenta tiene **1 chance en 500** de darte el **acceso a la tienda pirata**. Aparece el cartel dorado *ACCESO PIRATA · ENCONTRASTE* con rayos y chispas, y el cofre larga un haz dorado que ve toda la sala. Al volver al menú se abre *¡Acceso a la tienda pirata desbloqueado!*: al tocar **Reclamar**, por **14 días** todo lo de tu tienda del día sale **gratis** (con la cuenta regresiva en la tienda). Se guarda en la cuenta y no se transfiere; lo reclamado gratis no se vende ni va a contratos; volver a sortear, las cajas y las apuestas siguen costando. Otro acceso con la tienda activa suma 14 días más.
 
@@ -153,6 +155,8 @@ Las contraseñas se guardan con scrypt y las sesiones como hash, todo lo que cam
 
 ```bash
 node tools/seguridad/cuentas.mjs # malas palabras, saldos, sesiones, contraseñas a lo bruto y permisos del admin
+node tools/seguridad/partida.mjs # trampas en la partida: volar, correr de más, tirar a través de paredes y pavos sin jugar; y que a quien juega bien no se lo frene
+node tools/seguridad/juego.mjs   # lo mismo en el navegador, con los controles prendidos: saltar del bus, aterrizar, correr y deslizarse
 node tools/cuentas/pruebas.mjs   # cuentas, tienda, probabilidades de las cajas, apuestas, admin, API y pavos por partida
 node tools/desafios/pruebas.mjs  # desafíos del día: sorteo, cuenta, premio, y el aviso en una partida de verdad
 node tools/menu/pruebas.mjs      # el menú en el navegador: crear cuenta, comprar, equipar, caja, cara o cruz, admin, sala de espera en 3D y partida
@@ -589,6 +593,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/pirata.js` y `public/pirata.css`: la tienda pirata (medalla, cartel en la partida, pantalla de reclamar, tienda gratis).
 - `public/js/desafios.js`: catálogo de los desafíos del día. `servidor/desafios.js`: los sortea, los cuenta y paga el premio.
 - `servidor/cuentas.js`: cuentas, pavos, skins, tienda (y tienda pirata), cajas, apuestas y admin. `servidor/api.js`: la API `/api/*`. `servidor/almacenPg.js`: guardar en Postgres con `DATABASE_URL`. `servidor/nombres.js`: limpia los nombres y frena las malas palabras.
+- `servidor/trampas.js`: revisa que lo que manda cada navegador (moverse, tirar, el auto) sea posible.
 - `public/js/controles.js`: registro central de acciones y teclas (con contexto: siempre, combate, construcción o vehículo) y de las opciones del juego, guardados en `localStorage`. Cualquier control u opción nueva se agrega acá con `registrarAccion` / `registrarOpcion`.
 - `public/js/configuracion.js`: el panel de configuración (pestañas Juego, Video, Sonido y Controles).
 - `tools/controles/pruebas.mjs`: pruebas del registro de controles y opciones.
