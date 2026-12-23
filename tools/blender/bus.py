@@ -1,4 +1,4 @@
-# Bus volador de Salto Final (diseño propio): colectivo de línea retro de dos tonos con ala alta sobre el techo,
+# Bus volador de Fortnine (diseño propio): colectivo de línea retro de dos tonos con ala alta sobre el techo,
 # dos motores con hélices de cuatro palas, cola en cruz con derivas en las puntas, portaequipajes y luces.
 # Requiere armas_base.py ejecutado antes (usa sus herramientas: prisma, caja, torno, tubo, cortador, finalizar).
 # Medidas en metros, con el piso en z = 0 mientras se modela; el frente mira a +Y (en glTF queda -Z, como el juego).
@@ -536,7 +536,7 @@ def frente(A):
     # emblema con las iniciales
     torno(A, 'emblema', [(yf + 0.0, 0.0), (yf + 0.0, 0.12), (yf + 0.05, 0.12), (yf + 0.07, 0.1), (yf + 0.07, 0.0)],
           'Franja', eje='y', centro=(0, 1.62), segs=28, bisel=0.0)
-    texto(A, 'emblemaSF', 'SF', 'Cromo', 0.13, lambda u, v, w: Vector((-u, yf + 0.065 + w, 1.62 + v)), grosor=0.012,
+    texto(A, 'emblemaSF', 'F9', 'Cromo', 0.13, lambda u, v, w: Vector((-u, yf + 0.065 + w, 1.62 + v)), grosor=0.012,
           offset=0.004)
 
     # paragolpes envolventes
@@ -548,12 +548,12 @@ def frente(A):
     paragolpes('paragolpesT', lambda p: p.y < Y0 + 0.9)
     # cartel de destino iluminado
     zc = (CARTEL[0] + CARTEL[1]) / 2
-    texto(A, 'letrero', 'SALTO FINAL', 'Letrero', 0.17,
+    texto(A, 'letrero', 'FORTNINE', 'Letrero', 0.17,
           lambda u, v, w: Vector((-u, superficie(Vector((-u, Y1, zc + v))).y - 0.03 + w, zc + v)),
           grosor=0.02, offset=0.006, espaciado=1.1)
     # patentes sobre los paragolpes
     caja(A, 'patente', (0, yf + 0.19, 0.98), (0.62, 0.03, 0.2), 'Crema', r=0.03, eje='y', bisel=0.004)
-    texto(A, 'patenteTxt', 'SF 007', 'Bajo', 0.12, lambda u, v, w: Vector((-u, yf + 0.205 + w, 0.98 + v)),
+    texto(A, 'patenteTxt', 'F9 007', 'Bajo', 0.12, lambda u, v, w: Vector((-u, yf + 0.205 + w, 0.98 + v)),
           grosor=0.008, resolucion=2)
     # limpiaparabrisas
     for s in (1, -1):
@@ -595,7 +595,7 @@ def costados(A):
                       'Aluminio')
     # letras a los costados
     for s in (1, -1):
-        texto(A, 'letras_%d' % s, 'SALTO FINAL', 'Crema', 0.46,
+        texto(A, 'letras_%d' % s, 'FORTNINE', 'Crema', 0.46,
               lambda u, v, w, s=s: Vector((s * (X1 + w), s * u + 0.1, 1.33 + v)), grosor=0.025, offset=0.012,
               espaciado=1.08)
     # escalón de la puerta
@@ -642,11 +642,11 @@ def cola(A):
     torno(A, 'escapeBoca', [(yt - 0.2, 0.085), (yt - 0.1, 0.085), (yt - 0.1, 0.06), (yt - 0.2, 0.06)], 'Bajo',
           eje='y', centro=(-1.25, 0.62), segs=12, bisel=0.0, cerrado=True)
     # letras traseras y patente
-    texto(A, 'letrasCola', 'SALTO FINAL', 'Pintura', 0.2,
+    texto(A, 'letrasCola', 'FORTNINE', 'Pintura', 0.2,
           lambda u, v, w: Vector((u, superficie(Vector((u, Y0, 2.12 + v))).y - w, 2.12 + v)), grosor=0.015,
           offset=0.006, espaciado=1.1)
     caja(A, 'patenteT', (0, yt - 0.19, 0.98), (0.62, 0.03, 0.2), 'Crema', r=0.03, eje='y', bisel=0.004)
-    texto(A, 'patenteTTxt', 'SF 007', 'Bajo', 0.12, lambda u, v, w: Vector((u, yt - 0.205 - w, 0.98 + v)),
+    texto(A, 'patenteTTxt', 'F9 007', 'Bajo', 0.12, lambda u, v, w: Vector((u, yt - 0.205 - w, 0.98 + v)),
           grosor=0.008, resolucion=2)
 
 
@@ -862,7 +862,7 @@ def empenaje(A):
         return 0
     superficie_sustentadora(A, 'deriva', est, 'z', mat_de, mats, t=0.12, curva=0.0, n=10)
     for k in (1, -1):
-        texto(A, 'derivaSF_%d' % k, 'SF', 'Pintura', 0.55,
+        texto(A, 'derivaSF_%d' % k, 'F9', 'Pintura', 0.55,
               lambda u, v, w, k=k: Vector((k * (0.1 + w), k * u - 5.0, Z1 + 0.85 + v)), grosor=0.02, offset=0.02)
     caja(A, 'destelloCola', (0, yb - 1.07 - 0.8, Z1 + 2.33), (0.1, 0.25, 0.1), 'Destello', r=0.04, eje='y', bisel=0.0)
     # estabilizador

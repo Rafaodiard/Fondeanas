@@ -1,5 +1,5 @@
 // Luz, cielo y nubes de la isla. Lo comparten el juego (main.js) y el visor del mapa (mapa.html), así los dos se ven igual.
-// Dirección de arte propia de Salto Final: tarde clara, sol cálido y bajo, sombras azuladas y nubes gordas de panza plana.
+// Dirección de arte propia de Fortnine: tarde clara, sol cálido y bajo, sombras azuladas y nubes gordas de panza plana.
 //
 // - Cielo: una cúpula que se dibuja detrás de todo. El horizonte tiene siempre el color de la niebla (la isla y el mar
 //   se funden con él) y las nubes lejanas salen de una sola textura armada al cargar: cuesta una lectura por píxel, así

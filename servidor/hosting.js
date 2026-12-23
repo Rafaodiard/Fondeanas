@@ -107,11 +107,11 @@ export function topeBots(totales, valor) {
 
 // ---------- Rutas de las páginas ----------
 // "/" es la portada con la lista de juegos (public/index.html) y cada juego vive en la ruta que dice
-// public/portada/juegos.js. Salto Final está en /salto-final (public/salto-final.html): sus archivos (js/, models/,
+// public/portada/juegos.js. Fortnine está en /salto-final (public/salto-final.html): sus archivos (js/, models/,
 // style.css…) siguen en la raíz de public/, por eso la dirección va SIN barra final ("/salto-final/" redirige) para
 // que las rutas relativas del HTML sigan apuntando a la raíz. Un juego nuevo con su propia carpeta
 // (public/juegos/<id>/index.html) anda solo con ruta "/juegos/<id>/".
-// Antes Salto Final estaba en "/": los links de invitación viejos (/?sala=ABCDE) siguen entrando a la sala.
+// Antes Fortnine estaba en "/": los links de invitación viejos (/?sala=ABCDE) siguen entrando a la sala.
 export const JUEGO_CON_SALAS = '/salto-final';
 
 // url: la ruta ya decodificada y sin "?…"; crudo: req.url tal cual (para conservar el "?…" al redirigir).

@@ -1,4 +1,4 @@
-# Modelos de las armas de Salto Final (diseños propios). Requiere armas_base.py ejecutado antes.
+# Modelos de las armas de Fortnine (diseños propios). Requiere armas_base.py ejecutado antes.
 # Medidas en metros. Origen = centro del puño derecho; cañón +Y, arriba +Z, derecha +X.
 # Las alturas comunes encajan con las poses del héroe: ánima a ~0.068 sobre el puño, guardamanos con la base
 # a ~0.03 y la mano izquierda a 0.26 adelante; la culata termina a no más de 0.235 detrás del puño.

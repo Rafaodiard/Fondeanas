@@ -1,4 +1,4 @@
-# Auto de Salto Final (diseño propio): hatchback compacto de tres puertas y cuatro asientos, con trompa corta,
+# Auto de Fortnine (diseño propio): hatchback compacto de tres puertas y cuatro asientos, con trompa corta,
 # faros envolventes, techo negro, alerón chico sobre el portón y llantas de seis rayos. Lo maneja el jugador.
 # Requiere armas_base.py y bus.py ejecutados antes (usa sus herramientas: torno, tubo, caja, prisma, malla, texto,
 # cilindro_corte, barrido_plano, acabado y finalizar).
@@ -375,7 +375,7 @@ def rueda(A, nombre, s):
     ob = malla(A, g + '_tacos', bm, 'Neumatico', liso=False, grupo=g)
     # letras en el flanco
     xo = s * (RUEDA_A / 2 + 0.003)
-    texto(A, g + '_marca', 'SALTO FINAL   ·   SALTO FINAL   ·', 'Goma', 0.032,
+    texto(A, g + '_marca', 'FORTNINE   ·   FORTNINE   ·', 'Goma', 0.032,
           lambda u, v, w: _flanco(u, v, w, xo, s), grosor=0.004, resolucion=2)
     A.piezas[-1] = (A.piezas[-1][0], g)
     # llanta: aro, rayos y taza (hacia afuera = s)
@@ -438,12 +438,12 @@ def trompa(A):
     # emblema
     torno(A, 'emblemaFrente', [(yf + 0.02, 0.0), (yf + 0.02, 0.07), (yf + 0.045, 0.065), (yf + 0.05, 0.0)],
           'Emblema', eje='y', centro=(0, zc + 0.07), segs=28, bisel=0.0)
-    texto(A, 'emblemaFrenteSF', 'SF', 'Cromo', 0.075, lambda u, v, w: Vector((-u, yf + 0.048 + w, zc + 0.07 + v)),
+    texto(A, 'emblemaFrenteSF', 'F9', 'Cromo', 0.075, lambda u, v, w: Vector((-u, yf + 0.048 + w, zc + 0.07 + v)),
           grosor=0.008, offset=0.003)
     # patente
     pz = q['zbot'] + 0.2
     caja(A, 'patenteD', (0, yf + 0.06, pz), (0.5, 0.02, 0.13), 'Patente', r=0.02, eje='y', bisel=0.003)
-    texto(A, 'patenteDTxt', 'SF 24', 'Junta', 0.085, lambda u, v, w: Vector((-u, yf + 0.07 + w, pz + v)),
+    texto(A, 'patenteDTxt', 'F9 24', 'Junta', 0.085, lambda u, v, w: Vector((-u, yf + 0.07 + w, pz + v)),
           grosor=0.006, resolucion=2)
     # antiniebla redondos en los costados del paragolpes
     for s in (1, -1):
@@ -459,13 +459,13 @@ def cola_auto(A):
     zc = (q['zbot'] + q['ztop']) / 2
     # portón: emblema, letras y patente
     caja(A, 'patenteT', (0, yt - 0.04, zc + 0.02), (0.5, 0.02, 0.13), 'Patente', r=0.02, eje='y', bisel=0.003)
-    texto(A, 'patenteTTxt', 'SF 24', 'Junta', 0.085, lambda u, v, w: Vector((u, yt - 0.05 - w, zc + 0.02 + v)),
+    texto(A, 'patenteTTxt', 'F9 24', 'Junta', 0.085, lambda u, v, w: Vector((u, yt - 0.05 - w, zc + 0.02 + v)),
           grosor=0.006, resolucion=2)
     caja(A, 'marcoPatente', (0, yt - 0.03, zc + 0.02), (0.56, 0.02, 0.19), 'Plastico', r=0.03, eje='y', bisel=0.003)
     y_l = AY0 + 0.06
     p, n = sup(-2.12, 2.95, 1)
-    texto(A, 'letrasCola', 'SALTO', 'Cromo', 0.07,
-          lambda u, v, w: Vector((u + 0.5, yt - 0.005 - w, q['ztop'] - 0.03 + v)), grosor=0.006, offset=0.002,
+    texto(A, 'letrasCola', 'FORTNINE', 'Cromo', 0.07,
+          lambda u, v, w: Vector((u + 0.39, yt - 0.005 - w, q['ztop'] - 0.03 + v)), grosor=0.006, offset=0.002,
           espaciado=1.15)
     # difusor y escape doble
     caja(A, 'difusor', (0, yt + 0.05, q['zbot'] - 0.02), (1.3, 0.16, 0.08), 'Plastico', r=0.03, eje='y', bisel=0.004)
