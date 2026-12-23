@@ -1,4 +1,5 @@
 // Personajes, bus, paracaídas, armas y objetos: usa los GLB hechos en Blender y, si alguno no cargó, modelos low-poly procedurales de respaldo.
+import { fundir, materialFundido, PAPEL } from './fusion.js';
 import * as THREE from 'three';
 import { cloneAsset } from './assets.js';
 import { hasRig, createRigCharacter, animateRig, placeGlider, placeParachute, weaponRig, rigAction, rigStopAction, rigShot } from './rig.js';
@@ -188,6 +189,9 @@ export function createBus() {
         };
       }
     });
+    // carrocería y hélices: cada una en una malla; sueltos quedan los vidrios (reflejan más) y las luces que titilan
+    const mat = materialFundido({ envMap: env, envMapIntensity: 0.8 });
+    for (const p of ['Carroceria', 'Helice_I', 'Helice_D'].map((n) => glb.getObjectByName(n)).filter(Boolean)) for (const m of fundir(p, `bus_${p.name}`, { aparte: ['Vidrio', 'Baliza', 'Destello'], material: mat })) m.castShadow = false;
     return g;
   }
 
@@ -248,17 +252,21 @@ export function createAuto(color) {
         propios.set(n, m);
       }
       o.material = propios.get(n);
-      o.castShadow = n !== 'Vidrio';
-      o.receiveShadow = true;
+      o.castShadow = false;
     });
-    u.mats = propios;
+    // todo lo opaco de cada parte (carrocería, cada rueda, volante) en una sola malla: un auto son 7 llamadas y no 50
+    const mat = materialFundido({ tinte: color, envMap: env, envMapIntensity: 0.8 });
+    const partes = ['Carroceria', 'Rueda_DI', 'Rueda_DD', 'Rueda_TI', 'Rueda_TD', 'Volante'].map((n) => glb.getObjectByName(n)).filter(Boolean);
+    for (const p of partes) fundir(p, `auto_${p.name}`, { aparte: ['Vidrio'], papeles: { Pintura: PAPEL.TINTE, LuzTrasera: PAPEL.FRENO }, material: mat });
+    u.mat = mat;
     for (const n of ['Rueda_DI', 'Rueda_DD', 'Rueda_TI', 'Rueda_TD']) {
       const r = glb.getObjectByName(n);
       if (r) { r.rotation.order = 'YXZ'; u.ruedas[n] = r; }
     }
     u.volante = glb.getObjectByName('Volante');
-    u.frenos = propios.get('LuzTrasera');
-    if (u.frenos) u.frenoBase = u.frenos.emissiveIntensity;
+    const { uFreno } = mat.userData.u;
+    u.frenos = { get emissiveIntensity() { return uFreno.value; }, set emissiveIntensity(v) { uFreno.value = v; } };
+    u.frenoBase = 1;
   } else {
     // respaldo: cajas
     const paint = std(color), dark = std('#22252b'), glass = std('#9ec9e8', { transparent: true, opacity: 0.45 });
@@ -279,6 +287,11 @@ export function createAuto(color) {
   }
   // auto quemado: todo oscuro y sin vidrios
   u.quemar = () => {
+    if (u.mat) {
+      u.mat.userData.u.uQuemado.value = 1;
+      g.traverse((o) => { if (o.isMesh && o.material.name === 'Vidrio') o.visible = false; });
+      return;
+    }
     g.traverse((o) => {
       if (!o.isMesh) return;
       const m = o.material.clone();

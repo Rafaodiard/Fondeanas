@@ -19,3 +19,5 @@ Archivo: `public/js/loot.js`. Todo lo que se ve del loot en el cliente: objetos 
 - [[main.js]]: `MODEL.cofre` / `MODEL.abrirCofre` para [[world.js]], `luzLoot` y `animarLoot` en `updateItems`. El mensaje `chestOpen` abre con animación; el snapshot al entrar, sin. `cofrePirata(g)` (2026-11-29): haz dorado de la [[Tienda pirata]] (`MODEL.cofrePirata`, `world.cofrePirata(idx)`).
 - [[iconos.js]]: `modeloObjeto` para las fotos de los consumibles.
 - [[mapa.html]] y [[loot.html]].
+
+Desde el 2026-12-23 `createItemMesh` y `createChest` ya no traen sus mallas de luces: `userData` guarda sus medidas y `dibujarLucesLoot(scene, items, cofres, t, camera)` las escribe en [[lucesLoot.js]]. Se llama después del recorte de [[calidad.js]] y antes de dibujar. Las armas del piso van juntadas con [[fusion.js]]. `modelosJuntos()` arma una vez esos modelos para que [[detalle.js]] los prepare en el menú.

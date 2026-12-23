@@ -10,7 +10,7 @@ import { sueloAuto, empujarDeAuto, COLORES } from './autos.js';
 import { superficie, cajasPieza, DEBAJO, ESCALON_PARED } from './construccion.js';
 import { makeStructMesh, empezarObra, avanzarObra, liberar } from './construccion3d.js';
 export { makeStructMesh };
-import { Lote, materialesMapa } from './mallas.js';
+import { Lote, materialesMapa, TANDAS } from './mallas.js';
 import { Bosque, ESPECIES, especieDe, geoChoque, geoRoca, geoCactus, materialPlanta, olvidarVegetacion } from './vegetacion.js';
 import { Pasto } from './pasto.js';
 import { materialTerreno, materialCalles, materialMar, materialRio, olvidarSuelos, VIA } from './terreno.js';
@@ -1130,7 +1130,7 @@ export class World {
     const chunks = new Map();
     const lote = (x, z) => {
       const k = `${Math.floor(x / CH)},${Math.floor(z / CH)}`;
-      if (!chunks.has(k)) chunks.set(k, new Lote());
+      if (!chunks.has(k)) chunks.set(k, new Lote({ tandas: true }));
       return chunks.get(k);
     };
     const M = new THREE.Matrix4(), R = new THREE.Matrix4();
@@ -1147,7 +1147,12 @@ export class World {
       }
       L.plano(p.P, M, { jitter: (rand() - 0.5) * 0.04, piezaDe });
     }
-    for (const L of chunks.values()) for (const m of L.meshes(mats)) scene.add(m);
+    this.mallasFinas = [];
+    for (const L of chunks.values()) for (const m of L.meshes(mats)) {
+      scene.add(m);
+      m.geometry.computeBoundingBox();
+      if (m.userData.tandas[0] < m.userData.tandas[2]) this.mallasFinas.push(m);
+    }
     // Malla invisible con los sólidos exactos: la usan los disparos y la cámara (cada triángulo sabe de qué pieza es).
     const hidden = new THREE.MeshBasicMaterial({ visible: false });
     const cols = new Map();
@@ -1168,6 +1173,19 @@ export class World {
       scene.add(m);
       this.solidMeshes.push(m);
       this.camMeshes.push(m);
+    }
+  }
+
+  // De lejos no se dibujan las partes de los edificios que ocuparían menos de PIXEL_FINO píxeles (molduras, patas de
+  // mesa, tornillos): con más resolución o con la mira puesta se ven desde más lejos. alto = píxeles de alto del dibujo.
+  detalleFino(camera, alto) {
+    const K = (alto / 2) / Math.tan((camera.fov * Math.PI) / 360) * (camera.zoom || 1) / PIXEL_FINO, p = camera.position;
+    const lejos = [TANDAS[1] * K, TANDAS[2] * K];
+    for (const m of this.mallasFinas || []) {
+      if (!m.visible) continue;
+      const d = m.geometry.boundingBox.distanceToPoint(p), t = m.userData.tandas;
+      const n = t[d > lejos[0] ? 0 : d > lejos[1] ? 1 : 2];
+      if (m.geometry.drawRange.count !== n) m.geometry.setDrawRange(0, n);
     }
   }
 
@@ -1577,6 +1595,7 @@ const COL = {
 
 // Zonas de ZONA_INST metros para las mallas instanciadas (árboles, arbustos, rocas): lista de índices por zona.
 const ZONA_INST = 200;
+const PIXEL_FINO = 1.6; // detalleFino: lo que mide menos que esto en pantalla no se dibuja
 const TROZO_TERRENO = 50; // celdas por lado de cada trozo de terreno (50 × 4 m = 200 m)
 function porZona(ids, de) {
   const zonas = new Map();
