@@ -8,6 +8,7 @@ import { iniciarMenu, sesion, ponerCuenta, avisoPavos, abrirSobreSala, colorDelJ
 import { clipBaile, EQUIPO_INICIAL } from './skins.js';
 import { crearRuleta } from './ruletaBailes.js';
 import { musica } from './musica.js';
+import { crearMusicaFondo } from './musicaFondo.js';
 import { hallazgo } from './pirata.js';
 import {
   WEAPONS, CONSUMABLES, AMMO, MATERIALS, MAT_ORDER, RARITIES, BUILD_COST, PICKAXE, SLOTS, GRID, DIRS, CHEST_HOLD, seRecogeSolo,
@@ -113,7 +114,7 @@ let calidad = null; // calidad.js (se crea cuando ya están los efectos)
 function aplicarOpciones() {
   if (calidad) { calidad.aplicar(); resize(); }
   setVolumen(opcion('volumen'));
-  setCanal('efectos', opcion('volEfectos')); setCanal('ambiente', opcion('volAmbiente')); setCanal('interfaz', opcion('volInterfaz'));
+  setCanal('efectos', opcion('volEfectos')); setCanal('ambiente', opcion('volAmbiente')); setCanal('interfaz', opcion('volInterfaz')); setCanal('musica', opcion('volMusica'));
   document.documentElement.style.setProperty('--mira', opcion('colorMira'));
   $('fps').classList.toggle('hidden', !opcion('fps'));
 }
@@ -408,6 +409,7 @@ function handle(m) {
         if (largo < (WEAPONS[m.w]?.range || 0) - 1 && to.distanceTo(camera.position) < 150) fx.impacto(to, null);
       }
       sfx.shot(m.w, { pos: from });
+      if (from.distanceTo(camera.position) < 70) musicaFondo.pelea();
       if (!WEAPONS[m.w]?.vel) sonido.disparoCerca(from, to); // las que viajan silban al pasar (proyectiles.js)
       break;
     }
@@ -420,6 +422,7 @@ function handle(m) {
     case 'swing': { const o = others.get(m.id); if (o) { o.mesh.userData.swing = 1; sfx.whiff(o.mesh.position); } break; }
     case 'boom': explosionFx(new THREE.Vector3().fromArray(m.at)); break;
     case 'hitConfirm':
+      musicaFondo.pelea();
       hud.golpe(m.mato ? 'baja' : m.head ? 'cabeza' : m.shield ? 'escudo' : 'cuerpo', m.roto);
       if (m.roto) sfx.escudoRoto(v3arr(m.pos));
       sfx.hit(m.head, m.shield);
@@ -512,7 +515,7 @@ function onInventory(m) {
   const prevHp = me.hp + me.shield;
   if (m.hp + m.shield < prevHp - 0.5) {
     ui.damage.classList.add('show'); clearTimeout(danioT); danioT = setTimeout(() => ui.damage.classList.remove('show'), 120);
-    if (!m.storm) { if (me.shield > 0 && m.shield <= 0) sfx.escudoRoto(); sfx.hurt(m.shield < me.shield && m.hp >= me.hp); }
+    if (!m.storm) { musicaFondo.pelea(); if (me.shield > 0 && m.shield <= 0) sfx.escudoRoto(); sfx.hurt(m.shield < me.shield && m.hp >= me.hp); }
   }
   if (m.storm) fx.danioTormenta(performance.now()); // el pulso violeta y el zumbido van una vez por segundo
   else if (m.from && m.hp + m.shield < prevHp) { const o = others.get(m.from); if (o) fx.danioDesde(o.mesh.position, me.pos); }
@@ -970,6 +973,19 @@ function actualizarBailes() {
   if (id) musica.tocar(id, { clave, vol }); else musica.parar('juego:');
 }
 
+// Música de fondo (musicaFondo.js): el menú y la sala, el vuelo en el bus y, si la partida arrancó con 5 o más, los
+// últimos 3 en pie. El resto de la partida va sin música, para oír los pasos.
+let vivosAhora = 99;
+const musicaFondo = crearMusicaFondo({
+  callada: () => !!musica.sonando,
+  momento() {
+    if (!room) return 'menu';
+    if (room.phase === 'lobby') return 'sala';
+    if (me.state === 'bus' && room.phase !== 'ended') return 'bus';
+    return room.phase === 'playing' && room.players.length >= 5 && vivosAhora <= 3 && me.state !== 'dead' ? 'final' : null;
+  },
+});
+
 // Solo se apunta con un arma en la mano (con el pico, objetos o construyendo, el clic derecho no hace zoom).
 function canAim() {
   const it = heldItem();
@@ -1316,6 +1332,7 @@ function tryShoot(it, def) {
     sendMsg({ t: 'shoot', n: nTiro, slot: me.sel, from: cm(muzzle), to: cm(mainEnd), hits: [...tally.values()] });
   }
   sfx.shot(it.w);
+  musicaFondo.pelea();
   punteria.tiro(it.w, t);
   updateSlots();
   if (it.mag === 0) setTimeout(startReload, 150);
@@ -1686,6 +1703,7 @@ let enAire = false; // el cartel del bus o de la altura está puesto
 function updateHud(t) {
   const alive = room.players.filter((p) => (p.id === myId ? me.state !== 'dead' && me.hp > 0 : others.get(p.id)?.info?.alive !== false && others.get(p.id)?.state !== 'dead')).length;
   hud.topes(alive, me.kills);
+  vivosAhora = alive;
   if (me.state === 'bus') {
     enAire = true;
     const left = (room.bus.start - t) / 1000;
@@ -1804,6 +1822,6 @@ window.__WEAPONS = ITEMS.WEAPONS;
 window.__game = {
   calidad: () => calidad, fijarOpcion,
   detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, fx, stormAt: (t) => (room?.storm ? stormAt(t ?? now()) : null), selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, autos, golpes, castRay, mapa, hud,
-  ruleta, empezarBaile, musica, punteria, proyectiles, updateMe,
+  ruleta, empezarBaile, musica, musicaFondo, punteria, proyectiles, updateMe,
   get room() { return room; }, get world() { return world; }, get abriendo() { return abriendo; },
 };

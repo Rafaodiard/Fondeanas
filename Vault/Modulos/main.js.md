@@ -105,3 +105,7 @@ Lo que se ve en la pantalla de la partida lo dibuja [[hud.js]] (`hud`). `updateS
 - `salirDeSala()` (`#btnSalirSala`) cierra la conexión y vuelve al menú sin recargar. `#btnSalirPartida`, en la pausa, sí recarga la página para soltar toda la partida.
 - `addChat(html, enSala)` escribe también en `#salaChat`; el chat de la sala usa el mismo mensaje `chat` que el de la partida.
 - `#btnEnlace` y los lugares libres copian el enlace con `?sala=CODIGO`.
+
+## Música de fondo (2026-12-23)
+
+`musicaFondo` ([[musicaFondo.js]]): `momento()` mira `room.phase`, `me.state` y `vivosAhora` (lo cuenta `updateHud`). `pelea()` se llama al disparar, al pegar, al recibir daño que no es de la tormenta y con tiros a menos de 70 m.

@@ -27,3 +27,10 @@ Esta nota es la parte de interfaz y sonido.
 - El nivel sale de las estadísticas que ya se guardaban, es solo para mostrar y no da premios.
 - La sala suma chat, enlace para invitar y salir sin recargar.
 - Todo el estilo pasó a `public/menu.css`; `style.css` bajó de 55 KB a 20 KB. Ver [[menu.js]], [[vitrina.js]] y [[salto-final.html]].
+
+**2026-12-23 · Claude (música de fondo)**
+
+- Tres temas propios hechos por código ([[musicaFondo.js]]): menú y sala, bus, y los últimos en pie. Nada copiado y nada para descargar.
+- En el medio de la partida no hay música: los pasos y los tiros importan más. La del final va baja y se calla en la pelea.
+- La opción *Música* arranca en 60 % y se puede apagar.
+- Nadie la escuchó todavía: se revisó por números (afinación, volumen parejo, que no sature ni salte). Falta la opinión de Rafael.
