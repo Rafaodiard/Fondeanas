@@ -497,9 +497,13 @@ def armar(m0, cual):
     comun = recortar(m0, ~np.isin(m0['P'], [PZ['cara'], PZ['pelo_jopo']]))
     q = ROSTROS[cual]
     ps = [comun, cabeza(m0, cual), pelo_rapado(q, cual == 'f'), *[f(q) for f in PEINADOS[cual]]]
-    S = [p['S'] if 'S' in p else np.zeros((len(p['V']), 2)) for p in ps]
+    S = [np.zeros((len(p['V']), 4)) for p in ps]
+    for s, p in zip(S, ps):
+        if 'S' in p:
+            s[:, :p['S'].shape[1]] = p['S']
     r = unir(*ps); r['S'] = np.concatenate(S); r['V0'] = r['V'].copy()
-    r['ORE'] = np.concatenate([p['ORE'] if 'ORE' in p else np.zeros(len(p['V'])) for p in ps])
+    for k in ('ORE', 'PAR'):
+        r[k] = np.concatenate([p[k] if k in p else np.zeros(len(p['V'])) for p in ps])
     r['comun'] = np.arange(len(r['T'])) < len(comun['T'])
     return r
 

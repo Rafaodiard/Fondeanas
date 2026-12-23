@@ -40,42 +40,42 @@ def _tabla(*filas):
 ROSTROS = {
     'm': dict(
         craneo=((0, -0.047, 1.778), (0.0890, 0.1125, 0.0890)),
-        contorno=_tabla((1.800, 0.0820, -0.1500, 2.1), (1.760, 0.0820, -0.1510, 2.2), (1.730, 0.0805, -0.1470, 2.2), (1.700, 0.0795, -0.1490, 2.2), (1.675, 0.0775, -0.1505, 2.2),
-                        (1.650, 0.0735, -0.1505, 2.2), (1.628, 0.0670, -0.1475, 2.25), (1.610, 0.0585, -0.1455, 2.3), (1.560, 0.0540, -0.1480, 2.3)),
-        quijada=((-0.150, 1.5915), (-0.035, 1.6240), 0.020),      # línea de la mandíbula de perfil: (y, z) mentón, (y, z) ángulo
-        pomulo=((0.0560, -0.1080, 1.7030), (0.0200, 0.0240, 0.0110)),
-        ceja_h=((0.0120, -0.1460, 1.7520), (0.0560, -0.1230, 1.7560), 0.0080, 0.0070),
-        cuenca=((0.0380, -0.1720, 1.7290), (0.0280, 0.0250, 0.0150)),
-        puente=((0, -0.1450, 1.7480), (0, -0.1690, 1.7060), 0.0082, 0.0100),
-        punta=((0, -0.1710, 1.7030), (0.0116, 0.0125, 0.0095)),
-        aleta=((0.0108, -0.1585, 1.6985), (0.0072, 0.0115, 0.0070)),
-        menton=((0, -0.1290, 1.6100), (0.0300, 0.0220, 0.0180)), menton_k=0.030,
-        cuello_r=(0.0585, 0.0620), nuez=0.0030,
+        contorno=_tabla((1.800, 0.0820, -0.1490, 2.1), (1.760, 0.0825, -0.1500, 2.15), (1.730, 0.0815, -0.1450, 2.15), (1.700, 0.0800, -0.1455, 2.12), (1.675, 0.0775, -0.1465, 2.12),
+                        (1.650, 0.0725, -0.1440, 2.12), (1.628, 0.0650, -0.1395, 2.15), (1.612, 0.0565, -0.1370, 2.2), (1.560, 0.0500, -0.1370, 2.2)),
+        quijada=((-0.150, 1.5955), (-0.030, 1.6420), 0.022),      # línea de la mandíbula de perfil: (y, z) mentón, (y, z) ángulo
+        pomulo=((0.0540, -0.1090, 1.6990), (0.0210, 0.0230, 0.0130)),
+        ceja_h=((0.0130, -0.1430, 1.7560), (0.0540, -0.1230, 1.7590), 0.0075, 0.0070),
+        cuenca=((0.0390, -0.1710, 1.7300), (0.0290, 0.0250, 0.0170)),
+        puente=((0, -0.1440, 1.7470), (0, -0.1690, 1.7080), 0.0064, 0.0084),
+        punta=((0, -0.1735, 1.7020), (0.0114, 0.0118, 0.0106)),
+        aleta=((0.0118, -0.1590, 1.6985), (0.0064, 0.0100, 0.0070)),
+        menton=((0, -0.1235, 1.6150), (0.0250, 0.0180, 0.0165)), menton_k=0.034, gonion=0.0035,
+        cuello_r=(0.0500, 0.0550), nuez=0.0022,
         # labios: medio ancho, z de la línea, alto arriba, alto abajo, volumen arriba, volumen abajo, sonrisa, media sonrisa
-        labios=(0.0300, 1.6540, 0.0052, 0.0076, 0.0022, 0.0030, 0.0022, 0.0030), morro=0.0205,
-        ojo=(0.0385, 1.7285), medio=(0.0222, 0.0114, 0.0084), giro_ojo=3.5, caida=0.50, prof=-0.1345,
-        iris=(0.0376, 1.7294, 0.0110), linea=0.0024, ala=0.0,
-        ceja=[(0.0125, 1.7485), (0.0275, 1.7545), (0.0455, 1.7595), (0.0635, 1.7520)], ceja_alto=(0.0050, 0.0062, 0.0054, 0.0014), ceja_grosor=0.0036,
-        oreja=(0.0300, 0.0185)),
+        labios=(0.0245, 1.6580, 0.0054, 0.0080, 0.0020, 0.0030, 0.0016, 0.0016), morro=0.0165,
+        ojo=(0.0392, 1.7290), medio=(0.0236, 0.0136, 0.0100), giro_ojo=4.0, caida=0.40, prof=-0.1335,
+        iris=(0.0382, 1.7302, 0.0127), linea=0.0028, ala=0.0020,
+        ceja=[(0.0140, 1.7560), (0.0290, 1.7615), (0.0475, 1.7655), (0.0655, 1.7560)], ceja_alto=(0.0052, 0.0064, 0.0054, 0.0012), ceja_grosor=0.0042,
+        oreja=(0.0290, 0.0180)),
 }
 ROSTROS['f'] = dict(ROSTROS['m'],
     craneo=((0, -0.047, 1.779), (0.0860, 0.1105, 0.0880)),
-    contorno=_tabla((1.800, 0.0790, -0.1480, 2.05), (1.760, 0.0785, -0.1465, 2.1), (1.730, 0.0772, -0.1430, 2.1), (1.700, 0.0762, -0.1445, 2.1), (1.675, 0.0715, -0.1460, 2.1),
-                    (1.650, 0.0635, -0.1452, 2.05), (1.628, 0.0525, -0.1400, 2.1), (1.612, 0.0420, -0.1365, 2.2), (1.560, 0.0360, -0.1375, 2.0)),
-    quijada=((-0.150, 1.6040), (-0.035, 1.6400), 0.018),
-    pomulo=((0.0440, -0.1055, 1.6930), (0.0260, 0.0270, 0.0195)),
-    ceja_h=((0.0140, -0.1360, 1.7560), (0.0500, -0.1150, 1.7600), 0.0060, 0.0060),
-    cuenca=((0.0385, -0.1700, 1.7270), (0.0280, 0.0230, 0.0160)),
-    puente=((0, -0.1390, 1.7400), (0, -0.1610, 1.7080), 0.0066, 0.0076),
-    punta=((0, -0.1605, 1.7060), (0.0102, 0.0105, 0.0086)),
-    aleta=((0.0086, -0.1520, 1.7020), (0.0062, 0.0095, 0.0060)),
-    menton=((0, -0.1205, 1.6200), (0.0230, 0.0200, 0.0165)), menton_k=0.034,
-    cuello_r=(0.0455, 0.0510), nuez=0.0,
-    labios=(0.0258, 1.6600, 0.0064, 0.0088, 0.0030, 0.0040, 0.0034, 0.0010),
-    ojo=(0.0385, 1.7265), medio=(0.0242, 0.0150, 0.0098), giro_ojo=6.0, caida=0.35, prof=-0.1330,
-    iris=(0.0378, 1.7280, 0.0134), linea=0.0032, ala=0.0060,
-    ceja=[(0.0135, 1.7560), (0.0290, 1.7620), (0.0460, 1.7645), (0.0620, 1.7555)], ceja_alto=(0.0030, 0.0038, 0.0032, 0.0009), ceja_grosor=0.0020,
-    morro=0.0235, oreja=(0.0260, 0.0160))
+    contorno=_tabla((1.800, 0.0790, -0.1480, 2.05), (1.760, 0.0790, -0.1470, 2.08), (1.730, 0.0782, -0.1415, 2.08), (1.700, 0.0768, -0.1410, 2.06), (1.675, 0.0735, -0.1405, 2.05),
+                    (1.650, 0.0660, -0.1375, 2.03), (1.630, 0.0575, -0.1325, 2.03), (1.616, 0.0455, -0.1295, 2.05), (1.560, 0.0380, -0.1290, 2.0)),
+    quijada=((-0.140, 1.6110), (-0.030, 1.6540), 0.024),
+    pomulo=((0.0460, -0.1070, 1.6940), (0.0250, 0.0240, 0.0190)),
+    ceja_h=((0.0140, -0.1330, 1.7580), (0.0500, -0.1130, 1.7620), 0.0055, 0.0055),
+    cuenca=((0.0400, -0.1700, 1.7280), (0.0300, 0.0240, 0.0180)),
+    puente=((0, -0.1355, 1.7420), (0, -0.1530, 1.7115), 0.0056, 0.0066),
+    punta=((0, -0.1585, 1.7060), (0.0094, 0.0100, 0.0090)),
+    aleta=((0.0092, -0.1475, 1.7030), (0.0050, 0.0085, 0.0056)),
+    menton=((0, -0.1160, 1.6250), (0.0190, 0.0165, 0.0145)), menton_k=0.036, gonion=0.0,
+    cuello_r=(0.0400, 0.0450), nuez=0.0,
+    labios=(0.0225, 1.6635, 0.0070, 0.0096, 0.0030, 0.0042, 0.0030, 0.0008),
+    ojo=(0.0402, 1.7265), medio=(0.0262, 0.0168, 0.0112), giro_ojo=7.0, caida=0.30, prof=-0.1310,
+    iris=(0.0392, 1.7278, 0.0152), linea=0.0036, ala=0.0065,
+    ceja=[(0.0150, 1.7630), (0.0300, 1.7690), (0.0480, 1.7715), (0.0650, 1.7610)], ceja_alto=(0.0034, 0.0042, 0.0034, 0.0008), ceja_grosor=0.0026,
+    morro=0.0165, oreja=(0.0250, 0.0155))
 
 
 def labios(q, x, z):
@@ -121,14 +121,17 @@ def escultura(q, P, fino=True):
     d = quitar(d, d_elip(E, *q['cuenca']), 0.018)
     d = fundir(d, d_caps(E, *q['ceja_h']), 0.016)
     d = fundir(d, d_elip(P, *q['menton']), q['menton_k'])
+    d = d - q['gonion'] * campana(E, (0.070, -0.052, 1.652), (0.022, 0.026, 0.018))      # ángulo de la mandíbula, marcado
     lb = q['labios']
     d = fundir(d, d_elip(P, (0, q['contorno'][4, 2] + q.get('morro', 0.016), lb[1] - 0.001), (lb[0] * 1.2, 0.0200, 0.0200)), 0.020)     # bulto de la boca
     n = fundir(d_caps(P, *q['puente']), d_elip(P, *q['punta']), 0.012)
     n = fundir(n, d_elip(E, *q['aleta']), 0.0075)
-    d = fundir(d, n, 0.0120)
+    d = fundir(d, n, 0.0105)
     c1, c2 = q['cuello_r']
-    d = fundir(d, d_caps(P, (0, -0.012, 1.640), (0, 0.010, 1.46), c1, c2), 0.020)
-    d = fundir(d, d_elip(P, (0, 0.012, 1.470), (0.115, 0.075, 0.034)), 0.050)            # base del cuello (queda bajo la remera)
+    # cuello: columna inclinada que se afina bajo la mandíbula y se abre en los trapecios
+    d = fundir(d, d_caps(P, (0, -0.014, 1.650), (0, 0.004, 1.565), c1, c2), 0.026)
+    d = fundir(d, d_caps(P, (0, 0.006, 1.565), (0, 0.012, 1.470), c2 * 0.98, 0.070), 0.030)
+    d = fundir(d, d_elip(P, (0, 0.012, 1.470), (0.112, 0.072, 0.034)), 0.050)            # base del cuello (queda bajo la remera)
     if q['nuez']:
         d = d - q['nuez'] * campana(P, (0, -0.066, 1.560), (0.010, 0.020, 0.012))
     ad = ss(-0.110, -0.135, P[..., 1])
@@ -144,7 +147,7 @@ def escultura(q, P, fino=True):
     h = h - 0.0020 * campana(P, (0, -0.150, lb[1] - lb[3] - 0.0065), (0.018, 0.03, 0.0045))       # surco sobre el mentón
     if fino:
         h = h - 0.0022 * np.exp(-((P[..., 2] - zc) / 0.0011) ** 2) * ss(1.12, 0.95, np.abs(P[..., 0]) / w)
-        h = h - 0.0010 * np.exp(-(P[..., 0] / 0.0035) ** 2) * ss(0.012, 0.003, np.abs(P[..., 2] - (lb[1] + 0.0135)))      # bajo la nariz
+        h = h - 0.0004 * np.exp(-(P[..., 0] / 0.0035) ** 2) * ss(0.012, 0.003, np.abs(P[..., 2] - (lb[1] + 0.0135)))      # bajo la nariz
         a = q['aleta']
         h = h - 0.0030 * campana(E, (a[0][0] * 0.60, a[0][1] - 0.007, a[0][2] - a[1][2] * 0.95), (0.0036, 0.0060, 0.0030))
     return d - h * ad
@@ -200,14 +203,16 @@ def grilla_cabeza(q, NC=76, NF=52):
     dz = (zc - P[i0][None, :, 2]) * np.exp(-((np.arange(NF)[:, None] - i0) / 3.0) ** 2) * ss(lb[0] * 1.7, lb[0] * 1.0, np.abs(P[..., 0])) * fr
     O = O + dz[..., None] * [0, 0, 1.0]
     P = posar(q, O, D)
-    # el cuello se alisa a lo largo: donde el origen de los rayos baja rápido, las filas se cruzaban
-    k = (ss(0.86, 0.92, v) * ss(1.0, 0.99, v))[:, None, None]
-    for _ in range(40):
-        P[1:-1] += k[1:-1] * 0.5 * ((P[2:] + P[:-2]) / 2 - P[1:-1])
-    # los costados de la nariz quedan casi paralelos a los rayos: se emparejan los puntos (el detalle lo pone el mapa de normales)
-    c, y0 = np.array(q['punta'][0]), q['punta'][0][1]; k = (ss(0.030, 0.012, np.abs(P[..., 0])) * ss(0.026, 0.014, np.abs(P[..., 2] - c[2] - 0.004)) * (P[..., 1] < -0.12))[..., None]
-    for _ in range(5):
-        L = (np.roll(P, 1, 1) + np.roll(P, -1, 1)); L[1:-1] += P[2:] + P[:-2]; L[1:-1] /= 4; P[1:-1] += (k * 0.5 * (L - P))[1:-1]
+    def apoyar(P, k, veces):
+        # reparte los puntos por la malla y los vuelve a apoyar en la escultura: así también quedan puntos donde los rayos pasan
+        # de costado (abajo y a los lados de la nariz) y no se cruzan las filas donde el origen de los rayos baja rápido (cuello)
+        for _ in range(veces):
+            L = np.roll(P, 1, 1) + np.roll(P, -1, 1); L[1:-1] += P[2:] + P[:-2]; L[1:-1] /= 4; P[1:-1] += (k * 0.5 * (L - P))[1:-1]
+            m = k[..., 0] > 0.02; X = P[m]; P[m] = X - normal_escultura(q, X) * escultura(q, X, False)[:, None]
+        return P
+    P = apoyar(P, (ss(0.80, 0.88, v) * ss(1.0, 0.985, v))[:, None, None] * np.ones((1, NC, 1)), 30)
+    c = np.array(q['punta'][0])
+    P = apoyar(P, (ss(0.028, 0.014, np.abs(P[..., 0])) * ss(0.024, 0.013, np.abs(P[..., 2] - c[2] + 0.001)) * (P[..., 1] < -0.12))[..., None], 7)
     V = np.concatenate([P.reshape(-1, 3), P[:1].mean(1) + [0, 0, 0.0004]])
     T = []
     for i in range(NF - 1):
@@ -232,7 +237,33 @@ def lazo_ojo(q, s, a):
     return np.stack([s * (cx + x * np.cos(g) - z * np.sin(g)), cz + x * np.sin(g) + z * np.cos(g)], -1)
 
 
-def globo(q, s, x, z, R=(0.031, 0.021, 0.027)):
+def lazo_piel(q, s, a):
+    # contorno de afuera de los párpados, donde empieza la piel de la cara
+    L = lazo_ojo(q, s, a); ce = lazo_ojo(q, s, np.linspace(0, 2 * np.pi, 73)[:-1]).mean(0)
+    k = 1.40 + 0.28 * np.maximum(np.sin(a), 0) + 0.10 * np.maximum(-np.sin(a), 0) - 0.24 * np.maximum(-np.cos(a), 0)
+    return ce + (L - ce) * k[:, None]
+
+
+def parpado_uv(q, x, z):
+    # dónde cae un punto de la cara respecto del ojo más cercano: t (0 = borde de la abertura, 1 = fin del párpado) y el
+    # seno del ángulo (1 arriba, -1 abajo; se achica hacia los rabillos)
+    a = np.linspace(0, 2 * np.pi, 181)[:-1]; L0, L1 = lazo_ojo(q, 1, a), lazo_piel(q, 1, a); ce = L0.mean(0)
+    dx, dz = np.abs(x) - ce[0], z - ce[1]; an = np.arctan2(dz, dx); r = np.hypot(dx, dz)
+    R = []
+    for L in (L0, L1):
+        la = np.arctan2(L[:, 1] - ce[1], L[:, 0] - ce[0]); o = np.argsort(la)
+        R.append(np.interp(an, np.r_[la[o] - 2 * np.pi, la[o], la[o] + 2 * np.pi], np.tile(np.linalg.norm(L - ce, axis=1)[o], 3)))
+    w, up, lo = q['medio']
+    return (r - R[0]) / (R[1] - R[0]), dz / np.where(dz > 0, up, lo) / np.maximum(r / R[0], 1e-3), dx / w
+
+
+def baja(q, s, x, z):
+    # cuánto tiene que bajar un punto del párpado de arriba para cerrar el ojo (metros)
+    a = np.linspace(0, np.pi, 41); U, D = lazo_ojo(q, s, a), lazo_ojo(q, s, -a); o, p = np.argsort(U[:, 0]), np.argsort(D[:, 0])
+    return np.maximum(np.interp(x, U[o, 0], U[o, 1], -9, -9) - np.interp(x, D[p, 0], D[p, 1], 9, 9), 0)
+
+
+def globo(q, s, x, z, R=(0.036, 0.0185, 0.036)):
     # y del globo del ojo (elipsoide un poco girado hacia afuera, para seguir la curva de la cara)
     cx, cz = q['ojo']
     dx, dz = (x * s - cx), z - cz
@@ -294,10 +325,7 @@ def abrir_ojos(q, m):
     def y_piel(x, z):
         return posar(q, np.array([[x, -0.05, z]]), np.array([[0.0, -1.0, 0.0]]))[0, 1]
 
-    def lazo_fuera(s, a):
-        L = lazo_ojo(q, s, a); ce = lazo_ojo(q, s, np.linspace(0, 2 * np.pi, 73)[:-1]).mean(0)
-        k = 1.42 + 0.30 * np.maximum(np.sin(a), 0) + 0.10 * np.maximum(-np.sin(a), 0) - 0.12 * np.maximum(-np.cos(a), 0)
-        return ce + (L - ce) * k[:, None]
+    lazo_fuera = lambda s, a: lazo_piel(q, s, a)
     c = V[T].mean(1); fuera = np.ones(len(T), bool)
     for s in (1, -1):
         L = lazo_fuera(s, np.linspace(0, 2 * np.pi, 181)[:-1]); ce = L.mean(0)
@@ -310,6 +338,7 @@ def abrir_ojos(q, m):
     m = recortar(m, comp[m['T'][:, 0]] == np.bincount(comp).argmax())
     lazos = [l for l in bordes(m['T']) if len(l) > 12 and abs(abs(m['V'][l, 0].mean()) - q['ojo'][0]) < 0.014 and m['V'][l, 1].mean() < -0.09 and abs(m['V'][l, 2].mean() - q['ojo'][1]) < 0.02]
     assert len(lazos) == 2, [(len(l), m['V'][l].mean(0)) for l in bordes(m['T'])]
+    m['PAR'] = np.zeros(len(m['V']))
     partes, NA = [m], 36
     for l in lazos:
         V = m['V']; s = np.sign(V[l, 0].mean())
@@ -321,8 +350,10 @@ def abrir_ojos(q, m):
         # (t: 0 borde del párpado, 1 piel; salida hacia adelante arriba y abajo)
         an = []
         an.append(np.c_[(Li + (Li.mean(0) - Li) * 0.04)[:, 0], yg + 0.0022, (Li + (Li.mean(0) - Li) * 0.04)[:, 1]])     # canto, por dentro
-        an.append(np.c_[Li[:, 0], yg - 0.0024 - 0.0010 * arr, Li[:, 1]])                                               # borde
-        for t, sa, sb in ((0.16, 0.0036, 0.0016), (0.36, 0.0036, 0.0010), (0.50, 0.0006, 0.0002), (0.64, -0.0002, 0.0), (0.84, 0.0002, 0.0)):
+        an.append(np.c_[Li[:, 0], yg - 0.0026 - 0.0012 * arr, Li[:, 1]])                                               # borde
+        ce_ = Li.mean(0); bj = baja(q, s, Li[:, 0], 0) * (np.sin(a) > 0); par = [bj, bj]
+        for t, sa, sb in ((0.16, 0.0040, 0.0012), (0.36, 0.0040, 0.0006), (0.50, 0.0002, 0.0002), (0.64, -0.0006, 0.0), (0.84, 0.0002, 0.0)):
+            par.append(bj * ss(0.70, 0.0, t))
             p = Li + (Lo - Li) * t
             yb = np.array([y_piel(*x) for x in p]); g = globo(q, s, p[:, 0], p[:, 1]) - 0.0022
             y = g + (yb - g) * ss(0.05, 0.95, t) - sa * arr - sb * aba
@@ -345,7 +376,7 @@ def abrir_ojos(q, m):
                 Tz.append((R[i % len(R)], n0 + ult + (j + 1) % NA, n0 + ult + j % NA)); j += 1
         T2 = np.concatenate([Ta + n0, np.array(Tz)])
         m['V'] = np.concatenate([V, Va]); Wn = np.zeros((len(Va), len(HUESOS))); Wn[:, IH['Head']] = 1
-        m['W'] = np.concatenate([m['W'], Wn])
+        m['W'] = np.concatenate([m['W'], Wn]); m['PAR'] = np.concatenate([m['PAR'], np.concatenate(par)])
         for bl in (T2[:len(Ta)], T2[len(Ta):]):          # todas mirando hacia adelante
             sg = normales_cara(m['V'], bl, False).sum(0)[1] < 0
             bl = bl if sg else bl[:, ::-1]
@@ -380,25 +411,31 @@ def abrir_ojos(q, m):
             c = np.array([[s * ix + ir * dx, 0, iz + ir * dz]]); V_ = np.r_[np.c_[x, np.zeros(10), z], c]
             V_[:, 1] = globo(q, s, V_[:, 0], V_[:, 2]) - 0.0011
             partes.append(orientar(rigida(V_, np.array([(10, j, (j + 1) % 10) for j in range(10)]), 'brillo_ojos')))
-        # línea del párpado de arriba (pestañas): se afina en las puntas; ala = colita hacia afuera
-        a = np.linspace(-0.10 if q['ala'] else 0.04, np.pi - 0.10, 19); L = lazo_ojo(q, s, a)
-        t = np.linspace(0, 1, 19); g = q['linea'] * (0.30 + 0.70 * np.sin(np.pi * np.clip(t * 0.86 + 0.14, 0, 1)) ** 0.7)
+        # línea del párpado de arriba: gruesa en el medio y afuera, se afina hacia el lagrimal; las pestañas son puntas que
+        # salen de ella hacia afuera. Baja con el párpado.
+        n = 21; a = np.linspace(-0.06, np.pi - 0.12, n); L = lazo_ojo(q, s, a)
+        t = np.linspace(0, 1, n); g = q['linea'] * (0.22 + 0.78 * np.sin(np.pi * np.clip(t * 0.80 + 0.16, 0, 1)) ** 0.8)
         d = np.gradient(L, axis=0); nr = np.c_[-d[:, 1], d[:, 0]]; nr /= np.linalg.norm(nr, axis=1)[:, None]
         nr *= np.sign((nr * (L - L.mean(0))).sum(1).mean())
-        ala = q['ala'] * np.exp(-((t - 0.0) / 0.13) ** 2)
-        L = L + np.c_[s * ala, ala * 0.55]
-        yb = np.array([min(globo(q, s, *p) - 0.0022, 0) for p in L])
-        an = [np.c_[(L - nr * 0.0006)[:, 0], yb + 0.0010, (L - nr * 0.0006)[:, 1]],
-              np.c_[(L - nr * 0.0002)[:, 0], yb - 0.0030, (L - nr * 0.0002)[:, 1]],
-              np.c_[(L + nr * g[:, None])[:, 0], yb - 0.0022, (L + nr * g[:, None])[:, 1]],
-              np.c_[(L + nr * g[:, None] * 1.25)[:, 0], yb + 0.0010, (L + nr * g[:, None] * 1.25)[:, 1]]]
-        partes.append(orientar(rigida(*tira(an), 'pestanas')))
+        bj = baja(q, s, np.clip(L[:, 0], *sorted((s * (q['ojo'][0] - q['medio'][0] * 0.97), s * (q['ojo'][0] + q['medio'][0] * 0.97)))), 0)
+        yb = np.array([globo(q, s, *p) - 0.0026 for p in L]); par = [bj] * 4
+        an = [np.c_[(L - nr * 0.0008)[:, 0], yb + 0.0010, (L - nr * 0.0008)[:, 1]],
+              np.c_[(L - nr * 0.0004)[:, 0], yb - 0.0032, (L - nr * 0.0004)[:, 1]],
+              np.c_[(L + nr * g[:, None])[:, 0], yb - 0.0030, (L + nr * g[:, None])[:, 1]],
+              np.c_[(L + nr * g[:, None] * 1.25)[:, 0], yb + 0.0012, (L + nr * g[:, None] * 1.25)[:, 1]]]
+        r = orientar(rigida(*tira(an), 'pestanas')); r['PAR'] = np.concatenate(par); partes.append(r)
+        for u, largo in ((0.02, 1.0), (0.13, 0.85), (0.25, 0.65)) if q['ala'] > 0.004 else ((0.03, 0.9),):
+            i = u * (n - 1); p, m_ = (np.array([np.interp(i, np.arange(n), c[:, k]) for k in (0, 1)]) for c in (L, nr)); yy = np.interp(i, np.arange(n), yb)
+            tg = np.array([s * 0.80, 0.60]) if u < 0.1 else m_ * 0.75 + np.array([s * 0.55, 0.25]); tg /= np.linalg.norm(tg); no = np.array([-tg[1], tg[0]]); e = q['ala'] * largo; h = q['linea'] * 0.55
+            pts = [(-0.3, h, 0.0030), (-0.3, -h, 0.0030), (0.55, h * 0.75, 0.0044), (0.55, -h * 0.35, 0.0044), (1.0, h * 1.1, 0.0040)]
+            V_ = np.array([[*(p + tg * e * k_ + no * w_ * s)[:1], yy - y_, (p + tg * e * k_ + no * w_ * s)[1]] for k_, w_, y_ in pts])
+            r = orientar(rigida(V_, np.array([(0, 1, 3), (0, 3, 2), (2, 3, 4)]), 'pestanas')); r['PAR'] = np.full(5, np.interp(i, np.arange(n), bj)); partes.append(r)
         # ceja: tableta con relieve apoyada en la piel
         n = 15; P = np.array(q['ceja']); C = curva(np.c_[P[:, 0] * s, np.zeros(len(P)), P[:, 1]], n)
-        h = np.interp(np.linspace(0, len(P) - 1, n), np.arange(len(P)), q['ceja_alto']) * np.r_[0.72, 0.93, np.ones(n - 2)]
+        h = np.interp(np.linspace(0, len(P) - 1, n), np.arange(len(P)), q['ceja_alto']) * np.r_[0.42, 0.80, 0.97, np.ones(n - 3)]
         d = np.gradient(C[:, [0, 2]], axis=0); nr = np.c_[-d[:, 1], d[:, 0]]; nr /= np.linalg.norm(nr, axis=1)[:, None]; nr *= np.sign(nr[:, 1:]).mean()
         an = []
-        for u, e in ((-1.0, -0.0012), (-0.80, 0.70), (0.05, 1.0), (0.85, 0.55), (1.0, -0.0012)):
+        for u, e in ((-1.0, -0.0012), (-0.78, 0.62), (0.10, 1.0), (0.82, 0.60), (1.0, -0.0012)):
             x = C[:, 0] + nr[:, 0] * h * u; z = C[:, 2] + nr[:, 1] * h * u
             y = np.array([sobre(i, j) for i, j in zip(x, z)])
             y = np.convolve(np.r_[y[0], y, y[-1]], [0.25, 0.5, 0.25], 'valid')
@@ -460,12 +497,14 @@ def cabeza(m0, cual='m'):
     d, i = cKDTree(vieja['V']).query(V, k=6)
     w = 1 / (d + 1e-3); w /= w.sum(1)[:, None]
     m['W'] = (vieja['W'][i] * w[..., None]).sum(1)
+    m['W'] = suavizar(V, m['T'], 1.0, 12, 0.5, m['W'])                     # sin saltos: el cuello nuevo es más fino que el viejo
     k = ss(1.565, 1.60, V[:, 2] - 0.35 * (V[:, 1] + 0.05) * (V[:, 1] > -0.05))[:, None]
     ca = np.zeros(len(HUESOS)); ca[IH['Head']] = 1
     m['W'] = m['W'] * (1 - k) + ca * k
     partes = abrir_ojos(q, m)
     # la malla bajo el pelo no hace falta que sea tupida: se deja (el LOD la simplifica de lejos)
-    cu, oi, od = unir(*partes), oreja(q, 1), oreja(q, -1)
+    cu, oi, od = unir(*partes), oreja(q, 1), oreja(q, -1); par = np.concatenate([p['PAR'] if 'PAR' in p else np.zeros(len(p['V'])) for p in partes])
     r = unir(cu, oi, od)
+    r['PAR'] = np.r_[par, np.zeros(len(r['V']) - len(par))]                # cuánto baja cada vértice al parpadear
     r['ORE'] = (np.arange(len(r['V'])) >= len(cu['V'])).astype(float)      # las orejas no están en la escultura
     return r
