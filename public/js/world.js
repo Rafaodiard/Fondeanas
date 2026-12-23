@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GRID, MATERIALS } from './items.js';
 import { PLANOS, Plano, piezasDe, vecinasDe, sinApoyo } from './planos.js';
 import { PUEBLOS, RUTAS, RIO, SUELTOS, TELEFERICO } from './isla.js';
-import { Solidos } from './colision.js';
+import { Solidos, STEP } from './colision.js';
 import { sueloAuto, empujarDeAuto, COLORES } from './autos.js';
 import { superficie, cajasPieza, DEBAJO, ESCALON_PARED } from './construccion.js';
 import { makeStructMesh, empezarObra, avanzarObra, liberar } from './construccion3d.js';
@@ -682,6 +682,21 @@ export class World {
     }
   }
 
+  // Lo más alto que se puede pisar en (x, z) entre las alturas y0 e y1 (para trepar), o null. El terreno no cuenta.
+  bordeEntre(x, z, y0, y1) {
+    let h = this.sol.ground(x, z, y1 - STEP);
+    for (const d of this.dinamicos) { const t = sueloAuto(d, x, z, y1); if (t <= y1 && t > h) h = t; }
+    if (this.structs.size) this.structsCerca(x, z, 0.3, (st) => {
+      if (st.type === 'pared') {
+        for (const b of st.boxes) if (b.maxY > h && b.maxY <= y1 && x > b.minX - 0.12 && x < b.maxX + 0.12 && z > b.minZ - 0.12 && z < b.maxZ + 0.12) h = b.maxY;
+        return;
+      }
+      const t = superficie(st, x, z);
+      if (t !== null && t <= y1 && t > h) h = t;
+    });
+    return h >= y0 && h > this.terrainHeight(x, z) + 0.3 ? h : null;
+  }
+
   ceilingHeight(x, z, feet) { return this.sol.ceiling(x, z, feet); }
 
   // Mueve un cuerpo (pies en pos) en pasos chicos: nunca atraviesa pisos, techos ni paredes aunque vaya rápido.
@@ -1346,6 +1361,7 @@ export class World {
   /** Una vez por cuadro (cliente): vegetación de cerca según la cámara. cerca = metros con el modelo completo. */
   actualizarVista(cam, { arboles = 60, pasto = 60, jugador = null } = {}) {
     this.bosque?.actualizar(cam, arboles);
+    if (jugador) this.bosque?.despejar(cam);
     this.matorral?.actualizar(cam, arboles * 0.5);
     this.pedregal?.actualizar(cam, arboles);
     this.pasto?.actualizar(cam, pasto, jugador);

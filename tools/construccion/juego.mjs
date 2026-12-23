@@ -43,8 +43,11 @@ try {
   ok(e.n === 2 && e.m === 10, `confirmadas, quedan ${e.n} piezas y ${e.m} de madera`);
   if (CAP) await page.screenshot({ path: path.join(CAP, 'rampa_pared.jpg'), type: 'jpeg', quality: 88, timeout: 240000 });
   // el servidor dice que no (acá creo que tengo material y no tengo): la pieza se va y la cuenta vuelve
-  await page.evaluate(() => { window.__game.me.mats.madera = 0; window.__game.me.mats.metal = 0; window.__game.me.mats.piedra = 0; window.__game.me.mats.madera = 100; });
-  await pone('piso'); await espera(600); r = await pone('techo');
+  // (se inventa la madera justo antes del clic: el inventario que manda el servidor por el piso la vuelve a corregir)
+  await pone('piso'); await espera(1500);
+  await page.evaluate(() => { Object.assign(window.__game.me.mats, { madera: 100, piedra: 0, metal: 0 }); window.__game.me.mat = 'madera'; });
+  r = await pone('techo');
+  ok(r.puestas === 1, 'con materiales de mentira la pieza se ve un momento');
   await page.waitForFunction(() => window.__game.world.structs.size === 3, null, { timeout: 8000 }).catch(() => {});
   e = await page.evaluate(() => window.__game.world.structs.size);
   ok(e === 3, `una pieza que el servidor no acepta se saca (quedan ${e})`);

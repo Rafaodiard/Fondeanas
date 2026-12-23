@@ -12,6 +12,7 @@ import {
   randomWeapon, randomConsumable, randomAmmo, randomMat, weaponDamage, danioTiro, weaponReload, porCartucho, CARTUCHO_ANTES, structKey,
 } from './public/js/items.js';
 import { TIPOS, normalizar, motivoNoEncaja, sinApoyo, vidaDe, editValida, OBRA, ALCANCE_EDICION, cajaPieza, superficie, DEBAJO, TURBO_MS } from './public/js/construccion.js';
+import { MOV, danioCaida } from './public/js/movimiento.js';
 import { AUTO, nuevoAuto, aplicarRed, estadoRed, autoPublico, asientoLibre, rapidez, materialChoque, impacto, claveChoque } from './public/js/autos.js';
 import { repartirLoot, acomodarLoot, trayectoLoot, LOOT_RADIO, LOOT_ALTO } from './public/js/lugarLoot.js';
 import { totalValido, dificultadValida, cuantosBots, BOT_TOTALES } from './public/js/opcionesBots.js';
@@ -337,7 +338,7 @@ function sacarBots(room) {
 
 function resetPlayer(p, room) {
   p.hp = 100; p.shield = 0; p.alive = true; p.kills = 0; p.killsP = 0; p.killsB = 0; p.premiada = 0; p.state = 'bus';
-  p.pos = [...room.bus.from]; p.gatillo = {}; p.obra = {}; p.sacaHasta = 0; p.enVuelo = new Map(); p.nTiro = 0; p.margen = null; p.tTormenta = 0; p.recarga = null; p.abriendo = null; p.lastSwing = 0; p.debil = null; p.use = null; p.auto = null; p.marca = null;
+  p.pos = [...room.bus.from]; p.gatillo = {}; p.obra = {}; p.pico = null; p.sacaHasta = 0; p.enVuelo = new Map(); p.nTiro = 0; p.margen = null; p.tTormenta = 0; p.recarga = null; p.abriendo = null; p.lastSwing = 0; p.debil = null; p.use = null; p.auto = null; p.marca = null;
   p.danio = 0; p.tiros = 0; p.aciertos = 0; p.puesto = 0; p.tMuerte = 0; // para la tabla del final
   p.slots = Array(SLOTS).fill(null);
   p.ammo = { ligera: 0, media: 0, pesada: 0, cartuchos: 0, cohetes: 0 };
@@ -584,6 +585,18 @@ function darMargen(player, metros) {
   const m = player.margen || (player.margen = { m: RESTO_MAX, t: Date.now() });
   m.extra = metros; m.m += metros;
 }
+// Daño por caída: se acuerda del punto más alto mientras está en el aire (bit 8 de k) y al tocar el piso saca la cuenta.
+// Trepar (64), el paracaídas, un auto y el agua no lastiman.
+function caida(room, p, k) {
+  if (p.state !== 'ground' || k & 64) { p.pico = null; return; }
+  if (k & 8) { p.pico = Math.max(p.pico ?? -Infinity, p.pos[1]); return; }
+  if (p.pico === null || p.pico === undefined) return;
+  const dmg = p.pos[1] <= MOV.AGUA + 0.1 ? 0 : danioCaida(p.pico - p.pos[1]);
+  p.pico = null;
+  if (!dmg) return;
+  p.hp -= dmg;
+  if (p.hp <= 0) killPlayer(room, p, null, 'fall'); else send(p.ws, invMsg(p));
+}
 function saltarDelBus(room, p, now) {
   const b = busPos(room, now);
   p.state = 'falling';
@@ -658,6 +671,8 @@ function handleGame(room, player, msg) {
       player.pos = p;
       if (player.auto) player.state = 'auto';
       else if (['falling', 'glider', 'ground'].includes(msg.s)) player.state = msg.s;
+      if (!player.bot) caida(room, player, numero(msg.k, 0, 255));
+      if (!player.alive) break;
       const rl = numero(msg.rl, 0, 8);
       // parámetros de animación de la caída, el paracaídas y el deslizamiento (caida.js): 4 enteros chicos
       const x = Array.isArray(msg.x) ? msg.x.slice(0, 4).map((v) => Math.round(numero(v, -100, 100))) : undefined;
@@ -1090,6 +1105,8 @@ function handleGame(room, player, msg) {
       break;
     }
     case 'fall': {
+      // el daño por caída lo calcula 'state' (caida); esto queda solo para las pruebas
+      if (!PRUEBAS) break;
       const dmg = numero(msg.dmg, 0, 100);
       if (player.alive && dmg > 0 && player.state === 'ground') {
         player.hp -= dmg;
