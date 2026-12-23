@@ -40,6 +40,7 @@ public/models/*.glb ──► assets.js (loadAssets, cloneAsset, bakedParts)
 - [[bots.js]] → [[navegacion.js]], [[items.js]], [[construccion.js]], [[caida.js]], [[opcionesBots.js]]
 - [[navegacion.js]] → [[colision.js]]
 - [[main.js]] → [[world.js]], [[assets.js]], [[models.js]], [[items.js]], [[audio.js]], [[rig.js]], [[caida.js]], [[manejar.js]]
+- [[main.js]] → [[hud.js]] → [[items.js]], [[controles.js]], [[iconos.js]]
 - [[audio.js]] → [[sonidos.js]]
 - [[main.js]] → [[sonidoJuego.js]], [[sonidoMenu.js]]; [[sonidoMenu.js]] y [[configuracion.js]] → [[audio.js]]
 - [[manejar.js]] → [[autos.js]], [[models.js]], [[controles.js]], [[rig.js]]

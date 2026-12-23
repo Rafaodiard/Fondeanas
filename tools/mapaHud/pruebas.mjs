@@ -107,6 +107,7 @@ try {
   page.on('pageerror', (e) => errores.push(String(e)));
   await page.goto(`http://localhost:${PORT}/salto-final`);
   await page.waitForFunction(() => window.__game && !document.getElementById('btnCreate').disabled, null, { timeout: 120000 });
+  await page.evaluate(() => document.getElementById('lgInvitado')?.click()); // el cartel de entrar o crear cuenta tapa todo
   await page.fill('#name', 'Rafa');
   await page.evaluate(() => document.getElementById('btnCreate').click());
   await page.waitForFunction(() => !document.getElementById('lobby').classList.contains('hidden'), null, { timeout: 30000 });
