@@ -282,19 +282,21 @@ Para recorrer la isla sin jugar, con el servidor levantado abrí http://localhos
   ![Adentro de la tormenta: bruma violeta, viñeta, motas y el aviso con la flecha a la zona segura](docs/tormenta_adentro.jpg)
   ![La pared de la tormenta de cerca, desde la zona segura](docs/tormenta_pared.jpg)
 
-- **El mapa se agranda o se achica según cuántos juegan.** Se cuentan las personas y los bots de la partida: con pocos jugadores se juega en una parte de la isla y con muchos en la isla entera. La isla es siempre la misma; lo que cambia es la **zona de juego**, que es el primer círculo de la tormenta: afuera es tormenta desde el principio, no hay loot en el piso y los cofres ya están abiertos. El bus cruza la zona (con menos jugadores el viaje es más corto), los círculos que siguen se achican en proporción y la tormenta se cierra antes. Cada partida cae alrededor de un pueblo distinto, siempre casi toda en tierra y con cofres y loot para todos. En la sala, al lado de *Jugadores*, se ve qué mapa toca, y en el bus el mapa grande (M) se abre sobre la zona.
+- **El mapa se agranda o se achica según cuántos juegan.** Se cuentan las personas y los bots de la partida: con pocos jugadores la isla es **físicamente más chica**, con su costa y el mar alrededor, y con muchos se juega la isla entera. La isla chica es un pedazo redondo de la isla de siempre alrededor de un pueblo: quedan solo los pueblos que entran enteros, las rutas y el río se cortan en la costa (las rutas terminan en una plazoleta) y hay menos árboles, rocas, cofres y loot, en proporción a la tierra que quedó. Las casas y los pueblos tienen el tamaño de siempre. Sobre esa isla la tormenta se cierra como siempre: el primer círculo tapa toda la isla, los que siguen se achican en proporción y la partida dura menos. El bus la cruza (con menos jugadores el viaje es más corto). Cada partida cae alrededor de un pueblo distinto, siempre con cofres y loot para todos. En la sala, al lado de *Jugadores*, se ve qué isla toca, y en el bus el mapa grande (M) y el minimapa se encuadran sobre la isla de la partida.
 
-  | Jugadores | Mapa | Zona de juego | La tormenta se cierra del todo |
+  | Jugadores | Mapa | Tamaño de la isla (de costa a costa, más o menos) | La tormenta se cierra del todo |
   |---|---|---|---|
-  | 1 (solo, para explorar) | Isla entera | toda la isla | a los 480 s |
-  | 2 a 4 | Isla chica | 340 a 448 m de ancho | a los 353-374 s |
-  | 5 a 11 | Isla mediana | 500 a 742 m | a los 384-430 s |
-  | 12 a 17 | Isla grande | 774 a 922 m | a los 437-465 s |
-  | 18 o más | Isla entera | toda la isla | a los 480 s |
+  | 1 (solo, para explorar) | Isla entera | la isla de siempre | a los 480 s |
+  | 2 a 4 | Isla chica | 380 a 490 m | a los 353-374 s |
+  | 5 a 11 | Isla mediana | 540 a 790 m | a los 384-430 s |
+  | 12 a 17 | Isla grande | 820 a 970 m | a los 437-465 s |
+  | 18 o más | Isla entera | la isla de siempre | a los 480 s |
 
-  Con los totales del menú de bots: 4 → chica, 8 → mediana, 12 y 16 → grande, 20 y 24 → entera. Para probar una isla chica estando solo: `SF_JUGADORES_MAPA=3 npm start`. Las pruebas: `node tools/zonaJuego/pruebas.mjs`.
+  Con los totales del menú de bots: 4 → chica, 8 → mediana, 12 y 16 → grande, 20 y 24 → entera. Para probar una isla chica estando solo: `SF_JUGADORES_MAPA=3 npm start`. Las pruebas: `node tools/zonaJuego/pruebas.mjs` (arma las islas y una partida en el servidor) y `node tools/zonaJuego/capturas.mjs 3` (la abre en el navegador y saca capturas).
 
-  ![Isla chica para 4 jugadores: el mapa grande en el bus, centrado en la zona](docs/mapa_isla_chica.jpg)
+  ![Isla chica para 4 jugadores: el mapa grande en el bus](docs/mapa_isla_chica.jpg)
+
+  ![La isla chica desde el paracaídas, con el mar alrededor](docs/isla_chica_desde_arriba.jpg)
 
 - **La tormenta cambia de lado y el final se mueve.** Cada círculo cae en cualquier parte de adentro del anterior, así que no se sabe de antemano dónde termina. Al final la zona no se queda quieta: es un círculo de unos 10 a 20 m que se va corriendo hasta cerrarse, y hay que moverse con él.
 
@@ -302,6 +304,10 @@ Para recorrer la isla sin jugar, con el servidor levantado abrí http://localhos
 - **Derribado y levantar.** Con un compañero en pie, quedarte sin vida no te elimina: quedás en el piso, arrastrándote, hasta 50 segundos. Un compañero te levanta manteniendo **E** al lado tuyo 8 segundos y volvés con 30 de vida. Gana el último equipo, y el puesto y la victoria son de todos. Pruebas: `node tools/equipos/pruebas.mjs` y `node tools/equipos/navegador.mjs`.
 
   ![Levantar a un compañero derribado](docs/equipos.jpg)
+
+- **Puertas.** Las 177 puertas de las casas arrancan cerradas y se abren y se cierran con un toque de **E**; corriendo contra una cerrada se abre de un empujón, con más ruido. Siempre se abren para el lado contrario al tuyo. Cerradas frenan balas, granadas, explosiones y la vista, así que sirven para esconderse y curarse. Una pared construida y editada con hueco de puerta también tiene su puerta, y la puede abrir cualquiera. Los derribados pueden abrirlas. Pruebas: `node tools/puertas/pruebas.mjs` y `node tools/puertas/navegador.mjs`.
+
+  ![Una puerta recién abierta](docs/puertas.jpg)
 
 - **Granadas.** La granada explota a los 2,6 segundos, rebota y hace hasta 100 de daño; lo que está detrás de una pared no lo recibe. La de impulso explota al tocar algo y manda a volar a todos los que están cerca (también al que la tiró), sin daño por la caída que viene después. Con el botón apretado se ve el arco de por dónde va a ir; al soltar se tira y con el otro botón te arrepentís.
 
@@ -337,7 +343,7 @@ Como en los battle royale del género:
 - **Apoyo y derrumbes:** una pieza nueva tiene que apoyarse en el suelo o en una estructura del mapa, o compartir un borde con otra construcción. Si se rompe lo que sostiene algo (una pieza tuya o una pieza del mapa), todo lo que deja de llegar al piso pasando de borde en borde se cae.
 - **Para construir rápido** (opciones en la pestaña Juego de la configuración): *Confirmar la edición al soltar la tecla* (prendida de fábrica: mantenés F, marcás y al soltar se confirma; un toque corto deja la edición abierta como antes), *Construir seguido manteniendo el clic* (prendida) y *Volver a la pared al entrar a construir* (apagada: Q vuelve a la última pieza). Si una rampa o un piso aparece donde estás parado, te sube arriba en vez de dejarte adentro.
 - **Edición** (F mirando una construcción tuya): aparece la grilla de la pieza y se marcan baldosas con clic (manteniendo apretado se marcan varias). F otra vez (o soltar F, si la mantuviste) confirma; clic derecho la deja como nueva. Una pieza editada sigue sosteniendo lo que tiene arriba.
-  - Pared (3×3): lo marcado se saca. Así se hacen puertas, ventanas, arcos o media pared, y se puede pasar y disparar por el hueco.
+  - Pared (3×3): lo marcado se saca. Así se hacen puertas (con hoja que se abre y se cierra), ventanas, arcos o media pared, y se puede pasar y disparar por el hueco.
   - Piso (2×2): lo marcado se saca y se cae por el hueco.
   - Rampa (3×3, vista desde arriba): se arrastra en la dirección en que tiene que subir, y si marcás solo una o dos columnas queda una rampa angosta.
   - Techo (2×2): las esquinas marcadas se levantan (una esquina, medio techo inclinado, o las cuatro para un techo plano alto).
@@ -522,10 +528,10 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `servidor/juegos/`: los demás juegos online de la portada. `salas.js`: salas por código compartidas; `indice.js`: la lista de juegos con salas. `public/juegos/comun/red.js`: su conexión en el navegador (reloj sincronizado y reconexión sola). `tools/juegos/pruebas.mjs`: sus pruebas.
 - `servidor/bots.js`: los bots (solo corren en el servidor): salto del bus, caída, loot, pelea, construcción, curación y tormenta. Sus acciones pasan por el mismo `handleGame` que las de los jugadores.
 - `servidor/navegacion.js`: grillas de lugares donde se puede estar parado (terreno, pisos, escaleras, techos, agua) y rutas por ellas, para que los bots caminen por el mapa.
-- `public/js/zonaJuego.js`: tamaño del mapa según cuántos juegan (compartido por el servidor y el cliente): radio de la zona de juego, dónde cae, el recorrido del bus y las fases de la tormenta (`planearPartida`). `tools/zonaJuego/pruebas.mjs`: sus pruebas (`node tools/zonaJuego/pruebas.mjs`).
+- `public/js/zonaJuego.js`: tamaño del mapa según cuántos juegan (compartido por el servidor y el cliente): radio de la isla de la partida, alrededor de qué pueblo cae (`mapa.isla`), el recorrido del bus y las fases de la tormenta (`planearPartida`). La isla chica la arma `world.js` con `new World(seed, size, mapa.isla)`. `tools/zonaJuego/pruebas.mjs` y `tools/zonaJuego/capturas.mjs`: sus pruebas.
 - `public/js/opcionesBots.js`: totales y dificultades de los bots, compartido por el servidor, la sala y Configuración.
 - `tools/bots/`: pruebas de los bots (`pruebas.mjs`) y una partida entera solo con bots (`partida.mjs`).
-- `public/js/world.js`: arma la isla (terreno, pueblos, rutas, río, árboles, rocas, cofres y agua) igual en el servidor y en todos los clientes, y mueve al jugador contra el mapa en pasos chicos (piso, techo y paredes).
+- `public/js/world.js`: arma la isla (terreno, pueblos, rutas, río, árboles, rocas, cofres y agua) igual en el servidor y en todos los clientes (o, con pocos jugadores, la isla chica de la partida: `new World(seed, size, isla)` corta un pedazo redondo con costa y mar), y mueve al jugador contra el mapa en pasos chicos (piso, techo y paredes).
 - `public/js/isla.js`: diseño de la isla: pueblos con sus calles y estructuras, rutas (con el remate de cada punta que no llega a otra calle), río, teleférico y lugares chicos entre pueblos.
 - `public/js/planos.js`: planos de todas las estructuras (casas, edificios, faro, grúa, granero, cúpula, etc.). De la misma lista de piezas salen lo que se ve, lo que choca y las piezas que se rompen.
 - `public/js/colision.js`: sólidos del mapa (cajas, rampas y cilindros) en una grilla espacial.
@@ -546,6 +552,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/musicaFondo.js`: la música de fondo (temas, arreglos y cuándo suena cada uno). `tools/audio/musica.mjs`: sus pruebas (`WAV=carpeta` guarda cada tema para escucharlo).
 - `public/js/punteria.js`: dispersión, retroceso, cadencia y cambio de arma del jugador propio. `public/js/proyectiles.js`: balas y cohetes que viajan. `public/js/lanzables.js`: cómo vuela y rebota una granada (la misma cuenta en el servidor y en el juego), `public/js/granadas.js`: el arco y las granadas en pantalla, `servidor/granadas.js`: tirarlas, explotar y empujar. `public/js/suministros.js` (dónde y cuándo caen, compartido), `public/js/suministros3d.js` (cómo se ven) y `servidor/suministros.js` (globo, abrir y qué traen): las cajas en globo. `tools/granadas/`: sus pruebas, contra el servidor (`pruebas.mjs`) y en el juego (`navegador.mjs`). `tools/combate/`: pruebas del servidor (`servidor.mjs`) y de las armas en el juego (`juego.mjs`).
 - `public/js/equipos.js`: modos de equipo y reglas del derribado (compartido). `servidor/equipos.js`: compañeros, derribar, levantar y puestos. `public/js/equipoJuego.js`: los compañeros en pantalla y el cartel de derribado. `tools/equipos/`: sus pruebas, contra el servidor (`pruebas.mjs`) y en el juego (`navegador.mjs`).
+- `public/js/puertas.js`: las puertas que se abren y se cierran, de la isla y de las construcciones (compartido con el servidor). `public/js/puertas3d.js`: su dibujo y el giro de la hoja. `tools/puertas/`: sus pruebas.
 - `public/js/efectos.js` (y `public/efectos.css`): efectos visuales del cliente: partículas (dos sistemas de puntos con tope), estelas de las balas, fogonazos, impactos, explosiones, polvo, escombros, brillos, sacudida de cámara, daño direccional, poca vida y todo lo de la tormenta (pared con shader, bruma violeta, viñeta, motas, relámpagos, sonido, aviso y anuncio). `tools/efectos/pruebas.mjs`: sus pruebas (necesitan Playwright).
 - `public/js/musica.js`: la música de cada baile, sintetizada al tempo de su animación. `public/js/ruletaBailes.js`: la ruleta de bailes de la partida. `tools/bailes/`: sus pruebas.
 - `public/models/*.glb`: modelos 3D hechos en Blender (personaje, `cuerpos.glb` con el cuerpo femenino y las complexiones, `ropa.glb` con las prendas, bus volador, auto, paracaídas, armas y pico, cofre y objetos del piso). El color de la ropa y de las rarezas se tiñe en el juego.

@@ -21,7 +21,7 @@ Archivo: `public/js/mapaHud.js`. Minimapa, mapa grande, brújula y marcas del ju
 ## Mapa grande (`#mapaGrande`)
 
 - Tecla `mapa` (M, en cualquier contexto). Al abrir se suelta el mouse (`alAbrir`) y al cerrar se vuelve a capturar (`alCerrar`); Esc y el ✕ también lo cierran. Mientras está abierto se puede seguir caminando y saltar del bus.
-- Se abre centrado en vos con zoom 1,8 (en el bus, la isla entera; si `room.mapa` no es la isla entera, centrado en la zona con zoom `1248 / (2,7 r)`, ver [[zonaJuego.js]]). Rueda: zoom sobre el mouse (hasta ×7), arrastrar: mover, doble clic: acercar, botones + − ◎ (centrar en vos).
+- Se abre centrado en vos con zoom 1,8 (en el bus, la isla de la partida entera). Todo se encuadra en `world.marco` de [[world.js]] (`{ x, z, half }`: la isla entera, o la isla chica con un borde de mar, ver [[Mapa según los jugadores]]): el zoom 1 muestra el marco entero y no se puede mover la vista fuera de él. El teleférico se dibuja de `world.teleferico` (con la isla chica puede no estar). Rueda: zoom sobre el mouse (hasta ×7), arrastrar: mover, doble clic: acercar, botones + − ◎ (centrar en vos).
 - Clic: poner o mover tu marca; clic sobre tu marca o clic derecho: sacarla. La tecla `marcar` con el mapa abierto marca donde está el mouse.
 - Grilla A–J (oeste → este) y 1–10 (norte → sur) de 120 m (`celdaDe`), nombres de los pueblos y cartel junto al mouse con la celda, el pueblo y la distancia.
 - Panel: dónde estás, estado de la tormenta (el texto de `#stormInfo`), lista de marcas con el lugar y la distancia, botón *Sacar mi marca* y ayuda con las teclas de [[controles.js]].

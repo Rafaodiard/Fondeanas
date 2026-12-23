@@ -1,11 +1,12 @@
 // Tamaño del mapa según cuántos juegan (personas + bots). Lo comparten el servidor (server.js arma la partida) y el
-// cliente (la sala muestra qué isla toca y el mapa grande se abre sobre la zona).
+// cliente (la sala muestra qué isla toca y el mapa grande se encuadra sobre ella).
 //
-// La isla es fija (isla.js): no se agranda ni se achica la geometría, porque los pueblos, la navegación de los
-// bots, las colisiones y las pruebas del mapa dependen de ella. Lo que cambia es la ZONA DE JUEGO: un círculo
-// adentro de la isla que es el primer círculo de la tormenta. Afuera es tormenta desde el principio, no hay loot en
-// el piso y los cofres ya están abiertos. Con la zona cambian también el recorrido del bus, los círculos que siguen
-// y los tiempos de cierre. Con muchos jugadores (o uno solo explorando) se juega la isla entera, igual que antes.
+// Con pocos jugadores la isla es FÍSICAMENTE más chica: un pedazo de la isla de siempre (isla.js), de unos r metros
+// de radio alrededor de un pueblo, con costa y mar alrededor (world.js: new World(seed, size, mapa.isla)). Quedan
+// solo los pueblos que entran enteros, las rutas se cortan en la costa y hay menos árboles, rocas y loot suelto en la
+// misma proporción. Las estructuras no se escalan (las casas tienen el tamaño de siempre). Sobre esa isla la tormenta
+// se cierra como siempre, con círculos y tiempos en proporción, y el bus la cruza. Con muchos jugadores (o uno solo
+// explorando) se juega la isla entera, igual que antes.
 
 export const ISLA_RADIO = 500;          // radio aproximado de la tierra (la costa anda entre 420 y 560 m del centro)
 export const JUGADORES_ISLA_ENTERA = 20; // con 20 o más se juega la isla entera
@@ -59,16 +60,17 @@ function elegirZona(world, r, n, rand) {
   for (const q of pueblos) {
     let deEste = null, pe = -Infinity;
     for (let k = 0; k < 24; k++) {
-      const a = rand() * Math.PI * 2, d = rand() * r * 0.55;
+      // el pueblo entra entero en la isla (world.js deja afuera los que no entran)
+      const a = rand() * Math.PI * 2, d = rand() * Math.max(0, r - q.r - 8);
       let x = q.x + Math.cos(a) * d, z = q.z + Math.sin(a) * d;
       // que no se vaya mucho al mar: el centro queda a (500 - 0,55 r) del medio como mucho
       const lim = ISLA_RADIO - r * 0.55, h = Math.hypot(x, z);
       if (h > lim) { x *= lim / h; z *= lim / h; }
       const c = { x, z };
-      if (!adentro(q, c, Math.max(r - q.r * 0.4, r * 0.5))) continue; // el pueblo tiene que quedar adentro
+      if (!adentro(q, c, r - q.r - 5)) continue;
       const tierra = fraccionTierra(world, x, z, r);
-      const cofres = world.chestSpots.filter((s) => adentro(s, c, r)).length;
-      const loot = world.lootSpots.filter((s) => adentro(s, c, r)).length;
+      const cofres = world.chestSpots.filter((s) => adentro(s, c, r - 10)).length;
+      const loot = world.lootSpots.filter((s) => adentro(s, c, r - 10)).length;
       const puntos = tierra * 2 + Math.min(1, cofres / (n * 1.5)) + Math.min(1, loot / (n * 8)) + rand() * 0.3;
       if (puntos > mp) { mp = puntos; mejor = c; }
       if (tierra < 0.7 || cofres < Math.min(n, 4) || loot < n * 4) continue;
@@ -119,6 +121,8 @@ export function planearPartida(world, n, { altura = 260, rand = Math.random } = 
   }
   const c0 = elegirZona(world, r, n, rand), c = { x: Math.round(c0.x), z: Math.round(c0.z) };
   const f = elegirFinal(world, c, r, rand);
+  // el primer círculo de la tormenta tapa toda la isla chica, costa incluida: al principio se juega en toda la isla
+  const r0 = r + 30;
   const s = r / ISLA_RADIO;
   // el bus cruza la zona por cerca del centro, con la misma velocidad que en la isla entera
   const angle = rand() * Math.PI * 2;
@@ -127,14 +131,14 @@ export function planearPartida(world, n, { altura = 260, rand = Math.random } = 
   const ux = Math.cos(angle), uz = Math.sin(angle), px = -uz * off, pz = ux * off;
   const duration = Math.round((2 * half / VEL_BUS) * 1000);
   return {
-    mapa: { n, id: tam.id, nombre: tam.nombre, entera: false, x: c.x, z: c.z, r },
+    mapa: { n, id: tam.id, nombre: tam.nombre, entera: false, x: c.x, z: c.z, r: r0, isla: { x: c.x, z: c.z, r } },
     bus: {
       from: [c.x + ux * half + px, altura, c.z + uz * half + pz],
       to: [c.x - ux * half + px, altura, c.z - uz * half + pz],
       duration,
     },
     // menos jugadores, partida más corta: con 2 jugadores los tiempos van al 74 %
-    fases: fasesTormenta(c, r, f, s, 0.6 + 0.4 * s, duration / 1000 + 35, world, rand),
+    fases: fasesTormenta(c, r0, f, s, 0.6 + 0.4 * s, duration / 1000 + 35, world, rand),
   };
 }
 
@@ -186,5 +190,5 @@ function correr(p, d, world, rand) {
   return p;
 }
 
-// ¿Este punto (cofre, lugar de loot) está en la zona de juego? (con un margen chico, para lo que queda en el borde)
+// ¿Este punto está en el primer círculo de la tormenta? (con un margen chico, para lo que queda en el borde)
 export const enZona = (mapa, p, margen = 15) => mapa.entera || Math.hypot(p.x - mapa.x, p.z - mapa.z) <= mapa.r + margen;
