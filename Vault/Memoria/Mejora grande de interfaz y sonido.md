@@ -34,3 +34,7 @@ Esta nota es la parte de interfaz y sonido.
 - En el medio de la partida no hay música: los pasos y los tiros importan más. La del final va baja y se calla en la pelea.
 - La opción *Música* arranca en 60 % y se puede apagar.
 - Nadie la escuchó todavía: se revisó por números (afinación, volumen parejo, que no sature ni salte). Falta la opinión de Rafael.
+
+**2026-12-23 · Claude (poses y dron)**
+
+- Con las animaciones nuevas del thread de personajes, el menú, la tienda y la sala muestran a los personajes posando en vez de parados, y el que entra a la sala saluda. El dron de eliminación tiene sonido propio.

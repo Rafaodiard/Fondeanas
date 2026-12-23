@@ -25,6 +25,19 @@ function soltarPersonaje(o) {
   o?.traverse((m) => { if (m.isSkinnedMesh && !vistos.has(m.skeleton)) { vistos.add(m.skeleton); m.skeleton.dispose(); } });
 }
 
+// ---- poses (rig.js) ----
+// Con el pico a la vista: al hombro o apoyado en el piso. En la sala, según el jugador, también de brazos cruzados.
+const POSES = ['Posa2', 'Posa3'], POSES_SALA = ['Posa2', 'Posa3', 'Posa1'], CAMBIA_POSE = 16; // s
+const saludar = (c) => { c.userData.saluda = c.userData.acts?.Saludo?.dur || 0; };
+// un paso de animación parado en su pose; si lo están saludando, primero termina el saludo
+function animarPose(c, pose, dt) {
+  const u = c.userData;
+  if (u.saluda > 0) u.saluda -= dt;
+  animateCharacter(c, 'ground', 0, dt, false, { pose: u.saluda > 0 ? 'Saludo' : pose });
+}
+// ya acomodado en la pose, para las fotos y para que no se lo vea llegar a ella
+function ponerEnPose(c, pose) { for (let i = 0; i < 6; i++) animateCharacter(c, 'ground', 0, 0.2, false, { pose }); }
+
 export function crearVitrina(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   // nitidez: arranca en la de la pantalla (hasta 1,5) y baja un escalón si los cuadros tardan (ver ajustar)
@@ -77,7 +90,7 @@ export function crearVitrina(canvas) {
   let enSala = false, claveSala = '', enFila = [], anchoSala = 2; // enFila: [{ obj, cabeza: Vector3, el }]
 
   let pj = null, equipo = { ...EQUIPO_INICIAL }, colorPj = '#ff5a5f', probando = null, giro = 0, girando = false, activa = true;
-  let suelto = null; // pico o arma sola (cuando se prueba un pico o un envoltorio se muestra en la mano igual)
+  let tPose = 0;
 
   function armar() {
     const sk = { ...equipo };
@@ -92,6 +105,9 @@ export function crearVitrina(canvas) {
     pj.userData.baile = tipo === 'baile' ? SKIN[probando].clip : null;
     if (tipo === 'baile') musica.tocar(probando, { clave: `vitrina:${probando}:${Date.now()}` });
     else musica.parar();
+    // posa con el equipo puesto o probándose un traje; un pico, una mochila o un arma se ven mejor quieto y derecho
+    pj.userData.posa = !tipo || tipo === 'personaje';
+    pj.userData.saluda = 0;
     pj.position.y = tipo === 'planeador' ? 0.4 : 0;
     // la mochila se ve de espaldas
     giro = tipo === 'mochila' ? Math.PI : tipo === 'baile' ? -0.35 : -0.2;
@@ -140,6 +156,7 @@ export function crearVitrina(canvas) {
       return;
     }
     claveSala = clave;
+    const antes = new Set(enFila.map((f) => f.id)); // los que ya estaban no vuelven a saludar
     for (const f of enFila) f.el.remove();
     for (const o of [...grupoSala.children]) {
       grupoSala.remove(o);
@@ -184,8 +201,11 @@ export function crearVitrina(canvas) {
       c.userData.estado = 'ground';
       // de frente a la cámara, un poco girados hacia el medio
       c.rotation.y = Math.PI - x * 0.12;
-      // que no respiren todos al mismo tiempo
-      for (let k = Math.floor(Math.random() * 25); k > 0; k--) animateCharacter(c, 'ground', 0, 0.1, false, {});
+      // cada uno con su pose (siempre la misma), y que no respiren todos al mismo tiempo
+      const pose = POSES_SALA[p.yo ? 0 : [...String(p.id)].reduce((n, l) => n + l.charCodeAt(0), 0) % POSES_SALA.length];
+      ponerEnPose(c, pose);
+      for (let k = Math.floor(Math.random() * 25); k > 0; k--) animarPose(c, pose, 0.1);
+      if (!antes.has(p.id)) saludar(c); // el que llega saluda
       base.add(plat, anillo, c);
       grupoSala.add(base);
       const el = document.createElement('div');
@@ -194,7 +214,7 @@ export function crearVitrina(canvas) {
       el.innerHTML = `${p.host ? '<i title="Anfitrión">👑</i>' : ''}<b></b>${p.yo ? '<small>vos</small>' : ''}`;
       el.querySelector('b').textContent = p.nombre;
       capa.append(el);
-      enFila.push({ obj: c, cabeza: new THREE.Vector3(x, altoCabeza(c), z), el });
+      enFila.push({ id: p.id, obj: c, pose, cabeza: new THREE.Vector3(x, altoCabeza(c), z), el });
     });
     anchoSala = (Math.max(0, ...lugares.map((l) => Math.abs(l - corrido))) * SEP + 0.85) * 2;
     encuadrarSala();
@@ -218,9 +238,13 @@ export function crearVitrina(canvas) {
 
   // arrastrar para girar
   let arrastre = null;
-  canvas.addEventListener('pointerdown', (e) => { if (enSala) return; arrastre = { x: e.clientX, g: giro }; girando = true; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointerdown', (e) => { if (enSala) return; arrastre = { x: e.clientX, g: giro, t: performance.now() }; girando = true; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', (e) => { if (arrastre) giro = arrastre.g + (e.clientX - arrastre.x) * 0.012; });
-  const fin = () => { arrastre = null; setTimeout(() => { girando = false; }, 1500); };
+  const fin = (e) => {
+    // un toque sin arrastrar: saluda
+    if (e.type === 'pointerup' && arrastre && Math.abs(e.clientX - arrastre.x) < 6 && performance.now() - arrastre.t < 400 && pj?.userData.posa && !(pj.userData.saluda > 0)) saludar(pj);
+    arrastre = null; setTimeout(() => { girando = false; }, 1500);
+  };
   canvas.addEventListener('pointerup', fin);
   canvas.addEventListener('pointercancel', fin);
 
@@ -251,9 +275,11 @@ export function crearVitrina(canvas) {
       if (!girando && !arrastre && !pj.userData.baile && !(quieto && !probando)) giro += dt * 0.35;
       // personaje mira a -Z: rotación PI lo pone de frente a la cámara
       pj.rotation.y = Math.PI + giro;
-      animateCharacter(pj, pj.userData.estado, 0, dt, false, { dance: pj.userData.baile });
+      tPose += dt;
+      if (pj.userData.posa) animarPose(pj, POSES[Math.floor(tPose / CAMBIA_POSE) % POSES.length], dt);
+      else animateCharacter(pj, pj.userData.estado, 0, dt, false, { dance: pj.userData.baile });
     }
-    if (enSala) for (const f of enFila) if (f.obj) animateCharacter(f.obj, 'ground', 0, dt, false, {});
+    if (enSala) for (const f of enFila) if (f.obj) animarPose(f.obj, f.pose, dt);
     // si a lo ancho no entra lo que hay que mostrar, la cámara se aleja en la misma dirección
     _cam.subVectors(camObj.pos, camObj.obj);
     const visible = 2 * _cam.length() * TAN * camara.aspect;
@@ -297,7 +323,7 @@ export function crearVitrina(canvas) {
       sk.personaje = s.id;
       const c = createCharacter('#ff5a5f', sk);
       c.rotation.y = Math.PI - 0.35;
-      animateCharacter(c, 'ground', 0, 0.016, false, {});
+      ponerEnPose(c, 'Posa3');
       // la grande lo muestra de más cerca, de las rodillas para arriba
       return { obj: c, pj: true, ...(grande ? { mira: new THREE.Vector3(0.02, 1.2, 0), dist: 4.3, alto: 0.12 } : { mira: new THREE.Vector3(0, 1.05, 0), dist: 5.2, alto: 0.25 }) };
     }
@@ -415,5 +441,7 @@ export function crearVitrina(canvas) {
     activa(v) { activa = v; if (!v) musica.parar(); },
     sala: ponerSala,
     get enSala() { return enSala; },
+    // para pruebas: qué clip de pose tiene cada uno
+    get poses() { return enSala ? enFila.filter((f) => f.obj).map((f) => f.obj.userData.poseDe) : [pj?.userData.poseDe ?? null]; },
   };
 }

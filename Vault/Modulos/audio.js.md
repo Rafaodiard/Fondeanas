@@ -22,3 +22,5 @@ Archivo: `public/js/audio.js`. El motor de sonido: reproduce los sonidos de [[so
 - `estadoAudio()`: para las pruebas.
 
 Pruebas: `node tools/audio/pruebas.mjs`. Lo usan [[main.js]], [[sonidoJuego.js]], [[sonidoMenu.js]], [[construir.js]], [[manejar.js]], [[mapaHud.js]], [[efectos.js]], [[golpes.js]] y [[pirata.js]].
+
+`sfx.dron(pos)` (2026-12-23): el dron que se lleva al eliminado. La receta `dron` de [[sonidos.js]] sigue los tiempos de [[eliminacion.js]] (llega a los 0,4 s, haz, se deshace de 0,9 a 1,5 y se va); la llama [[main.js]] en `onDeath`.

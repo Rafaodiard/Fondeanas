@@ -232,6 +232,17 @@ export const RECETAS = {
   escudoRoto: R(0.9, 0.9, (K) => { K.tono(0, { f: 210, f2: 60, tf: 0.09, vol: 0.8, d: 0.14 }); K.ruido(0, { tipo: 'highpass', f: 2800, vol: 0.9, a: 0.0005, d: 0.05 }); K.tono(0, { onda: 'triangle', f: 1760, f2: 440, tf: 0.22, vol: 0.4, d: 0.24 }); for (let i = 0; i < 22; i++) { const t = 0.02 + K.azar() ** 1.8 * 0.55; K.tono(t, { f: 2200 + K.azar() * 4800, vol: 0.2 * (1 - t) * (0.4 + K.azar()), a: 0.0008, d: 0.03 + K.azar() * 0.1 }); } }),
   eliminacion: R(1.1, 0.85, (K) => { K.tono(0, { onda: 'triangle', f: 240, f2: 80, tf: 0.08, vol: 0.5, d: 0.16 }); K.ruido(0, { tipo: 'bandpass', f: 1800, vol: 0.4, d: 0.03 }); nota(K, 0.03, 440, 0.5, 0.22); nota(K, 0.11, 659.26, 0.5, 0.22); nota(K, 0.19, 987.77, 0.5, 0.75); K.ruido(0.19, { tipo: 'bandpass', f: 5000, f2: 9000, tf: 0.4, q: 1.5, vol: 0.08, a: 0.05, d: 0.45 }); }),
   eliminacionLejos: R(0.5, 0.5, (K) => { K.ruido(0, { tipo: 'bandpass', f: 2400, f2: 900, tf: 0.3, q: 1.2, vol: 0.4, a: 0.02, d: 0.4 }); for (let i = 0; i < 8; i++) K.tono(K.azar() * 0.3, { f: 1800 + K.azar() * 2600, vol: 0.12, d: 0.08 }); }),
+  // dron de rescate (eliminacion.js): llega a los 0,4 s, prende el haz, deshace al eliminado de 0,9 a 1,5 y se va subiendo
+  dron: R(2.2, 0.55, (K) => {
+    for (const [f, v] of [[196, 0.3], [294, 0.16], [588, 0.07]]) { // hélices: el tono baja al frenar y sube al irse
+      K.tono(0, { onda: 'triangle', f: f * 1.7, f2: f, tf: 0.4, vol: v, a: 0.12, d: 1.5 });
+      K.tono(1.45, { onda: 'triangle', f, f2: f * 2.2, tf: 0.6, vol: v * 1.1, a: 0.08, d: 0.65 });
+    }
+    for (let t = 0; t < 1.95; t += 0.045) K.ruido(t, { tipo: 'bandpass', f: 1500 + (t > 1.5 ? (t - 1.5) * 2600 : 0), q: 1.6, vol: 0.13 * Math.min(1, t * 5) * Math.min(1, (2 - t) * 2.5), a: 0.008, d: 0.03 });
+    K.tono(0.44, { f: 520, f2: 1040, tf: 0.12, vol: 0.34, a: 0.01, d: 0.3 }); // prende el haz
+    K.ruido(0.44, { tipo: 'bandpass', f: 900, f2: 3600, tf: 0.9, q: 2.5, vol: 0.2, a: 0.25, d: 0.85 });
+    for (let i = 0; i < 20; i++) { const k = i / 20; K.tono(0.9 + k * 0.6 + K.azar() * 0.03, { f: [1174.66, 1396.91, 1760, 2349.32, 2793.83][i % 5] * (k > 0.6 ? 1.5 : 1), vol: 0.1, a: 0.002, d: 0.16 }); }
+  }),
   meDuele: R(0.22, 0.75, (K) => { K.ruido(0, { f: 1400, f2: 300, tf: 0.06, vol: 1, a: 0.001, d: 0.1 }); K.tono(0, { onda: 'triangle', f: 230, f2: 80, tf: 0.07, vol: 0.9, a: 0.001, d: 0.15 }); }, 2),
   meDueleEscudo: R(0.24, 0.65, (K) => { K.modos(0, [[880, 0.5, 0.1], [1320, 0.4, 0.08], [2640, 0.2, 0.06]]); K.ruido(0, { tipo: 'bandpass', f: 3400, q: 1.5, vol: 0.5, a: 0.0006, d: 0.03 }); K.tono(0, { f: 160, f2: 80, tf: 0.05, vol: 0.5, d: 0.1 }); }, 2),
   latido: R(0.5, 0.7, (K) => { K.tono(0, { f: 82, f2: 48, tf: 0.08, vol: 1, a: 0.006, d: 0.18 }); K.ruido(0, { f: 160, vol: 0.4, a: 0.004, d: 0.08 }); K.tono(0.2, { f: 74, f2: 44, tf: 0.08, vol: 0.75, a: 0.006, d: 0.2 }); }),
