@@ -82,6 +82,7 @@ export function ablandar(obj, nombre) {
     }
     cadenas.push({ raiz: V().fromArray(P[0]), eslabones });
   }
+  for (const h of huesos) h.quaternion._onChange(() => {});     // nadie lee sus ángulos: no hace falta recalcularlos
   const esqueleto = new THREE.Skeleton(huesos, inversas);
   let k = 0;
   obj.traverse((o) => {

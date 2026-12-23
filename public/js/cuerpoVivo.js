@@ -20,9 +20,18 @@ const escalon = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return 
 export const envolver = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // Giro de un objeto en el mundo multiplicando los giros de sus padres (sin pasar por las matrices).
+// Mientras se arma un personaje, lo que hay de la cadera para arriba (modelo, pivote, grupo) no cambia: fijarRaiz lo
+// guarda y las cadenas se cortan ahí. Al terminar (o si el pivote gira) hay que soltarlo con fijarRaiz(null).
+let _raiz = null;
+const _raizQ = new THREE.Quaternion();
+export function fijarRaiz(o) { _raiz = null; if (o) { quatMundo(o, _raizQ); _raiz = o; } }
 export function quatMundo(o, out) {
+  if (o === _raiz) return out.copy(_raizQ);
   out.copy(o.quaternion);
-  for (let p = o.parent; p; p = p.parent) out.premultiply(p.quaternion);
+  for (let p = o.parent; p; p = p.parent) {
+    if (p === _raiz) return out.premultiply(_raizQ);
+    out.premultiply(p.quaternion);
+  }
   return out;
 }
 // Gira un hueso alrededor de un eje del mundo, sin tocar las matrices (las rehace quien las necesite, o el dibujo).

@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ASSETS, ANIMS } from './assets.js';
-import { rotar, quatMundo, crearVida, soltarHuesos, guardarHuesos, prepararVaiven, moverVida, vidaPiernas, vidaPies, vidaTorso, vidaCarrera, cabezaQuieta, vidaCaida, bajarCadera, vidaGolpe, noHundirPies, sacudir, ik2 } from './cuerpoVivo.js';
+import { rotar, fijarRaiz, quatMundo, crearVida, soltarHuesos, guardarHuesos, prepararVaiven, moverVida, vidaPiernas, vidaPies, vidaTorso, vidaCarrera, cabezaQuieta, vidaCaida, bajarCadera, vidaGolpe, noHundirPies, sacudir, ik2 } from './cuerpoVivo.js';
 import { moverColgantes } from './colgantes.js';
 import { WEAPONS, CONSUMABLES, CARTUCHO_ANTES, CARTUCHO_DESPUES } from './items.js';
 
@@ -200,6 +200,7 @@ export function hasRig() {
   return !!rigClips();
 }
 
+const sinAviso = () => {};
 export function createRigCharacter(color) {
   const clips = rigClips();
   const root = new THREE.Group();
@@ -217,6 +218,9 @@ export function createRigCharacter(color) {
     o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.1, 0), 1.9);
   });
   unirEsqueletos(model);
+  // cada vez que se escribe el giro de un hueso three.js recalcula sus ángulos (bone.rotation), que acá nadie lee: era un
+  // quinto de lo que cuesta un personaje
+  model.traverse((o) => { if (o.isBone) o.quaternion._onChange(sinAviso); });
   const bone = (n) => model.getObjectByName(n);
   const B = { hips: bone('Hips'), pieL: bone('FootL'), pieR: bone('FootR'), musloL: bone('UpperLegL'), musloR: bone('UpperLegR'), piernaL: bone('LowerLegL'), piernaR: bone('LowerLegR'),
     dedosL: bone('ToeL'), dedosR: bone('ToeR'), spine: bone('Spine'), spine1: bone('Spine1'), spine2: bone('Spine2'), neck: bone('Neck'), head: bone('Head'), arma: bone('ArmaR'),
@@ -389,11 +393,17 @@ function mezclarLoco(tabla, s, quieto, V = null, A = null) {
 const con = (A, n, seg) => { if (A[n]) A[n].clock = Math.max(0, Math.min(seg, A[n].dur - 0.001)); };
 
 export function animateRig(char, state, speed, dt, aiming, x = {}) {
+  animar(char, state, speed, dt, aiming, x);
+  fijarRaiz(null);
+  const u = char.userData;
+  if (u.blandos?.length) moverColgantes(u, char, Math.min(dt, 0.2), state === 'auto');
+}
+function animar(char, state, speed, dt, aiming, x) {
   const u = char.userData;
   const A = u.acts;
   dt = Math.min(dt, 0.2);
   soltarHuesos(u);
-  if (state === 'auto') { animarSentado(char, u, dt, x); if (u.blandos?.length) moverColgantes(u, char, dt, true); return; }
+  if (state === 'auto') { animarSentado(char, u, dt, x); return; }
   const piso = state === 'ground';
   const s = Math.max(0, speed);
   // lo que ocupa el cuerpo entero, del que manda más al que manda menos
@@ -673,7 +683,8 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
   if (A.Deslizar && A.Deslizar.wp > 0.01 && A.Deslizar.wp < 0.99) noHundirPies(u, char);
 
   // ---- columna: mirar y apuntar
-  if (!piso || ocupado) { if (u.blandos?.length) moverColgantes(u, char, dt); return; }
+  if (!piso || ocupado) return;
+  fijarRaiz(u.B.hips.parent);
   _right.set(1, 0, 0).applyQuaternion(char.quaternion);
   const pitch = x.pitch || 0;
   const B = u.B;
@@ -735,7 +746,6 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
   }
   vidaGolpe(u, dt);
   retroceso(u, B, dt, aiming);
-  if (u.blandos?.length) moverColgantes(u, char, dt);
 }
 
 // ---------- Sentado en un auto (autos.js / manejar.js) ----------
