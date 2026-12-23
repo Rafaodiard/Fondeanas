@@ -36,7 +36,7 @@ button { cursor: pointer; border: 0; }
 .arriba { position: absolute; left: 2.2rem; right: 2.2rem; top: 1.6rem; display: flex; justify-content: space-between; align-items: center; }
 .derecha { display: flex; gap: 1rem; align-items: center; }
 .tarjeta { background: var(--papel); border: .32rem solid var(--tinta); border-radius: 2rem; box-shadow: 0 .6rem 0 var(--tinta), 0 1.8rem 3rem var(--sombra); padding: 1.6rem; }
-.entrada { position: absolute; left: 7vw; top: 50%; transform: translateY(-50%); width: 34rem; background: none; border: 0; box-shadow: none; display: flex; flex-direction: column; gap: 1.3rem; padding: 0; }
+.entrada { position: absolute; left: 7vw; top: 53%; transform: translateY(-50%); width: 34rem; background: none; border: 0; box-shadow: none; display: flex; flex-direction: column; gap: 1.3rem; padding: 0; }
 .entrada .logo { align-self: flex-start; margin-bottom: .4rem; }
 .lema { margin: 0; font-size: 1.6rem; font-weight: 700; color: var(--tinta); }
 .campo { display: flex; flex-direction: column; gap: .4rem; font-weight: 700; font-size: 1.2rem; }
@@ -162,3 +162,5 @@ body.tactil #pausa { bottom: auto; top: 11rem; } body.tactil .hPuesto { bottom: 
   :root { font-size: clamp(10px, 2.6vw, 15px); }
 }
 @media (prefers-reduced-motion: reduce) { .hReloj.poco, #centro.salta, #avisos li { animation: none; } #cortina { transition-duration: .01s; } }
+/* el botón de cuenta y amigos es de otro archivo (cuenta/cuenta.css), pensado para fondos oscuros: acá el fondo es el cielo */
+:is(#cuentaMenu, #cuentaSala) .c-cuenta > button:not(.c-principal) { background: #1b2a6b; } :is(#cuentaMenu, #cuentaSala) .c-cuenta > button:not(.c-principal):hover { background: #2a3d92; }

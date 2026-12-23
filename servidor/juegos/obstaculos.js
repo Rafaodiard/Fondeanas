@@ -19,6 +19,8 @@ import { numero, indice, elegir, gastar } from '../validar.js';
 const TICK = 50, SUB = 1 / 30;
 const RAPIDO = Number(process.env.SF_TROPEZON_RAPIDO) || 1;          // pruebas: acorta las esperas (0.1 = diez veces menos)
 const FIJOS = (process.env.SF_TROPEZON || '').split(',').filter((k) => RECORRIDOS[k]); // pruebas: SF_TROPEZON=molinos,cumbre
+const AGUANTE = Number(process.env.SF_TROPEZON_AGUANTE) || 0;            // pruebas: tope de segundos de las rondas de aguantar
+const PRUEBAS = process.env.SF_PRUEBAS === '1';
 const TOPE_BOTS = process.env.SF_BOTS_MAX ? 12 : MAX;                  // en un hosting chico, hasta 12 corredores con bots
 const espera = (k) => TIEMPOS[k] * RAPIDO;
 const TRAJES = SKINS.filter((s) => s.tipo === 'personaje').map((s) => s.id), MOCHILAS = SKINS.filter((s) => s.tipo === 'mochila').map((s) => s.id);
@@ -112,8 +114,8 @@ export function crear(contexto) {
     clearTimeout(D.timer);
     D.arranca = 0; D.partida++;
     sacarBots(sala);
-    const faltan = Math.max(0, Math.min(D.opciones.total, TOPE_BOTS, MAX) - sala.jugadores.size), nombres = nombresBots(faltan, new Set(sala.lista.map((j) => j.nombre)));
-    for (let i = 0; i < faltan; i++) S.agregarBot(sala, { nombre: nombres[i], sk: { personaje: azar(TRAJES), mochila: Math.random() < 0.35 ? azar(MOCHILAS) : null }, datos: { cerebro: crearCerebro(D.opciones.dif) } });
+    const faltan = Math.max(0, Math.min(D.opciones.total, TOPE_BOTS, MAX) - sala.jugadores.size), nombres = nombresBots(faltan, new Set(sala.lista.map((j) => j.nombre))), trajes = [...TRAJES].sort(() => Math.random() - 0.5); // sin repetir
+    for (let i = 0; i < faltan; i++) S.agregarBot(sala, { nombre: nombres[i], sk: { personaje: trajes[i % trajes.length], mochila: Math.random() < 0.35 ? azar(MOCHILAS) : null }, datos: { cerebro: crearCerebro(D.opciones.dif) } });
     for (const j of sala.lista) { j.datos.vivo = j.datos.juega = true; j.datos.puesto = 0; }
     D.plan = planRondas(sala.jugadores.size);
     D.recorridos = FIJOS.length ? D.plan.map((_, i) => FIJOS[Math.min(i, FIJOS.length - 1)]) : elegirRecorridos(RECORRIDOS, D.plan, D.vistos);
@@ -129,6 +131,7 @@ export function crear(contexto) {
     D.n++;
     const vivos = sala.lista.filter((j) => j.datos.vivo);
     D.R = crearRecorrido(D.recorridos[D.n], 1 + Math.floor(Math.random() * 1e6));
+    if (AGUANTE && D.R.tipo === 'aguante') D.R.dura = AGUANTE;
     D.M = crearMundo(D.R);
     for (const [i, t] of D.R.caidas) D.M.caidas.set(i, t);
     D.clasifican = D.n === D.plan.length - 1 ? 1 : Math.min(D.plan[D.n], Math.max(1, vivos.length - (vivos.length > 2 ? 1 : 0)));
@@ -205,10 +208,12 @@ export function crear(contexto) {
     if (d.llego || d.cayo || D.cerro) return;
     if (R.tipo === 'aguante') { if (y < R.vacio) caer(sala, j); return; }
     [d.metros, d.tramo] = avance(R, x, y, z, d.tramo);
+    if (!j.bot && !PRUEBAS && d.metros > 25 + (14 * (Date.now() - D.t0)) / 1000) return;   // más rápido de lo que se puede correr: no cuenta
     const sig = R.puntos[d.punto + 1];
     if (sig && piso && z < sig.p[2] && z > sig.p[2] - 25 && Math.abs(y - sig.p[1]) < 14) d.punto++;
     const m = R.meta;
-    if (d.punto >= R.puntos.length - 1 && Math.abs(x - m.p[0]) < m.d[0] / 2 && Math.abs(z - m.p[2]) < m.d[2] / 2 && y > m.p[1] - 1 && y < m.p[1] + m.d[1]) llegar(sala, j);
+    // a una persona no se le piden los puntos: si se le cortó la conexión en el medio, el servidor no la vio pasar
+    if ((!j.bot || d.punto >= R.puntos.length - 1) && Math.abs(x - m.p[0]) < m.d[0] / 2 && Math.abs(z - m.p[2]) < m.d[2] / 2 && y > m.p[1] - 1 && y < m.p[1] + m.d[1]) llegar(sala, j);
   }
   function llegar(sala, j) {
     const D = sala.datos;

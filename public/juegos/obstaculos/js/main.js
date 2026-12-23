@@ -58,7 +58,7 @@ const jugador = (id) => sala?.jugadores.find((q) => q.id === id);
 // ---------- pantallas ----------
 function pantalla(p) {
   for (const id of ['menu', 'sala', 'hud', 'resultados', 'podio']) hud.ver(id, id === p);
-  hud.ver('pausa', p !== 'menu' && p !== 'sala'); $('pausa').classList.toggle('arribaDer', p === 'podio' || p === 'resultados'); hud.ver('gestos', p === 'podio');
+  hud.ver('pausa', p !== 'menu' && p !== 'sala'); $('pausa').classList.toggle('arribaDer', p === 'podio' || p === 'resultados'); hud.ver('gestos', p === 'podio'); hud.ver('chatJuego', p !== 'menu' && p !== 'sala');
   $('nombres').textContent = ''; if (p !== 'hud') hud.limpiarAvisos();
   if (p !== 'hud' && document.pointerLockElement) document.exitPointerLock();
   corrimiento = p === 'menu' ? 0.17 : p === 'sala' ? 0.13 : 0; medidas();
@@ -403,7 +403,7 @@ function verResultados() {
   const tema = R.tema, f = final, l = [...f.pasan, ...f.quedan].map((id) => gente.get(id)).filter(Boolean);
   fase = 'resultados'; tFase = performance.now(); mirando = null;
   pantalla('resultados'); $('rTitulo').textContent = corro ? (f.pasan.includes(yo) ? '¡Seguís en carrera!' : 'Quedaste afuera') : 'Clasificados';
-  $('rTexto').textContent = `Quedan ${f.pasan.length}. ${f.quedan.length === 1 ? 'Se va 1 corredor.' : `Se van ${f.quedan.length} corredores.`}`;
+  $('rTexto').textContent = `Quedan ${f.pasan.length}. ${!f.quedan.length ? 'Esta vez no se va nadie.' : f.quedan.length === 1 ? 'Se va 1 corredor.' : `Se van ${f.quedan.length} corredores.`}`;
   // mezclados en la grilla, así hay suspenso; el orden es el mismo para todos
   const m = l.map((g) => [((g.id * 7919) % 104729) / 104729, g]).sort((a, b) => a[0] - b[0]).map((q) => q[1]), C = m.length > 16 ? 8 : m.length > 8 ? 6 : Math.min(5, m.length), filas = Math.ceil(m.length / C);
   const cuerpos = [{ p: [0, 0, 0], partes: [] }];
@@ -534,7 +534,7 @@ for (const b of document.querySelectorAll('[data-abre=opciones]')) b.onclick = (
 $('opCerrar').onclick = () => hud.ver('opciones', false); $('opciones').onpointerdown = (e) => { if (e.target.id === 'opciones') hud.ver('opciones', false); };
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('opciones').hidden) hud.ver('opciones', false); });
 document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse' && e.target.closest?.('.boton, .volver, .redondo')) sonido.tocar('pasar'); }); document.addEventListener('click', (e) => { if (e.target.closest?.('button, .volver')) sonido.tocar('boton'); });
-$('optTotal').append(...TOTALES.map((n) => new Option(n ? `Hasta ${n}` : 'Solo personas', n))); $('optDif').append(...Object.entries(DIFICULTAD).map(([k, v]) => new Option(v, k)));
+$('optTotal').append(...TOTALES.map((n) => new Option(n ? `Hasta ${n}` : 'Sin bots', n))); $('optDif').append(...Object.entries(DIFICULTAD).map(([k, v]) => new Option(v, k)));
 $('optCalidad').append(new Option('Automática', 'auto'), ...Object.entries(NIVELES).map(([k, v]) => new Option(v.nombre, k)));
 for (const i of document.querySelectorAll('[data-op]')) {
   const k = i.dataset.op, tilde = i.type === 'checkbox'; if (tilde) i.checked = opciones[k]; else i.value = opciones[k];

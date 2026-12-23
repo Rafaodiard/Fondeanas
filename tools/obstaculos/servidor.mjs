@@ -1,4 +1,4 @@
-// Pruebas del servidor de Gran Tropezón con conexiones de verdad: node tools/obstaculos/servidor.mjs
+// Pruebas del servidor de Gran Tropezón con conexiones de verdad: node tools/obstaculos/servidor.mjs (~1 min)
 // Las personas de la prueba corren con el mismo cerebro que los bots, pero de este lado y mandando su posición.
 import WebSocket from 'ws';
 import { levantar, espera } from '../util_servidor.mjs';
@@ -53,7 +53,7 @@ export function persona(PORT, { corre = true, dif = 'dificil' } = {}) {
 
 if (process.argv[1].endsWith('servidor.mjs')) {
   ok(planRondas(24).join() === '15,10,6,1' && planRondas(1).join() === '1,1' && planRondas(2).at(-1) === 1, `plan de rondas ${[24, 16, 8, 4, 2, 1].map((n) => planRondas(n).join('-')).join(' · ')}`);
-  const s = await levantar({ SF_TROPEZON_RAPIDO: '0.06', SF_TROPEZON: 'puertas,molinos,merienda' });
+  const s = await levantar({ SF_TROPEZON_RAPIDO: '0.06', SF_TROPEZON: 'puertas,merienda', SF_TROPEZON_AGUANTE: '14' });
   ok(s.vivo, 'arranca el servidor');
   const a = await persona(s.PORT), c = await persona(s.PORT);
   a.manda({ t: 'crear', nombre: 'Ana' });
@@ -64,20 +64,20 @@ if (process.argv[1].endsWith('servidor.mjs')) {
   ok(h?.sala.jugadores.length === 2, 'se une por código');
   c.manda({ t: 'empezar' }); await espera(150);
   ok(!a.de('ronda').length, 'solo empieza el anfitrión');
-  a.manda({ t: 'opciones', total: 12, dif: 'facil' });
-  ok((await c.hasta((m) => m.t === 'sala' && m.sala.opciones.total === 12))?.sala.opciones.dif === 'facil', 'el anfitrión elige los bots');
+  a.manda({ t: 'opciones', total: 8, dif: 'dificil' });
+  ok((await c.hasta((m) => m.t === 'sala' && m.sala.opciones.total === 8))?.sala.opciones.dif === 'dificil', 'el anfitrión elige los bots');
   a.manda({ t: 'empezar' });
   const r1 = await a.hasta((m) => m.t === 'ronda');
-  ok(r1?.corren.length === 12 && r1.de === 3 && r1.id === 'puertas', `primera ronda: ${r1?.corren.length} corredores, pasan ${r1?.clasifican}`);
+  ok(r1?.corren.length === 8 && r1.de === 3 && r1.id === 'puertas', `primera ronda: ${r1?.corren.length} corredores, pasan ${r1?.clasifican}`);
   ok(!!(await c.hasta((m) => m.t === 'larga')), 'larga cuando cargaron todos');
   a.ws.send(Buffer.alloc(3)); a.ws.send(Buffer.alloc(15, 255)); a.manda({ t: 'puerta', i: 'x' }); a.manda({ t: 'puerta', i: 1e9 }); a.manda({ t: 'pisa', i: -4 }); a.manda({ t: 'agarra', id: 99999 }); a.manda({ t: 'gesto', g: {} });
   const f1 = await a.hasta((m) => m.t === 'finRonda', 90000);
-  ok(f1 && f1.pasan.length === r1.clasifican && f1.pasan.length + f1.quedan.length === 12, `termina la ronda: pasan ${f1?.pasan.length}, quedan ${f1?.quedan.length}`);
+  ok(f1 && f1.pasan.length === r1.clasifican && f1.pasan.length + f1.quedan.length === 8, `termina la ronda: pasan ${f1?.pasan.length}, quedan ${f1?.quedan.length}`);
   ok(a.de('puerta').length > 0, `se rompen puertas (${a.de('puerta').length})`);
   ok(a.de('llega').every((m, i) => m.puesto === i + 1), 'los puestos de llegada van en orden');
   const p = await a.hasta((m) => m.t === 'podio', 200000);
   ok(p && a.de('finRonda').length >= 1 && (p.gana === null || p.orden[0] === p.gana), `podio después de ${a.de('finRonda').length} rondas, gana ${p?.gana}`);
-  ok(new Set(p?.orden).size === 12, 'la tabla tiene a los 12');
+  ok(new Set(p?.orden).size === 8, 'la tabla tiene a los 8');
   const v = await a.hasta((m) => m.t === 'sala' && m.sala.fase === 'sala' && a.msgs.indexOf(m) > a.msgs.indexOf(p), 5000);
   ok(v?.sala.jugadores.length === 2, 'vuelve a la sala sin los bots');
   ok(s.vivo && !/Error|TypeError/.test(s.salida), 'sin errores en el servidor' + (/Error/.test(s.salida) ? s.salida.slice(-600) : ''));
