@@ -13,7 +13,7 @@ import { registrarAccion, registrarOpcion, opcion, alCambiar, teclaDe } from './
 
 registrarAccion('mapa', 'Abrir / cerrar el mapa', 'Otros', ['KeyM'], 'siempre');
 registrarAccion('marcar', 'Marcar donde apuntás (con el mapa abierto: donde está el mouse)', 'Otros', ['Mouse1', 'KeyT'], 'siempre');
-registrarOpcion({ id: 'compartirMarcas', nombre: 'Compartir tus marcas con la sala', ayuda: 'Los demás jugadores de la sala ven tu marca en el mapa y en el mundo', grupo: 'Juego', tipo: 'si-no', def: true });
+registrarOpcion({ id: 'compartirMarcas', nombre: 'Compartir tus marcas con la sala', ayuda: 'Los demás jugadores de la sala (en equipos, solo tus compañeros) ven tu marca en el mapa y en el mundo', grupo: 'Juego', tipo: 'si-no', def: true });
 registrarOpcion({ id: 'minimapaZoom', nombre: 'Zoom del minimapa', grupo: 'Juego', tipo: 'lista', valores: [['cerca', 'Cerca'], ['medio', 'Medio'], ['lejos', 'Lejos']], def: 'medio' });
 
 /** Medio ancho (en metros) de lo que muestra el minimapa a pie, según la opción. */
@@ -262,7 +262,7 @@ function materialAro(color) {
 }
 
 /**
- * opts: { scene, camera, me, hud, minimapa (canvas), getWorld, getRoom, getBus, getMyId, others, autos, sendMsg, sfx, now, suministros() → [{ x, z, ab }], rayo(origen, dir, alcance) → distancia, alAbrir, alCerrar }
+ * opts: { scene, camera, me, hud, minimapa (canvas), getWorld, getRoom, getBus, getMyId, others, autos, sendMsg, sfx, now, suministros() → [{ x, z, ab }], equipo() → [{ x, z, r, color, caido }], rayo(origen, dir, alcance) → distancia, alAbrir, alCerrar }
  */
 export function crearMapa(opts) {
   const { scene, camera, me, hud, minimapa, getWorld, getRoom, getBus, getMyId, others, autos, sendMsg, sfx } = opts;
@@ -517,6 +517,21 @@ export function crearMapa(opts) {
     }
     autos?.minimapa?.(ctx, (v) => v * k, k);
     for (const s of opts.suministros?.() || []) if (!s.ab) iconoSuministro(ctx, s.x * k, s.z * k, (grande ? 9 : 7) * dpr());
+    // compañeros de equipo: una flecha de su color (derribado, una cruz roja)
+    for (const c of opts.equipo?.() || []) {
+      const l = (grande ? 7 : 5) * dpr();
+      ctx.save();
+      ctx.translate(c.x * k, c.z * k);
+      ctx.lineWidth = 1.5 * dpr(); ctx.strokeStyle = 'rgba(0,0,0,.75)';
+      if (c.caido) {
+        ctx.fillStyle = '#ff4a3c'; ctx.beginPath(); ctx.arc(0, 0, l, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * dpr(); ctx.beginPath(); ctx.moveTo(0, -l * 0.55); ctx.lineTo(0, l * 0.55); ctx.moveTo(-l * 0.55, 0); ctx.lineTo(l * 0.55, 0); ctx.stroke();
+      } else {
+        ctx.rotate(-c.r); ctx.fillStyle = c.color;
+        ctx.beginPath(); ctx.moveTo(0, -l * 1.25); ctx.lineTo(l * 0.9, l); ctx.lineTo(0, l * 0.5); ctx.lineTo(-l * 0.9, l); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
     // afuera de la próxima zona: línea punteada hasta el borde más cercano (como guía para llegar)
     const yo = posicionMia();
     if (s?.next && yo && me.state !== 'bus') {

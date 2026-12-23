@@ -251,7 +251,7 @@ function piso(room, p, ctx) {
   B.salta = false;
   B.fino = false;
   const enemigo = B.enemigo && room.players.get(B.enemigo.id);
-  if (enemigo && enemigo.alive && now - B.enemigo.visto < 3000) {
+  if (enemigo && enemigo.alive && !enemigo.caido && now - B.enemigo.visto < 3000) {
     dir = combate(room, p, enemigo, ctx);
     rapido = !B.apunta;
   } else {
@@ -299,7 +299,7 @@ function percibir(room, p, now) {
   const fx = -Math.sin(B.yaw), fz = -Math.cos(B.yaw);
   const cand = [];
   for (const q of room.players.values()) {
-    if (q === p || !q.alive || !['ground', 'auto', 'glider'].includes(q.state)) continue;
+    if (q === p || !q.alive || q.caido || (q.eq && q.eq === p.eq) || !['ground', 'auto', 'glider'].includes(q.state)) continue;
     if (q.state === 'glider' && p.bot.dif !== 'dificil') continue;
     const Q = P(q.pos);
     const d = dist3(ojo, Q);

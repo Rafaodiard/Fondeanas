@@ -140,7 +140,7 @@ export function createRigCharacter(color) {
   const bone = (n) => model.getObjectByName(n);
   const B = { hips: bone('Hips'), pieL: bone('FootL'), pieR: bone('FootR'), musloL: bone('UpperLegL'), musloR: bone('UpperLegR'), piernaL: bone('LowerLegL'), piernaR: bone('LowerLegR'),
     dedosL: bone('ToeL'), dedosR: bone('ToeR'), spine: bone('Spine'), spine1: bone('Spine1'), spine2: bone('Spine2'), neck: bone('Neck'), head: bone('Head'), arma: bone('ArmaR'),
-    brazoL: bone('UpperArmL'), brazoR: bone('UpperArmR'), codoR: bone('LowerArmR'), manoL: bone('HandL'), manoR: bone('HandR') };
+    brazoL: bone('UpperArmL'), brazoR: bone('UpperArmR'), codoL: bone('LowerArmL'), codoR: bone('LowerArmR'), manoL: bone('HandL'), manoR: bone('HandR') };
   const mixer = new THREE.AnimationMixer(model);
   const acts = {};
   for (const [name, c] of Object.entries(clips)) {
@@ -275,6 +275,8 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
   const u = char.userData;
   const A = u.acts;
   dt = Math.min(dt, 0.2);
+  const arrastra = speed;
+  if (x.derribado || x.reviviendo) { speed = 0; aiming = false; } // la pose va por código (caido)
   soltarHuesos(u);
   if (state === 'auto') return animarSentado(char, u, dt, x);
   const desliz = state === 'ground' && !!x.desliz && !!A.Deslizar;
@@ -514,6 +516,7 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
     rotar(B.head, _right, pitch * 0.3);
   }
   lanzar(u, B, dt, !!x.tirando);
+  caido(u, char, dt, !!x.derribado, !!x.reviviendo, arrastra);
   vidaGolpe(u, dt);
   retroceso(u, B, dt, aiming);
 }
@@ -596,6 +599,57 @@ function inclinar(u, state, giro, freno, dt) {
   u.pivote.quaternion.setFromEuler(_e);
   _piv.set(0, u.altoGiro, 0);
   u.pivote.position.copy(_piv).sub(_w.copy(_piv).applyQuaternion(u.pivote.quaternion));
+}
+
+// Derribado (en cuatro patas, arrastrándose) y levantando a un compañero (una rodilla en el piso y las manos sobre él).
+// Todo por código sobre la pose quieta.
+// Lleva un hueso (su largo es +Y) a la dirección (derecha, arriba, adelante) del cuerpo, con fuerza k.
+const _dir = new THREE.Vector3(), _hoy = new THREE.Vector3(), _qdir = new THREE.Quaternion(), _qpad = new THREE.Quaternion(), _adelante = new THREE.Vector3();
+function llevar(hueso, der, arr, ade, k) {
+  if (!hueso) return;
+  quatMundo(hueso, _qdir);
+  _hoy.set(0, 1, 0).applyQuaternion(_qdir);
+  _dir.set(0, 0, 0).addScaledVector(_right, der).addScaledVector(_up, arr).addScaledVector(_adelante, ade).normalize();
+  _qdir.setFromUnitVectors(_hoy, _dir).slerp(_qpad.identity(), 1 - k);
+  quatMundo(hueso.parent, _qpad);
+  hueso.quaternion.premultiply(_qdir.premultiply(_hoyQ.copy(_qpad).invert()).multiply(_qpad));
+}
+const _hoyQ = new THREE.Quaternion();
+function caido(u, char, dt, derribado, ayuda, vel) {
+  const B = u.B;
+  u.caidoK = smooth(u.caidoK || 0, derribado ? 1 : 0, 9, dt);
+  u.ayudaK = smooth(u.ayudaK || 0, ayuda ? 1 : 0, 9, dt);
+  const k = u.caidoK, a = u.ayudaK;
+  if (k < 0.01 && a < 0.01) return;
+  _adelante.crossVectors(_up, _right);
+  if (k > 0.01) {
+    u.caidoFase = (u.caidoFase || 0) + dt * (1.2 + vel * 3.4);
+    const s = Math.sin(u.caidoFase), m = Math.min(1, vel / 1.2), respira = Math.sin(u.caidoFase * 1.7) * 0.03 * (1 - m);
+    bajarCadera(u, char, 0.49 * k);
+    rotar(B.hips, _right, -1.05 * k);
+    rotar(B.hips, _up, s * 0.1 * m * k);
+    rotar(B.spine1, _right, (-0.12 + respira) * k);
+    for (const [muslo, pierna, pie, brazo, codo, l] of [[B.musloL, B.piernaL, B.pieL, B.brazoL, B.codoL, -1], [B.musloR, B.piernaR, B.pieR, B.brazoR, B.codoR, 1]]) {
+      const p = l * s * m;
+      llevar(muslo, l * 0.12, -1, 0.1 + p * 0.45, k);
+      llevar(pierna, l * 0.05, -0.12 - Math.max(0, p) * 0.1, -1, k);
+      rotar(pie, _right, -1.3 * k);
+      llevar(brazo, l * 0.25, -1, 0.05 - p * 0.45, k);
+      llevar(codo, 0, -1, 0.3 - p * 0.35, k);
+    }
+    rotar(B.neck, _right, 0.35 * k);
+    rotar(B.head, _right, 0.4 * k);
+  }
+  if (a > 0.01) {
+    u.caidoFase = (u.caidoFase || 0) + dt * 5;
+    const s = Math.sin(u.caidoFase) * 0.08;
+    bajarCadera(u, char, 0.47 * a);
+    llevar(B.musloL, -0.2, 0.1, 1, a); llevar(B.piernaL, 0, -1, -0.05, a); llevar(B.pieL, -0.1, -0.35, 1, a);
+    llevar(B.musloR, 0.12, -1, 0.05, a); llevar(B.piernaR, 0, -0.1, -1, a); rotar(B.pieR, _right, -1.2 * a);
+    rotar(B.spine, _right, -0.35 * a); rotar(B.spine1, _right, -0.25 * a);
+    rotar(B.brazoL, _right, (0.95 + s) * a); rotar(B.brazoR, _right, (0.95 - s) * a);
+    rotar(B.head, _right, -0.15 * a);
+  }
 }
 
 // Tirar una granada: el brazo derecho se carga arriba y atrás mientras se apunta (x.tirando) y al soltar

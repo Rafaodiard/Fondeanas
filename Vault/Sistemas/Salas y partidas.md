@@ -7,9 +7,10 @@ Volver a [[Inicio]] · código en [[server.js]]
 - **Anfitrión**: el primero que entra. Si se va, pasa al siguiente. Solo el anfitrión puede mandar `start`.
 - **Tamaño del mapa**: al empezar se cuentan las personas y los bots que van a entrar y `planearPartida` ([[zonaJuego.js]]) elige la zona de juego, el bus y la tormenta; queda en `room.mapa`. En la sala se ve la etiqueta *Isla chica / mediana / grande / entera*. `SF_JUGADORES_MAPA=n` lo fija. Ver [[Mapa según los jugadores]].
 - **Fases**: `lobby` → `bus` (3 s de espera, ver [[Bus, caída y paracaídas]]) → `playing` → `ended`.
-- **Fin**: cuando queda uno vivo (o ninguno) se manda `matchEnd` con el ganador; a los 9 s la sala vuelve a `lobby`. Con bots, si ya no queda ninguna persona viva la partida termina a los 4,5 s (`matchEnd` sin ganador y con `botsVivos`).
+- **Modo**: el anfitrión elige solos, dúos o escuadrones ([[Equipos y derribado]]).
+- **Fin**: cuando queda un equipo vivo (en solos, un jugador; o ninguno) se manda `matchEnd` con el ganador; a los 9 s la sala vuelve a `lobby`. Con bots, si ya no queda ninguna persona viva la partida termina a los 4,5 s (`matchEnd` sin ganador y con `botsVivos`).
 - **Bots**: el anfitrión elige hasta cuántos jugadores completan y la dificultad; entran al empezar y se van al volver a la sala. Ver [[Bots]].
-- **Muerte**: `killPlayer` tira al piso todo lo que tenía el jugador (armas, munición y materiales) y suma la kill al que lo mató. El cliente pasa a modo espectador.
+- **Muerte**: en equipos, `caer` primero lo deja derribado si un compañero sigue en pie. `killPlayer` tira al piso todo lo que tenía el jugador (armas, munición y materiales) y suma la kill al que lo mató. El cliente pasa a modo espectador.
 - Si la última persona se va, la sala se borra (aunque queden bots jugando).
 - **Chat**: mensajes de hasta 120 caracteres, en la partida y en la sala de espera (2026-12-23).
 - **Salir**: *Salir* en la sala vuelve al menú sin recargar; en la partida, desde la pausa. *Copiar enlace para invitar* copia el link con `?sala=CODIGO`.

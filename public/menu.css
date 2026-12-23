@@ -334,3 +334,14 @@ button.mantener::before { content: ''; position: absolute; inset: 0; background:
   .m-fondo i, .f-rayos, .j-boton::after, #btnStart::after, #lgOk::after { animation: none; }
   .pest:not(.hidden), .j-perfil, .j-jugar, .sala-panel, .sala-cartel, .tarjeta, .caja, #login .panel, .f-foto, .rl-premio, .f-destello, .f-papel { animation-duration: .01s !important; animation-delay: 0s !important; }
 }
+
+/* Sala: modo de juego y equipos (equipos.js) */
+.modo-sala { display: flex; flex-direction: column; gap: .7rem; }
+.modo-botones { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; padding: .4rem; border-radius: 1rem; background: rgba(4,10,34,.55); }
+.modo-botones button { padding: .8rem .4rem .7rem; font-size: max(13px, 1.5rem); background: none; border: 0; border-radius: .7rem; box-shadow: none; color: #c9d6f2; }
+.modo-botones button:not(:disabled):hover { background: rgba(255,255,255,.12); }
+.modo-botones button.elegido { background: #ffd23f; color: #1a1f38; opacity: 1; } .modo-botones button:disabled { cursor: default; } .modo-botones button:disabled:not(.elegido) { opacity: .45; }
+#playerList li.equipo { background: none; padding: .4rem .2rem 0; gap: .8rem; border-radius: 0; } #playerList li.equipo span { font-weight: 800; color: #c9d6f2; } #playerList li.equipo.mio span { color: #ffd23f; }
+#playerList li.equipo small { flex: 1; font-size: max(11px, 1.2rem); opacity: .75; }
+#playerList li.equipo button { font-size: max(12px, 1.25rem); padding: .5rem 1.1rem .4rem; background: rgba(255,255,255,.14); border-radius: .6rem; } #playerList li.equipo button:hover { background: rgba(255,255,255,.26); }
+#lobby:has(#playerList .equipo) #playerList { gap: .35rem; min-height: 19rem; } #playerList:has(.equipo) .dot { width: 2.4rem; height: 2.4rem; min-width: 22px; min-height: 22px; font-size: max(12px, 1.4rem); } #playerList:has(.equipo) li:not(.equipo) { padding-block: .35rem; }

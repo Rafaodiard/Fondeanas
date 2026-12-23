@@ -2,6 +2,8 @@
 // jugador propio, sin Three.js ni teclado (main.js le pasa lo que se está apretando), así que también se prueba en Node.
 // Se calcula en pasos de a lo sumo 1/60 s: el salto llega a la misma altura y se corre a la misma velocidad con
 // cualquier cantidad de FPS.
+import { DERRIBADO } from './equipos.js';
+
 export const MOV = {
   PASO: 1 / 60,
   GRAVEDAD: 25,
@@ -23,10 +25,10 @@ export const TREPAR = {
   LUGAR: 1.8,                     // alto libre arriba del borde
 };
 
-export const estadoPie = () => ({ empujado: false, energia: ENERGIA.MAX, cansado: false, tEnergia: 0, sprint: false, agachado: false, tSalto: 0, tAire: 0, salto: false, trepa: null, suaviza: 0, tTrepa: 0 });
+export const estadoPie = () => ({ empujado: false, caido: false, energia: ENERGIA.MAX, cansado: false, tEnergia: 0, sprint: false, agachado: false, tSalto: 0, tAire: 0, salto: false, trepa: null, suaviza: 0, tTrepa: 0 });
 
 /** Alto del cuerpo para chocar la cabeza. */
-export const altoDe = (me) => (me.agachado || me.desliz ? MOV.ALTO_AGACHADO : MOV.ALTO);
+export const altoDe = (me) => (me.agachado || me.desliz || me.caido ? MOV.ALTO_AGACHADO : MOV.ALTO);
 
 const techo = (world, x, z, y) => Math.min(world.ceilingHeight(x, z, y), world.structs.size ? world.techoConstruido(x, z, y + 0.6) : Infinity);
 
@@ -91,6 +93,7 @@ export function empujar(me, v) {
 
 /** Velocidad que se busca según lo que se está haciendo. fw, lat: -1 a 1 (adelante y derecha del cuerpo). */
 export function velocidadPie(me, ent, nada) {
+  if (me.caido) return DERRIBADO.vel; // arrastrándose hasta que lo levanten (equipos.js)
   if (nada) return MOV.NADAR * (me.use ? 0.5 : 1);
   let v = me.agachado ? MOV.AGACHADO : me.aiming ? MOV.APUNTANDO : me.sprint ? MOV.SPRINT : MOV.CORRER;
   if (ent.fw < 0) v *= MOV.ATRAS; else if (!ent.fw && ent.lat) v *= MOV.COSTADO;
@@ -98,7 +101,7 @@ export function velocidadPie(me, ent, nada) {
 }
 
 function energia(me, ent, nada, h) {
-  const quiere = ent.corre && ent.fw > 0 && !me.aiming && !me.use && !ent.tira && !nada && !me.agachado;
+  const quiere = ent.corre && !me.caido && ent.fw > 0 && !me.aiming && !me.use && !ent.tira && !nada && !me.agachado;
   if (me.cansado && me.energia >= ENERGIA.MINIMO) me.cansado = false;
   me.sprint = quiere && !me.cansado && (me.onGround || me.sprint || me.salto);
   if (me.sprint && Math.hypot(me.vel.x, me.vel.z) > 2) {
@@ -121,6 +124,7 @@ export function moverPie(world, me, ent, dt, desliza = null) {
     const piso = world.groundHeight(me.pos.x, me.pos.z, me.pos.y), nada = piso < MOV.AGUA && me.pos.y < MOV.AGUA + 0.4;
     me.tAire = me.onGround ? 0 : me.tAire + h;
     // salto: se acuerda de uno apretado un poco antes de caer y perdona uno apretado un poco después del borde
+    if (me.caido) me.tSalto = 0;
     if (me.tSalto > 0) {
       me.tSalto -= h;
       if (me.onGround || (!me.salto && me.tAire < MOV.COYOTE)) {
@@ -133,7 +137,7 @@ export function moverPie(world, me, ent, dt, desliza = null) {
       }
     }
     // en el aire, yendo contra un borde a mano: se agarra solo
-    if (!me.onGround && !buscado && me.vel.y < 4 && me.vel.y > -10 && (ent.fw > 0 || (ent.saltando && (ent.x || ent.z)))) {
+    if (!me.onGround && !buscado && !me.caido && me.vel.y < 4 && me.vel.y > -10 && (ent.fw > 0 || (ent.saltando && (ent.x || ent.z)))) {
       buscado = true;
       if (intentarTrepar(world, me, ent.x, ent.z)) { ev.trepa = true; continue; }
     }

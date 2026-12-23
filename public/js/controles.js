@@ -15,6 +15,7 @@
 // Códigos: los de KeyboardEvent.code ('KeyW', 'Space', 'ShiftLeft'…), 'Mouse0'…'Mouse4' para los botones
 // del mouse y 'RuedaArriba' / 'RuedaAbajo' para la rueda. Escape queda reservado para el menú.
 
+import { MODOS } from './equipos.js';
 import { BOT_TOTALES, BOT_DIFICULTADES } from './opcionesBots.js';
 
 const CLAVE_CONTROLES = 'sf-controles';
@@ -243,6 +244,7 @@ O({ id: 'correrSiempre', nombre: 'Sprint automático', ayuda: 'Va en sprint sin 
 O({ id: 'numerosDanio', nombre: 'Números de daño', grupo: 'Juego', tipo: 'si-no', def: true });
 // Bots: lo que se pone al crear una sala (el anfitrión lo puede cambiar en la sala) y lo que usa "Jugar con bots".
 O({ id: 'botsTotal', nombre: 'Bots: completar la sala hasta', ayuda: 'Al crear una sala, los bots completan hasta este total de jugadores', grupo: 'Juego', tipo: 'lista', valores: BOT_TOTALES.map((n) => [n, n ? `${n} jugadores` : 'Sin bots']), def: 0 });
+O({ id: 'modoEquipos', nombre: 'Modo al crear una sala', ayuda: 'Se puede cambiar en la sala antes de empezar', grupo: 'Juego', tipo: 'lista', valores: MODOS.map((m) => [m.id, m.nombre]), def: 'solos' });
 O({ id: 'botsDificultad', nombre: 'Dificultad de los bots', grupo: 'Juego', tipo: 'lista', valores: Object.entries(BOT_DIFICULTADES), def: 'normal' });
 
 // Calidad (calidad.js). 'auto' elige según la placa de video y baja o sube sola según los FPS. Al llegar la calidad

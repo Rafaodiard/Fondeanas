@@ -284,7 +284,7 @@ export function crearHud({ camera, me, nameOf, infoDe, foto, teclaDe, anunciar }
       const datos = d.datos ? h('div', 'datos', '', ...d.datos.map(([n, v, m]) => h('span', m > 0 ? 'mejor' : m < 0 ? 'peor' : '', `${n} `, h('b', '', `${v}${m > 0 ? ' ▲' : m < 0 ? ' ▼' : ''}`)))) : null;
       const texto = h('div', 'txt', '', h('small', '', d.sub || ''), h('strong', '', d.titulo), datos);
       if (!d.sub) texto.firstChild.remove();
-      if (d.carga !== undefined) { cargaI = h('i'); texto.append(h('span', 'carga', '', cargaI)); }
+      if (d.carga !== undefined) { cargaI = h('i'); texto.append(h('span', 'avance', '', cargaI)); }
       tarjeta.dataset.r = d.rareza ?? '';
       tarjeta.style.setProperty('--c', d.color || '#fff');
       tarjeta.replaceChildren(h('kbd', '', d.tecla), ...(dibujo ? [h('span', 'dibujo', '', dibujo)] : []), texto);
@@ -380,16 +380,28 @@ export function crearHud({ camera, me, nameOf, infoDe, foto, teclaDe, anunciar }
     enUnRato(7000, () => e.remove());
   }
 
+  /** Renglón de "derribó a" */
+  function derribo(m, miId) {
+    const solo = !m.by || m.by === m.id, e = h('div', `piso${m.by === miId && !solo ? ' mia' : m.id === miId ? ' yo' : ''}`);
+    if (!solo) e.append(h('b', m.by === miId ? 'soy' : '', nameOf(m.by)));
+    e.append(dibujoCausa(m.cause, m.rareza));
+    if (m.head) e.append(icono('cabeza', 'cab'));
+    e.append(h('span', '', solo ? 'derribado:' : 'derribó a'), h('b', m.id === miId ? 'soy' : '', nameOf(m.id)));
+    lista.prepend(e);
+    while (lista.children.length > 5) lista.lastChild.remove();
+    enUnRato(7000, () => e.remove());
+  }
+
   // ---------- "Eliminaste a" ----------
   const carteles = $('elimCartel');
   let racha = 0, ultimaBaja = 0;
-  function eliminaste(m) {
-    const t = performance.now();
-    racha = t - ultimaBaja < 12000 ? racha + 1 : 1;
-    ultimaBaja = t;
+  /** que: 'Eliminaste a' o 'Derribaste a' (los derribos no cuentan para la racha) */
+  function eliminaste(m, que = 'Eliminaste a') {
+    const t = performance.now(), baja = que === 'Eliminaste a';
+    if (baja) { racha = t - ultimaBaja < 12000 ? racha + 1 : 1; ultimaBaja = t; }
     const def = WEAPONS[m.cause];
     const detalle = [def?.name || CONSUMABLES[m.cause]?.name || (m.cause === 'pico' ? 'Pico' : m.cause === 'auto' ? 'Auto' : ''), m.dist >= 3 ? `${Math.round(m.dist)} m` : '', m.head ? 'a la cabeza' : ''].filter(Boolean).join(' · ');
-    const e = h('div', '', '', h('small', '', racha > 1 ? `${RACHAS[racha] || `Racha de ${racha}`} · eliminaste a` : 'Eliminaste a'), h('strong', '', nameOf(m.id)), detalle ? h('span', '', '', dibujoCausa(m.cause, m.rareza), h('em', '', detalle)) : null);
+    const e = h('div', '', '', h('small', '', baja && racha > 1 ? `${RACHAS[racha] || `Racha de ${racha}`} · eliminaste a` : que), h('strong', '', nameOf(m.id)), detalle ? h('span', '', '', dibujoCausa(m.cause, m.rareza), h('em', '', detalle)) : null);
     carteles.append(e);
     while (carteles.children.length > 3) carteles.firstChild.remove();
     enUnRato(3200, () => e.remove());
@@ -400,12 +412,14 @@ export function crearHud({ camera, me, nameOf, infoDe, foto, teclaDe, anunciar }
   let muertoEn = 0;
   const dato = (n, v) => h('span', '', '', h('b', '', v), h('small', '', n));
   const misDatos = (m) => [dato('Eliminaciones', me.kills), m.danio !== undefined ? dato('Daño hecho', m.danio) : null, m.seg ? dato('Tiempo', reloj(m.seg)) : null].filter(Boolean);
-  function eliminado(m, miId) {
+  let puestoE = null; // el renglón del puesto, que en equipos cambia cuando cae el último
+  const textoPuesto = (m, enEquipo) => (m.sigue ? ['Tu equipo sigue: ', h('b', '', `${plural(m.sigue, 'compañero', 'compañeros')} en pie`)] : [enEquipo ? 'Tu equipo quedó ' : 'Quedaste ', h('b', '', `#${m.puesto}`), m.total ? ` de ${m.total}` : '']);
+  function eliminado(m, miId, enEquipo = false) {
     muertoEn = performance.now();
     raiz.classList.add('muerto');
     interaccion(null);
     const solo = !m.by || m.by === miId;
-    const partes = [h('h2', '', 'Eliminado'), h('p', 'puesto', '', 'Quedaste ', h('b', '', `#${m.puesto}`), m.total ? ` de ${m.total}` : '')];
+    const partes = [h('h2', '', 'Eliminado'), (puestoE = h('p', 'puesto', '', ...textoPuesto(m, enEquipo)))];
     if (solo) partes.push(h('p', 'quien', m.by === miId ? 'Te eliminó tu propia explosión' : `Te eliminó ${(ENTORNO[m.cause] || ['', 'el entorno'])[1]}`));
     else {
       const info = infoDe(m.by), img = h('img', 'cara'); img.alt = '';
@@ -419,6 +433,11 @@ export function crearHud({ camera, me, nameOf, infoDe, foto, teclaDe, anunciar }
     panel.replaceChildren(...partes);
     panel.classList.remove('hidden');
     enUnRato(7000, cerrarEliminado);
+  }
+  /** Cayó el último del equipo después que yo: ahora se sabe el puesto */
+  function equipoFuera(m) {
+    if (!panel.classList.contains('hidden')) puestoE?.replaceChildren(...textoPuesto(m, true).filter(Boolean));
+    else aviso(`Tu equipo quedó #${m.puesto} de ${m.total}`, '#ffd23f');
   }
   function cerrarEliminado() { panel.classList.add('hidden'); }
 
@@ -439,24 +458,25 @@ export function crearHud({ camera, me, nameOf, infoDe, foto, teclaDe, anunciar }
     const mostrar = () => {
       cerrarEliminado();
       raiz.classList.add('termino');
-      const gane = m.winner === miId;
       const tabla = m.tabla || [];
       const yo = tabla.find((p) => p.id === miId);
+      const ganan = m.ganan || [], gane = m.winner === miId || ganan.includes(miId), enEquipo = !!yo?.eq || ganan.length > 1;
+      const nombres = ganan.map((id) => tabla.find((p) => p.id === id)?.name || nameOf(id));
       final.className = gane ? 'gane' : '';
-      const titulo = gane ? '¡Último en pie!' : m.winner ? nameOf(m.winner) : 'Fin de la partida';
-      const arriba = gane ? 'Ganaste la partida' : m.winner ? 'Ganó la partida' : m.botsVivos ? `${m.botsVivos === 1 ? 'Quedaba' : 'Quedaban'} ${plural(m.botsVivos, 'bot', 'bots')} en pie` : 'No quedó nadie en pie';
+      const titulo = gane ? (ganan.length > 1 ? '¡Ganó tu equipo!' : '¡Último en pie!') : ganan.length > 1 ? `${nombres.slice(0, 2).join(' y ')}${nombres.length > 2 ? ` y ${nombres.length - 2} más` : ''}` : m.winner ? nameOf(m.winner) : 'Fin de la partida';
+      const arriba = gane ? (ganan.length > 1 ? 'Último equipo en pie' : 'Ganaste la partida') : ganan.length > 1 ? 'Ganó el equipo de' : m.winner ? 'Ganó la partida' : m.botsVivos ? `${m.botsVivos === 1 ? 'Quedaba' : 'Quedaban'} ${plural(m.botsVivos, 'bot', 'bots')} en pie` : 'No quedó nadie en pie';
       const partes = [h('div', 'rayos')];
       if (gane && opcion('efectos') !== 'bajos') {
         const papel = h('div', 'papelitos');
         for (let i = 0; i < 28; i++) { const e = h('i'); e.style.cssText = `left:${Math.random() * 100}%;--c:${['#ffd23f', '#ff5c7a', '#4de8ff', '#7cf27c', '#b14dff'][i % 5]};--g:${Math.random() * 720 - 360}deg;animation-delay:${(Math.random() * 2.2).toFixed(2)}s;animation-duration:${(2.6 + Math.random() * 1.8).toFixed(2)}s`; papel.append(e); }
         partes.push(papel);
       }
-      const cab = h('div', 'cab', '', h('small', '', arriba), h('h2', '', titulo), !gane && yo ? h('p', 'puesto', 'Vos quedaste ', h('b', '', `#${yo.puesto}`)) : null);
+      const cab = h('div', 'cab', '', h('small', '', arriba), h('h2', '', titulo), !gane && yo ? h('p', 'puesto', enEquipo ? 'Tu equipo quedó ' : 'Vos quedaste ', h('b', '', `#${yo.puesto}`)) : null);
       const stats = yo ? h('div', 'stats', '', dato('Eliminaciones', yo.kills), dato('Daño hecho', yo.danio), yo.tiros ? dato('Puntería', `${Math.round((yo.aciertos / yo.tiros) * 100)} %`) : null, dato('Tiempo', reloj(yo.seg || 0))) : null;
       const filas = tabla.slice(0, 5);
       if (yo && !filas.includes(yo)) filas.push(yo);
       const cuadro = filas.length > 1 ? h('div', 'tabla', '', h('div', 'fila tit', '', h('span', '', '#'), h('span', '', 'Jugador'), h('span', '', 'Elim.'), h('span', '', 'Daño')),
-        ...filas.map((p, i) => { const f = h('div', `fila${p.id === miId ? ' yo' : ''}`, '', h('span', '', p.puesto), h('span', '', p.name), h('span', '', p.kills), h('span', '', p.danio)); f.style.animationDelay = `${0.5 + i * 0.08}s`; return f; })) : null;
+        ...filas.map((p, i) => { const f = h('div', `fila${p.id === miId ? ' yo' : enEquipo && yo && p.eq === yo.eq ? ' comp' : ''}`, '', h('span', '', p.puesto), h('span', '', p.name), h('span', '', p.kills), h('span', '', p.danio)); f.style.animationDelay = `${0.5 + i * 0.08}s`; return f; })) : null;
       finReloj = h('p', 'vuelve');
       partes.push(h('div', 'cuerpo', '', cab, stats, cuadro, finReloj));
       final.replaceChildren(...partes);
@@ -469,7 +489,7 @@ export function crearHud({ camera, me, nameOf, infoDe, foto, teclaDe, anunciar }
   }
 
   return {
-    vida, inventario, golpe, danio, recogido, aviso, interaccion, comparar, decir, tormenta, topes, anotar, eliminaste, eliminado, cerrarEliminado, fin, usar,
+    vida, inventario, golpe, danio, recogido, aviso, interaccion, comparar, decir, tormenta, topes, anotar, derribo, eliminaste, eliminado, equipoFuera, cerrarEliminado, fin, usar,
     /** En cada cuadro de la partida */
     update(dt) {
       recarga(); mira(); usar(); moverNumeros(dt); espectador();
