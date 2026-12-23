@@ -19,14 +19,14 @@ const PIERNAS = /^(Hips|Spine|UpperLeg[LR]|LowerLeg[LR]|Foot[LR]|Toe[LR])$/;
 const BRAZO_L = /^(Shoulder|UpperArm|LowerArm|Hand|(Index|Middle|Ring|Pinky|Thumb)\d)L$/;
 // poses del torso que llevan el objeto solo en la mano derecha: la izquierda se balancea con la carrera
 const MANO_L_LIBRE = new Set(['SostenerPico', 'Objeto']);
-const POSE_ARMA = { pico: 'SostenerPico', rifle: 'Rifle', subfusil: 'Rifle', escopeta: 'Rifle', francotirador: 'Rifle', pistola: 'Pistola', lanzacohetes: 'Lanzacohetes', item: 'Objeto' };
+const POSE_ARMA = { pico: 'SostenerPico', rifle: 'Rifle', subfusil: 'Rifle', escopeta: 'Rifle', francotirador: 'Rifle', pistola: 'Pistola', lanzacohetes: 'Lanzacohetes', tactica: 'Rifle', revolver: 'Pistola', rafaga: 'Rifle', item: 'Objeto' };
 const APUNTA = { Rifle: 'RifleApunta', Pistola: 'PistolaApunta', Lanzacohetes: 'Lanzacohetes' };
 // Acciones de arma (animaciones_armas.glb): pisan la pose del torso y mueven las piezas del arma con el mismo clip.
-const RECARGA = { rifle: 'RecargaRifle', subfusil: 'RecargaSubfusil', pistola: 'RecargaPistola', escopeta: 'RecargaEscopeta', francotirador: 'RecargaFranco', lanzacohetes: 'RecargaCohete' };
-const BOMBEO = { escopeta: ['BombeoEscopeta', 'BombeoEscopetaApunta'] };
+const RECARGA = { rifle: 'RecargaRifle', subfusil: 'RecargaSubfusil', pistola: 'RecargaPistola', escopeta: 'RecargaEscopeta', francotirador: 'RecargaFranco', lanzacohetes: 'RecargaCohete', tactica: 'RecargaEscopeta', revolver: 'RecargaRevolver', rafaga: 'RecargaRifle' };
+const BOMBEO = { escopeta: ['BombeoEscopeta', 'BombeoEscopetaApunta'], tactica: ['BombeoEscopeta', 'BombeoEscopetaApunta'] };
 const ACCIONES = new Set([...Object.values(RECARGA), ...Object.values(BOMBEO).flat()]);
 const UNA_VEZ = new Set(['Abrir', 'Aterrizaje']);
-const PIEZAS = ['cargador', 'cerrojo', 'bomba', 'corredera', 'cohete', 'cartucho', 'bala'];
+const PIEZAS = ['cargador', 'cerrojo', 'bomba', 'corredera', 'cohete', 'cartucho', 'bala', 'tambor', 'martillo'];
 const SALTO_APICE = 13 / 30;
 // cuánto puede doblarse la columna para seguir la mira con un arma (rad, abajo / arriba): apuntando y a la cadera.
 // Lo revisa tools/blender/brazos_choque.py (más allá los brazos se meten en el cuerpo o en las rodillas).
@@ -442,6 +442,14 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
     }
   }
 
+  if (W?.parts.tambor && !W.cur) {
+    // revólver: el martillo cae con el tiro; un momento después se amartilla y el tambor gira a la recámara siguiente
+    W.tiroT = Math.min(9, W.tiroT + dt);
+    const k = THREE.MathUtils.smoothstep(W.tiroT, 0.3, 0.55);
+    W.parts.martillo.rotation.x = 0.55 * k;
+    W.parts.tambor.rotation.z = (W.tiros - 1 + k) * Math.PI / 3;
+  }
+
   // ---- extras: paracaídas (o el planeador viejo), arma visible
   if (u.glider) u.glider.visible = state === 'glider';
   if (u.para) animarParacaidas(char, u, state, dt, giro, freno);
@@ -600,6 +608,9 @@ const RETRO = {
   escopeta: { sube: 0.09, flip: 0.04, atras: 0.03, giro: 0.02 },
   francotirador: { sube: 0.11, flip: 0.035, atras: 0.035, giro: 0.015 },
   lanzacohetes: { sube: 0.07, flip: 0, atras: 0.045, giro: 0.02 },
+  tactica: { sube: 0.07, flip: 0.035, atras: 0.026, giro: 0.018 },
+  revolver: { sube: 0.06, flip: 0.3, atras: 0.016, giro: 0.015 },
+  rafaga: { sube: 0.026, flip: 0.018, atras: 0.014, giro: 0.01 },
 };
 const R_W = 2 * Math.PI * 4.5, R_Z = 0.45, R_IMP = 46;   // frecuencia, amortiguación e impulso (pico ≈ 1)
 
@@ -644,7 +655,7 @@ export function weaponRig(root, what) {
   for (const c of ANIMS.armas || []) {
     if (ACCIONES.has(c.name) && c.tracks.some((t) => t.name.startsWith(pre))) acts[c.name] = mixer.clipAction(c);
   }
-  return { root, what, parts, rest, mixer, acts, cur: null, kick: 0 };
+  return { root, what, parts, rest, mixer, acts, cur: null, kick: 0, tiros: 0, tiroT: 9 };
 }
 
 // Por dónde va el clip de una acción (0 a 1). La recarga de a cartuchos (heroe_recargas.py, recarga_escopeta: 66 cuadros,
@@ -677,13 +688,14 @@ export function rigStopAction(char) {
   if (u.accion?.kind === 'reload') u.accion = null;
 }
 
-// Un tiro: la corredera de la pistola, el bombeo de la escopeta y el cohete que sale del tubo.
+// Un tiro: la corredera de la pistola, el tambor del revólver, el bombeo de la escopeta y el cohete que sale del tubo.
 export function rigShot(char, what, aiming = false) {
   const u = char.userData;
   if (!u.rig || u.heldKind !== what) return;
   if (u.accion?.kind === 'reload') u.accion = null;    // tirar corta lo que quedaba de la recarga
   const W = u.weapon;
   if (W?.parts.corredera) W.kick = 1;
+  if (W?.parts.tambor) { W.tiros++; W.tiroT = 0; }
   if (W?.parts.cohete) W.parts.cohete.visible = false;
   if (BOMBEO[what]) rigAction(char, 'fire', 0, aiming);
 }

@@ -137,6 +137,37 @@ for (const [w, SF_ARMAS] of [['recarga', '1'], ['viaje', '2']]) {
   ok(fin && fin.winner === a.id, 'si el rival se desconecta, la partida termina y ganás');
   a.ws.close();
 }
+{
+  console.log('Rifle de ráfaga, táctica y revólver');
+  const Z = await levantar({ SF_ARMAS: '5', SF_JUGADORES_MAPA: '30' });
+  const [a, b] = await partida(Z.PORT, 2, { sep: 20 });
+  const slot = (x) => a.inv.slots.findIndex((s) => s?.w === x), mag = (x) => a.inv.slots[slot(x)].mag;
+  const D = WEAPONS.rafaga, [porR, cada] = D.rafaga, R = 5;
+  let k = 0;
+  const tiro = (x, hits = []) => a.send({ t: 'shoot', n: ++k, slot: slot(x), from: a.pos, to: b.pos, hits });
+  a.send({ t: 'sel', slot: slot('rafaga') }); await espera(D.saca * 1000);
+  const t0 = Date.now(), m0 = mag('rafaga');
+  let llega = 0;
+  for (let r = 0; r < R; r++) for (let i = 0; i < porR; i++) {
+    llega = Math.max(llega, t0 + (r * D.cooldown + i * cada) * 1000 + 30 + Math.random() * 70);
+    setTimeout(() => tiro('rafaga'), llega - Date.now());
+  }
+  await espera(R * D.cooldown * 1000 + 200); a.send({ t: 'sel', slot: slot('revolver') }); await espera(WEAPONS.revolver.saca * 1000 + 50);
+  a.send({ t: 'drop', slot: 0 }); await espera(100);
+  ok(m0 - mag('rafaga') === R * porR, `ráfaga: valen los ${R * porR} tiros de ${R} ráfagas con 30-100 ms de red (${m0 - mag('rafaga')})`);
+  a.limpiar(); tiro('revolver', [{ pid: b.id, n: 1, nh: 0 }]); await espera(100);
+  ok(a.de('hitConfirm')[0]?.dmg === WEAPONS.revolver.dmg[4], `revólver: ${a.de('hitConfirm')[0]?.dmg} de daño`);
+  a.send({ t: 'sel', slot: slot('rafaga') }); await espera(D.saca * 1000);
+  const m1 = mag('rafaga'); for (let i = 0; i < 12; i++) tiro('rafaga');
+  await espera(100); a.send({ t: 'sel', slot: slot('tactica') }); await espera(100); a.send({ t: 'drop', slot: 1 }); await espera(100);
+  ok(m1 - mag('rafaga') <= porR + 1, `12 tiros de golpe con el de ráfaga: valen ${m1 - mag('rafaga')}`);
+  await espera(WEAPONS.tactica.saca * 1000);
+  const mt = mag('tactica'); for (let i = 0; i < 2; i++) { tiro('tactica'); await espera(WEAPONS.tactica.cooldown * 1000 + 30); }
+  a.send({ t: 'reload', slot: slot('tactica') }); await espera(2500);
+  ok(mag('tactica') === mt, `táctica: tira y vuelve a cargar de a uno (${mag('tactica')} de ${mt})`);
+  ok(!Z.salida.includes('Error en'), 'sin errores en la consola');
+  a.ws.close(); b.ws.close(); Z.cerrar();
+}
 S.cerrar();
 
 console.log('Movimiento (sin SF_PRUEBAS)');

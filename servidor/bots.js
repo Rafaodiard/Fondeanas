@@ -9,7 +9,7 @@
 // las paredes cortan), dispara con la puntería de su dificultad, se cubre construyendo, se cura y escapa de la
 // tormenta. Se mueve con la misma física que el jugador (world.moveBody) y avisa su estado a los clientes con el
 // mismo mensaje 'state' que mandan ellos.
-import { WEAPONS, CONSUMABLES, AMMO, RARITIES, GRID, PICKAXE, BUILD_COST, CHEST_HOLD, RECOGER_SOLO, seRecogeSolo, weaponReload } from '../public/js/items.js';
+import { WEAPONS, CONSUMABLES, AMMO, RARITIES, GRID, PICKAXE, BUILD_COST, CHEST_HOLD, RECOGER_SOLO, seRecogeSolo, weaponReload, tirosPorSegundo } from '../public/js/items.js';
 import { cajaPieza, nivelGrilla } from '../public/js/construccion.js';
 import { CAIDA, PARACAIDAS } from '../public/js/caida.js';
 import { BOT_DIFICULTADES } from '../public/js/opcionesBots.js';
@@ -49,12 +49,17 @@ const ARMAS = {
   escopeta: { quiere: 4, efectiva: 20, apunta: false },
   francotirador: { quiere: 70, efectiva: 450, apunta: true },
   lanzacohetes: { quiere: 28, efectiva: 120, apunta: true },
+  tactica: { quiere: 4, efectiva: 18, apunta: false },
+  revolver: { quiere: 18, efectiva: 80, apunta: true },
+  rafaga: { quiere: 26, efectiva: 110, apunta: true },
 };
 function puntajeArma(w, d) {
   switch (w) {
-    case 'escopeta': return d < 9 ? 10 : d < 18 ? 6 : 0.5;
+    case 'escopeta': case 'tactica': return d < 9 ? 10 : d < 18 ? 6 : 0.5;
     case 'subfusil': return d < 18 ? 8 : d < 40 ? 6 : 2;
     case 'rifle': return d < 12 ? 6 : d < 90 ? 8.5 : 5;
+    case 'rafaga': return d < 12 ? 5.5 : d < 90 ? 8 : 5;
+    case 'revolver': return d < 50 ? 6.5 : 3;
     case 'pistola': return d < 35 ? 5 : 2.5;
     case 'francotirador': return d > 45 ? 9.5 : d > 22 ? 5 : 0.8;
     case 'lanzacohetes': return d > 12 && d < 90 ? 7 : 0;
@@ -472,7 +477,7 @@ function mejorLoot(room, p, zona) {
   });
   return mejor;
 }
-const valorArma = (it) => it.rarity * 1.2 + ({ rifle: 3, escopeta: 3, subfusil: 2, francotirador: 2.2, pistola: 0.5, lanzacohetes: 1.5 }[it.w] || 0);
+const valorArma = (it) => it.rarity * 1.2 + ({ rifle: 3, escopeta: 3, subfusil: 2, francotirador: 2.2, pistola: 0.5, lanzacohetes: 1.5, tactica: 2.8, revolver: 2, rafaga: 2.9 }[it.w] || 0);
 
 function arbolCerca(room, p, max) {
   const B = p.bot, w = room.world;
@@ -817,7 +822,7 @@ function disparar(room, p, e, E, d, it, def, ctx) {
   }
   ctx.handleGame(room, p, { t: 'shoot', slot: B.sel, from, to: to.map((v) => +v.toFixed(2)), hits });
   // cadencia: la del arma más una pausa según la dificultad; las automáticas tiran en ráfagas
-  let espera = def.cooldown * 1000 * (1 + D.pausaDisparo);
+  let espera = 1000 / tirosPorSegundo(def) * (1 + D.pausaDisparo);
   if (def.auto) {
     B.rafaga = (B.rafaga || 0) + 1;
     if (B.rafaga >= azar(...D.rafaga)) { B.rafaga = 0; espera += azar(250, 650) * (1 + D.pausaDisparo); }

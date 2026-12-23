@@ -16,6 +16,7 @@ export function crearPunteria({ me }) {
   let flor = 0, arma = '', tUltimo = -9, patada = 0, clicHasta = -9;
   const listo = new Map();  // arma -> cuándo puede volver a tirar (cambiar de arma no salta la cadencia)
   let sacaHasta = 0;
+  let raf = null;           // ráfaga en curso: { w, faltan, prox }
 
   /** Dispersión de ahora (rad). El primer tiro apuntando quieto va justo a la mira. */
   function dispersion(def) {
@@ -28,7 +29,7 @@ export function crearPunteria({ me }) {
 
   /** Cambió a un arma: demora hasta poder tirar. Devuelve cuánto (s). */
   function sacar(w, t) {
-    flor = 0; patada = 0; clicHasta = -9;
+    flor = 0; patada = 0; clicHasta = -9; raf = null;
     sacaHasta = w ? t + WEAPONS[w].saca : 0;
     return w ? WEAPONS[w].saca : 0;
   }
@@ -39,9 +40,13 @@ export function crearPunteria({ me }) {
 
   /** Un tiro: suma dispersión y patea. La cadencia no depende de los FPS: lo que se pasó de un cuadro se descuenta del
    *  tiro siguiente. */
-  function tiro(w, t) {
+  function tiro(w, t, sigue = false) {
     const def = WEAPONS[w], antes = listo.get(w) || 0;
-    listo.set(w, (t - antes < 0.05 && def.auto ? antes : t) + def.cooldown);
+    if (!sigue) listo.set(w, (t - antes < 0.05 && def.auto ? antes : t) + def.cooldown);
+    if (def.rafaga) {
+      if (!sigue) raf = { w, faltan: def.rafaga[0] - 1, prox: t + def.rafaga[1] };
+      else if (raf) { raf.faltan--; raf.prox += def.rafaga[1]; }
+    }
     clicHasta = -9;
     arma = w; tUltimo = t;
     flor = Math.min(def.flor[1], flor + def.flor[0]);
@@ -50,6 +55,9 @@ export function crearPunteria({ me }) {
     me.yaw += def.retro[1] * k * (Math.random() * 2 - 1);
     patada += sube * VUELVE;
   }
+  /** Quedan tiros de una ráfaga empezada con esta arma (si pasó mucho, por ejemplo por quedarse sin balas, se olvida). */
+  const enRafaga = (w, t = tUltimo) => !!raf && raf.w === w && raf.faltan > 0 && t - raf.prox < 1.5;
+  const tocaRafaga = (w, t) => enRafaga(w, t) && t >= raf.prox;
   /** El jugador baja la mira con el mouse: lo que ya corrigió a mano no vuelve solo. */
   function mouse(dPitch) { if (dPitch < 0 && patada > 0) patada = Math.max(0, patada + dPitch); }
 
@@ -71,6 +79,6 @@ export function crearPunteria({ me }) {
     return out.copy(dir).addScaledVector(_x, Math.cos(a) * r).addScaledVector(_y, Math.sin(a) * r).normalize();
   }
 
-  const reiniciar = () => { flor = 0; patada = 0; sacaHasta = 0; clicHasta = -9; listo.clear(); };
-  return { dispersion, sacar, clic, olvidarClic, hayClic, puede, tiro, mouse, update, direccion, reiniciar, get flor() { return flor; }, get sacando() { return sacaHasta; } };
+  const reiniciar = () => { flor = 0; patada = 0; sacaHasta = 0; clicHasta = -9; raf = null; listo.clear(); };
+  return { dispersion, sacar, enRafaga, tocaRafaga, clic, olvidarClic, hayClic, puede, tiro, mouse, update, direccion, reiniciar, get flor() { return flor; }, get sacando() { return sacaHasta; } };
 }

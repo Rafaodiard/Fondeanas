@@ -14,6 +14,9 @@ Números de 2026-12-22 (Claude, tomados de los del género). Daño de común a l
 | Escopeta | cartuchos | 92 a 128 (10 perdigones) | ×1,75, tope 170 | 1,2 s | 5 | 0,75 s por cartucho | 0,55 s | dibujo de perdigones fijo |
 | Francotirador | pesada | 105 a 116 | ×2,5 | 1,5 s | 1 | 2,5 s | 0,6 s | mira telescópica, bala a 260 m/s que cae |
 | Lanzacohetes | cohetes | 97 a 121 | no | 1,3 s | 1 | 2,8 s | 0,6 s | área de radio 5, cohete a 50 m/s |
+| Escopeta táctica (2026-12-23) | cartuchos | 72 a 88 (10 perdigones) | ×1,5, tope 132 | 0,67 s | 8 | 0,6 s por cartucho | 0,45 s | pega menos y tira más seguido |
+| Revólver (2026-12-23) | pesada | 76 a 84, de rara a legendaria | ×2 | 1,05 s | 6 | 2,1 s | 0,4 s | semiautomática, patea fuerte |
+| Rifle de ráfaga (2026-12-23) | media | 27 a 33 | ×1,5 | 0,56 s entre ráfagas | 30 | 2,3 s | 0,35 s | tres tiros a 0,07 s |
 
 - El daño por rareza está en `dmg[rareza]` de cada arma; las rarezas solo acortan la recarga (`RARITIES.reload`).
 - **Distancia** (`lejos`, `factorDistancia`): entero hasta cierta distancia y después baja parejo hasta un mínimo. El rifle: entero a 50 m, 66 % a 120 m. La escopeta: entero a 6 m, 52 % a 15 m.
@@ -26,6 +29,8 @@ Números de 2026-12-22 (Claude, tomados de los del género). Daño de común a l
 - La mira de la pantalla se abre con la misma dispersión que tienen las balas.
 - La cámara patea (`retro`) y vuelve sola el 62 %; lo que ya se corrigió con el mouse no vuelve dos veces.
 - Cambiar de arma tiene demora (`saca`) y no saltea la cadencia del arma anterior. Un clic hecho hasta 0,14 s antes de poder tirar no se pierde. La cadencia no depende de los FPS.
+
+- **Ráfaga** (`rafaga: [tiros, segundos]`): un toque tira los tres aunque se suelte el gatillo; cambiar de arma la corta. Manteniendo apretado sigue de ráfaga en ráfaga. `tirosPorSegundo` da el ritmo real para el servidor, los bots y el cartel de daño por segundo.
 
 ## Flujo de un disparo
 

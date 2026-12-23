@@ -21,6 +21,7 @@ export const ICONO = { ancho: 216, alto: 144 };
 const POSE = {
   arma: { giro: [6, -70, 7], margen: 0.06 },     // de costado (lado derecho), cañón a la derecha, apenas en 3/4 y hacia arriba
   pistola: { giro: [6, -66, 4], margen: 0.07 },
+  revolver: { giro: [6, -66, 4], margen: 0.07 },
   pico: { giro: [0, -90, -40], margen: 0.07 },    // en diagonal: cabeza arriba a la derecha, mango hacia abajo a la izquierda
   objeto: { giro: [22, -32, 0], margen: 0.1 },    // en 3/4 y desde arriba, para que se lea la forma
 };
