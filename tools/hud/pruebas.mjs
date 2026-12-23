@@ -14,7 +14,8 @@ const ok = (c, m) => { if (c) console.log('  ok ', m); else { fallas++; console.
 
 if (PARTE !== 'pantalla') {
   console.log('Servidor');
-  const s = await levantar({ SF_ARMAS: '1' });
+  // isla entera: con la zona chica quedan parados en la tormenta, que les saca un poco de vida y descuadra las cuentas
+  const s = await levantar({ SF_ARMAS: '1', SF_JUGADORES_MAPA: '30' });
   try {
     const [a, b, c] = await partida(s.PORT, 3, { sep: 6 });
     await a.hasta((m) => m.t === 'inv');
