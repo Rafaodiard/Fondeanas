@@ -29,3 +29,8 @@ Archivo: `public/js/menu.js` (2026-11-26). El menú principal con cuentas. Pide 
 - Cara o cruz: recuerda el lado y el monto, con montos rápidos. Contrato: 5 lugares que se van llenando.
 - El reloj de la tienda usa la hora del servidor (encabezado `Date`), no la de la compu.
 - Doble clic en el casillero equipa; Esc cierra la capa de arriba. Los sonidos salen de [[sonidoMenu.js]] y [[audio.js]]. Estilos en `public/menu.css`.
+
+## Desafíos y destacada (2026-12-23)
+
+- `dibujarDesafios()` llena `#jDesafios` con los tres de [[desafios.js]]; `avanzoDesafio(m)` lo actualiza cuando [[main.js]] recibe el mensaje `desafio`. `dibujarDestacada()` llena `#jDestacada` con lo más raro de la tienda de hoy que no tengas (primero trajes) y abre su ficha.
+- `#jModos` (solos, dúos, escuadrones) lo arma [[main.js]]: cambia la opción `modoEquipos`, con la que se crea la sala.

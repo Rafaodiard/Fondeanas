@@ -12,6 +12,7 @@ import {
   contratoValido, tirarContrato, precioVenta, reintegroRepetida, premioPartida, PIRATA,
 } from '../public/js/tienda.js';
 import { nombreFeo } from './nombres.js';
+import { desafiosPublicos } from './desafios.js';
 
 const SCRYPT = { N: 16384, r: 8, p: 1, len: 64 };
 const SESION_DIAS = 30;
@@ -235,7 +236,7 @@ export class Cuentas {
     return {
       usuario: u.usuario, pavos: u.pavos, admin: !!u.admin, skins: [...GRATIS, ...u.skins], equipo: equipoValido(u.equipo, (id) => this.tiene(u, id)),
       tienda: { destacados: t.destacados, diarios: t.diarios, rerolls: t.rerolls, costoReroll: costoReroll(t.rerolls), cambia: proximoCambio(this.ahora()) },
-      stats: u.stats, historial: u.historial.slice(-15).reverse(), pirata: this.pirataPublica(u),
+      stats: u.stats, historial: u.historial.slice(-15).reverse(), pirata: this.pirataPublica(u), desafios: desafiosPublicos(this, u),
     };
   }
 

@@ -4,7 +4,7 @@ import { loadAssets, cloneAsset, ASSETS } from './assets.js';
 import { createChest, abrirCofre, cofrePirata, animarLoot, dibujarLucesLoot, luzLoot, modelosJuntos } from './loot.js';
 import { createCharacter, animateCharacter, createBus, createNameTag, createItemMesh, setHeld, weaponAction, stopWeaponAction, weaponShot, vestirPersonaje } from './models.js';
 import { avanzarAspecto } from './aspecto.js';
-import { iniciarMenu, sesion, ponerCuenta, avisoPavos, abrirSobreSala, colorDelJugador, salaEnVitrina, fotoSkin } from './menu.js';
+import { iniciarMenu, sesion, ponerCuenta, avisoPavos, avanzoDesafio, abrirSobreSala, colorDelJugador, salaEnVitrina, fotoSkin } from './menu.js';
 import { clipBaile, EQUIPO_INICIAL } from './skins.js';
 import { crearRuleta } from './ruletaBailes.js';
 import { musica } from './musica.js';
@@ -78,7 +78,10 @@ const CONSEJOS = [
   'Los sonidos dicen de dónde vienen: con auriculares se escuchan los pasos de cada lado.',
   'Mantené B para abrir tu ruleta de bailes.',
 ];
-$('cargaDato').textContent = CONSEJOS[Math.floor(Math.random() * CONSEJOS.length)];
+let consejo = Math.floor(Math.random() * CONSEJOS.length);
+const otroConsejo = () => { $('cargaDato').textContent = CONSEJOS[consejo++ % CONSEJOS.length]; };
+otroConsejo();
+const relojConsejos = setInterval(otroConsejo, 6000);
 await loadAssets((k) => {
   $('cargaBarra').style.transform = `scaleX(${k.toFixed(3)})`;
   $('cargaTxt').textContent = `Cargando la isla… ${Math.round(k * 100)} %`;
@@ -93,6 +96,7 @@ MODEL.clone = cloneAsset; MODEL.cofre = createChest; MODEL.abrirCofre = abrirCof
 btns.forEach((b) => { b.disabled = false; });
 await iniciarMenu(); // cuentas, tienda y vitrina (menu.js)
 $('carga').classList.add('fuera');
+clearInterval(relojConsejos);
 setTimeout(() => $('carga').classList.add('hidden'), 450);
 $('btnSkinsSala').onclick = abrirSobreSala;
 function storageGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
@@ -369,6 +373,13 @@ function resumenMenuBots() {
   mDif.value = opcion('botsDificultad');
   ui.botsResumenMenu.textContent = `Contra bots, empieza ya · ${total} jugadores`;
 }
+// flechas a los costados de cada lista
+for (const b of document.querySelectorAll('.j-pasos button')) b.onclick = () => {
+  const lista = b.parentNode.querySelector('select'), i = lista.selectedIndex + Number(b.dataset.paso);
+  if (i < 0 || i >= lista.options.length) return;
+  lista.selectedIndex = i;
+  lista.dispatchEvent(new Event('change'));
+};
 resumenMenuBots();
 alCambiar((tipo, id) => { if (tipo === 'opcion' && (!id || id.startsWith('bots'))) resumenMenuBots(); });
 ui.code.addEventListener('keydown', (e) => { if (e.key === 'Enter') enter('join'); });
@@ -410,6 +421,7 @@ function handle(m) {
     case 'error': ui.menuError.textContent = m.message; sfx.error(); break;
     case 'cuenta': ponerCuenta(m.cuenta); break;
     case 'pavos': avisoPavos(m); break;
+    case 'desafio': if (m.cuenta) ponerCuenta(m.cuenta); avanzoDesafio(m); hud.desafio(m); break; // desafíos del día
     // tienda pirata: a vos te tocó el acceso (cartel grande) / alguien abrió el cofre que lo tenía (haz dorado)
     case 'pirata': ponerCuenta(m.cuenta); hallazgo(); break;
     case 'cofrePirata': world?.cofrePirata(m.idx); break;
@@ -717,6 +729,13 @@ function removeItem(id) {
 // ---------- Modo de la sala: solos, dúos o escuadrones ----------
 const modoBotones = MODOS.map((m) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.modo = m.id; b.textContent = m.nombre; b.title = m.ayuda; return b; });
 $('modoSala').append(...modoBotones);
+// lo mismo en el menú: con qué modo se crea la sala con amigos
+const modosMenu = modoBotones.map((m) => m.cloneNode(true));
+$('jModos').append(...modosMenu);
+const marcarModoMenu = () => { for (const b of modosMenu) { const si = b.dataset.modo === modoDe(opcion('modoEquipos')).id; b.classList.toggle('elegido', si); b.setAttribute('aria-pressed', si); } };
+for (const b of modosMenu) b.onclick = () => fijarOpcion('modoEquipos', b.dataset.modo);
+marcarModoMenu();
+alCambiar((tipo, id) => { if (tipo === 'opcion' && (!id || id === 'modoEquipos')) marcarModoMenu(); });
 $('modoSala').onclick = (e) => {
   const modo = e.target.dataset?.modo;
   if (!modo || room?.hostId !== myId || modo === room.modo) return;

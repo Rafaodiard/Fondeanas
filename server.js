@@ -28,6 +28,8 @@ import * as granadas from './servidor/granadas.js';
 import * as suministros from './servidor/suministros.js';
 import * as equipos from './servidor/equipos.js';
 import { MODOS } from './public/js/equipos.js';
+import { LEJOS_DESAFIO, PARTIDA_MINIMA } from './public/js/desafios.js';
+import { sumar as sumarDesafio } from './servidor/desafios.js';
 import { crearJuegos, juegoDe } from './servidor/juegos/indice.js';
 import { indice, elegir, texto, numero, punto, enMano, gastar, seguro } from './servidor/validar.js';
 
@@ -105,7 +107,7 @@ const juegos = crearJuegos({ cuentas }); // los demás juegos de la portada, con
 // ---------- HTTP estático ----------
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff2': 'font/woff2',
+  '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.json': 'application/json', '.woff2': 'font/woff2',
 };
 // Versión del código: huella de los archivos del juego al arrancar. Si después cambian en el disco (un git pull con el
 // servidor prendido), el servidor sigue corriendo lo viejo: lo avisa en la consola y en el juego, para reiniciarlo.
@@ -444,6 +446,7 @@ function avisarGolpe(room, attacker, target, dmg, head = false, rareza = undefin
   if (equipos.esAliado(room, attacker, target)) return; // sin fuego amigo
   const total = target.shield + target.hp;
   attacker.danio = (attacker.danio || 0) + Math.min(dmg, total);
+  desafio(attacker, 'danio', Math.min(dmg, total));
   target.ultimoGolpe = { de: attacker.id, head, rareza };
   send(attacker.ws, {
     t: 'hitConfirm', id: target.id, dmg: Math.round(dmg), head, shield: target.shield > 0, pos: target.pos,
@@ -502,6 +505,13 @@ function eliminar(room, victim, killer, cause) {
     killer.kills++;
     if (victim.bot) killer.killsB = (killer.killsB || 0) + 1; else killer.killsP = (killer.killsP || 0) + 1;
     if (killer.bot) alMatar(room, killer, Date.now());
+    else {
+      desafio(killer, 'baja');
+      if (cause === 'escopeta' || cause === 'tactica') desafio(killer, 'baja_escopeta');
+      if (cause === 'rifle' || cause === 'rafaga') desafio(killer, 'baja_rifle');
+      if (victim.ultimoGolpe?.de === killer.id && victim.ultimoGolpe.head) desafio(killer, 'baja_cabeza');
+      if (dist3(killer.pos, victim.pos) >= LEJOS_DESAFIO) desafio(killer, 'baja_lejos');
+    }
   }
   // Tira todo lo que tenía.
   const drops = victim.slots.filter(Boolean);
@@ -556,12 +566,21 @@ function checkWinner(room) {
     }), 4500);
   }
 }
+// Desafíos del día (servidor/desafios.js): `que` hizo la persona y cuánto. Si avanzó, se le avisa.
+function desafio(p, que, n = 1) {
+  const u = p.cuenta && !p.bot ? cuentas.usuario(p.cuenta) : null;
+  if (!u) return;
+  for (const a of sumarDesafio(cuentas, u, que, n)) send(p.ws, { t: 'desafio', ...a, ...(a.pavos ? { cuenta: cuentas.publica(u) } : {}) });
+}
 // Pavos por la partida (una vez por partida y por persona con cuenta): al morir o al terminar la partida.
 function premiar(room, p, gano) {
   if (!p.cuenta || p.bot || p.premiada === room.partida) return;
   const u = cuentas.usuario(p.cuenta);
   if (!u) return;
   p.premiada = room.partida;
+  if (segundosDe(room, p) >= PARTIDA_MINIMA) desafio(p, 'partida');
+  if (room.equiposInicio > 3 && (gano || (p.puesto && p.puesto <= 3))) desafio(p, 'top3');
+  if (gano) desafio(p, 'victoria');
   const r = cuentas.premiar(u, { killsPersonas: p.killsP || 0, killsBots: p.killsB || 0, gano, contraPersonas: (room.personasInicio || 1) > 1 });
   send(p.ws, { t: 'pavos', ganados: r.total, detalle: r.detalle, cuenta: cuentas.publica(u) });
 }
@@ -863,6 +882,7 @@ function handleGame(room, player, msg) {
       if (!suministros.alcanza(player, s, now) || paso < SUMINISTRO.abrir * 1000 - 250 || paso > SUMINISTRO.abrir * 1000 + 5000) break;
       player.abriendo = null;
       spawnAround(room, suministros.abrir(room, s, CTX), s.x, s.piso, s.z);
+      desafio(player, 'suministro');
       break;
     }
     // Levantar a un compañero derribado: se mantiene la tecla y el servidor cuenta el tiempo (servidor/equipos.js).
@@ -880,6 +900,7 @@ function handleGame(room, player, msg) {
       player.abriendo = null;
       c.open = true;
       broadcast(room, { t: 'chestOpen', idx: msg.idx });
+      desafio(player, 'cofre');
       // acceso a la tienda pirata: 1 en 500 por cofre, solo con cuenta (queda guardado en la cuenta, no en la partida)
       const cu = player.cuenta && !player.bot ? cuentas.usuario(player.cuenta) : null;
       if (cu && cuentas.tirarPirata(cu)) {
@@ -1015,6 +1036,7 @@ function handleGame(room, player, msg) {
         const [gainMat, base] = PICKAXE.gain.metal;
         const amount = rompio ? base * 2 : base;
         player.mats[gainMat] = Math.min(MAX_MATS, player.mats[gainMat] + amount);
+        desafio(player, 'material', amount);
         send(player.ws, { ...invMsg(player), gained: [gainMat, amount] });
       } else if (Number.isInteger(msg.pz)) {
         const pz = room.world.piezas[msg.pz];
@@ -1026,6 +1048,7 @@ function handleGame(room, player, msg) {
         const [gainMat, base] = PICKAXE.gain[pz.clase];
         const amount = rompio ? base * 2 : base;
         player.mats[gainMat] = Math.min(MAX_MATS, player.mats[gainMat] + amount);
+        desafio(player, 'material', amount);
         send(player.ws, { ...invMsg(player), gained: [gainMat, amount] });
       } else if (msg.res === 'tree' || msg.res === 'rock') {
         let gainMat, amount;
@@ -1046,6 +1069,7 @@ function handleGame(room, player, msg) {
           avisarDebil(room, player, o, at, msg.n, crit, now);
         }
         player.mats[gainMat] = Math.min(MAX_MATS, player.mats[gainMat] + amount);
+        desafio(player, 'material', amount);
         send(player.ws, { ...invMsg(player), gained: [gainMat, amount] });
       }
       break;
@@ -1071,6 +1095,7 @@ function handleGame(room, player, msg) {
       s.owner = player.id;
       room.world.addStruct(s);
       player.mats[mat] -= BUILD_COST;
+      desafio(player, 'construir');
       broadcast(room, { t: 'structAdd', s: structPublic(s) });
       send(player.ws, invMsg(player));
       acomodarItems(room, [cajaPieza(s)]); // el loot que quedó adentro de la pieza nueva sale para su lado
@@ -1117,6 +1142,7 @@ function handleGame(room, player, msg) {
       it.count--;
       if (it.count <= 0) player.slots[u.slot] = null;
       send(player.ws, invMsg(player));
+      desafio(player, 'curar');
       break;
     }
     // ---------- Autos ----------
@@ -1136,6 +1162,7 @@ function handleGame(room, player, msg) {
       player.state = 'auto';
       if (k === 0) a.ctrl = player.id;
       avisarAsientos(room, a);
+      desafio(player, 'auto');
       break;
     }
     case 'bajar':
