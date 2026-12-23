@@ -50,7 +50,8 @@ Los clips nuevos vienen de `animaciones_movimiento.glb` y `animaciones_acciones.
 - **Correr a fondo** (más de 7,6 m/s): el arma se lleva cruzada (`AL_CORRER`).
 - **Quieto un rato** con el pico o sin nada: un gesto suelto (`Fidget1`/`Fidget2`, tiempos en `ESPERA`).
 - `SIN_NADA`: con esos clips no se ve lo que hay en la mano. `CON_CUERDA`: clips a los que el tiempo se lo pone el código (`con`), no corren solos.
-- Los metros por ciclo de `LOCO` son los de los clips nuevos: caminar 1,535, trote 2,303, correr 4,301, sprint 4,802. El pie apoyado patina 5 % o menos para adelante, atrás y en diagonal, y cerca de 30 % de costado (antes 13 % hacia adelante).
+- Los metros por ciclo de `LOCO` son los de los clips nuevos: caminar 1,535, trote 2,303, correr 4,301, sprint 4,802. El pie apoyado patina 0-3 % en las ocho direcciones (caminando hasta 6 %).
+- **Rumbos** (`RUMBOS`, 2026-12-23): `Trote`, `Correr` y `AgachadoCaminar` tienen un clip de piernas cada 60° (`TroteDer`, `TroteAtrasDer`, `TroteAtras`, `TroteAtrasIzq`, `TroteIzq`…; `CicloRumbo` en `heroe_movimiento.py`). `mezclarLoco` reparte el peso entre los dos rumbos vecinos sumando los avances como vectores. Los ciclos de piernas no pasan por el mezclador de three.js: `medirCiclo` los guarda en 32 muestras y `ponerCiclos` los mezcla.
 - Solo se recorren los clips con peso (`u.vivos`): 50 personajes cuestan cerca de 1 ms por cuadro en Node.
 
 `rigEliminar(char, dx, dz)` elige `Eliminado` o `EliminadoAtras` según hacia dónde iba el golpe y `rigRevivir(char)` lo corta. `ELIMINADO` tiene los tiempos del haz (0,46 s), cuándo sube (0,9) y cuándo termina (1,5); los usa [[eliminacion.js]].

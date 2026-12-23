@@ -4,7 +4,7 @@ Volver a [[Inicio]] · lo usa [[rig.js]] después del mezclador de clips
 
 Archivo: `public/js/cuerpoVivo.js` (2026-12-22). Capas de animación por código que van encima de los clips. El estado vive en `userData.vida` (`crearVida`).
 
-- **Hacia dónde se camina** (`moverVida`, `vidaPiernas`): con `x.vx` y `x.vz` (velocidad en los ejes del cuerpo: derecha, adelante) la cadera gira hasta `CADERA_MAX` (74°) hacia el lado que se camina y la columna devuelve el pecho a la mira. Pasados los 100° se camina para atrás (el ciclo va al revés) hasta volver a menos de 84°. Corriendo a fondo sin apuntar ni arma, el pecho se va la mitad con la cadera.
+- **Hacia dónde se camina** (`moverVida`, `vidaPiernas`): con `x.vx` y `x.vz` (velocidad en los ejes del cuerpo: derecha, adelante) sale el ángulo; las piernas hacen el 64 % (hasta 60°) con clips propios de ese rumbo (`V.rumbo`, los elige `mezclarLoco` de [[rig.js]]) y el resto lo gira la cadera, con la columna devolviendo el pecho a la mira. De costado: 58° de piernas (paso cruzado) y 32° de cadera. Pasados los 108° la cadera mira al revés hasta volver a menos de 97°: de costado justo siempre es paso cruzado. Corriendo a fondo sin apuntar ni arma, el pecho se va la mitad con la cadera.
 - **Parado** los pies quedan clavados al girar la cámara; con más de 55° (o 12° y medio segundo quieto) dan un pasito y se acomodan (`V.pie`, `V.pisa`).
 - **Vaivén del pecho** (`prepararVaiven`, `vidaTorso`): cuánto giran `Spine1` y `Spine2` en cada ciclo de la locomoción, medido de los clips al cargar, sumado a las poses de arma, que son fijas. Apuntando, el 25 %.
 - **Ladeo**: hacia adentro de las curvas y al arrancar o frenar (lo aplica `inclinar` de [[rig.js]] sobre los pies).

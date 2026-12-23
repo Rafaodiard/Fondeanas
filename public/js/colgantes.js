@@ -129,13 +129,15 @@ export function moverColgantes(u, char, dt, quieto = false) {
     S.sobra = Math.min(S.sobra + dt, PASO * 6);
     const pasos = nuevo ? 1 : Math.floor(S.sobra / PASO);
     if (!nuevo) S.sobra -= pasos * PASO;
-    // lo que el andar le pasa de largo: los puntos acompañan al cuerpo una parte
-    if (!nuevo) for (const c of S.cadenas) for (const e of c.eslabones) { e.p.addScaledVector(_mov, conf.sigue); e.antes.addScaledVector(_mov, conf.sigue); }
     S.cadenas.forEach((c, lado) => {
       for (let n = 0; n < Math.max(1, pasos); n++) {
         const simula = !nuevo && pasos > 0;
         _qi.copy(_q);
-        _cab.copy(c.raiz).applyMatrix4(g.matrixWorld);
+        // el avance del cuadro se reparte entre los pasos: a 15 cuadros por segundo la tela hace lo mismo que a 60
+        const falta = simula ? 1 - (n + 1) / pasos : 0;
+        _cab.copy(c.raiz).applyMatrix4(g.matrixWorld).addScaledVector(_mov, -falta);
+        // lo que el andar le pasa de largo: los puntos acompañan al cuerpo una parte
+        if (!nuevo) for (const e of c.eslabones) { const k = conf.sigue / Math.max(1, pasos); e.p.addScaledVector(_mov, k); e.antes.addScaledVector(_mov, k); }
         c.eslabones.forEach((e, i) => {
           const L = e.largo * escala;
           _rest.copy(e.dir).applyQuaternion(_qi);
@@ -152,7 +154,7 @@ export function moverColgantes(u, char, dt, quieto = false) {
           }
           if (conf.choca) {
             for (const b of bolas) {
-              _w.subVectors(_sig, b.p);
+              _w.subVectors(_sig, b.p).addScaledVector(_mov, falta);
               if (conf.choca === 'plano') _w.addScaledVector(_der, -_w.dot(_der));   // tela ancha: solo cuenta arriba-abajo y atrás-adelante
               const d = _w.length(), r = b.r + conf.radio;
               if (d < r) { // sale para atrás, nunca por adelante

@@ -177,8 +177,13 @@ console.log('Capa y cola: se mueven solas');
     const c = personaje('pico'); vestir(c, sk);
     const S = c.userData.blandos[0].userData.blando, puntas = [];
     for (const [estado, vel, cae, seg] of tramos) {
-      for (let t = 0; t < seg; t += dt) { c.position.z -= vel * dt; c.position.y -= cae * dt; rig.animateRig(c, estado, vel, dt, false, { vz: vel }); }
-      const p = S.cadenas[0].eslabones.at(-1).p.clone().sub(c.position); puntas.push({ atras: p.z, alto: p.y });
+      // la tela flamea: se promedia el último medio segundo (un solo instante da cualquier cosa entre 20 y 50 cm)
+      let atras = 0, alto = 0, n = 0;
+      for (let t = 0; t < seg; t += dt) {
+        c.position.z -= vel * dt; c.position.y -= cae * dt; rig.animateRig(c, estado, vel, dt, false, { vz: vel });
+        if (t > seg - 0.5) { const p = S.cadenas[0].eslabones.at(-1).p; atras += p.z - c.position.z; alto += p.y - c.position.y; n++; }
+      }
+      puntas.push({ atras: atras / n, alto: alto / n });
     }
     return { S, puntas, c };
   };

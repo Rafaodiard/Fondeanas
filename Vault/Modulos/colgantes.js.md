@@ -10,3 +10,5 @@ Archivo: `public/js/colgantes.js` (2026-12-23). Capas, colas, alas de dragón y 
 - `soltarColgante(g)` libera la textura de huesos al cambiar de traje.
 
 Lo usan [[aspecto.js]] (al vestir) y [[rig.js]] (al final de `animateRig`). Pruebas en `tools/animaciones/pruebas.mjs`. Para verlas: `TRAJE=dragon MOCHILA=capa_real node tools/animaciones/laminas.mjs salida.jpg correr gira caida`.
+
+- El avance del cuerpo de cada cuadro se reparte entre los pasos de la simulación, así a 15 cuadros por segundo la capa se va para atrás lo mismo que a 60 (2026-12-23).

@@ -130,8 +130,8 @@ export function moverVida(u, char, dt, { speed, vx, vz, piso, libre, cuerpoEnter
     if (Math.hypot(V.vx, V.vz) > 0.15) V.ang = Math.atan2(V.vx, V.vz);
   }
   const ang = V.ang, abs = Math.abs(ang);
-  // para atrás: el ciclo va al revés. Entra pasado el costado y no sale hasta volver bien al costado
-  if (speed > 0.3) V.atras = V.atras ? abs > 84 * RAD : abs > 100 * RAD;
+  // para atrás: la cadera mira al revés. De costado justo siempre va como para adelante (paso cruzado)
+  if (speed > 0.3) V.atras = V.atras ? abs > 97 * RAD : abs > 108 * RAD;
   const parado = piso && libre && speed < 0.4;
   if (parado) {
     // pies clavados: la cadera se queda donde estaba y el pecho sigue a la cámara
