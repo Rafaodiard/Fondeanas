@@ -141,6 +141,35 @@ console.log('Peso de la carrera: los hombros contra la cadera, la cabeza quieta 
   }
 }
 
+console.log('Arrancar, frenar, girar en el lugar y caer de alto');
+{
+  const inclina = (u) => u.pivote.rotation.x * 57.3, gana = (u) => [...u.vivos].reduce((a, n) => (u.acts[n].wp > (u.acts[a]?.wp || 0) ? n : a), '');
+  // la velocidad sigue a la pedida como en movimiento.js
+  const seguir = (c, seg, quiere, desde, extra = {}, cada = () => {}) => { let v = desde; for (let t = 0; t < seg; t += 1 / 60) { v += (quiere - v) * (1 - Math.exp(-14 / 60)); c.position.z -= v / 60; rig.animateRig(c, 'ground', Math.abs(v), 1 / 60, false, { vx: 0, vz: v, ...extra }); cada(t); } return v; };
+  const c = personaje('rifle'), u = c.userData; let min = 0, max = 0, frena = 0;
+  seguir(c, 1, 0, 0); seguir(c, 0.4, 7, 0, {}, () => { min = Math.min(min, inclina(u)); });
+  ok(min < -8, `al arrancar se tira para adelante (${(-min).toFixed(0)}°)`);
+  let v = seguir(c, 1, 7, 7); ok(Math.abs(inclina(u)) < 1.5, 'y corriendo parejo va derecho');
+  seguir(c, 0.5, 0, v, {}, () => { max = Math.max(max, inclina(u)); frena = Math.max(frena, u.acts.FrenaDer.wp, u.acts.FrenaIzq.wp); });
+  ok(max > 6 && frena > 0.6, `al frenar clava el pie (${frena.toFixed(2)}) y se tira para atrás (${max.toFixed(0)}°)`);
+  seguir(c, 1, 0, 0); ok(gana(u) === 'QuietoArma', 'y queda parado');
+  // girando sin parar: siempre hay un pie quieto en el piso, y los dos dan pasos
+  const pies = () => ['L', 'R'].map((l) => u.B['pie' + l].getWorldPosition(new THREE.Vector3())); let antes = null, peor = 0, pasos = { L: 0, R: 0 }, ant = null;
+  for (let i = 0; i < 150; i++) {
+    c.rotation.y += 3 / 60; rig.animateRig(c, 'ground', 0, 1 / 60, false, {}); c.updateMatrixWorld(true);
+    const p = pies(); if (antes) peor = Math.max(peor, Math.min(p[0].distanceTo(antes[0]), p[1].distanceTo(antes[1]))); antes = p;
+    if (u.vida.paso && u.vida.paso !== ant) pasos[u.vida.paso]++; ant = u.vida.paso;
+  }
+  ok(peor < 0.004 && pasos.L > 2 && pasos.R > 2, `girando siempre queda un pie clavado (se corre ${(peor * 100).toFixed(1)} cm por cuadro; pasos ${pasos.L} y ${pasos.R})`);
+  const caer = (vel, vy, apunta) => { const q = personaje('rifle'); andar(q, 0.5, 'ground', vel, apunta, { vx: 0, vz: vel }); andar(q, 0.4, 'ground', vel, apunta, { vx: 0, vz: vel, air: true, vy }); andar(q, 0.2, 'ground', vel, apunta, { vx: 0, vz: vel }); const n = gana(q.userData); andar(q, 1.2, 'ground', vel, apunta, { vx: 0, vz: vel }); return [n, gana(q.userData)]; };
+  const r = caer(7, -18), k = caer(0, -18), b = caer(7, -8), a = caer(3.5, -18, true);
+  ok(r[0] === 'Rodada' && r[1] === 'Correr', `de alto y corriendo rueda y sigue (${r.join(', ')})`);
+  ok(k[0] === 'CaeFuerte' && k[1] === 'QuietoArma', `de alto y parado clava una rodilla (${k.join(', ')})`);
+  ok(b[0] === 'Correr' && a[0] !== 'Rodada', `de un salto común o apuntando no rueda (${b[0]}, ${a[0]})`);
+  const salto = (fase) => { const q = personaje('rifle'), w = q.userData; andar(q, 1, 'ground', 7, false, { vx: 0, vz: 7 }); w.phase = fase; andar(q, 0.2, 'ground', 7, false, { vx: 0, vz: 7, air: true, vy: 5 }); return gana(w); };
+  ok(salto(0.1) === 'Salto' && salto(0.6) === 'SaltoIzq', 'salta con el pie que tiene apoyado');
+}
+
 console.log('Golpe y caída');
 {
   const c = personaje('rifle');

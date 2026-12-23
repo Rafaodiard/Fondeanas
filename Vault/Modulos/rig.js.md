@@ -51,6 +51,8 @@ Los clips nuevos vienen de `animaciones_movimiento.glb` y `animaciones_acciones.
 - **Quieto un rato** con el pico o sin nada: un gesto suelto (`Fidget1`/`Fidget2`, tiempos en `ESPERA`).
 - `SIN_NADA`: con esos clips no se ve lo que hay en la mano. `CON_CUERDA`: clips a los que el tiempo se lo pone el código (`con`), no corren solos.
 - Los metros por ciclo de `LOCO` son los de los clips nuevos: caminar 1,535, trote 2,303, correr 4,301, sprint 4,802. El pie apoyado patina 0-3 % en las ocho direcciones (caminando hasta 6 %).
+- **Caer de alto** (más de 14,5 m/s, unos 4 m): corriendo hacia adelante sin apuntar, `Rodada` (0,55 s; apuntar, pegar o saltar la corta); parado, `CaeFuerte` (una rodilla y una mano al piso). Solo se ve: la velocidad y la física no cambian.
+- **Salto**: `Salto` o `SaltoIzq` (espejado) según el pie apoyado en `u.phase`, y al caer el paso sigue con el pie que iba adelante.
 - **Rumbos** (`RUMBOS`, 2026-12-23): `Trote`, `Correr` y `AgachadoCaminar` tienen un clip de piernas cada 60° (`TroteDer`, `TroteAtrasDer`, `TroteAtras`, `TroteAtrasIzq`, `TroteIzq`…; `CicloRumbo` en `heroe_movimiento.py`). `mezclarLoco` reparte el peso entre los dos rumbos vecinos sumando los avances como vectores. Los ciclos de piernas no pasan por el mezclador de three.js: `medirCiclo` los guarda en 32 muestras y `ponerCiclos` los mezcla.
 - Solo se recorren los clips con peso (`u.vivos`): 50 personajes cuestan cerca de 1 ms por cuadro en Node.
 

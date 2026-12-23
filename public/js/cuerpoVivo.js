@@ -38,8 +38,8 @@ const TOCADOS = ['hips', 'spine', 'spine1', 'spine2', 'neck', 'head', 'brazoL', 
 export function crearVida(B) {
   return {
     huesos: TOCADOS.map((n) => B[n]).filter(Boolean).map((b) => ({ b, q: b.quaternion.clone(), p: b.position.clone() })), guardado: false,
-    ang: 0, rumbo: 0, cad: 0, contra: 1, parado: true, pie: null, girando: false, quieto: 0, pisa: 0,
-    yaw: null, vel: 0, vx: 0, vz: 0, banco: 0, cabeceo: 0,
+    ang: 0, rumbo: 0, cad: 0, contra: 1, parado: true, girando: false, quieto: 0, oL: 0, oR: 0, dL: 0, dR: 0, paso: null, pasoT: 0, pasoDe: 0, pasoDur: 0.2,
+    yaw: null, vx: 0, vz: 0, banco: 0, cabeceo: 0, lx: 0, lz: 0, rapido: 0, frenaT: 9, corteT: 9,
     aire: false, vyMin: 0, caeT: 9, caeF: 0,
     gx: 0, gz: 0, gvx: 0, gvz: 0,
   };
@@ -186,39 +186,53 @@ export function moverVida(u, char, dt, { speed, vx, vz, piso, libre, cuerpoEnter
   if (speed > 0.3) V.atras = V.atras ? abs > 97 * RAD : abs > 108 * RAD;
   const parado = piso && libre && speed < 0.4;
   if (parado) {
-    // pies clavados: la cadera se queda donde estaba y el pecho sigue a la cámara
-    if (!V.parado || V.pie === null) { V.pie = yaw + V.cad; V.quieto = 0; }
-    let d = envolver(yaw - V.pie);
+    // pies clavados: la cadera se queda donde estaba y el pecho sigue a la cámara. oL, oR: cuánto quedó girado cada pie
+    // respecto del cuerpo. Pasados los 45° (o 12° y un rato quieto) da un paso con cada uno, primero el del lado del giro.
+    if (!V.parado) { V.oL = V.oR = V.cad; V.paso = null; V.quieto = 0; }
+    V.oL -= dYaw; V.oR -= dYaw; V.pasoDe -= dYaw;
     V.quieto = Math.abs(dYaw) < 0.002 ? V.quieto + dt : 0;
-    if (!V.girando && (Math.abs(d) > 55 * RAD || (Math.abs(d) > 12 * RAD && V.quieto > 0.45))) V.girando = true;
-    if (V.girando) {
-      V.pie += d * Math.min(1, dt * 9);
-      d = envolver(yaw - V.pie);
-      if (Math.abs(d) < 3 * RAD) V.girando = false;
+    const m = (V.oL + V.oR) / 2;
+    if (!V.paso) {
+      const abre = Math.abs(V.oL - V.oR) > 6 * RAD;
+      if (abre || Math.abs(m) > 45 * RAD || (Math.abs(m) > 12 * RAD && V.quieto > 0.45)) {
+        V.paso = abre ? (Math.abs(V.oL) > Math.abs(V.oR) ? 'L' : 'R') : m < 0 ? 'L' : 'R';
+        V.pasoT = 0; V.pasoDe = V['o' + V.paso]; V.pasoDur = 0.21 - 0.07 * escalon(45 * RAD, 90 * RAD, Math.abs(V.pasoDe));
+      }
+    }
+    if (V.paso) {
+      V.pasoT += dt / V.pasoDur;
+      V['o' + V.paso] = V.pasoDe * (1 - escalon(0.1, 0.95, V.pasoT));
+      if (V.pasoT >= 1) V.paso = null;
     }
     // giro de golpe (la cámara dio media vuelta): los pies acompañan
-    const tope = 80 * RAD;
-    if (Math.abs(d) > tope) { V.pie = yaw - Math.sign(d) * tope; d = Math.sign(d) * tope; }
-    V.cad = -d;
+    const tope = 85 * RAD;
+    V.oL = clamp(V.oL, -tope, tope); V.oR = clamp(V.oR, -tope, tope);
+    V.girando = !!V.paso;
+    V.cad = (V.oL + V.oR) / 2;
+    V.dL = V.oL - V.cad; V.dR = V.oR - V.cad;
   } else {
-    V.pie = null; V.girando = false;
+    V.girando = false; V.paso = null;
+    V.dL = suave(V.dL, 0, 14, dt); V.dR = suave(V.dR, 0, 14, dt);
     const giro = V.atras ? envolver(ang - Math.PI) : ang, r = clamp(giro * PIERNAS_HACEN * (1 - 0.45 * escalon(7.4, 8.8, speed)), -RUMBO_MAX, RUMBO_MAX);
     V.rumbo = envolver(V.atras ? Math.PI + r : r);
     const obj = piso && libre ? r - giro : 0;
     V.cad = suave(V.cad, obj, 11, dt);
   }
   V.parado = parado;
-  V.pisa = suave(V.pisa, V.girando ? 1 : 0, 12, dt);
   // sin apuntar y corriendo a fondo el cuerpo entero se va hacia donde corre
   V.contra = suave(V.contra, cuerpoEntero ? 0.5 : 1, 8, dt);
-  // ---- ladeo en las curvas y al arrancar o frenar
-  const wz = clamp(dYaw / Math.max(dt, 1e-3), -8, 8);
-  const ax = clamp((vx - V.velX || 0) / Math.max(dt, 1e-3), -40, 40), az = clamp((vz - V.velZ || 0) / Math.max(dt, 1e-3), -40, 40);
-  V.velX = vx; V.velZ = vz;
-  const enPiso = piso && libre;
-  const k = enPiso ? 1 : 0;
-  V.banco = suave(V.banco, k * clamp(wz * speed * 0.0045 - ax * 0.0022, -0.17, 0.17), 7, dt);
-  V.cabeceo = suave(V.cabeceo, k * clamp(-az * 0.0028, -0.1, 0.1), 7, dt);
+  // ---- inercia: el cuerpo se tira hacia donde cambia la velocidad (arrancar, frenar, doblar, dar la vuelta). lx, lz: la
+  // velocidad que "se acuerda" el cuerpo, en el mundo; la de ahora menos esa es el empujón
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), wx = vx * cy - vz * sy, wz = -vx * sy - vz * cy, q = 1 - Math.exp(-dt * 4.5);
+  V.lx += (wx - V.lx) * q; V.lz += (wz - V.lz) * q;
+  const ex = wx - V.lx, ez = wz - V.lz, enPiso = piso && libre, k = enPiso ? 1 : 0;
+  V.banco = suave(V.banco, k * clamp(-(ex * cy - ez * sy) * 0.036, -0.22, 0.22), 14, dt);
+  V.cabeceo = suave(V.cabeceo, k * clamp((ex * sy + ez * cy) * 0.044, -0.25, 0.2), 14, dt);
+  // clavar el pie al frenar a la carrera, y agacharse a empujar en un cambio brusco de dirección
+  V.rapido += (speed - V.rapido) * (1 - Math.exp(-dt * (speed > V.rapido ? 12 : 4)));
+  V.frenaT += dt; V.corteT += dt;
+  if (enPiso && V.frenaT > 0.6 && V.rapido > 4.6 && speed < V.rapido * 0.5 && abs < 65 * RAD) { V.frenaT = 0; V.frenaIzq = u.phase > 0.75 || u.phase < 0.25; }
+  if (enPiso && V.corteT > 0.45 && speed > 3 && Math.hypot(ex, ez) > 6.5 && V.rapido > 4) { V.corteT = 0; V.caeT = 0; V.caeF = 0.75; }
   return V;
 }
 
@@ -235,14 +249,36 @@ export function vidaPiernas(u) {
   if (Math.abs(resto) > 0.003) { rotar(B.neck, ARRIBA, resto * 0.4); rotar(B.head, ARRIBA, resto * 0.6); }
 }
 
+// Al girar en el lugar cada pie queda clavado hasta que le toca dar su paso. Después de vidaPiernas y bajarCadera.
+const _p = new THREE.Vector3(), _polo = new THREE.Vector3(), _qf = new THREE.Quaternion(), _qg = new THREE.Quaternion();
+export function vidaPies(u, char) {
+  const V = u.vida, B = u.B;
+  if (!V.paso && Math.abs(V.dL) < 0.01 && Math.abs(V.dR) < 0.01) return;
+  char.updateWorldMatrix(true, false);
+  u.pivote.updateMatrixWorld(true);
+  const cx = char.matrixWorld.elements[12], cz = char.matrixWorld.elements[14];
+  for (const l of 'LR') {
+    const sup = B['muslo' + l], inf = B['pierna' + l], pie = B['pie' + l], g = V['d' + l], sube = V.paso === l ? Math.sin(Math.min(1, V.pasoT) * Math.PI) : 0;
+    mundo(pie, _p); mundo(inf, _polo).sub(mundo(sup, _a)).applyAxisAngle(ARRIBA, g);
+    quatMundo(pie, _qf).premultiply(_qg.setFromAxisAngle(ARRIBA, g));
+    if (sube) _qf.premultiply(_qg.setFromAxisAngle(_b.set(1, 0, 0).applyQuaternion(char.quaternion), -0.35 * sube));
+    _p.x -= cx; _p.z -= cz; _p.applyAxisAngle(ARRIBA, g); _p.x += cx; _p.z += cz; _p.y += 0.085 * sube;
+    ik2(sup, inf, pie, _p, _polo);
+    quatMundo(inf, _qp).invert();
+    pie.quaternion.copy(_qp.multiply(_qf));
+    pie.updateMatrixWorld(true);
+  }
+}
+
 // ---------- Caída de un salto ----------
 // Se llama en el piso o en el aire con la velocidad vertical; al tocar el piso baja la cadera y los pies quedan donde
 // estaban (IK), sumado a lo que esté haciendo.
 const CAE_DUR = 0.34;
 export function vidaCaida(u, aire, vy, dt) {
   const V = u.vida;
+  V.cayo = 0;                // m/s con que tocó el piso, solo en ese cuadro
   if (aire) { V.vyMin = Math.min(V.vyMin, vy); V.aireT = V.aire ? V.aireT + dt : 0; } else if (V.aire) {
-    if (V.aireT > 0.12 && V.vyMin < -3) { V.caeT = 0; V.caeF = clamp(-V.vyMin / 13, 0.3, 1.35); }
+    if (V.aireT > 0.12 && V.vyMin < -3) { V.caeT = 0; V.cayo = -V.vyMin; V.caeF = clamp(-V.vyMin / 13, 0.3, 1.35); }
     V.vyMin = 0;
   }
   V.aire = aire;

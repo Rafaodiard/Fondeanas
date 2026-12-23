@@ -26,6 +26,9 @@ const FILAS = {
   granada: ['granada', 0, false, { tirando: true }, 0.2], lanzar: ['granada', 0, false, {}, 0.07, 'lanzar'], cofre: ['pico', 0, false, { abreCofre: true }, 0.13], agarrar: ['rifle', 0, false, {}, 0.045, 'agarrar'],
   eliminado: ['rifle', 0, false, {}, 0.19, 'eliminado'], eliminadoAtras: ['rifle', 0, false, {}, 0.19, 'eliminadoAtras'], victoria: ['rifle', 0, false, { victoria: true }, 0.5], victoriaPico: ['pico', 0, false, { victoria: true }, 0.37],
   posa1: ['pico', 0, false, { pose: 'Posa1' }, 0.5], posa2: ['pico', 0, false, { pose: 'Posa2' }, 0.5], posa3: ['pico', 0, false, { pose: 'Posa3' }, 0.5], saludo: ['pico', 0, false, { pose: 'Saludo' }, 0.22, null, 0.05], espera1: ['pico', 0, false, {}, 0.31, 'espera1'], caida: ['pico', 0, false, 'caida', 0.2], paracaidas: ['pico', 0, false, 'paracaidas', 0.25], gira: ['pico', 0, false, 'gira', 0.12], frena: ['pico', 9.5, false, 'frena', 0.09],
+  // arranca, frena, da la vuelta, gira parado, cae de alto (parado y corriendo)
+  arranca: ['rifle', 7, false, 'arranca', 0.06, null, 0.4], frenaPico: ['pico', 7, false, 'frena', 0.06, null, 1], frenaRifle: ['rifle', 7, false, 'frena', 0.06, null, 1], vuelta: ['rifle', 7, false, 'vuelta', 0.06, null, 1], corte: ['rifle', 6.3, false, 'corte', 0.06, null, 1],
+  giraParado: ['rifle', 0, false, 'gira', 0.09], caeAlto: ['pico', 0, false, 'cae', 0.09, null, 0.7], rueda: ['rifle', 7, false, 'cae', 0.08, null, 0.7], ruedaPico: ['pico', 7, false, 'cae', 0.08, null, 0.7], saltoIzq: ['rifle', 5, false, 'saltoIzq', 0.085],
   espera2: ['pico', 0, false, {}, 0.34, 'espera2'],
 };
 // Para mirar hacia dónde camina: hacia:GRADOS:VELOCIDAD[:mano[:ap|ag]] (0 adelante, 90 a la derecha), por ejemplo hacia:90:6.3:rifle:ap
@@ -53,13 +56,19 @@ const r = await p.evaluate(async ({ S, filas, ang, traje, mochila }) => {
       cada ||= pj.userData.acts[x0.dance].dur / N;                           // un baile: la vuelta entera
       const saca = dispara === 'saca';
       M.setHeld(pj, saca ? null : mano, '#4fa3ff');
+      const vxz = [x0.vx || 0, x0.vz ?? (x0 === 'arranca' ? 0 : vel)];
       let t = -prep, estado = x0 === 'caida' ? 'falling' : x0 === 'paracaidas' ? 'glider' : 'ground';
       const paso = (dt) => {
         const x = x0 === 'salto' ? { air: t > 0 && t < 0.68, vy: 8.5 - 25 * t } : x0 === 'trepar' ? { trepando: Math.min(1, Math.max(0.001, t / 0.4)), trepaAlto: 1.2 } : typeof x0 === 'string' ? {} : { ...x0 };
-        const va = x0 === 'frena' && t > 0 ? 0 : vel;
-        pj.position.z -= va * dt;
+        // la velocidad llega a la que se pide como en movimiento.js (14/s)
+        const quiere = x0 === 'frena' && t > 0 || x0 === 'arranca' && t < 0 ? [0, 0] : x0 === 'vuelta' && t > 0 ? [0, -vel * 0.8] : x0 === 'corte' ? [t > 0 ? -vel : vel, 0] : [x.vx || 0, x.vz ?? vel];
+        const ka = typeof x0 === 'string' ? 1 - Math.exp(-14 * dt) : 1; vxz[0] += (quiere[0] - vxz[0]) * ka; vxz[1] += (quiere[1] - vxz[1]) * ka;
+        const va = Math.hypot(...vxz);
+        pj.position.z -= vxz[1] * dt; pj.position.x += vxz[0] * dt;
+        if (x0 === 'cae') { x.air = t < 0; x.vy = -18 - 25 * Math.min(0, t); pj.position.y = t < 0 ? -18 * t + 12.5 * t * t * -1 : 0; if (t < -0.6) pj.position.y = 6.3; }
+        if (x0 === 'saltoIzq') { x.air = t > 0 && t < 0.68; x.vy = 8.5 - 25 * t; if (t < 0 && t > -0.05) pj.userData.phase = 0.6; }
         if (x0 === 'caida') pj.position.y -= 35 * dt; else if (x0 === 'paracaidas') { pj.position.y -= 6 * dt; pj.position.z -= 12 * dt; } else if (x0 === 'gira') pj.rotation.y += 5 * dt;
-        M.animateCharacter(pj, estado, va, dt, apunta, { vx: 0, vz: va, ...x }); t += dt;
+        M.animateCharacter(pj, estado, va, dt, apunta, { vx: vxz[0], vz: vxz[1], ...x }); t += dt;
       };
       for (let k = 0; k < Math.round(prep / 0.04); k++) paso(0.04);
       if (saca) M.setHeld(pj, mano, '#4fa3ff');

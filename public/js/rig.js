@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ASSETS, ANIMS } from './assets.js';
-import { rotar, quatMundo, crearVida, soltarHuesos, guardarHuesos, prepararVaiven, moverVida, vidaPiernas, vidaTorso, vidaCarrera, cabezaQuieta, vidaCaida, bajarCadera, vidaGolpe, noHundirPies, sacudir, ik2 } from './cuerpoVivo.js';
+import { rotar, quatMundo, crearVida, soltarHuesos, guardarHuesos, prepararVaiven, moverVida, vidaPiernas, vidaPies, vidaTorso, vidaCarrera, cabezaQuieta, vidaCaida, bajarCadera, vidaGolpe, noHundirPies, sacudir, ik2 } from './cuerpoVivo.js';
 import { moverColgantes } from './colgantes.js';
 import { WEAPONS, CONSUMABLES, CARTUCHO_ANTES, CARTUCHO_DESPUES } from './items.js';
 
@@ -41,7 +41,8 @@ const APUNTA = { Rifle: 'RifleApunta', Pistola: 'PistolaApunta', Lanzacohetes: '
 const RECARGA = { rifle: 'RecargaRifle', subfusil: 'RecargaSubfusil', pistola: 'RecargaPistola', escopeta: 'RecargaEscopeta', francotirador: 'RecargaFranco', lanzacohetes: 'RecargaCohete', tactica: 'RecargaEscopeta', revolver: 'RecargaRevolver', rafaga: 'RecargaRifle' };
 const BOMBEO = { escopeta: ['BombeoEscopeta', 'BombeoEscopetaApunta'], tactica: ['BombeoEscopeta', 'BombeoEscopetaApunta'] };
 const ACCIONES = new Set([...Object.values(RECARGA), ...Object.values(BOMBEO).flat()]);
-const UNA_VEZ = new Set(['Abrir', 'Aterrizaje']);
+const UNA_VEZ = new Set(['Abrir', 'Aterrizaje', 'FrenaDer', 'FrenaIzq', 'Rodada', 'CaeFuerte']);
+const CAE_ALTO = 14.5, RUEDA = 1.2;      // m/s de caída para rodar o clavar una rodilla (unos 4 m); velocidad del clip de rodar
 // Sacar lo que se pone en la mano (termina justo en el primer cuadro de la pose). Dura lo que tarda en poder tirar.
 const SACAR = { Rifle: 'SacarLargo', Pistola: 'SacarCorto', SostenerPico: 'SacarPico', Lanzacohetes: 'SacarTubo' };
 // Curarse: el clip se estira a lo que tarda el objeto; el del botiquín se repite.
@@ -50,11 +51,11 @@ const USAR = { frasco: 'BeberFrasco', bidon: 'BeberBidon', venda: 'Vendar', boti
 const GESTOS = { colocar: ['PlanoColocar', 0], lanzar: ['Lanzar', 0], agarrar: ['Agarrar', 0] };
 // Clips que no corren solos: el tiempo lo pone quien los dispara y al irse quedan en el cuadro en que estaban
 const CON_CUERDA = new Set([...ACCIONES, ...UNA_VEZ, ...Object.values(SACAR), 'BeberFrasco', 'BeberBidon', 'Vendar', 'PlanoColocar', 'Lanzar', 'Agarrar', 'Golpe', 'GolpeA', 'GolpeB',
-  'GolpeFinA', 'GolpeFinB', 'Eliminado', 'EliminadoAtras', 'Saludo', 'Senalar', 'Fidget1', 'Fidget2', 'Trepar', 'Salto']);
+  'GolpeFinA', 'GolpeFinB', 'Eliminado', 'EliminadoAtras', 'Saludo', 'Senalar', 'Fidget1', 'Fidget2', 'Trepar', 'Salto', 'SaltoIzq']);
 // Con estos el cuerpo entero está ocupado: lo de la mano no se ve
-const SIN_NADA = new Set(['Trepar', 'Nadar', 'NadarQuieto', 'Derribado', 'DerribadoGatear', 'Reviviendo', 'AbrirCofre', 'Eliminado', 'EliminadoAtras', 'Posa1', 'Saludo', 'Victoria']);
+const SIN_NADA = new Set(['Rodada', 'Trepar', 'Nadar', 'NadarQuieto', 'Derribado', 'DerribadoGatear', 'Reviviendo', 'AbrirCofre', 'Eliminado', 'EliminadoAtras', 'Posa1', 'Saludo', 'Victoria']);
 // Velocidad con la que entra cada clip (1/s); lo que no está entra a 10
-const ENTRA = { Golpe: 22, GolpeA: 26, GolpeB: 26, GolpeFinA: 22, GolpeFinB: 22, Salto: 14, Trepar: 20, Eliminado: 25, EliminadoAtras: 25, PlanoColocar: 25, Lanzar: 25, Agarrar: 18, Deslizar: 14, Abrir: 14, Aterrizaje: 14 };
+const ENTRA = { Golpe: 22, GolpeA: 26, GolpeB: 26, GolpeFinA: 22, GolpeFinB: 22, Salto: 14, SaltoIzq: 14, FrenaDer: 22, FrenaIzq: 22, Rodada: 30, CaeFuerte: 22, Trepar: 20, Eliminado: 25, EliminadoAtras: 25, PlanoColocar: 25, Lanzar: 25, Agarrar: 18, Deslizar: 14, Abrir: 14, Aterrizaje: 14 };
 for (const n of ACCIONES) ENTRA[n] = 14;
 for (const n of Object.values(SACAR)) ENTRA[n] = 22;
 // Golpe de pico: el filo llega a los 0,21 s del clip. Se adelanta la bajada (llega a los 0,12 s) y se estira la vuelta,
@@ -236,7 +237,7 @@ export function createRigCharacter(color) {
   root.userData = {
     rig: true, model, pivote, mixer, acts, B, gun, muzzle, glider: null, para: null, held: null, heldKind: null,
     vivos: new Set(), sprintK: 0, golpeLado: 'B', usoT: 0, usoDe: null, quietoT: 0, gesto: null, prox: ESPERA[0] + Math.random() * (ESPERA[1] - ESPERA[0]), elim: null, poseT: 0, poseDe: null,
-    phase: 0, swing: 0, golpeT: 99, recoil: 0, rx: 0, rv: 0, rs: 1, vy: 0,
+    phase: 0, swing: 0, golpeT: 99, recoil: 0, rx: 0, rv: 0, rs: 1, vy: 0, ruedaT: 99, caeFT: 99, saltoDe: null,
     prevState: null, abrirT: 99, aterrizaT: 99, paraK: 0, banco: 0, cabeceo: 0,
     vida: crearVida(B), pasos: HUESOS_P.map(bone), cabezaReposo: B.head ? quatMundo(B.head, new THREE.Quaternion()).invert() : new THREE.Quaternion(),
     hombros: new THREE.Vector3(1, 0, 0).applyQuaternion(quatMundo(B.spine2, new THREE.Quaternion()).invert()),
@@ -415,7 +416,15 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
   const pose = libre && !dance && x.pose && A[x.pose] ? x.pose : null;
   if (pose !== u.poseDe) { u.poseDe = pose; u.poseT = 0; }
   const quieta = gana || pose || (cofre ? 'AbrirCofre' : revive ? 'Reviviendo' : null);
-  const ocupado = !!(elim || trepa || derribado || dance || quieta || (nada && !aiming));
+  // caer de alto: corriendo rueda y sigue; parado, una rodilla al piso. Apuntar, pegar o saltar lo cortan
+  const caeSalto = vidaCaida(u, air, x.vy || 0, dt);
+  if (u.vida.cayo > CAE_ALTO && libre && !x.agachado && A.Rodada) { if (s > 4 && !aiming && (x.vz ?? s) > s * 0.5) u.ruedaT = 0; else if (s < 3) u.caeFT = 0; }
+  if (u.vida.cayo && u.saltoDe && s > 2) u.phase = u.saltoDe === 'Salto' ? 0.5 : 0;      // cae con el pie que iba adelante
+  u.ruedaT += dt; u.caeFT += dt;
+  if (!libre || aiming || u.swing > 0 || s < 2) u.ruedaT = 99;
+  if (!libre) u.caeFT = 99;
+  const rueda = u.ruedaT * RUEDA < (A.Rodada?.dur || 0);
+  const ocupado = !!(rueda || elim || trepa || derribado || dance || quieta || (nada && !aiming));
   const agachado = libre && !!x.agachado && !!A.Agachado && !dance && !quieta;
   const giro = x.giro || 0, freno = x.freno || 0;
   // abrir el paracaídas (desde la caída) y aterrizar: clips de una sola vez que arrancan con el cambio de estado
@@ -436,7 +445,6 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
     speed: ocupado && !nada ? 0 : speed, vx: x.vx ?? 0, vz: x.vz ?? speed, piso: enPiso, libre: !desliz && !ocupado && !nada,
     cuerpoEntero: speed > 7.5 && !aiming && !armado,
   });
-  const caeSalto = vidaCaida(u, air, x.vy || 0, dt);
 
   // ---- pose base (las tres capas)
   limpiar(base); limpiar(over);
@@ -474,27 +482,33 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
   else if (quieta) {
     base[quieta] = 1;
     if (pose) { u.poseT += dt; if (CON_CUERDA.has(pose)) con(A, pose, u.poseT); }
-  } else if (desliz) base.Deslizar = 1;
+  } else if (rueda) { base.Rodada = 1; con(A, 'Rodada', u.ruedaT * RUEDA); }
+  else if (desliz) base.Deslizar = 1;
   else if (air) {
-    base.Salto = 1;
+    // empuja el pie que está atrás y sube la otra rodilla
+    if (!u.saltoDe) u.saltoDe = s > 1.5 && A.SaltoIzq && u.phase > 0.4 && u.phase < 0.9 ? 'SaltoIzq' : 'Salto';
+    base[u.saltoDe] = 1;
     const vy = x.vy || 0;
-    con(A, 'Salto', vy > 0 ? (1 - Math.min(1, vy / 8.5)) * SALTO_APICE : SALTO_APICE + Math.min(1, -vy / 12) * (A.Salto.dur - SALTO_APICE - 0.01));
+    con(A, u.saltoDe, vy > 0 ? (1 - Math.min(1, vy / 8.5)) * SALTO_APICE : SALTO_APICE + Math.min(1, -vy / 12) * (A.Salto.dur - SALTO_APICE - 0.01));
   } else {
     const quieto = agachado ? 'Agachado' : armado && A.QuietoArma ? 'QuietoArma' : 'Quieto', paso = agachado ? 'AgachadoCaminar' : 'Caminar';
     // la cadencia sale de lo que avanza cada ciclo: así los pies no patinan
     const metros = mezclarLoco(agachado ? LOCO_AGACHADO : LOCO, s, quieto, V, A);
-    // girando parado: pasitos en el lugar
-    if (V.pisa > 0.01 && base[quieto]) { const w = base[quieto] * 0.6 * V.pisa; base[quieto] -= w; base[paso] = (base[paso] || 0) + w; }
     if (metros > 0) rate = Math.min(CADENCIA_MAX, s / metros);
-    if (V.pisa > 0.01) rate = Math.max(rate, 1.25 * V.pisa);
     // al tocar el piso amortigua con las rodillas (si sale corriendo, se corta)
     if (A.Aterrizaje && u.aterrizaT < A.Aterrizaje.dur) {
       const w = 1 - Math.min(1, s / 4);
       for (const n in base) base[n] *= 1 - w;
       base.Aterrizaje = w;
       con(A, 'Aterrizaje', u.aterrizaT);
+    } else if (!agachado) {
+      // caída de alto parado, o frenada a la carrera (si vuelve a moverse, se corta)
+      const cae = A.CaeFuerte && u.caeFT < A.CaeFuerte.dur, n = cae ? 'CaeFuerte' : V.frenaIzq ? 'FrenaIzq' : 'FrenaDer', t = cae ? u.caeFT : V.frenaT;
+      const w = !A[n] || t >= A[n].dur ? 0 : cae ? 1 - Math.min(1, s / 3) : (1 - suave01(t, 0.3, A[n].dur)) * (t < 0.07 ? 1 : 1 - suave01(s, 2, 4.5));
+      if (w > 0) { for (const m in base) base[m] *= 1 - w; base[n] = w; con(A, n, t); }
     }
   }
+  if (!air) u.saltoDe = null;
   u.phase = (u.phase + dt * rate + 1) % 1;
 
   // ---- pose del arma / golpe (torso y brazo izquierdo)
@@ -574,7 +588,7 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
   for (const n in pies) if (A[n]) vivos.add(n);
   for (const n in over) if (A[n]) vivos.add(n);
   let sp = 0, st = 0, sb = 0, sin = 0;
-  const minimo = elim ? 25 : golpe ? 22 : trepa ? 20 : base.Salto || base.Deslizar ? 14 : 0;
+  const minimo = elim ? 25 : golpe ? 22 : trepa ? 20 : base.Salto || base.SaltoIzq || base.Deslizar ? 14 : 0;
   for (const n of vivos) {
     const a = A[n];
     const bn = base[n] || 0, ov = over[n] || 0;
@@ -669,6 +683,7 @@ export function animateRig(char, state, speed, dt, aiming, x = {}) {
     rotar(B.spine1, _right, -caeSalto * 0.08);
   }
   vidaPiernas(u);
+  vidaPies(u, char);
   // el pecho acompaña el paso aunque las manos estén ocupadas (apuntando, apenas)
   vidaTorso(u, marcha, u.phase, aiming ? 0.25 : 1.1 * (1 - corriendo));
   // peso de la carrera: hombros contra la cadera, pisada, lo de las manos con retraso y la cabeza quieta

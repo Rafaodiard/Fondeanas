@@ -629,24 +629,140 @@ SALTO2 = Tabla({
 })
 
 
-def pose_salto2(f):
+def pose_salto2(f, espejo=False):
+    # espejo: empuja el pie derecho y sube la rodilla izquierda (el juego elige según el pie que va adelante)
     k = SALTO2(f)
+    e = -1 if espejo else 1
+    piv, sube = ('R', 'L') if espejo else ('L', 'R')
+    hg, pg = k['hg'] * e, k['pg'] * e
     p = reposo()
     p.mover_cadera(V(0, k['y'], k['z']))
-    p.orientar('Hips', GIRO(k['hg']) @ LADEO(k['hg'] * 0.4) @ INCL(k['hi']))
-    p.orientar('Spine', GIRO(lerp(k['hg'], k['pg'], 0.3)) @ INCL(lerp(k['hi'], k['pi'], 0.4)))
-    p.orientar('Spine1', GIRO(lerp(k['hg'], k['pg'], 0.7)) @ INCL(lerp(k['hi'], k['pi'], 0.8)))
-    p.orientar('Spine2', GIRO(k['pg']) @ INCL(k['pi']))
-    p.orientar('Neck', GIRO(k['pg'] * 0.4) @ INCL(lerp(k['pi'], k['ci'], 0.6)))
+    p.orientar('Hips', GIRO(hg) @ LADEO(hg * 0.4) @ INCL(k['hi']))
+    p.orientar('Spine', GIRO(lerp(hg, pg, 0.3)) @ INCL(lerp(k['hi'], k['pi'], 0.4)))
+    p.orientar('Spine1', GIRO(lerp(hg, pg, 0.7)) @ INCL(lerp(k['hi'], k['pi'], 0.8)))
+    p.orientar('Spine2', GIRO(pg) @ INCL(k['pi']))
+    p.orientar('Neck', GIRO(pg * 0.4) @ INCL(lerp(k['pi'], k['ci'], 0.6)))
     p.orientar('Head', INCL(k['ci']))
-    pierna_ang(p, 'L', k['mL'], k['rL'], 0.115, k['tL'], -4, -4)
-    pierna_ang(p, 'R', k['mR'], k['rR'], 0.135, k['tR'], 0, -4)
-    for l in 'LR':
-        v, c, a, g, pr = k[l]
+    pierna_ang(p, piv, k['mL'], k['rL'], 0.115, k['tL'], -4, -4)
+    pierna_ang(p, sube, k['mR'], k['rR'], 0.135, k['tR'], 0, -4)
+    for l, de in ((piv, 'L'), (sube, 'R')):
+        v, c, a, g, pr = k[de]
         hombro(p, l, clamp(a / 8.0, 0, 11), 0)
         brazo_ang(p, l, v, c, a, g, pr, muneca=-8)
         p.dedos(l, 18, 10, abre=7)
     return p
+
+
+# ---------------------------------------------------------------------------
+# Frenar de golpe: clava un pie adelante con el talón, la cadera se queda atrás y abajo, los brazos abren para no irse de
+# boca. Termina cerca de Quieto. adelante: qué pie clava.
+FRENA_T = 12
+FRENA = Tabla({
+    0: dict(z=-0.105, y=0.10, hi=-4, pi=-9, ci=3, ya=-0.47, pa=-24, yb=0.17, pb=34, A=(26, 58, 24, 14, 20), B=(-34, 62, 26, 4, 30)),
+    3: dict(z=-0.200, y=0.13, hi=4, pi=2, ci=2, ya=-0.43, pa=-2, yb=0.15, pb=42, A=(44, 50, 34, 10, 26), B=(6, 58, 34, 10, 34)),
+    7: dict(z=-0.115, y=0.05, hi=5, pi=6, ci=2, ya=-0.31, pa=0, yb=0.10, pb=22, A=(24, 40, 22, 12, 20), B=(8, 46, 22, 12, 26)),
+    12: dict(z=-0.030, y=0.0, hi=2, pi=0, ci=1, ya=-0.17, pa=0, yb=0.06, pb=4, A=(6, 26, 14, 12, 18), B=(4, 26, 14, 12, 18)),
+})
+
+
+def pose_frena(f, adelante='R'):
+    k = FRENA(f)
+    a, b = adelante, 'L' if adelante == 'R' else 'R'
+    g = 10.0 * S(b) * (1 - f / FRENA_T)            # la cadera acompaña al pie de adelante
+    p = reposo()
+    p.mover_cadera(V(0.012 * S(b), k['y'], k['z']))
+    p.orientar('Hips', GIRO(g) @ INCL(k['hi']))
+    p.orientar('Spine', GIRO(g * 0.5) @ INCL(lerp(k['hi'], k['pi'], 0.4)))
+    p.orientar('Spine1', GIRO(-g * 0.2) @ INCL(lerp(k['hi'], k['pi'], 0.8)))
+    p.orientar('Spine2', GIRO(-g * 0.6) @ INCL(k['pi']))
+    p.orientar('Neck', GIRO(-g * 0.2) @ INCL(lerp(k['pi'], k['ci'], 0.6)))
+    p.orientar('Head', INCL(k['ci']))
+    pie_fijo(p, a, 0.150, k['ya'], 6.0, pitch=k['pa'])
+    pie_fijo(p, b, 0.150, k['yb'], 12.0, pitch=k['pb'])
+    for l, q in ((b, 'A'), (a, 'B')):              # el brazo contrario al pie va adelante
+        hombro(p, l, clamp(k[q][2] / 7.0, 0, 8), 0)
+        brazo_ang(p, l, *k[q])
+        p.dedos(l, 22, 12, abre=6)
+    return p
+
+
+# ---------------------------------------------------------------------------
+# Caer de alto a la carrera: rueda hacia adelante. La cadera da la vuelta entera (th) y su altura se resuelve para que lo
+# que esté más abajo del cuerpo apoye justo en el piso.
+RODADA_T = 16
+RODADA = Tabla({
+    0: dict(th=22, fl=16, m=62, r=84, v=66, c=46, a=10),
+    3: dict(th=80, fl=42, m=92, r=88, v=104, c=62, a=16),
+    6: dict(th=170, fl=62, m=124, r=128, v=74, c=104, a=14),
+    9: dict(th=262, fl=58, m=126, r=132, v=58, c=112, a=12),
+    11.5: dict(th=330, fl=44, m=112, r=122, v=52, c=96, a=12),
+    13.7: dict(th=376, fl=26, m=100, r=112, v=40, c=80, a=16),
+    16: dict(th=374, fl=8, m=48, r=62, v=16, c=78, a=14),
+})
+BULTOS = (('Head', 0.14, 0.09), ('Neck', 0.09, 0.0), ('Spine2', 0.17, 0.0), ('Spine1', 0.17, 0.0), ('Hips', 0.17, 0.0), ('LowerLeg.L', 0.07, 0.0), ('LowerLeg.R', 0.07, 0.0),
+          ('Foot.L', 0.095, 0.0), ('Foot.R', 0.095, 0.0), ('Toe.L', 0.03, 0.0), ('Toe.R', 0.03, 0.0))
+
+
+def _rodada(f, z):
+    k = RODADA(f)
+    th, fl = k['th'], k['fl']
+    p = reposo()
+    p.mover_cadera(V(0, 0, z))
+    lado = 9.0 * math.sin(math.pi * clamp(f / RODADA_T, 0, 1))      # rueda sobre un hombro, no sobre la nuca
+    G = GIRO(lado) @ LADEO(lado * 0.8)
+    p.orientar('Hips', G @ INCL(th))
+    p.orientar('Spine', G @ INCL(th + fl * 0.35))
+    p.orientar('Spine1', G @ INCL(th + fl * 0.7))
+    p.orientar('Spine2', G @ INCL(th + fl))
+    p.orientar('Neck', G @ INCL(th + fl * 1.25))
+    p.orientar('Head', G @ INCL(th + fl * 1.45))
+    for l in 'LR':
+        m = k['m'] + (6 if l == 'R' else -6) - th
+        A = Ciclo.a_tobillo(None, p.head('UpperLeg.' + l), m, k['r'], S(l) * 0.13)
+        pierna(p, l, A, k['r'] - m + 10, 0, S(l) * -4, polo=INCL(th) @ V(S(l) * 0.2, -1.0, 0.0 if k['m'] < 80 else 0.8))
+        hombro(p, l, 4, 6)
+        brazo_ang(p, l, k['v'], k['c'], k['a'], 34, 20)
+        p.dedos(l, 50, 34)
+    return p
+
+
+def pose_rodada(f):
+    p = _rodada(f, 0.0)
+    abajo = min(min(p.head(n).z, (p.tail(n).z if n == 'Head' else 9.0)) - r for n, r, _ in BULTOS)
+    return _rodada(f, SUELO - abajo)
+
+
+# ---------------------------------------------------------------------------
+# Caer de alto parado: una rodilla y una mano en el piso, y se levanta.
+CAIDA_T = 20
+_CAE = Esp([(0, 0.55), (2.5, 1.0), (6, 0.97), (10, 0.80), (15, 0.25), (20, 0.0)])
+
+
+def _rodilla_y_mano():
+    p = reposo()
+    p.mover_cadera(V(-0.012, 0.115, -0.468))
+    p.orientar('Hips', GIRO(-10) @ LADEO(-2) @ INCL(30))
+    p.orientar('Spine', GIRO(-12) @ INCL(42))
+    p.orientar('Spine1', GIRO(-16) @ INCL(52))
+    p.orientar('Spine2', GIRO(-20) @ LADEO(4) @ INCL(58))
+    p.orientar('Neck', GIRO(-8) @ INCL(36))
+    p.orientar('Head', GIRO(0) @ INCL(10))
+    rodilla_piso(p, 'R', 0.150, 0.140, tob=(0.03, 0.41, 0.115), pitch=88, toe=-86)
+    pie_fijo(p, 'L', 0.205, -0.330, 10.0, rodilla=0.45)
+    hombro(p, 'L', 2, 10)
+    palma_piso(p, 'L', 0.06, -0.52, afuera=-20)
+    hombro(p, 'R', 6, -8)
+    brazo_ang(p, 'R', -48, 34, 34, 0, 40)
+    p.dedos('R', 40, 24)
+    return p
+
+
+def pose_cae_fuerte(f):
+    q = cuerpo_quieto()
+    for l in 'LR':
+        brazo_colgado(q, l)
+    w = clamp(_CAE(f), 0.0, 1.0)
+    return mezcla(q, _rodilla_y_mano(), w)
 
 
 # ---------------------------------------------------------------------------
@@ -1226,6 +1342,11 @@ CLIPS_MOV = {                # nuevos: public/models/animaciones_movimiento.glb
     'LanzacohetesCadera': (90, True, pose_lanza_cadera),
     'Fidget1': (FIDGET1_T, False, pose_fidget1),
     'Fidget2': (FIDGET2_T, False, pose_fidget2),
+    'SaltoIzq': (24, False, lambda f: pose_salto2(f, True)),
+    'FrenaDer': (FRENA_T, False, lambda f: pose_frena(f, 'R')),
+    'FrenaIzq': (FRENA_T, False, lambda f: pose_frena(f, 'L')),
+    'Rodada': (RODADA_T, False, pose_rodada),
+    'CaeFuerte': (CAIDA_T, False, pose_cae_fuerte),
 }
 
 
