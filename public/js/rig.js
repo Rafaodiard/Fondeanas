@@ -66,7 +66,7 @@ function rigClips() {
 // materiales PBR horneados se ven apagados y la piel muy oscura.
 export function setRigEnv(renderer, intensity = 0.55) {
   const tex = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-  for (const name of ['personaje', 'armas', 'skins']) {
+  for (const name of ['personaje', 'armas', 'skins', 'ropa']) {
     ASSETS[name]?.traverse((o) => {
       if (!o.isMesh) return;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
@@ -134,7 +134,6 @@ export function createRigCharacter(color) {
     o.receiveShadow = true;
     // esfera generosa: las poses (caída libre, planeador) salen de la pose de reposo
     o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.1, 0), 1.9);
-    if (o.material.name === 'Ropa') { o.material = o.material.clone(); o.material.color.set(color); }
   });
   unirEsqueletos(model);
   const bone = (n) => model.getObjectByName(n);
@@ -163,8 +162,8 @@ export function createRigCharacter(color) {
   return root;
 }
 
-// El GLB trae la malla en tres partes (cuerpo, ropa que se tiñe y metal) y cada una llega con su copia del esqueleto:
-// si son iguales comparten una sola (se calcula y se sube a la placa una vez).
+// Si el GLB trae la malla en varias partes, cada una llega con su copia del esqueleto: si son iguales comparten una sola
+// (se calcula y se sube a la placa una vez).
 function unirEsqueletos(model) {
   let base = null;
   model.traverse((o) => {

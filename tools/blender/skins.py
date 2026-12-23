@@ -30,9 +30,23 @@ def h(x=0.0, y=0.0, z=0.0):
     return (HC.x + x, HC.y + y, HC.z + z)
 
 
-def cuello(mat='A', r=0.072, z0=1.555, z1=1.70):
-    # tapa el corte del cuello de las cabezas enteras
-    return cilindro(mat, (0, -0.035, (z0 + z1) / 2), r, r * 0.92, z1 - z0, seg=24)
+def _eje_cuello(z):
+    # el cuello se inclina para meterse debajo de la nuca
+    return -0.012 - 0.017 * max(0.0, min(1.0, (z - 1.58) / 0.10))
+
+
+def cuello(mat='A', r=0.072, anillos=0, mat_an='Metal'):
+    # Cuello de las cabezas enteras: tapa el del héroe, sale ancho de adentro de la ropa y se mete en la cabeza, sin escalones.
+    # r < 0.07: fino (robots, calaveras). anillos: cuántos aros lleva (cuello de robot)
+    if r < 0.07:
+        perfil = [(0.093, 1.535), (0.084, 1.558), (0.078, 1.590), (0.074, 1.630), (0.071, 1.670), (0.066, 1.700), (0.040, 1.722), (0.0, 1.726)]
+    else:
+        k = r / 0.08
+        perfil = [(0.112 * k, 1.535), (0.105 * k, 1.570), (0.098 * k, 1.605), (0.096 * k, 1.640), (0.092 * k, 1.665), (0.080 * k, 1.690), (0.045 * k, 1.712), (0.0, 1.720)]
+    c = torno(mat, perfil, seg=28).deformar(lambda v: Vector((v.x, v.y * (1 if v.y < 0 else 0.80 + 0.20 * max(0.0, min(1.0, (v.z - 1.535) / 0.08))) + _eje_cuello(v.z), v.z)))
+    if not anillos:
+        return c
+    return [c, *[toro(mat_an, (0, _eje_cuello(z), z), 0.0775 - 0.010 * (z - 1.58) / 0.10, 0.0065, seg=24, seg2=6) for z in [1.578 + 0.105 * k / max(anillos - 1, 1) for k in range(anillos)]]]
 
 
 def ojos(sep, loc_y, z, r, pupila=0.5, mirar=(0, -1, 0), mat_ojo='Ojo', mat_pup='C', esc=(1, 1, 1), x0=0.0):
@@ -237,10 +251,11 @@ def _capucha():
 @acc('mascara_ninja')
 def _mascara_ninja():
     tela = torno('A', [(0.07, -0.16), (0.09, -0.145), (0.105, -0.115), (0.114, -0.07), (0.116, -0.03), (0.114, -0.005)], esc=(1, 1.25, 1)).mover(h(0, -0.05, 0.0))
-    nudo = esfera('A', h(0, 0.105, -0.05), (0.03, 0.025, 0.03))
-    tiras = [tubo('A', [h(0, 0.11, -0.05), h(s * 0.03, 0.17, -0.11), h(s * 0.05, 0.2, -0.17)], 0.012, achatar=0.4) for s in (-1, 1)]
-    banda = torno('B', [(0.118, 0.06), (0.119, 0.095)], esc=(1, 1.18, 1)).mover(h(0, -0.02, 0.0))
-    placa_ = caja('Metal', h(0, -0.168, 0.078), (0.07, 0.01, 0.03), (-10, 0, 0), bisel=0.004)
+    # la vincha va por afuera de la capucha y se anuda atrás
+    nudo = esfera('B', h(0, 0.182, 0.076), (0.020, 0.014, 0.018))
+    tiras = [tubo('B', [h(s * 0.004, 0.184, 0.072), h(s * 0.028, 0.200, 0.010), h(s * 0.040, 0.192, -0.070)], 0.012, achatar=0.35) for s in (-1, 1)]
+    banda = torno('B', [(0.118, 0.060), (0.1205, 0.066), (0.1205, 0.089), (0.118, 0.095)], esc=(1, 1.42, 1)).mover(h(0, 0.008, 0.0))
+    placa_ = caja('Metal', h(0, -0.164, 0.078), (0.07, 0.01, 0.03), (-10, 0, 0), bisel=0.004)
     return [tela, nudo, *tiras, banda, placa_]
 
 
@@ -332,9 +347,9 @@ def _cuello_vampiro():
 # CABEZAS ENTERAS (reemplazan la del héroe)
 def cabeza_animal(fur='A', claro='B', craneo=(0.12, 0.125, 0.12), cz=0.02, hocico=0.1, hocico_r=0.06, hocico_z=-0.03,
                   orejas='punta', oreja_alto=0.1, oreja_ancho=0.07, oreja_ang=18, ojo_r=0.022, ojo_sep=0.05, ojo_z=0.03, ojo_y=None,
-                  nariz_r=0.022, mejillas=False, pelo_cuello=True):
+                  nariz_r=0.022, mejillas=False, cuello_r=0.072):
     c = Vector(h(0, 0.0, cz))
-    out = [esfera(fur, c, craneo, seg=32, anillos=20), cuello(fur)]
+    out = [esfera(fur, c, craneo, seg=32, anillos=20), cuello(fur, cuello_r)]
     # hocico
     if hocico > 0:
         base = c + Vector((0, -craneo[1] * 0.55, hocico_z))
@@ -361,8 +376,6 @@ def cabeza_animal(fur='A', claro='B', craneo=(0.12, 0.125, 0.12), cz=0.02, hocic
         if mejillas:
             for k in range(3):
                 out.append(cuerno(fur, c + Vector((s * craneo[0] * 0.8, -0.02, -0.04 - k * 0.025)), (s, 0.3, -0.25 - k * 0.2), 0.06, 0.025, seg=8))
-    if pelo_cuello:
-        out.append(toro(fur, (0, -0.03, 1.6), 0.085, 0.03, (0, 0, 0)))
     return out
 
 
@@ -385,15 +398,16 @@ def _cab_zorro():
 
 @acc('cab_oso')
 def _cab_oso():
-    out = cabeza_animal(craneo=(0.13, 0.125, 0.12), hocico=0.06, hocico_r=0.058, hocico_z=-0.035, orejas='redonda', oreja_ancho=0.08,
-                        ojo_r=0.017, ojo_sep=0.05, ojo_z=0.03, nariz_r=0.022)
-    out.append(esfera('A', h(0, -0.02, -0.065), (0.12, 0.1, 0.06)))
+    out = cabeza_animal(craneo=(0.13, 0.125, 0.12), hocico=0.06, hocico_r=0.058, hocico_z=-0.035, orejas='redonda', oreja_ancho=0.09,
+                        ojo_r=0.021, ojo_sep=0.052, ojo_z=0.026, nariz_r=0.024)
+    out.append(esfera('B', h(0, -0.088, -0.030), (0.066, 0.058, 0.050)))      # hocico claro, redondo
+    out.append(esfera('A', h(0, -0.010, -0.040), (0.124, 0.105, 0.075)))      # cachetes
     return out
 
 
 @acc('cab_gato')
 def _cab_gato():
-    out = cabeza_animal(craneo=(0.118, 0.115, 0.108), hocico=0.03, hocico_r=0.045, hocico_z=-0.04, orejas='punta', oreja_alto=0.095,
+    out = cabeza_animal(cuello_r=0.06, craneo=(0.118, 0.115, 0.108), hocico=0.03, hocico_r=0.045, hocico_z=-0.04, orejas='punta', oreja_alto=0.095,
                         oreja_ancho=0.085, oreja_ang=14, ojo_r=0.026, ojo_sep=0.048, ojo_z=0.02, nariz_r=0.013)
     for s in (-1, 1):
         for k in range(3):
@@ -459,13 +473,14 @@ def _cab_gallo():
         t = k / 4
         out.append(esfera('B', c + Vector((0, -0.07 + t * 0.12, 0.11 + 0.03 * math.sin(t * math.pi))), (0.012, 0.028, 0.04 + 0.012 * math.sin(t * math.pi)), seg=14, anillos=10))
     out.append(esfera('B', c + Vector((0, -0.13, -0.07)), (0.018, 0.02, 0.035)))
-    out += ojos(0.075, c.y - 0.05, c.z + 0.03, 0.02, pupila=0.6, mirar=(1, -0.6, 0))
-    out[-1].mover((0, 0, 0))
+    for s in (-1, 1):                                     # un ojo de cada lado, mirando al frente
+        o = c + Vector((s * 0.072, -0.078, 0.030)); d = Vector((s * 0.75, -1, 0.05)).normalized()
+        out += [esfera('Ojo', o, 0.026, seg=20, anillos=12), esfera('C', o + d * 0.016, 0.0145, seg=16, anillos=10)]
     # plumas del cuello
-    for k in range(10):
-        a = 2 * math.pi * k / 10
+    for k in range(12):
+        a = 2 * math.pi * k / 12
         d = Vector((math.cos(a), math.sin(a), 0))
-        out.append(cuerno('A', Vector((0, -0.03, 1.62)) + d * 0.07, d + Vector((0, 0, -0.8)), 0.08, 0.025, seg=8, n=6))
+        out.append(cuerno('A', Vector((0, -0.025, 1.615)) + d * 0.070, d * 0.55 + Vector((0, 0, -1)), 0.075, 0.034, seg=8, n=6))
     return out
 
 
@@ -615,7 +630,7 @@ def _cab_momia():
 @acc('cab_robot')
 def _cab_robot():
     c = Vector(h(0, -0.01, 0.03))
-    out = [caja('A', c, (0.22, 0.22, 0.2), bisel=0.02), cilindro('Metal', (0, -0.035, 1.6), 0.06, alto=0.1, seg=12)]
+    out = [caja('A', c, (0.22, 0.22, 0.2), bisel=0.02), *cuello('B', r=0.06, anillos=4)]
     out.append(caja('Vidrio', c + Vector((0, -0.112, 0.015)), (0.18, 0.01, 0.085), bisel=0.006))
     for s in (-1, 1):
         out.append(cilindro('Luz', c + Vector((s * 0.045, -0.12, 0.018)), 0.02, alto=0.008, rot=(90, 0, 0), seg=16))
@@ -635,7 +650,7 @@ def _cab_robot():
 def _cab_mecha():
     c = Vector(h(0, -0.01, 0.03))
     huevo = torno('A', [(0.0, -0.13), (0.08, -0.12), (0.115, -0.07), (0.128, 0.0), (0.12, 0.07), (0.09, 0.125), (0.0, 0.15)], seg=36).mover(c, esc=(1, 1.15, 1))
-    out = [huevo, cuello('Metal', r=0.065)]
+    out = [huevo, *cuello('C', r=0.06, anillos=4)]
     visor = torno('Luz', [(0.13, -0.012), (0.131, 0.0), (0.13, 0.014)], a0=math.radians(200), a1=math.radians(340), seg=24).mover(c + Vector((0, 0, 0.02)), esc=(1, 1.15, 1))
     out.append(visor)
     for s in (-1, 1):
@@ -651,7 +666,7 @@ def _cab_mecha():
 @acc('cab_tele')
 def _cab_tele():
     c = Vector(h(0, 0.0, 0.03))
-    out = [caja('A', c, (0.25, 0.2, 0.2), bisel=0.02), cilindro('Metal', (0, -0.03, 1.6), 0.055, alto=0.1)]
+    out = [caja('A', c, (0.25, 0.2, 0.2), bisel=0.02), *cuello('C', r=0.06, anillos=4)]
     out.append(caja('A', c + Vector((0, 0.11, -0.01)), (0.17, 0.08, 0.15), bisel=0.02))
     pantalla = esfera('Luz', c + Vector((-0.02, -0.095, 0.0)), (0.085, 0.012, 0.07))
     out.append(pantalla)
@@ -672,9 +687,7 @@ def _cab_tele():
 def _cab_androide():
     c = Vector(h(0, -0.005, 0.02))
     craneo = torno('A', [(0.0, -0.12), (0.06, -0.115), (0.1, -0.08), (0.115, -0.0), (0.112, 0.07), (0.085, 0.13), (0.0, 0.155)], seg=36).mover(c, esc=(1, 1.18, 1))
-    out = [craneo, cuello('Metal', r=0.055)]
-    for k in range(5):
-        out.append(toro('Metal', (0, -0.035, 1.57 + k * 0.022), 0.058, 0.006, seg=24, seg2=6))
+    out = [craneo, *cuello('Metal', r=0.06, anillos=5)]
     for s in (-1, 1):
         out.append(placa('Luz', [(-0.03, 0.0), (0.03, 0.0), (0.025, 0.008), (-0.025, 0.006)], 0.01).mover(c + Vector((s * 0.042, -0.13, 0.025)), (0, s * -15, s * -8)))
         out.append(tubo('C', [c + Vector((s * 0.112, -0.06, 0.06)), c + Vector((s * 0.114, 0.0, 0.08)), c + Vector((s * 0.1, 0.1, 0.07))], 0.003, seg=5))

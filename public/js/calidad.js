@@ -258,6 +258,10 @@ export function crearCalidad({ renderer, scene, camera, sun, fx, nubes, opcion, 
     const cada = jugando ? q.sombraCada : 1;
     renderer.shadowMap.autoUpdate = cada <= 1;
     if (cada > 1) renderer.shadowMap.needsUpdate = cuadro % cada === 0;
+    // Three recalcula cada esqueleto una vez por número de cuadro, y ese número cambia a mitad del dibujo, justo antes de
+    // las sombras: el cuadro que sigue a uno con sombra se creía al día y dibujaba el cuerpo atrasado, con el arma (que
+    // no tiene huesos) flotando adelante. Con un número propio para cada dibujo, el cuerpo siempre es el de ahora.
+    renderer.info.render.frame++;
   }
 
   aplicar();
