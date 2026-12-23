@@ -31,10 +31,10 @@ function geometria(piloto, kart) {
 
 const q0 = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3(), eu = new THREE.Euler();
 export class Kart3D {
-  constructor({ piloto = 'carpincho', kart = 'clasico', color = '#ff5a5f' } = {}) {
+  constructor({ piloto = 'carpincho', kart = 'clasico', color = '#ff5a5f', simple = false } = {}) {
     this.raiz = new THREE.Group(); // posición y rumbo
     this.cuerpo = new THREE.Group(); this.raiz.add(this.cuerpo); // inclinaciones, saltitos y trompos
-    this.mat = material({ tinte: color, envMapIntensity: 0.9 });
+    this.mat = material(simple ? { tinte: color, simple } : { tinte: color, envMapIntensity: 0.9 });
     this.huesos = Array.from({ length: 10 }, () => new THREE.Bone());
     this.vueltaRueda = 0; this.t = Math.random() * 10; this.mira = 0; this.dirVis = 0; this.susto = 0; this.festejo = 0;
     this.vestir(piloto, kart, color);
