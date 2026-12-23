@@ -87,7 +87,8 @@ Archivo: `server.js` (raíz del repo). Se arranca con `npm start` (`node server.
 ## Robustez y límites (2026-12-22)
 
 - Cada mensaje, cada `tickSala`, los bots y los temporizadores van envueltos en `seguro` de [[validar.js]]; los campos se validan ahí. Mensajes de hasta 16 KB, 90 por segundo por conexión (240 seguidos) y chat 1 por segundo (5 seguidos).
-- `movimientoValido` frena los teletransportes: cada jugador junta metros a la velocidad máxima de su estado (`VEL_MAX`) y los gasta al moverse; si se pasa, no se acepta y le llega `corregir` con su posición. `darMargen` suma metros a quien recibe un empujón. `SF_PRUEBAS=1` lo apaga (lo usan las pruebas y las capturas). `saltarDelBus` pone la posición en la del bus.
+- Trampas ([[trampas.js]], 2026-12-23): `state` pasa por `revisarMovimiento`; si no puede ser, la posición no se acepta y llega `corregir`. En un auto vale la posición del auto, no la que manda la persona. `shoot`, `impacto` y `swing` contra alguien piden que lo haya podido ver o que la bala haya podido llegar. `tickSala` anota dónde estuvo cada uno (`anotarLugar`). `SF_PRUEBAS=1` apaga lo de moverse (lo usan las pruebas y las capturas). `saltarDelBus` pone la posición en la del bus.
+- Para que uno solo no llene el servidor: 120 conexiones por dirección (`SF_CONEXIONES`), 200 salas y, por conexión, un intento de código de sala cada 2 s después de los primeros 6.
 - `gastar` controla la cadencia por arma con lugar para tiros amontonados. `player.recarga` es un objeto por recarga: `sel`, tirar el arma o empezar otra la cortan.
 - `room.jugadoresInicio`: con cuántos empezó. El que se desconecta en medio de la partida queda eliminado (`cause: 'salio'`) y deja lo suyo.
 - `SF_ARMAS=1` arranca con las 5 primeras armas de [[items.js]] (2: desde la segunda), para probar.
