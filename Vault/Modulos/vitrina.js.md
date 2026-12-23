@@ -15,3 +15,11 @@ Archivo: `public/js/vitrina.js` (2026-11-26). El personaje del menú parado en u
 - `probar(id)` de un baile no cambia las skins: el personaje lo baila de frente (cámara más lejos y sin girar sola) y suena su música ([[musica.js]], clave `vitrina:…`).
 - La foto de un baile es el cuadro `foto` del baile ([[rig.js]] `posarBaile`). Esas fotos también las usa la ruleta de la partida ([[ruletaBailes.js]]).
 - `callar()` y `activa(false)` cortan la música. Ver [[Bailes]].
+
+## Cambios del menú nuevo (2026-12-23)
+
+- Hay un solo personaje que se vuelve a vestir (`vestirPersonaje`) en vez de crear uno por cada prueba, y al sacar uno se libera su esqueleto (`soltarPersonaje`).
+- **Nitidez adaptable** (`ajustar`): si los cuadros tardan, dibuja con menos resolución; `fijarNitidez(n)` la deja fija (para capturas y pruebas). Tope de unos 80 cuadros por segundo.
+- `foto(id, { grande: true })`: 448 × 600, para las destacadas y el festejo.
+- En la sala siempre hay al menos 3 lugares: los libres son una plataforma vacía con el botón *+ Invitar* (`.sala-libre`, llama a `alInvitar`). El nombre se ubica según el alto de la cabeza, así no tapa cascos ni sombreros.
+- En la pestaña Jugar el personaje no gira solo: así se le ve siempre la cara.

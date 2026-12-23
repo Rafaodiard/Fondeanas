@@ -20,7 +20,7 @@ Desde el 2026-12-02 la página principal (`/`) es una lista de juegos y Salto Fi
 
 ## Volver desde el juego
 
-El menú de [[salto-final.html]] tiene **← Juegos** (`#btnJuegos`, estilo `.m-juegos` al final de `public/style.css`) que lleva a `/`. Se esconde cuando el menú está abierto arriba de la sala (`.menu2.sobre-sala`) para no salir de la sala sin querer.
+El menú de [[salto-final.html]] tiene **← Juegos** (`#btnJuegos`, estilo `.m-juegos` en `public/menu.css`) que lleva a `/`. Se esconde cuando el menú está abierto arriba de la sala (`.menu2.sobre-sala`) para no salir de la sala sin querer.
 
 ## Pruebas
 
