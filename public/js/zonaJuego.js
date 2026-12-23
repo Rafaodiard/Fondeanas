@@ -12,7 +12,7 @@ export const JUGADORES_ISLA_ENTERA = 20; // con 20 o más se juega la isla enter
 export const RADIO_MIN = 170;           // zona más chica (2 jugadores): un pueblo grande y sus alrededores
 export const VEL_BUS = 1440 / 22;       // m/s, la misma que en la isla entera (1440 m en 22 s)
 const MARGEN_BUS = 160;                 // el bus arranca y termina esto afuera de la zona
-const TIEMPOS = [0, 80, 130, 190, 230, 275, 305, 340, 370]; // fases de la isla entera (segundos)
+const TIEMPOS = [0, 130, 185, 245, 290, 335, 370, 400, 430, 455, 480]; // fases de la isla entera (segundos)
 
 // Radio de la zona para n jugadores, o null si se juega la isla entera.
 // El área crece con la cantidad de jugadores (área por jugador pareja): r = 500 · √(n / 20).
@@ -102,12 +102,11 @@ export function planearPartida(world, n, { altura = 260, rand = Math.random } = 
   const r = radioZona(n);
   const tam = tamanoMapa(n);
   if (r === null) {
-    // Isla entera: lo mismo que había antes de escalar el mapa.
     const angle = rand() * Math.PI * 2;
     const R = size * 0.6;
     const off = (rand() - 0.5) * size * 0.3;
     const px = Math.cos(angle + Math.PI / 2) * off, pz = Math.sin(angle + Math.PI / 2) * off;
-    const fx = (rand() - 0.5) * size * 0.4, fz = (rand() - 0.5) * size * 0.4;
+    const f = elegirFinal(world, { x: 0, z: 0 }, ISLA_RADIO, rand);
     return {
       mapa: { n, id: tam.id, nombre: tam.nombre, entera: true, x: 0, z: 0, r: size * 0.75 },
       bus: {
@@ -115,7 +114,7 @@ export function planearPartida(world, n, { altura = 260, rand = Math.random } = 
         to: [-Math.cos(angle) * R + px, altura, -Math.sin(angle) * R + pz],
         duration: 22000,
       },
-      fases: fasesTormenta({ x: 0, z: 0 }, size * 0.75, { x: fx, z: fz }, 1, 1),
+      fases: fasesTormenta({ x: 0, z: 0 }, size * 0.75, f, 1, 1, 0, world, rand),
     };
   }
   const c0 = elegirZona(world, r, n, rand), c = { x: Math.round(c0.x), z: Math.round(c0.z) };
@@ -135,33 +134,56 @@ export function planearPartida(world, n, { altura = 260, rand = Math.random } = 
       duration,
     },
     // menos jugadores, partida más corta: con 2 jugadores los tiempos van al 74 %
-    fases: fasesTormenta(c, r, f, s, 0.6 + 0.4 * s, duration / 1000 + 35),
+    fases: fasesTormenta(c, r, f, s, 0.6 + 0.4 * s, duration / 1000 + 35, world, rand),
   };
 }
 
-// Las fases de siempre (radio, daño por segundo), con el primer círculo de radio r0 centrado en c, el último en f,
-// los radios intermedios escalados por s (con un mínimo, para que se pueda pelear) y los tiempos por tf.
-// primeraEspera: lo mínimo que dura el primer círculo quieto (que dé tiempo a caer y lootear).
-export function fasesTormenta(c, r0, f, s, tf, primeraEspera = 0) {
+// Las fases de la tormenta: tres círculos que se achican y esperan, y después la zona final, que no para: se achica y se
+// corre dos veces hasta un círculo de 8 m, y ahí se cierra del todo. El primer círculo tiene radio r0 y está centrado
+// en c, y el tercero termina en f. Los del medio caen en cualquier lugar donde entren (adentro del anterior y con lugar
+// para el que sigue), así no se adivina adónde va. s escala los radios (con un mínimo, para que se pueda pelear) y tf los
+// tiempos. primeraEspera: lo mínimo que dura el primer círculo quieto (que dé tiempo a caer y lootear).
+export function fasesTormenta(c, r0, f, s, tf, primeraEspera = 0, world = null, rand = Math.random) {
   const r1 = s >= 1 ? 330 : Math.max(90, Math.round(330 * s));
   const r2 = s >= 1 ? 140 : Math.max(55, Math.round(140 * s));
   const r3 = s >= 1 ? 45 : Math.max(25, Math.round(45 * s));
+  const r4 = Math.round(r3 * 0.45), r5 = 8;
   const t = TIEMPOS.map((v) => Math.round(v * tf));
   const corrimiento = Math.max(0, primeraEspera - t[1]);
   for (let i = 1; i < t.length; i++) t[i] += corrimiento;
-  const en = (k) => ({ x: c.x + (f.x - c.x) * k, z: c.z + (f.z - c.z) * k });
-  const p1 = en(0.5), p2 = en(0.8), p3 = en(1);
+  const p2 = entre(c, r0 - r2, f, r2 - r3, rand), p1 = entre(c, r0 - r1, p2, r1 - r2, rand);
+  const p4 = correr(f, r3 - r4, world, rand), p5 = correr(p4, r4, world, rand);
+  const q = ({ x, z }) => ({ x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10 });
   return [
-    { t: t[0], r: r0, x: c.x, z: c.z, dps: 1 },
-    { t: t[1], r: r0, x: c.x, z: c.z, dps: 1 },
-    { t: t[2], r: r1, ...p1, dps: 2 },
-    { t: t[3], r: r1, ...p1, dps: 2 },
-    { t: t[4], r: r2, ...p2, dps: 5 },
-    { t: t[5], r: r2, ...p2, dps: 5 },
-    { t: t[6], r: r3, ...p3, dps: 8 },
-    { t: t[7], r: r3, ...p3, dps: 8 },
-    { t: t[8], r: 0, ...p3, dps: 15 },
+    { t: t[0], r: r0, ...q(c), dps: 1 },
+    { t: t[1], r: r0, ...q(c), dps: 1 },
+    { t: t[2], r: r1, ...q(p1), dps: 2 },
+    { t: t[3], r: r1, ...q(p1), dps: 2 },
+    { t: t[4], r: r2, ...q(p2), dps: 5 },
+    { t: t[5], r: r2, ...q(p2), dps: 5 },
+    { t: t[6], r: r3, ...q(f), dps: 8 },
+    { t: t[7], r: r3, ...q(f), dps: 8 },
+    { t: t[8], r: r4, ...q(p4), dps: 10 },
+    { t: t[9], r: r5, ...q(p5), dps: 10 },
+    { t: t[10], r: 0, ...q(p5), dps: 15 },
   ];
+}
+// Un punto a no más de `ra` de a y a no más de `rb` de b, al azar; si no aparece, sobre la recta que los une.
+function entre(a, ra, b, rb, rand) {
+  for (let k = 0; k < 40; k++) {
+    const g = rand() * Math.PI * 2, d = Math.sqrt(rand()) * rb * 0.98, p = { x: b.x + Math.cos(g) * d, z: b.z + Math.sin(g) * d };
+    if (Math.hypot(p.x - a.x, p.z - a.z) <= ra * 0.98) return p;
+  }
+  const d = Math.hypot(b.x - a.x, b.z - a.z) || 1, k = Math.min(1, (ra * 0.98) / d);
+  return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k };
+}
+// La zona final se corre `d` metros para cualquier lado donde haya tierra.
+function correr(p, d, world, rand) {
+  for (let k = 0; k < 24; k++) {
+    const g = rand() * Math.PI * 2, q = { x: p.x + Math.cos(g) * d, z: p.z + Math.sin(g) * d };
+    if (!world || world.terrainHeight(q.x, q.z) > 0.3) return q;
+  }
+  return p;
 }
 
 // ¿Este punto (cofre, lugar de loot) está en la zona de juego? (con un margen chico, para lo que queda en el borde)

@@ -45,6 +45,10 @@ export const CONSUMABLES = {
   botiquin: { name: 'Botiquín', color: '#ff3b3b', time: 8, heal: 100, max: 100, stack: 3, pickup: 1 },
   frasco: { name: 'Frasco azul', color: '#5bc0ff', time: 2, shield: 25, max: 50, stack: 6, pickup: 3 },
   bidon: { name: 'Bidón azul', color: '#2f7bff', time: 5, shield: 50, max: 100, stack: 3, pickup: 1 },
+  // Lo que se tira (lanzables.js). mecha: segundos hasta que explota; contacto: o esto después del primer toque;
+  // dmg y struct: daño a jugadores y a construcciones; splash: radio; empuja: m/s con que manda a volar (sin daño).
+  granada: { name: 'Granada', color: '#ff9f43', stack: 6, pickup: 3, tira: { mecha: 2.6, dmg: 100, struct: 375, splash: 4 } },
+  impulso: { name: 'Granada de impulso', color: '#4fd8ff', stack: 6, pickup: 2, tira: { mecha: 3, contacto: 0.3, empuja: 25, splash: 5 } },
 };
 
 export const MATERIALS = {
@@ -94,7 +98,7 @@ export function randomWeapon(chest, rand = Math.random) {
 
 export function randomConsumable(rand = Math.random) {
   const r = rand();
-  const c = r < 0.35 ? 'venda' : r < 0.6 ? 'frasco' : r < 0.82 ? 'bidon' : 'botiquin';
+  const c = r < 0.27 ? 'venda' : r < 0.47 ? 'frasco' : r < 0.63 ? 'bidon' : r < 0.76 ? 'botiquin' : r < 0.9 ? 'granada' : 'impulso';
   return { kind: 'consumable', c, count: CONSUMABLES[c].pickup };
 }
 
@@ -172,4 +176,20 @@ export function structKey(s) {
     return `pared:${i}:${j}:${s.y}:${dir}`;
   }
   return `${s.type}:${s.i}:${s.j}:${s.y}`;
+}
+
+// Suministros: cajas que caen del cielo colgadas de un globo, con armas épicas o legendarias. Aparecen cuando la
+// tormenta avanza, adentro de la zona que sigue. alto: desde cuántos metros; baja / cae: m/s con el globo y sin él
+// (se lo puede bajar a tiros: globo es su vida); abrir: segundos con la tecla apretada.
+export const SUMINISTRO = { alto: 130, baja: 5.5, cae: 24, globo: 150, abrir: 2.5, alcance: 3.4 };
+
+/** Lo que trae un suministro. */
+export function lootSuministro(rand = Math.random) {
+  const w = randomWeapon(true, rand);
+  while (!WEAPONS[w.w].rarities.includes(4)) Object.assign(w, randomWeapon(true, rand));
+  w.rarity = rand() < 0.6 ? 3 : 4;
+  const cura = rand() < 0.5 ? 'bidon' : 'botiquin', tira = rand() < 0.5 ? 'granada' : 'impulso';
+  const municion = randomAmmo(rand, WEAPONS[w.w].ammo);
+  return [w, { ...municion, count: municion.count * 2 }, { kind: 'consumable', c: cura, count: CONSUMABLES[cura].pickup },
+    { kind: 'consumable', c: tira, count: CONSUMABLES[tira].pickup }, ...['madera', 'piedra', 'metal'].map((m) => ({ kind: 'mat', m, count: 50 }))];
 }

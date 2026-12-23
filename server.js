@@ -8,7 +8,7 @@ import crypto from 'crypto';
 import { WebSocketServer } from 'ws';
 import { World } from './public/js/world.js';
 import {
-  WEAPONS, CONSUMABLES, AMMO, MATERIALS, BUILD_COST, MAX_MATS, PICKAXE, PUNTO_DEBIL, SLOTS, GRID, DIRS, CHEST_HOLD, RECOGER_SOLO, seRecogeSolo,
+  WEAPONS, CONSUMABLES, AMMO, MATERIALS, BUILD_COST, MAX_MATS, PICKAXE, PUNTO_DEBIL, SLOTS, GRID, DIRS, CHEST_HOLD, SUMINISTRO, RECOGER_SOLO, seRecogeSolo,
   randomWeapon, randomConsumable, randomAmmo, randomMat, weaponDamage, danioTiro, weaponReload, porCartucho, tirosPorSegundo, CARTUCHO_ANTES, structKey,
 } from './public/js/items.js';
 import { TIPOS, normalizar, motivoNoEncaja, sinApoyo, vidaDe, editValida, OBRA, ALCANCE_EDICION, cajaPieza, superficie, DEBAJO, TURBO_MS } from './public/js/construccion.js';
@@ -23,6 +23,8 @@ import { almacenPostgres } from './servidor/almacenPg.js';
 import { crearApi } from './servidor/api.js';
 import { SKINS, EQUIPO_INICIAL, RANURAS_BAILE, baileValido } from './public/js/skins.js';
 import { servirArchivo, salud, latido, topeBots, rutaPagina } from './servidor/hosting.js';
+import * as granadas from './servidor/granadas.js';
+import * as suministros from './servidor/suministros.js';
 import { indice, elegir, texto, numero, punto, enMano, gastar, seguro } from './servidor/validar.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -42,8 +44,11 @@ const PRUEBAS = process.env.SF_PRUEBAS === '1'; // pruebas y capturas: deja move
 const PICKUP_RANGE = 3.2;
 // Sólo para probar la construcción: SF_MATS=500 npm start arranca cada partida con 500 de cada material.
 const MATS_INICIALES = Math.max(0, Math.min(MAX_MATS, Number(process.env.SF_MATS) || 0));
-// Sólo para probar las armas: SF_ARMAS=1 npm start arranca con las 5 primeras armas de items.js (2: desde la segunda…).
+// Sólo para probar las armas: SF_ARMAS=1 npm start arranca con las 5 primeras armas de items.js (2: desde la segunda…; si
+// no alcanzan para los 5 lugares, siguen las granadas: con 7 están las dos).
 const ARMAS_INICIALES = Number(process.env.SF_ARMAS) || 0;
+// Sólo para probar la tormenta: SF_TORMENTA=0.1 la hace ir diez veces más rápido.
+const TIEMPO_TORMENTA = Number(process.env.SF_TORMENTA) || 1;
 
 // ---------- Cuentas (servidor/cuentas.js) ----------
 // Se guardan en Postgres si existe DATABASE_URL (hosting sin disco fijo, servidor/almacenPg.js) y si no en
@@ -241,6 +246,7 @@ function matchSnapshot(room) {
     pzHp: room.pzHp.flatMap((hp, id) => { const pz = room.world.piezas[id]; return !pz.fija && !pz.rota && hp < pz.hp ? [[id, Math.ceil(hp)]] : []; }), // dañadas
     cofresMovidos: room.chests.flatMap((c, i) => (c.movido ? [[i, c.y]] : [])),
     autos: room.autos.map(autoPublico),
+    suministros: room.suministros.map(suministros.publico),
     marcas: [...room.players.values()].filter((p) => p.alive && p.marca).map((p) => [p.id, p.marca]), // marcas del mapa
   };
 }
@@ -359,7 +365,10 @@ function startMatch(room) {
     else spawnItem(room, randomAmmo(), s.x, s.y, s.z);
   }
   room.bus = { ...plan.bus, start: Date.now() + 3000 };
+  if (TIEMPO_TORMENTA !== 1) for (const f of plan.fases) f.t *= TIEMPO_TORMENTA;
   room.storm = { phases: plan.fases, start: room.bus.start };
+  room.granadas = [];
+  suministros.iniciar(room);
   room.partida++;
   room.personasInicio = personas(room).length;
   agregarBots(room);
@@ -389,13 +398,15 @@ function sacarBots(room) {
 
 function resetPlayer(p, room) {
   p.hp = 100; p.shield = 0; p.alive = true; p.kills = 0; p.killsP = 0; p.killsB = 0; p.premiada = 0; p.state = 'bus';
-  p.pos = [...room.bus.from]; p.gatillo = {}; p.obra = {}; p.pico = null; p.sacaHasta = 0; p.enVuelo = new Map(); p.nTiro = 0; p.margen = null; p.tTormenta = 0; p.recarga = null; p.abriendo = null; p.lastSwing = 0; p.debil = null; p.use = null; p.auto = null; p.marca = null;
+  p.pos = [...room.bus.from]; p.gatillo = {}; p.obra = {}; p.pico = null; p.sacaHasta = 0; p.enVuelo = new Map(); p.nTiro = 0; p.margen = null; p.tTormenta = 0; p.recarga = null; p.abriendo = null; p.lastSwing = 0; p.debil = null; p.use = null; p.auto = null; p.marca = null; p.volo = 0;
   p.danio = 0; p.tiros = 0; p.aciertos = 0; p.puesto = 0; p.tMuerte = 0; // para la tabla del final
   p.slots = Array(SLOTS).fill(null);
   p.ammo = { ligera: 0, media: 0, pesada: 0, cartuchos: 0, cohetes: 0 };
   p.mats = { madera: MATS_INICIALES, piedra: MATS_INICIALES, metal: MATS_INICIALES };
   if (ARMAS_INICIALES && !p.bot) {
     p.slots = Object.keys(WEAPONS).slice(ARMAS_INICIALES - 1, ARMAS_INICIALES - 1 + SLOTS).map((w) => ({ kind: 'weapon', w, rarity: WEAPONS[w].rarities.at(-1), mag: WEAPONS[w].mag }));
+    for (const c of ['granada', 'impulso']) if (p.slots.length < SLOTS) p.slots.push({ kind: 'consumable', c, count: CONSUMABLES[c].stack });
+    while (p.slots.length < SLOTS) p.slots.push(null);
     for (const a of Object.keys(AMMO)) p.ammo[a] = Math.min(200, AMMO[a].max);
   }
 }
@@ -550,18 +561,22 @@ const tickSala = seguro('tick', (room, now) => {
     }
   }
   recogerSolo(room, now);
-  const s = stormAt(room.storm, now);
+  suministros.avanzar(room, now, CTX);
+  granadas.avanzar(room, now, CTX);
+  if (room.phase !== 'playing') return; // una granada terminó la partida
+  const s = stormAt(room.storm, now), caen = [];
   for (const p of room.players.values()) {
-    if (room.phase !== 'playing') return; // la muerte de otro terminó la partida
     if (!p.alive || p.state === 'bus') continue;
     const dx = p.pos[0] - s.x, dz = p.pos[2] - s.z;
     if (dx * dx + dz * dz > s.r * s.r) {
       // La tormenta ignora el escudo.
       p.hp -= s.dps * (TICK_MS / 1000);
-      if (p.hp <= 0) killPlayer(room, p, null, 'storm');
+      if (p.hp <= 0) caen.push(p);
       else if (now - (p.tTormenta || 0) >= 480) { p.tTormenta = now; send(p.ws, { ...invMsg(p), storm: true }); } // la vida baja de a poquito: alcanza con avisar 2 veces por segundo
     }
   }
+  // si la tormenta se lleva a varios a la vez, queda mejor puesto el que tenía más vida
+  for (const p of caen.sort((a, b) => a.hp - b.hp)) if (room.phase === 'playing') killPlayer(room, p, null, 'storm');
 });
 setInterval(tick, TICK_MS);
 
@@ -646,7 +661,9 @@ function caida(room, p, k) {
   if (p.state !== 'ground' || k & 64) { p.pico = null; return; }
   if (k & 8) { p.pico = Math.max(p.pico ?? -Infinity, p.pos[1]); return; }
   if (p.pico === null || p.pico === undefined) return;
-  const dmg = p.pos[1] <= MOV.AGUA + 0.1 ? 0 : danioCaida(p.pico - p.pos[1]);
+  const volo = p.volo && Date.now() - p.volo < 15000; // lo mandó a volar una granada de impulso: esa caída no lastima
+  p.volo = 0;
+  const dmg = volo || p.pos[1] <= MOV.AGUA + 0.1 ? 0 : danioCaida(p.pico - p.pos[1]);
   p.pico = null;
   if (!dmg) return;
   p.hp -= dmg;
@@ -784,6 +801,23 @@ function handleGame(room, player, msg) {
     }
     case 'chestCancel':
       player.abriendo = null;
+      break;
+    // Suministros: igual que los cofres, con su propio tiempo (SUMINISTRO.abrir).
+    case 'sumStart': {
+      const s = suministros.buscar(room, msg.id);
+      if (suministros.alcanza(player, s, now)) player.abriendo = { sum: s.id, t: now };
+      break;
+    }
+    case 'sum': {
+      const s = suministros.buscar(room, msg.id), a = player.abriendo, paso = s && a?.sum === s.id ? now - a.t : -1;
+      if (!suministros.alcanza(player, s, now) || paso < SUMINISTRO.abrir * 1000 - 250 || paso > SUMINISTRO.abrir * 1000 + 5000) break;
+      player.abriendo = null;
+      spawnAround(room, suministros.abrir(room, s, CTX), s.x, s.piso, s.z);
+      break;
+    }
+    case 'lanzar':
+      granadas.tirar(room, player, msg, now, CTX);
+      if (!player.bot) send(player.ws, invMsg(player));
       break;
     case 'chest': {
       const c = elegir(room.chests, msg.idx);
@@ -1185,6 +1219,9 @@ function aplicarImpacto(room, player, it, h, n, at = null) {
     if (s && distStruct(s, player.pos) <= alcance) damageStruct(room, s, parte);
   } else if (h.pz !== undefined && h.pz !== null) {
     if (Number.isInteger(h.pz) && distPieza(room, h.pz, player.pos) <= alcance) damagePieza(room, h.pz, parte);
+  } else if (h.sum !== undefined) {
+    const s = suministros.buscar(room, h.sum);
+    if (s && dist3([s.x, player.pos[1], s.z], player.pos) <= alcance) suministros.golpearGlobo(room, s, parte, Date.now(), CTX);
   } else if (h.pid) {
     const target = room.players.get(h.pid);
     if (!target || !target.alive || target === player || target.state === 'bus') return;
@@ -1200,16 +1237,30 @@ function aplicarImpacto(room, player, it, h, n, at = null) {
   }
 }
 
-function explode(room, attacker, at, def, base) {
+// Lo que necesitan de acá granadas.js y suministros.js.
+const CTX = {
+  broadcast: (room, m) => broadcast(room, m),
+  explode: (...a) => explode(...a),
+  empujar(room, p, v) {
+    p.volo = Date.now();
+    darMargen(p, 70); // va mucho más rápido que corriendo
+    if (p.bot) Object.assign(p.bot.vel, { x: v[0], y: v[1], z: v[2] }); else send(p.ws, { t: 'empujon', v });
+  },
+};
+
+// causa: con qué fue ('lanzacohetes' o 'granada'); g: número de la granada que explotó.
+function explode(room, attacker, at, def, base, causa = 'lanzacohetes', g = undefined) {
   if (room.phase !== 'playing') return;
-  broadcast(room, { t: 'boom', at });
+  broadcast(room, { t: 'boom', at, g });
+  // a quién le llega se decide antes de romper nada: una pared cubre aunque la explosión la voltee
+  const llega = new Set([...room.players.values()].filter((p) => p.alive && p.state !== 'bus' && dist3(p.pos, at) < def.splash + 2 && granadas.llega(room, at, p.pos)));
   for (const target of room.players.values()) {
     if (!target.alive || target.state === 'bus') continue;
     const d = dist3(target.pos, [at[0], at[1] - 0.9, at[2]]);
-    if (d > def.splash) continue;
+    if (d > def.splash || !llega.has(target)) continue;
     const dmg = base * (1 - (d / def.splash) * 0.6);
     if (target !== attacker) avisarGolpe(room, attacker, target, dmg);
-    damagePlayer(room, target, target === attacker ? dmg * 0.5 : dmg, attacker, 'lanzacohetes');
+    damagePlayer(room, target, target === attacker ? dmg * 0.5 : dmg, attacker, causa);
   }
   const rotas = []; // todo lo que rompe la explosión se derrumba y se avisa junto
   for (const s of [...room.world.structs.values()]) {
