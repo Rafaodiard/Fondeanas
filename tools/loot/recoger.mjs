@@ -2,7 +2,7 @@
 // contra el servidor de verdad (server.js en otro puerto). Uso: node tools/loot/recoger.mjs → termina con "todo OK".
 // Revisa: el servidor no abre un cofre sin chestStart, ni antes de CHEST_HOLD, ni si se canceló o te alejaste;
 // al mantener sí lo abre. Lo que sale del cofre no se agarra solo en pleno salto; después la munición y la madera se
-// agarran solas al pararse cerca y el arma y la curación no. Con los materiales al máximo (SF_MATS=999) la madera
+// agarran solas al pararse cerca y el arma y la curación no. Con los materiales al máximo (SF_MATS al tope) la madera
 // queda en el piso.
 import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
@@ -13,7 +13,7 @@ import WebSocket from 'ws';
 import { World } from '../../public/js/world.js';
 import { repartirLoot, trayectoLoot } from '../../public/js/lugarLoot.js';
 import { Solidos } from '../../public/js/colision.js';
-import { CHEST_HOLD, RECOGER_SOLO, seRecogeSolo } from '../../public/js/items.js';
+import { CHEST_HOLD, RECOGER_SOLO, MAX_MATS, seRecogeSolo } from '../../public/js/items.js';
 
 const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -23,7 +23,7 @@ const ok = (cond, txt) => { console.log(`  ${cond ? 'ok ' : 'MAL'} ${txt}`); if 
 async function partida(env) {
   const PORT = 3000 + Math.floor(Math.random() * 900) + 50;
   const datos = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-recoger-'));
-  const srv = spawn(process.execPath, ['server.js'], { cwd: raiz, env: { ...process.env, PORT, SF_DATOS: datos, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const srv = spawn(process.execPath, ['server.js'], { cwd: raiz, env: { ...process.env, SF_PRUEBAS: '1', PORT, SF_DATOS: datos, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
   srv.stderr.on('data', (d) => process.stderr.write(d));
   await new Promise((listo) => srv.stdout.on('data', (d) => { if (String(d).includes('Salto Final')) listo(); }));
   const ws = new WebSocket(`ws://localhost:${PORT}`);
@@ -156,9 +156,9 @@ console.log('servidor normal:');
   P.cerrar();
 }
 
-console.log('materiales al máximo (SF_MATS=999):');
+console.log('materiales al máximo (SF_MATS al tope):');
 {
-  const P = await partida({ SF_MATS: '999' });
+  const P = await partida({ SF_MATS: String(MAX_MATS) });
   const { c, lugar } = elegirCofre(P.world, 3);
   estado(P, lugar);
   await espera(120);
@@ -174,7 +174,7 @@ console.log('materiales al máximo (SF_MATS=999):');
     await espera(RECOGER_SOLO.espera * 1000);
     estado(P, madera);
     await espera(600);
-    ok(P.items.has(madera.id) && P.inv.mats.madera === 999, 'con 999 de madera la madera queda en el piso');
+    ok(P.items.has(madera.id) && P.inv.mats.madera === MAX_MATS, `con ${MAX_MATS} de madera (el tope) la madera queda en el piso`);
   }
   P.cerrar();
 }
@@ -221,7 +221,7 @@ if (!process.env.SIN_NAVEGADOR) {
   const CAPTURAS = process.env.CAPTURAS ? path.resolve(process.env.CAPTURAS) : null;
   const PORT = 3000 + Math.floor(Math.random() * 900) + 50;
   const datos = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-recoger-'));
-  const srv = spawn(process.execPath, ['server.js'], { cwd: raiz, env: { ...process.env, PORT, SF_DATOS: datos }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const srv = spawn(process.execPath, ['server.js'], { cwd: raiz, env: { ...process.env, SF_PRUEBAS: '1', PORT, SF_DATOS: datos }, stdio: ['ignore', 'pipe', 'pipe'] });
   await new Promise((listo) => srv.stdout.on('data', (d) => { if (String(d).includes('Salto Final')) listo(); }));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {

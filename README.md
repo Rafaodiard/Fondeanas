@@ -11,11 +11,11 @@ npm install
 npm start
 ```
 
-Abrí http://localhost:3000 (la portada con la lista de juegos) y tocá **Jugar** en Salto Final, o andá directo a http://localhost:3000/salto-final. Poné tu nombre y tocá **Crear sala**. Tus amigos entran con el código de 5 letras (o con el link `http://TU-IP:3000/salto-final?sala=CODIGO` si están en tu misma red; los links viejos `/?sala=CODIGO` también siguen andando). Para jugar por internet (por ejemplo desde la escuela) mirá [Jugar online](#jugar-online-render-gratis).
+Abrí http://localhost:3000 (la portada con la lista de juegos) y tocá **Jugar** en Salto Final, o andá directo a http://localhost:3000/salto-final. Poné tu nombre y tocá **Jugar con amigos**: se crea una sala. Tus amigos entran con el código de 5 letras (o con el botón *Copiar enlace para invitar* de la sala, que da un link `http://TU-IP:3000/salto-final?sala=CODIGO` si están en tu misma red; los links viejos `/?sala=CODIGO` también siguen andando). Para jugar por internet (por ejemplo desde la escuela) mirá [Jugar online](#jugar-online-render-gratis).
 
 **Después de cada `git pull`, cerrá el servidor (Ctrl+C) y volvé a correr `npm start`.** El servidor carga su código una sola vez al arrancar: si sigue prendido, el navegador recibe los archivos nuevos pero el servidor sigue con la lógica vieja, y lo nuevo no anda (por ejemplo, los autos muestran *E Manejar* pero no te dejan subir). Si pasa, el juego muestra un cartel rojo arriba que lo avisa y la consola del servidor también.
 
-Para jugar solo contra bots, tocá **🤖 Jugar con bots**: crea una sala con bots y la empieza enseguida (ver [Bots](#bots)).
+Para jugar solo contra bots, tocá el botón grande **Jugar**: crea una sala con bots y la empieza enseguida; arriba del botón elegís cuántos jugadores y la dificultad (ver [Bots](#bots)).
 
 ## Portada de juegos
 
@@ -65,7 +65,11 @@ Cada vez que se mergea algo a `main`, Render lo sube solo (`autoDeployTrigger: c
 | `DATABASE_URL` | Postgres donde se guardan las cuentas. Sin la variable van a `datos/cuentas.json`, que en Render se borra. Si está pero la base no responde, el servidor no arranca. | la de Neon |
 | `SF_ADMIN_USUARIO`, `SF_ADMIN_CLAVE` | Crean la cuenta admin al arrancar (ver [Cuentas, tienda y skins](#cuentas-tienda-y-skins)). | las que elijas |
 | `SF_JUGADORES_MAPA` | Fija para cuántos jugadores es el mapa (ver [el mapa según los jugadores](#mecánicas)), para probar. Sin la variable se cuentan las personas y los bots de la partida. | sin poner |
+| `SF_PRUEBAS` | `1` deja mover a un jugador de golpe a cualquier lado (lo usan las pruebas y las capturas). Sin la variable el servidor frena los teletransportes. | sin poner |
+| `SF_ARMAS` | `1` arranca cada partida con 5 armas y munición, para probar. | sin poner |
 | `SF_WS_COMPRIMIR` | `1` comprime los mensajes del WebSocket (permessage-deflate): gastan unas 5 veces menos datos, pero en 0,1 CPU traba la partida. Apagado si no está. | sin poner |
+
+El servidor aguanta mensajes mal armados: valida cada campo (`servidor/validar.js`), limita cuántos mensajes y tiros acepta y un error en una sala no corta las demás. Pruebas: `node tools/combate/servidor.mjs`.
 
 `GET /salud` contesta `{"ok":true,"version":…,"salas":…,"conectados":…,"uptime":…}` (lo usa Render como health check). Las pruebas de todo esto: `node tools/hosting/pruebas.mjs`.
 
@@ -92,7 +96,7 @@ Las cuentas, los pavos y las skins tienen que sobrevivir a que Render se duerma 
 
 Los bots completan la sala hasta un total de jugadores: si en la sala hay 3 personas y elegís 12, entran 9 bots. Se juega igual solo o con amigos.
 
-- **Dónde se eligen.** En la sala, el anfitrión elige *Completar la sala hasta* (sin bots, 4, 8, 12, 16, 20 o 24 jugadores) y la *Dificultad* (Fácil, Normal o Difícil); los demás ven lo elegido y la lista muestra cuántos bots van a entrar. En **Configuración → Juego** quedan guardados para las salas que crees. El botón **🤖 Jugar con bots** del menú usa esa configuración (con "Sin bots", 12 jugadores) y arranca la partida directo.
+- **Dónde se eligen.** En la sala, el anfitrión elige *Completar la sala hasta* (sin bots, 4, 8, 12, 16, 20 o 24 jugadores) y la *Dificultad* (Fácil, Normal o Difícil); los demás ven lo elegido y la lista muestra cuántos bots van a entrar. En **Configuración → Juego** quedan guardados para las salas que crees. El botón **Jugar** del menú usa los *Jugadores* y los *Bots* elegidos en la tarjeta de arriba (se guardan en la misma configuración) y arranca la partida directo.
 - **Qué hacen.** Son jugadores que maneja el servidor, con la misma física, vida, escudo e inventario que vos, y se llaman "Bot" + un animal (Bot Carpincho, Bot Tero…). Eligen dónde caer y saltan del bus cuando les queda cerca, planean y abren el paracaídas, buscan armas, munición, curas y cofres caminando por las calles, entrando por las puertas y subiendo escaleras, pican árboles para tener madera, se curan cuando están tranquilos y escapan de la tormenta. Cuando ven a alguien (las paredes y las construcciones les tapan la vista; los vidrios no), reaccionan, eligen el arma según la distancia, se mueven de costado y saltan; si les tiran, a veces levantan una pared (y en difícil una rampa), y si una construcción tapa al enemigo le tiran a la construcción. Se pelean también entre ellos.
 - **Dificultad.** Cambia cuánto ven (45, 70 o 100 m), cuánto tardan en reaccionar, la puntería y los tiros a la cabeza, cuánto construyen y si persiguen al que se les escapó.
 - **Fin de la partida.** Si quedás último, ganás. Si ya no queda ninguna persona viva, la partida termina a los pocos segundos y vuelve a la sala ("Quedaban N bots en pie").
@@ -110,13 +114,13 @@ Al abrir el juego podés **crear una cuenta** (arrancás con **1000 pavos**, la 
 
 - **Skins (84):** 38 trajes (16 humanos, 10 monstruos, 8 animales, 4 robots), 14 mochilas, 11 picos, 10 planeadores y 11 envoltorios para las armas, en las mismas cinco rarezas del loot (Común a Legendaria). Todas usan el mismo esqueleto, el mismo tamaño y la misma hitbox: son solo de mirar, ninguna da ventaja. Se ven en la partida, también en los demás jugadores y en los bots.
 - **Bailes (11):** ver [Bailes](#bailes).
-- **Tienda:** 2 destacadas y 6 del día (uno de ellos siempre es un baile), distintas para cada cuenta, que cambian a la medianoche de Buenos Aires. **Reroll** para volver a sortearla: 100, 200, 400, 800 y 1600 pavos.
-- **Casillero:** equipar lo que tenés y vender (devuelve el 40 %). En la sala de espera, *🎒 Cambiar skins*.
+- **Tienda:** 2 destacadas y 6 del día (uno de ellos siempre es un baile), distintas para cada cuenta, que cambian a la medianoche de Buenos Aires. **Sortear otras** la vuelve a sortear: 100, 200, 400, 800 y 1600 pavos. Al tocar una skin se abre su **ficha** a pantalla completa con el personaje en 3D; para comprar hay que **mantener apretado** el botón, así nadie gasta sin querer, y al comprar aparece el festejo con *Equipar*.
+- **Casillero:** equipar lo que tenés (también con doble clic) y vender (devuelve el 40 %; pide tocar dos veces). En la sala de espera, *Cambiar skins*.
 - **Cajas:** ruleta como en los shooters. Recluta (300), Arsenal (400, picos y envoltorios), Salvaje (600, monstruos, animales, robots y mochilas), Fiesta (350, solo bailes) y Leyenda (1200, de Rara para arriba). El menú muestra la probabilidad de cada rareza. Si sale una repetida, devuelve la mitad de lo que vale.
 - **Apuestas:** cara o cruz (de 10 a 2000 pavos, 50 y 50) y contrato (5 skins de una rareza por 1 de la siguiente).
 - **Pavos por partida:** 20 por jugar, 25 por eliminar a una persona, 10 por un bot (hasta 20), y 150 por ganar contra personas o 60 si eran solo bots.
 - **Cuenta admin:** la crean las variables de entorno al arrancar (nunca hay una contraseña en el repo). Tiene la pestaña *Admin* para buscar usuarios y darles o sacarles pavos y skins (y darles un acceso a la tienda pirata, para probarla).
-- **Tienda pirata:** cada cofre que abrís en una partida con cuenta tiene **1 chance en 500** de darte el **acceso a la tienda pirata**. Aparece el cartel dorado *ACCESO PIRATA · ENCONTRASTE* con rayos y chispas, y el cofre larga un haz dorado que ve toda la sala. Al volver al menú se abre *¡Acceso a la tienda pirata desbloqueado!*: al tocar **Reclamar**, por **14 días** todo lo de tu tienda del día sale **gratis** (con la cuenta regresiva en la tienda). Se guarda en la cuenta y no se transfiere; lo reclamado gratis no se vende ni va a contratos; el reroll, las cajas y las apuestas siguen costando. Otro acceso con la tienda activa suma 14 días más.
+- **Tienda pirata:** cada cofre que abrís en una partida con cuenta tiene **1 chance en 500** de darte el **acceso a la tienda pirata**. Aparece el cartel dorado *ACCESO PIRATA · ENCONTRASTE* con rayos y chispas, y el cofre larga un haz dorado que ve toda la sala. Al volver al menú se abre *¡Acceso a la tienda pirata desbloqueado!*: al tocar **Reclamar**, por **14 días** todo lo de tu tienda del día sale **gratis** (con la cuenta regresiva en la tienda). Se guarda en la cuenta y no se transfiere; lo reclamado gratis no se vende ni va a contratos; volver a sortear, las cajas y las apuestas siguen costando. Otro acceso con la tienda activa suma 14 días más.
 
 ```bash
 SF_ADMIN_USUARIO=Rafael SF_ADMIN_CLAVE='una-clave-larga' npm start
@@ -164,12 +168,13 @@ node tools/bailes/pruebas_navegador.mjs   # en el navegador: la ruleta con B, el
 
 ## Menú y sala de espera
 
-- **Menú:** fondo azul con rayos de luz que giran y chispas que suben, logo y botones con la fuente Anton (guardada en `public/fonts/`, no se baja de otro sitio). En *Jugar* tu personaje aparece grande a la izquierda (se gira arrastrando) y a la derecha el panel *Listo para saltar*: nombre, **Crear sala**, **Jugar con bots** y unirse con un código.
-- **Sala de espera:** de fondo la isla y, adelante, los de la sala en 3D uno al lado del otro (hasta 5, vos al medio), cada uno con sus skins y su nombre arriba (👑 el anfitrión). A la derecha el código grande (tocalo para copiarlo), la lista de jugadores, los bots y **Empezar**.
+- **Pantalla de carga:** barra de avance y un consejo del juego mientras bajan los modelos; si algo falla, lo dice y ofrece recargar.
+- **Menú:** fondo azul con rayos de luz que giran, logo y botones con la fuente Anton (guardada en `public/fonts/`, no se baja de otro sitio). En *Jugar* tu personaje aparece grande al medio (se gira arrastrando); a la izquierda tu nombre, tu **nivel** y tus números (victorias, eliminaciones y partidas), y a la derecha la tarjeta del modo, el botón **Jugar** (contra bots), **Jugar con amigos** y unirse con un código. El nivel sale de las estadísticas de la cuenta y es solo para mostrar.
+- **Sala de espera:** de fondo la isla y, adelante, los de la sala en 3D uno al lado del otro (hasta 5, vos al medio), cada uno con sus skins y su nombre arriba (👑 el anfitrión); los lugares libres tienen un **+ Invitar** que copia el enlace. Abajo a la izquierda, el **chat de la sala**. A la derecha el código grande (tocalo para copiarlo), **Copiar enlace para invitar**, la lista de jugadores, los bots, **Empezar** y **Salir**, que vuelve al menú sin recargar la página. En la partida, *Salir de la partida* está en la pantalla de pausa.
 - En el celular las pestañas se deslizan de costado y el personaje queda arriba del panel. Si la compu tiene activado *reducir movimiento*, el fondo y los botones no se animan.
 
-![Menú: el personaje grande y el panel de jugar](docs/lobby_menu.jpg)
-![Sala de espera con los jugadores en 3D](docs/lobby_sala.jpg)
+![Menú: el personaje al medio, tu nivel y el botón Jugar](docs/lobby_menu.jpg)
+![Sala de espera con los jugadores en 3D y el chat](docs/lobby_sala.jpg)
 
 ## El mapa
 
@@ -189,6 +194,20 @@ Una isla fija de 1200 × 1200 m, la misma en todas las partidas, con todas las e
 | **Observatorio Cumbre** (norte) | Cúpula con telescopio, laboratorios y antena sobre un cerro |
 
 Entre los pueblos hay rutas con postes de luz, caminos de tierra, un río con puentes, indicadores de caminos y más de 40 lugares chicos con un poco de loot (estación de servicio, torres de vigía, capilla en ruinas, camping, cobertizos, ruinas...). El agua tiene olas, cambia de color con la profundidad y hace espuma en la orilla.
+
+**Luz, cielo y suelo (2026-12-22).** Tarde clara con sol cálido, cielo con nubes modeladas y sombras azuladas. El suelo tiene pasto con pinceladas, playas, barro, nieve y roca en capas con bordes irregulares; el asfalto tiene huellas y grietas, las veredas son de baldosas con cordón y el río sigue sus orillas. Todo se dibuja por código (`public/js/ambiente.js` y `public/js/terreno.js`), sin bajar texturas, con menos detalle en las calidades bajas. Pruebas: `node tools/mundo/pruebas.mjs`.
+
+**Vegetación (2026-12-23).** Nueve especies de árboles según el lugar (roble, pino, álamo, ceibo, jacarandá, lapacho, abedul, sauce y palmera), arbustos con flores, cactus y rocas talladas, todos modelados por código. Alrededor del jugador hay pasto que se mueve con el viento y se aplasta al pisarlo, flores y juncos en la ciénaga. Los árboles cercanos usan un modelo detallado y los lejanos uno liviano; en Mínima y Muy baja no hay pasto. El lugar, la vida y el choque de cada árbol y cada roca son los de siempre.
+
+![Bosque con pasto y flores](docs/mapa_bosque.jpg)
+
+**Edificios e interiores (2026-12-23).** Las casas tienen postigos, puertas pintadas, techos con cenefa, buhardillas, porche con baranda o techito sobre la puerta. Los edificios de Altoplaza vienen en tres estilos (pilares y cornisa, balcones a los que se sale, o moderno con aires y un cartel grande en la terraza) y cada negocio tiene toldo rayado y su nombre. Adentro las paredes están pintadas con friso de madera, hay lámparas, alfombras, cuadros, bibliotecas, cocina con heladera, televisor y dormitorios separados por un tabique. También son nuevos el granero, el laboratorio, el refugio con hogar, la calesita con caballitos, la vuelta al mundo con cabinas de vidrio y la heladería. Todo choca y se rompe por piezas como siempre, y si se rompe la pared de un negocio se va también su cartel.
+
+![Interiores: casa, departamento y negocio](docs/mapa_interiores.jpg)
+
+**Cada pueblo con lo suyo (2026-12-23).** 146 objetos nuevos repartidos por la isla: mesitas con sombrilla, semáforos y guirnaldas en Altoplaza; tendederos, huertas, piletas y plazas de juegos en Villa Cardo; redes, nasas y montacargas en el puerto; girasoles, fardos y espantapájaros en la granja; nopales y una osamenta en Médanos; carpa de circo, tazas giratorias y arco de globos en el parque; hongos, nenúfares y farolitos en Palafitos; vías con vagoneta y excavadoras en la cantera; muñecos de nieve, trineos y leña en el refugio, y paneles, antena parabólica y un sistema solar en el observatorio. Entre pueblos aparecieron lugares para encontrarse: el mate gigante, el avión caído, el círculo de piedras, el arco de roca y los globos aerostáticos. Todos chocan y se rompen, salvo las piedras, el arco y las vías.
+
+![Objetos nuevos de los pueblos y lugares entre pueblos](docs/mapa_detalles.jpg)
 
 **Caminos prolijos.** Todas las calles y rutas forman una sola red: ninguna se corta de golpe. Cada punta llega a otra calle (en los cruces la que sigue de largo queda arriba, y las puntas y las esquinas se redondean, sin huecos en forma de cuña) o termina en un remate: una rotonda, un playón, un estacionamiento o la puerta de una estructura. El terreno debajo de las calles se alisa para que el pasto no asome en los cruces.
 
@@ -211,18 +230,21 @@ Para recorrer la isla sin jugar, con el servidor levantado abrí http://localhos
 - **Bus volador.** El bus es un colectivo de línea retro de dos tonos con ala alta sobre el techo, dos motores con hélices que giran, cola en cruz, portaequipajes con valijas, cartel de destino iluminado, baliza que destella y reflejos en el cromo y los vidrios.
 - **Caída libre con control.** Yendo adelante con la mirada al horizonte se **planea**: cae lento (24 m/s) y llega lejos (unos 200 m desde el bus). Mirando abajo se va en **picada**: cae rápido (72 m/s) pero casi no avanza. En el medio se mezcla de a poco, y al doblar el cuerpo se ladea hacia la curva.
 - **Paracaídas.** Se abre y se cierra con la tecla de saltar mientras estés a más de **80 m** del piso (o del agua). Si bajás de esa altura se abre solo y ya no se puede cerrar. Abierto avanza más rápido con adelante (21 m/s), frena con atrás (y cae más despacio) y se mueve de costado con A/D; tirar de un freno baja ese lado de la vela y el cuerpo se inclina. Sale arrugado y se infla al abrirse, y al tocar el piso el personaje amortigua con las rodillas.
-- **Deslizarse.** Corriendo, **Ctrl** te tira al piso con un impulso: en el plano recorre unos 16 m, en bajada acelera y sigue, en subida frena. Se puede doblar un poco, saltar en medio sin perder velocidad y disparar mientras te deslizás.
+- **Moverse a pie.** Se corre a 7 m/s y con **Shift** se va en sprint a 9,5 mientras quede energía (unos 8 segundos; la barra aparece cuando se gasta y se recupera sola). El sprint es solo hacia adelante y se corta al apuntar o disparar. De costado y para atrás se va un poco más lento. **Ctrl** quieto o corriendo normal **agacha**: vas más despacio, hacés menos ruido, apuntás mejor y pasás por lugares bajos (en Configuración se elige alternar o mantener apretado). Saltando contra un borde de hasta unos 3 metros el personaje **se agarra y trepa** solo. El salto perdona: vale si lo apretás un poco antes de tocar el piso o un poco después de salir de un borde, y sube lo mismo a cualquier cantidad de FPS.
+- **Si se corta la conexión** en medio de la partida, el juego vuelve a entrar solo: el servidor te guarda el personaje 20 segundos (queda quieto en su lugar y le pueden pegar). Cerrar la pestaña sigue contando como irse.
+- **Daño por caída.** Hasta tres pisos (12 m) no pasa nada; de ahí para arriba saca cada vez más y seis pisos matan. El escudo no lo frena. Lo calcula el servidor. Caer al agua, trepar o abrir el paracaídas no lastima.
+- **Deslizarse.** En sprint, **Ctrl** te tira al piso con un impulso: en el plano recorre unos 16 m, en bajada acelera y sigue, en subida frena. Se puede doblar un poco, saltar en medio sin perder velocidad y disparar mientras te deslizás.
 - **Autos.** 14 autos estacionados en las calles de los pueblos y en las rutas (hatchback modelado en Blender, cada uno de su color). Se suben hasta cuatro: conductor, acompañante y dos atrás. Aceleran fuerte, frenan, doblan menos cuanto más rápido van, derrapan con el freno de mano y tienen **turbo** (3 s, se recarga solo). Suben y bajan con el terreno, saltan en los lomos, chocan contra casas, árboles, construcciones y otros autos, y no entran al agua honda. **Según la velocidad rompen o no lo que chocan**: despacio rebotan sin dañar nada; más rápido dañan lo que chocan (se ven las grietas) y, si el golpe alcanza, lo rompen y siguen de largo, más lentos y un poco dañados según lo que rompieron. Con vida llena: madera desde 45 km/h, árboles desde 55 km/h (los gruesos aguantan más), piedra casi a fondo (89 km/h), metal solo con turbo; las rocas, los postes y lo fijo del mapa los frenan siempre. Lo que ya está dañado se rompe más fácil. Lo decide el servidor y lo ven todos; los números están en la tabla `EMBESTIDA` de `public/js/autos.js`. Un choque fuerte los abolla; a las 800 de vida explotan. Atropellar a alguien rápido le hace daño y lo empuja. Se les puede disparar y pegar con el pico (dan metal), y uno se puede parar arriba. Al bajarse se sale por la propia puerta (o por donde haya lugar) con parte del envión, y el auto sigue solo hasta frenar. Adentro: cámara de persecución, velocímetro, vida del auto, turbo, sonido de motor, derrape y bocina, y el conductor con las manos en el volante, que gira con la dirección.
-- **Loot** en el piso y en **cofres**, con cinco rarezas (común, poco común, rara, épica y legendaria) que suben el daño y bajan el tiempo de recarga.
+- **Loot** en el piso y en **cofres**, con cinco rarezas (común, poco común, rara, épica y legendaria) que suben el daño y bajan el tiempo de recarga. Los rifles y subfusiles salen seguido, el francotirador poco y el lanzacohetes solo en cofres.
   - **Los cofres se abren manteniendo E** un segundo: aparece una barra que se llena, y si soltás la tecla o te alejás se cancela. El servidor controla el tiempo, así que no se puede abrir de un toque, y los bots también lo mantienen.
   - **La munición y los materiales (madera, piedra y metal) se agarran solos** al pasar cerca, sin apretar nada, igual para los bots; avisa a la izquierda qué agarraste. No pasa a través de paredes, y si ya tenés el máximo queda en el piso lo que no entra. Lo que sale de un cofre se agarra cuando termina de caer. Las armas y las curaciones se siguen agarrando con E. Las pruebas: `node tools/loot/recoger.mjs` (con el servidor y en el navegador; `CAPTURAS=carpeta` guarda capturas).
   - Cofre modelado en Blender (tablas, herrajes dorados, cerradura, manijas, tapa con bisagra e interior que brilla). Cerrado tiene un aura dorada que late y motas que suben; al abrirlo la tapa salta con rebote, sale una ráfaga de chispas y el loot sale volando del cofre hasta el piso. Cada cofre mira hacia el lado con más lugar libre (no queda con la cerradura contra la pared).
   - Objetos del piso modelados uno por uno: vendas, botiquín, frasco y bidón de escudo (vidrio con líquido que brilla), una caja por tipo de munición (con la franja del color de la munición y balas arriba), cohete, y pilas de madera, piedra y metal. Flotan y giran despacio sobre un anillo del color del objeto; las armas suman un haz de luz más alto y chispas más numerosas cuanto más rara es el arma.
   - Para verlo todo junto: `/loot.html` (vitrina del loot).
   - **El loot no atraviesa paredes.** Lo que sale de un cofre, lo que soltás y lo que deja alguien al morir sale para los lados que estén libres y frena antes de las paredes, ventanas, muebles altos, construcciones, árboles y rocas: un cofre contra la pared nunca tira cosas al cuarto de al lado ni afuera de la casa. Si sale por el borde de un balcón o una escalera cae al piso de abajo, y en el agua queda flotando. Si alguien construye una pared encima de un objeto, el objeto sale para su lado; si un piso o una rampa lo atraviesa, queda arriba; si se rompe lo que tenía abajo, cae. El salto desde el cofre tampoco pasa techos bajos. Las pruebas: `node tools/loot/pruebas.mjs` (con el reparto de antes, 1164 de 2640 objetos de los cofres del mapa salían del otro lado de una pared; ahora ninguno).
-- **Armas:** pistola, subfusil, rifle de asalto, escopeta, francotirador con mira y lanzacohetes con daño en área. Cada una usa su tipo de munición. Cada arma tiene su propio retroceso al disparar (sube, patea y se corre hacia atrás) y sus recargas animadas, revisadas para que el arma no atraviese el cuerpo.
+- **Armas:** pistola, subfusil, rifle de asalto, escopeta, francotirador con mira y lanzacohetes con daño en área. Cada una usa su tipo de munición. **El daño baja con la distancia**, el primer tiro apuntando quieto va justo al centro y en ráfaga la mira se abre y la cámara patea (y vuelve sola). La escopeta carga de a un cartucho y se puede cortar la recarga disparando. La bala del francotirador y el cohete **viajan**: hay que adelantarse, y una pared levantada a tiempo los frena. Cambiar de arma lleva un momento. Cada arma tiene su propio retroceso al disparar (sube, patea y se corre hacia atrás) y sus recargas animadas, revisadas para que el arma no atraviese el cuerpo.
 - **Personaje animado** con esqueleto: camina, trota, corre y esprinta mezclando los ciclos según la velocidad, con los brazos al costado del cuerpo (sin meterse en la cadera, el cinturón ni el chaleco) y el pico sostenido al costado mientras corre. Las piernas van hacia donde caminás (de costado, en diagonal y para atrás) mientras el pecho sigue la mira; el cuerpo se ladea en las curvas, amortigua al caer de un salto y se sacude al recibir un golpe. Parado, los pies quedan clavados y se acomodan con un pasito al girar. Los demás ven adónde mirás, también para arriba y para abajo.
-- **Inventario** con 5 slots y el pico fijo. Cada lugar muestra la **foto del arma u objeto**, sacada al cargar el juego del mismo modelo 3D que se ve en la mano (con la franja del color de la rareza), sobre el fondo de su rareza, con la munición o la cantidad arriba. A la izquierda de la barra se lee el nombre de lo que tenés en la mano y, si es un arma, su rareza. Las pruebas (necesitan Playwright): `node tools/iconos/pruebas.mjs` (con `CAPTURAS=carpeta` guarda una hoja con todas las fotos).
+- **Inventario** con 5 slots y el pico fijo. Cada lugar muestra la **foto del arma u objeto**, sacada al cargar el juego del mismo modelo 3D que se ve en la mano (con la franja del color de la rareza), sobre el fondo de su rareza, con la munición o la cantidad arriba. Arriba de la barra se lee el nombre de lo que tenés en la mano y, si es un arma, su rareza. Las pruebas (necesitan Playwright): `node tools/iconos/pruebas.mjs` (con `CAPTURAS=carpeta` guarda una hoja con todas las fotos).
 
   ![Barra de items con la foto de cada arma y objeto, y el nombre del arma en la mano](docs/barra_iconos.jpg)
 
@@ -252,7 +274,20 @@ Para recorrer la isla sin jugar, con el servidor levantado abrí http://localhos
 
 - **Efectos en todo el juego:** las balas dejan estelas que viajan hasta donde pegan, cada tiro tiene fogonazo y cada impacto chispas y polvo del color de lo que golpeaste (azules si le pegás al escudo de alguien, amarillas en la cabeza). Las explosiones tienen bola de fuego, humo, chispas y sacuden la cámara si estás cerca; los cohetes dejan estela de humo. Al construir sale polvo de la base, al romper algo saltan pedazos y polvo, al juntar loot brilla del color del objeto, al aterrizar se levanta polvo (o salpica el agua), al correr sale polvito de los pasos, al curarte o ponerte escudo suben brillitos, y el que es eliminado se desarma en luz de su color. En pantalla: arcos rojos que marcan de dónde te pegaron y bordes rojos que laten con poca vida. Todo está pensado para no pesar: las partículas son dos dibujos por cuadro con tope fijo y las estelas uno. En Configuración (Video) hay *Efectos visuales* (Altos / Bajos) y *Sacudida de cámara*. Las pruebas: `node tools/efectos/pruebas.mjs` (con `CAPTURAS=carpeta` guarda capturas).
 
-- Al morir, el jugador tira todo lo que tenía. También hay daño por caída, tormenta por fases, números de daño, killfeed, chat, modo espectador y sonidos sintetizados.
+- **Sonido que te ubica.** Los tiros, los pasos, los cofres, los autos y las construcciones suenan desde donde pasan: por el lado que corresponde, más bajos y más apagados de lejos. Cada arma, cada material y cada piso (pasto, arena, ruta, madera, piedra, metal, agua) tiene su propio sonido. Se oyen los pasos de los rivales cerca y el zumbido de un cofre cerrado, hay ambiente según la zona (viento, mar, pájaros, grillos) y sonidos distintos para pegar en el cuerpo, en el escudo y en la cabeza, romper el escudo, eliminar, ganar y perder. Todo se calcula en el navegador: no se descarga ningún archivo de audio. Pruebas: `node tools/audio/pruebas.mjs`.
+- **Música propia.** El menú y la sala, el vuelo en el bus y los últimos 3 en pie (si la partida arrancó con 5 o más) tienen su tema, compuesto para el juego y hecho por código, sin archivos para descargar. El resto de la partida va sin música, para oír los pasos; la del final se calla con los tiros y todas se callan mientras suena un baile. Se baja o se apaga en **⚙ Configuración → Sonido → Música**.
+- **Mirar a otros.** Al morir seguís la partida mirando a otro jugador (clic: el siguiente). Contra una pared la cámara no lo muestra por dentro, y al terminar los nombres sobre las cabezas se esconden para que se lea bien el resultado.
+
+- **Pantalla de la partida.** Vida y escudo grandes abajo al centro (lo que perdés queda en blanco un momento, y al curarte se ve hasta dónde va a llegar), materiales, munición y armas abajo a la derecha con el fondo del color de su rareza, y debajo del mapa la tormenta, los vivos y tus eliminaciones. La mira marca distinto si pegaste en el cuerpo, en el escudo o en la cabeza, si rompiste el escudo y si eliminaste; el daño seguido al mismo rival se suma en un solo número. Con el cargador vacío avisa que recargues o que no te quedan balas. Al acercarte a un arma, una tarjeta la compara con la que tenés en la mano. El tamaño se cambia en **Configuración → Juego → Tamaño del HUD**. Pruebas: `node tools/hud/pruebas.mjs`.
+
+  ![En la partida: cartel de eliminación, vida, armas, materiales y la lista de eliminaciones](docs/hud_partida.jpg)
+
+- **Eliminado, victoria y tabla.** Si te eliminan ves en qué puesto quedaste, quién fue, con qué arma, a cuántos metros y cuánta vida le quedaba. Al terminar la partida aparece el ganador con una tabla de los cinco primeros (eliminaciones y daño), tu puesto, tu puntería y cuánto falta para volver a la sala.
+
+  ![Eliminado: puesto, quién fue, con qué arma y tus números](docs/hud_eliminado.jpg)
+  ![Victoria: último en pie, con la tabla de la partida](docs/hud_victoria.jpg)
+
+- Al morir, el jugador tira todo lo que tenía. También hay daño por caída, tormenta por fases, chat y modo espectador.
 
 ## Construcción
 
@@ -260,7 +295,7 @@ Como en los battle royale del género:
 
 - **Cuatro piezas:** pared, piso, rampa y techo (una pirámide baja). Cada una cuesta 10 del material. Arriba del inventario está la barra con las cuatro piezas y la tecla de cada una, y el material que estás usando con cuánto te queda.
 - **Grilla de encastre:** todas las piezas van en una grilla de celdas de 4 × 4 × 4 m, y cada una tiene que arrancar donde termina otra, como en el juego original. Las paredes van en los lados de una celda, los pisos en su cara de abajo, y la rampa o el techo (uno de los dos) adentro. Un piso solo se puede poner en el suelo, en el borde de arriba (o de abajo) de una pared, en el borde alto o bajo de una rampa o pegado al borde de otro piso; nunca a media pared. El techo va arriba de un piso o de paredes; las paredes, una arriba de otra o de costado. Dos piezas se sostienen cuando comparten un borde entero de la grilla (tocarse en una punta no alcanza), y todo lo que se arma cerca de una construcción queda en su misma grilla de altura. El servidor revisa las mismas reglas, así que un cliente tramposo no puede meter piezas corridas.
-- **Vista previa:** la pieza aparece como un holograma azul donde va a ir, y en rojo si no se puede, con el motivo en la ayuda de construcción (no encaja con la grilla de al lado, no tiene apoyo o no alcanza el material). Se ubica sola según hacia dónde mirás: la pared en el borde de tu celda, el piso adelante (mirando arriba, sobre tu cabeza; mirando abajo, bajo los pies), la rampa adelante subiendo hacia donde mirás (R la gira) y el techo adelante o sobre tu cabeza. Parado en una rampa, la pieza de adelante va un nivel más arriba, así se sube construyendo rampas seguidas. Manteniendo el clic se construye seguido.
+- **Vista previa:** la pieza aparece como un holograma azul donde va a ir, y en rojo si no se puede, con el motivo en la ayuda de construcción (no encaja con la grilla de al lado, no tiene apoyo o no alcanza el material). Se ubica sola según hacia dónde mirás: la pared en el borde de tu celda, el piso adelante (mirando arriba, sobre tu cabeza; mirando abajo, bajo los pies), la rampa adelante subiendo hacia donde mirás (R la gira) y el techo adelante o sobre tu cabeza. Parado en una rampa, la pieza de adelante va un nivel más arriba, así se sube construyendo rampas seguidas. **Pared y rampa van juntas:** con una pared adelante la rampa sale contra ella y se le pasa por arriba, y con una rampa adelante la pared va del otro lado, así que se puede subir corriendo sin trabarse. Las piezas aparecen **en el mismo instante del clic**, sin esperar al servidor. Manteniendo el clic se construye seguido.
 - **Se levantan de a poco:** la pieza aparece en holograma y se va llenando de abajo hacia arriba; arranca con el 30 % de su vida y llega al máximo cuando termina (madera 150 en 2,5 s, piedra 300 en 5 s, metal 450 en 7,5 s). Apuntando a una construcción se ve su vida debajo de la mira, y las dañadas se ven agrietadas.
 - **Apoyo y derrumbes:** una pieza nueva tiene que apoyarse en el suelo o en una estructura del mapa, o compartir un borde con otra construcción. Si se rompe lo que sostiene algo (una pieza tuya o una pieza del mapa), todo lo que deja de llegar al piso pasando de borde en borde se cae.
 - **Para construir rápido** (opciones en la pestaña Juego de la configuración): *Confirmar la edición al soltar la tecla* (prendida de fábrica: mantenés F, marcás y al soltar se confirma; un toque corto deja la edición abierta como antes), *Construir seguido manteniendo el clic* (prendida) y *Volver a la pared al entrar a construir* (apagada: Q vuelve a la última pieza). Si una rampa o un piso aparece donde estás parado, te sube arriba en vez de dejarte adentro.
@@ -277,6 +312,7 @@ Las pruebas de la construcción (choques con las piezas editadas, que lo que se 
 ```bash
 node tools/construccion/pruebas.mjs
 node tools/construccion/red.mjs
+node tools/construccion/juego.mjs      # la pieza aparece al instante y el servidor la confirma o la saca (Playwright)
 CAPTURAS=capturas node tools/construccion/capturas.mjs   # fotos del encastre en el juego (Playwright)
 ```
 
@@ -289,9 +325,9 @@ Estas son las teclas de fábrica. **Todas se pueden cambiar** desde **⚙ Config
 | Tecla | Acción |
 |---|---|
 | WASD o flechas | Moverse |
-| Shift | Correr |
+| Shift | Sprint (gasta energía) |
 | Espacio | Saltar del bus / abrir y cerrar el paracaídas / saltar |
-| Ctrl | Deslizarse (corriendo) |
+| Ctrl | Agacharse / deslizarse (en sprint) |
 | Clic izquierdo | Disparar, usar el pico, usar un consumible o construir |
 | Clic derecho | Apuntar (con el francotirador, mira telescópica). En modo construcción cambia el material y editando deja la pieza como nueva |
 | E | Agarrar arma o curación / abrir cofre (mantener) / subir al auto |
@@ -325,9 +361,9 @@ En pantalla no hay una lista de controles: en el auto aparece una ayuda corta co
 
 El panel tiene cuatro pestañas y todo se guarda en el navegador (`localStorage`), así que queda para la próxima vez:
 
-- **Juego:** sensibilidad del mouse, sensibilidad apuntando y con mira telescópica, invertir el eje vertical, apuntar manteniendo o alternando, correr siempre, números de daño, las opciones de construcción (confirmar la edición al soltar, construir seguido, volver a la pared al entrar a construir), compartir tus marcas con la sala, zoom del minimapa (cerca, medio o lejos), y los bots de las salas que crees (hasta cuántos jugadores completan y su dificultad).
+- **Juego:** sensibilidad del mouse, sensibilidad apuntando y con mira telescópica, invertir el eje vertical, apuntar y agacharse manteniendo o alternando, sprint automático, mouse sin aceleración, números de daño (y si el daño seguido se suma en uno solo), tamaño del HUD, las opciones de construcción (confirmar la edición al soltar, construir seguido, volver a la pared al entrar a construir), compartir tus marcas con la sala, zoom del minimapa (cerca, medio o lejos), y los bots de las salas que crees (hasta cuántos jugadores completan y su dificultad).
 - **Video:** calidad gráfica (Automática por defecto, Mínima, Muy baja, Baja, Media o Alta; ver [Calidad automática](#calidad-automática-y-compus-flojas)), resolución 3D, campo de visión, color de la mira, contador de FPS, efectos visuales (altos o bajos: menos partículas) y sacudida de cámara.
-- **Sonido:** volumen general y música de los bailes.
+- **Sonido:** volumen general y, por separado, efectos, ambiente, interfaz, música y música de los bailes. Se escuchan mientras movés el deslizador.
 - **Controles:** cambiar cualquier tecla. Si elegís una que ya usaba otra acción, se la saca a esa y te avisa. Una tecla puede repetirse entre combate y construcción (por ejemplo, R recarga y en modo construcción gira la rampa) porque no se usan a la vez. Lo mismo con los controles del auto (grupo *Vehículos*): solo valen sentado en un auto, así que repiten las de a pie.
 
 Las pruebas del registro de controles y opciones:
@@ -343,7 +379,7 @@ node tools/controles/pruebas.mjs
 Desde el 2026-12-01 el juego se adapta a la compu (`public/js/calidad.js`) y no dibuja lo que no se ve:
 
 - **Calidad Automática (por defecto):** al abrir el juego mira qué placa de video tenés y arranca en un nivel acorde (placa integrada → Baja, dedicada → Alta). En la partida mide los FPS: si van por debajo de 40 baja un nivel solo, y si sobran (más de 57 durante 10 s) sube uno. Lo que aprendió queda guardado para la próxima vez. Si elegís un nivel a mano, se respeta.
-- **Niveles:** Alta (como siempre), Media (sombras más chicas), Baja (sin sombras), **Muy baja** y **Mínima** (además menos resolución, niebla más cerca, sin nubes, menos partículas, cofres y loot solo de cerca y el minimapa se redibuja menos seguido). Con *Mostrar FPS* el contador dice en qué nivel estás.
+- **Niveles:** Alta (como siempre), Media (sombras más chicas), Baja (sin sombras), **Muy baja** y **Mínima** (además menos resolución, niebla más cerca, sin las nubes de cerca, menos partículas, cofres y loot solo de cerca y el minimapa se redibuja menos seguido). Con *Mostrar FPS* el contador dice en qué nivel estás.
 - **Lo que no se ve no se dibuja:** el terreno va en 36 trozos (antes era una sola malla de 180 mil triángulos que se dibujaba entera aunque miraras al piso), lo que queda más lejos que la distancia de dibujo no se dibuja, y los cofres, el loot, los autos y los otros jugadores se apagan si están fuera de la pantalla o **tapados** por paredes o el terreno (rayos desde la cámara, de a poco en cada cuadro). En Alta, eso no cambia ni un píxel de la imagen (lo revisa `tools/rendimiento/recorte.mjs`).
 - **Sin placa de video:** si el navegador dibuja por software (aceleración por hardware apagada, que da 0-10 FPS en cualquier compu) aparece un aviso con cómo prenderla: en Chrome o Edge, *Configuración → Sistema → Usar aceleración de gráficos cuando esté disponible*, y reiniciar el navegador. El juego también le pide al navegador la placa buena en las notebooks que tienen dos.
 - Con el menú principal abierto no se dibuja la isla de fondo (el menú la tapa entera).
@@ -365,7 +401,7 @@ Optimizado el 2026-11-28 sin cambiar cómo se juega ni cómo se ve:
 
 - **Detalle según la distancia** (`public/js/detalle.js`): el loot del piso, los cofres, los autos, los personajes y el bus tienen niveles simplificados (con [meshoptimizer](https://github.com/zeux/meshoptimizer), comparten los vértices con el modelo original). Cada malla usa el más simple cuyo error mide menos de medio píxel en pantalla, así que no se nota (con la mira del francotirador vuelve el detalle completo). Los niveles se preparan mientras estás en el menú.
 - **Rayos rápidos** (`public/js/rayos.js`, con [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh)): el pico, los disparos, la barra de vida de lo que mirás y la cámara que no atraviesa paredes ya no prueban triángulo por triángulo las mallas del mapa.
-- **Árboles, arbustos y rocas por zonas de 200 m**: la cámara y la sombra del sol solo dibujan las zonas que ven.
+- **Árboles, arbustos y rocas por zonas de 200 m**: la cámara y la sombra del sol solo dibujan las zonas que ven, y solo los cercanos usan el modelo completo.
 - Lo que no se mueve (mapa, loot lejano, cofres quietos lejos) no recalcula sus matrices en cada cuadro; los efectos aditivos de dos caras se dibujan en una pasada.
 - **Servidor**: las grillas de navegación de los bots (lo que más CPU gasta) se arman ~37 % más rápido con el mismo resultado, y el mensaje de estado de cada jugador (el que más se manda) pesa 36 % menos (no viajan los campos en falso o 0).
 
@@ -407,6 +443,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/isla.js`: diseño de la isla: pueblos con sus calles y estructuras, rutas (con el remate de cada punta que no llega a otra calle), río, teleférico y lugares chicos entre pueblos.
 - `public/js/planos.js`: planos de todas las estructuras (casas, edificios, faro, grúa, granero, cúpula, etc.). De la misma lista de piezas salen lo que se ve, lo que choca y las piezas que se rompen.
 - `public/js/colision.js`: sólidos del mapa (cajas, rampas y cilindros) en una grilla espacial.
+- `public/js/planosDetalle.js`: planos de los objetos propios de cada pueblo y de los lugares raros entre pueblos (mate gigante, avión caído, carpa de circo...). Dónde va cada uno está en `DETALLES` de `isla.js`.
 - `public/js/mallas.js`: junta las estructuras en pocas mallas y les dibuja texturas procedurales (ladrillo, tablas, tejas, chapa, adobe...).
 - `public/mapa.html`: visor del mapa (`/mapa.html`).
 - `tools/mapa/pruebas.mjs`: pruebas automáticas del mapa (colisiones, loot alcanzable, las pruebas visuales de `tools/mapa/visuales.mjs` y la de caminos de `tools/mapa/caminos.mjs`).
@@ -416,10 +453,15 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/items.js`: armas, rarezas, munición, consumibles y materiales, y el punto débil del pico (`PUNTO_DEBIL`) (lo usan el cliente y el servidor).
 - `public/js/golpes.js`: daño visible en el cliente: grietas encima de las piezas dañadas (shader procedural), barra de vida de lo que golpeás o mirás y el punto débil del pico (círculo, crítico, número, aro y sonido). El servidor elige el punto débil y decide si un golpe fue crítico.
 - `tools/golpes/pruebas.mjs`: pruebas del punto débil y la vida de lo dañado contra el servidor de verdad (por WebSocket): `node tools/golpes/pruebas.mjs`.
-- `public/js/audio.js`: efectos de sonido sintetizados (también los de la tormenta: ruido y viento en loop, golpe, trueno, entrar y salir, y el aviso de que se cierra).
+- `public/js/sonidos.js`: el banco de sonidos: más de 100 efectos hechos por código (sin archivos de audio), que se calculan una sola vez al entrar.
+- `public/js/audio.js`: el motor de sonido: reproduce los sonidos del banco según de dónde vienen y a qué distancia, con un volumen por canal (efectos, ambiente, interfaz, música y bailes) y un tope de sonidos a la vez para compus flojas.
+- `public/js/sonidoJuego.js`: los sonidos que salen de lo que pasa en la partida: pasos según el piso (también los de los demás), recarga por etapas, bus, cofres cercanos y ambiente de cada zona. `public/js/sonidoMenu.js`: los sonidos de los botones del menú y la configuración.
+- `tools/audio/pruebas.mjs`: pruebas del sonido (`PARTE=banco` o `PARTE=partida` para correr una mitad; `WAV=carpeta` guarda los sonidos para escucharlos).
+- `public/js/musicaFondo.js`: la música de fondo (temas, arreglos y cuándo suena cada uno). `tools/audio/musica.mjs`: sus pruebas (`WAV=carpeta` guarda cada tema para escucharlo).
+- `public/js/punteria.js`: dispersión, retroceso, cadencia y cambio de arma del jugador propio. `public/js/proyectiles.js`: balas y cohetes que viajan. `tools/combate/`: pruebas del servidor (`servidor.mjs`) y de las armas en el juego (`juego.mjs`).
 - `public/js/efectos.js` (y `public/efectos.css`): efectos visuales del cliente: partículas (dos sistemas de puntos con tope), estelas de las balas, fogonazos, impactos, explosiones, polvo, escombros, brillos, sacudida de cámara, daño direccional, poca vida y todo lo de la tormenta (pared con shader, bruma violeta, viñeta, motas, relámpagos, sonido, aviso y anuncio). `tools/efectos/pruebas.mjs`: sus pruebas (necesitan Playwright).
 - `public/js/musica.js`: la música de cada baile, sintetizada al tempo de su animación. `public/js/ruletaBailes.js`: la ruleta de bailes de la partida. `tools/bailes/`: sus pruebas.
-- `public/models/*.glb`: modelos 3D hechos en Blender (personaje, bus volador, auto, paracaídas, armas y pico, pino, árbol, roca, cofre y objetos del piso). El color de la ropa y de las rarezas se tiñe en el juego.
+- `public/models/*.glb`: modelos 3D hechos en Blender (personaje, bus volador, auto, paracaídas, armas y pico, cofre y objetos del piso). El color de la ropa y de las rarezas se tiñe en el juego.
 - `public/js/loot.js`: objetos del piso y cofres en el juego, con sus efectos (anillo, haz y chispas por rareza, aura del cofre, apertura animada y loot que sale volando). `public/loot.html`: vitrina del loot (`/loot.html`).
 - `public/js/lugarLoot.js`: dónde cae el loot sin atravesar paredes (compartido por el servidor, el cliente y las pruebas): reparte lo que sale de un cofre o de un jugador, acomoda lo que tapa una construcción nueva y deja caer lo que quedó en el aire. `tools/loot/pruebas.mjs`: sus pruebas (`node tools/loot/pruebas.mjs`). `tools/loot/recoger.mjs`: pruebas de los cofres con mantener y de la munición y los materiales que se agarran solos.
 - `public/js/assets.js`: carga los GLB. Si alguno no carga, el juego usa los modelos procedurales de `models.js`.
@@ -430,7 +472,11 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `tools/blender/`: scripts de Blender que generan el personaje (`heroe_*.py`; `heroe_caida.py` hace los clips de caída, paracaídas, aterrizaje y deslizarse y `heroe_bailes.py` los bailes de la tienda (`public/models/animaciones_bailes.glb`), sobre el esqueleto que trae `heroe_importar.py` del GLB del juego), el paracaídas (`paracaidas.py`), las armas (`armas_*.py`), el bus volador (`bus.py`) y sus animaciones, el auto (`auto.py`), y el cofre y los objetos del piso (`loot_modelos.py`, `loot_export.py`). `heroe_reemplazar_clips.mjs` cambia solo algunos clips del personaje sin tocar el resto del GLB. `recargas_control.py`, `armas_choque.py` y `brazos_choque.py` revisan las animaciones sin renderizar (brazos, saltos entre cuadros, cuánto se mete el arma en el cuerpo y cuánto se meten los brazos y las manos en el cuerpo con las mismas mezclas del juego, mirando derecho, abajo y arriba). `tools/texturas/`: máscaras de la cara y el tatuaje.
 - `Vault/`: vault de Obsidian que documenta el proyecto (empezar por `Vault/Inicio.md`) y grafo del código generado con graphify en `Vault/graphify-out`.
 - `public/js/caida.js`: física de la caída libre (planeo / picada), el paracaídas (altura límite, frenos) y el deslizamiento, y los parámetros de animación que viajan por la red. Pruebas: `node tools/caida/pruebas.mjs`.
-- `public/js/main.js`: el juego en sí (cámara en tercera persona, física, disparo, HUD, red).
+- `public/js/interpolar.js`: los demás jugadores se mueven parejo aunque la conexión salte: cada uno se dibuja un momento atrás en el tiempo, siguiendo el reloj del que mandó la posición. Pruebas de la red: `node tools/red/interpolar.mjs`, `servidor.mjs`, `juego.mjs` y `otra_partida.mjs`.
+- `public/js/movimiento.js`: moverse a pie (correr, sprint con energía, agacharse, saltar, trepar bordes y la tabla del daño por caída, que usa el servidor). Pruebas: `node tools/movimiento/pruebas.mjs` (física), `node tools/movimiento/servidor.mjs` (daño por caída) y `node tools/movimiento/juego.mjs` (con las teclas, en el navegador).
+- `public/js/main.js`: el juego en sí (cámara en tercera persona, física, disparo, red).
+- `public/js/hud.js` y `public/hud.css`: la pantalla de la partida (vida, inventario, munición, golpes, números de daño, avisos, eliminado, victoria con tabla). `tools/hud/pruebas.mjs`: sus pruebas (`PARTE=servidor` o `PARTE=pantalla`, `CAPTURAS=carpeta`).
+- `public/js/ambiente.js`: luz, cielo, nubes y tono de la imagen. `public/js/terreno.js`: materiales del terreno, las calles y el agua. `public/js/vegetacion.js`: árboles, arbustos, cactus y rocas. `public/js/pasto.js`: pasto, flores y juncos.
 - `public/js/calidad.js`: calidad gráfica según la compu, automática según los FPS, y recorte de lo que no se ve (lejos, fuera de la pantalla o tapado). `public/js/detalle.js`: detalle según la distancia de los modelos (LOD) sin que cambie lo que se ve. `public/js/rayos.js`: rayos rápidos con BVH. `tools/rendimiento/`: mediciones y pruebas del rendimiento (ver [Rendimiento](#rendimiento)).
 - `public/js/mapaHud.js`: minimapa que sigue al jugador, mapa grande (M), brújula y marcas (en el mapa y en el mundo, compartidas con la sala). Pinta la isla una vez por partida con los datos del mundo (relieve, agua, río, calles, casas). Estilos en `public/mapaHud.css`. Pruebas (Node, servidor y navegador): `node tools/mapaHud/pruebas.mjs`.
 - `public/js/construccion.js`: reglas de la construcción, compartidas por el cliente y el servidor: grilla de encastre (bordes de cada pieza, qué va donde, dónde cae la vista previa), ediciones válidas, superficie que se pisa y cajas que chocan de cada pieza editada, apoyo, derrumbes, vida que crece y qué baldosa se mira al editar.
@@ -440,7 +486,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/skins.js`: catálogo de skins, rarezas y precios (cliente y servidor). `public/js/tienda.js`: reglas de la tienda, cajas, apuestas y pavos por partida (cliente y servidor).
 - `public/js/aspecto.js`: cómo se ve cada skin (shader de colores, patrones y efectos, accesorios colgados de los huesos). `public/models/skins.glb`: los accesorios, hechos con `tools/blender/skins_base.py`, `skins.py` y `skins_export.py`. `public/skins.html`: vitrina de todas las skins.
 - `public/js/menu.js`: el menú con cuentas (tienda, casillero, cajas, apuestas, admin) y quién lleva la vitrina a la sala de espera. `public/js/vitrina.js`: el personaje del menú, los de la sala de espera en 3D (modo sala) y las fotos de las tarjetas.
-- `public/fonts/`: la fuente Anton de los títulos y botones (licencia OFL en `OFL-anton.txt`). El estilo del menú y la sala está al final de `public/style.css` (*Lobby con estilo*).
+- `public/fonts/`: la fuente Anton de los títulos y botones (licencia OFL en `OFL-anton.txt`). `public/menu.css`: todo el estilo de la pantalla de carga, el menú, la tienda, las cajas y la sala. `public/style.css`: lo que queda en común (base, miras, HUD del auto, configuración y ruleta de bailes).
 - `public/js/pirata.js` y `public/pirata.css`: la tienda pirata (medalla, cartel en la partida, pantalla de reclamar, tienda gratis).
 - `servidor/cuentas.js`: cuentas, pavos, skins, tienda (y tienda pirata), cajas, apuestas y admin. `servidor/api.js`: la API `/api/*`. `servidor/almacenPg.js`: guardar en Postgres con `DATABASE_URL`.
 - `public/js/controles.js`: registro central de acciones y teclas (con contexto: siempre, combate, construcción o vehículo) y de las opciones del juego, guardados en `localStorage`. Cualquier control u opción nueva se agrega acá con `registrarAccion` / `registrarOpcion`.
@@ -449,13 +495,14 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 
 ## Capturas
 
-![Tienda del día: destacadas, del día y el personaje probándose la skin elegida](docs/menu_tienda.jpg)
+![Tienda del día: destacadas a la izquierda y las del día a la derecha](docs/menu_tienda.jpg)
+![La ficha de una skin: el personaje con la skin puesta y mantener para comprar](docs/menu_ficha.jpg)
 ![Tienda pirata: el cartel dorado al encontrar el acceso en un cofre](docs/pirata_cartel.jpg)
 ![Tienda pirata: el haz dorado que larga el cofre (lo ve toda la sala)](docs/pirata_haz.jpg)
 ![Tienda pirata: ¡Acceso a la tienda pirata desbloqueado! con el botón Reclamar](docs/pirata_desbloqueado.jpg)
 ![Tienda pirata: reclamado, todo gratis por 14 días](docs/pirata_reclamado.jpg)
 ![Tienda pirata activa: precios tachados, GRATIS y cuenta regresiva](docs/pirata_tienda.jpg)
-![Caja abierta: la ruleta frena en el premio](docs/menu_caja.jpg)
+![Abriendo una caja: la ruleta en movimiento](docs/menu_caja.jpg)
 ![Apuestas: cara o cruz y contrato](docs/menu_apuestas.jpg)
 ![Panel admin: dar pavos y skins](docs/menu_admin.jpg)
 ![Los 38 trajes: humanos, monstruos, animales y robots, todos del mismo tamaño](docs/skins_trajes.jpg)

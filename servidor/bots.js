@@ -803,12 +803,15 @@ function disparar(room, p, e, E, d, it, def, ctx) {
     const pp = clamp(D.punteria * 1.7 * clamp(1.1 - d / uso.efectiva, 0, 1), 0, 0.95);
     let n = 0;
     for (let k = 0; k < def.pellets; k++) if (Math.random() < pp) n++;
-    if (n) hits.push({ pid: e.id, n, head: Math.random() < D.cabeza * 0.6 });
+    // de los que pegan, algunos van a la cabeza (nh)
+    let nh = 0;
+    for (let k = 0; k < n; k++) if (Math.random() < D.cabeza * 0.6) nh++;
+    if (n) hits.push({ pid: e.id, n, nh });
     to = [E.x + (n ? 0 : azar(-1.5, 1.5)), E.y + 1.1, E.z + (n ? 0 : azar(-1.5, 1.5))];
   } else {
     const pega = Math.random() < pr;
     const head = pega && Math.random() < D.cabeza * (it.w === 'francotirador' ? 1.6 : 1);
-    if (pega) hits.push({ pid: e.id, n: 1, head });
+    if (pega) hits.push({ pid: e.id, n: 1, nh: head ? 1 : 0 });
     const m = pega ? 0 : azar(0.7, 2.2) * (Math.random() < 0.5 ? -1 : 1);
     to = [E.x - fz * m, E.y + (head ? 1.95 : pega ? 1.1 : azar(0.3, 2.4)), E.z + fx * m];
   }
@@ -913,7 +916,7 @@ function avisarEstado(room, p, ctx) {
   const E = peleando && B.enemigo.donde;
   const i = E ? Math.round(clamp(Math.atan2(E.y - p.pos[1], Math.hypot(E.x - p.pos[0], E.z - p.pos[2])), -1.2, 1.2) * 100) : 0;
   ctx.broadcast(room, {
-    t: 'state', id: p.id, p: p.pos.map((v) => +v.toFixed(2)), r: +B.yaw.toFixed(3), s: p.state, a: !!peleando,
+    t: 'state', id: p.id, c: now, p: p.pos.map((v) => +v.toFixed(2)), r: +B.yaw.toFixed(3), s: p.state, a: !!peleando,
     h, sw: false, b: B.baile > now ? B.baileId || 'paso_basico' : false, rl, x: [Math.round(B.caida * 100), Math.round(B.giro * 100), Math.round(B.freno * 100), 0],
     i, k: p.state === 'ground' && !B.onGround ? 8 : 0,
   });

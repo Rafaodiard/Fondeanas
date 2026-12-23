@@ -17,7 +17,7 @@ Seis tipos ([[skins.js]]): **traje**, **mochila**, **pico**, **planeador**, **en
 
 ## Tienda diaria
 
-Distinta para cada cuenta (semilla con el usuario y el día de Buenos Aires): 2 destacadas (Épicas o Legendarias, la primera siempre un traje) y 6 del día (al menos dos trajes y un baile). Cambia a la medianoche de Buenos Aires. **Reroll**: vuelve a sortear por 100, 200, 400, 800 y 1600 pavos (por día).
+Distinta para cada cuenta (semilla con el usuario y el día de Buenos Aires): 2 destacadas (Épicas o Legendarias, la primera siempre un traje) y 6 del día (al menos dos trajes y un baile). Cambia a la medianoche de Buenos Aires. **Reroll**: vuelve a sortear por 100, 200, 400, 800 y 1600 pavos (por día); en el menú, *Sortear otras*. Comprar pide mantener apretado el botón (2026-12-23), para no gastar sin querer.
 
 Con la [[Tienda pirata]] activa (acceso que toca 1 en 500 al abrir un cofre), todo lo de la tienda del día sale gratis por 14 días.
 
@@ -45,7 +45,7 @@ Primero se sortea la rareza y después una skin de esa rareza. Si sale una que y
 
 ## En la partida
 
-Al crear o unirse a una sala con sesión, el servidor usa el nombre de la cuenta y sus skins (`sk` en cada jugador de `roomInfo`). Los bots salen con skins al azar. Cambiar skins en la sala de espera (botón *🎒 Cambiar skins*) se ve enseguida en los demás.
+Al crear o unirse a una sala con sesión, el servidor usa el nombre de la cuenta y sus skins (`sk` en cada jugador de `roomInfo`). Los bots salen con skins al azar. Cambiar skins en la sala de espera (botón *Cambiar skins*) se ve enseguida en los demás.
 
 ## Admin
 

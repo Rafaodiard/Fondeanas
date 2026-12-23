@@ -39,3 +39,7 @@ La opción `calidad` vale `auto` por defecto. En partida (también en el bus) mi
 - `antesDeDibujar`: en media la sombra se redibuja cada 2 cuadros (`shadowMap.autoUpdate` en false solo en partida).
 
 Pruebas: `node tools/rendimiento/recorte.mjs` (ver [[Rendimiento]]).
+
+Desde el 2026-12-22 cada nivel fija también `suelo` y `agua` (detalle 0 a 2 de los shaders de [[terreno.js]]): 0 en Mínima y Muy baja, 1 en Baja y Media, 2 en Alta. Las nubes lejanas son parte del cielo ([[ambiente.js]]) y se ven en todos los niveles; `nubes` apaga solo las de cerca.
+
+Desde el 2026-12-23 también fija la vegetación ([[vegetacion.js]], [[pasto.js]]): `arboles` (hasta dónde van con el modelo completo: 0, 0, 25, 45 y 60 m), `arbustos` (hasta dónde se dibujan: 110 a 300 m), `pasto` (radio: 0, 0, 22, 40 y 60 m) y `viento` (apagado en Mínima y Muy baja).

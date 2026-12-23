@@ -51,7 +51,7 @@ ok(rutaPagina('/otro-juego', '/otro-juego', falso).url === '/otro.html', 'un jue
 
 // ---------- 2) Navegador ----------
 console.log('Navegador');
-const server = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, PORT: String(PORT), SF_DATOS: fs.mkdtempSync('/tmp/sf-portada-') }, stdio: 'ignore' });
+const server = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, SF_PRUEBAS: '1', PORT: String(PORT), SF_DATOS: fs.mkdtempSync('/tmp/sf-portada-') }, stdio: 'ignore' });
 process.on('exit', () => server.kill());
 await espera(900);
 const BASE = `http://localhost:${PORT}`;

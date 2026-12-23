@@ -194,9 +194,9 @@ A('adelante', 'Adelante', 'Movimiento', ['KeyW', 'ArrowUp']);
 A('atras', 'Atrás', 'Movimiento', ['KeyS', 'ArrowDown']);
 A('izquierda', 'Izquierda', 'Movimiento', ['KeyA', 'ArrowLeft']);
 A('derecha', 'Derecha', 'Movimiento', ['KeyD', 'ArrowRight']);
-A('correr', 'Correr', 'Movimiento', ['ShiftLeft']);
+A('correr', 'Sprint', 'Movimiento', ['ShiftLeft']);
 A('saltar', 'Saltar / saltar del bus / abrir y cerrar el paracaídas', 'Movimiento', ['Space']);
-A('deslizar', 'Deslizarse (corriendo)', 'Movimiento', ['ControlLeft']);
+A('deslizar', 'Agacharse / deslizarse (en sprint)', 'Movimiento', ['ControlLeft']);
 A('bailar', 'Bailar (mantener para elegir en la ruleta)', 'Movimiento', ['KeyB']);
 
 A('disparar', 'Disparar / usar', 'Combate', ['Mouse0']);
@@ -236,8 +236,10 @@ O({ id: 'sens', nombre: 'Sensibilidad del mouse', grupo: 'Juego', tipo: 'rango',
 O({ id: 'sensApunta', nombre: 'Sensibilidad apuntando', ayuda: 'Respecto de la sensibilidad del mouse', grupo: 'Juego', tipo: 'rango', min: 0.1, max: 1.5, paso: 0.01, def: 0.55, fmt: pct });
 O({ id: 'sensMira', nombre: 'Sensibilidad con mira telescópica', ayuda: 'Respecto de la sensibilidad del mouse', grupo: 'Juego', tipo: 'rango', min: 0.05, max: 1.5, paso: 0.01, def: 0.27, fmt: pct });
 O({ id: 'invertirY', nombre: 'Invertir el eje vertical', grupo: 'Juego', tipo: 'si-no', def: false });
+O({ id: 'mouseCrudo', nombre: 'Mouse sin aceleración', ayuda: 'El movimiento del mouse va directo al juego, sin la aceleración de Windows', grupo: 'Juego', tipo: 'si-no', def: true });
 O({ id: 'apuntarAlternar', nombre: 'Apuntar', grupo: 'Juego', tipo: 'lista', valores: [[false, 'Mantener apretado'], [true, 'Alternar']], def: false });
-O({ id: 'correrSiempre', nombre: 'Correr siempre', ayuda: 'Con esto activado, la tecla de correr hace caminar', grupo: 'Juego', tipo: 'si-no', def: false });
+O({ id: 'agacharAlternar', nombre: 'Agacharse', grupo: 'Juego', tipo: 'lista', valores: [[true, 'Alternar'], [false, 'Mantener apretado']], def: true });
+O({ id: 'correrSiempre', nombre: 'Sprint automático', ayuda: 'Va en sprint sin apretar nada mientras haya energía; la tecla de sprint hace correr normal', grupo: 'Juego', tipo: 'si-no', def: false });
 O({ id: 'numerosDanio', nombre: 'Números de daño', grupo: 'Juego', tipo: 'si-no', def: true });
 // Bots: lo que se pone al crear una sala (el anfitrión lo puede cambiar en la sala) y lo que usa "Jugar con bots".
 O({ id: 'botsTotal', nombre: 'Bots: completar la sala hasta', ayuda: 'Al crear una sala, los bots completan hasta este total de jugadores', grupo: 'Juego', tipo: 'lista', valores: BOT_TOTALES.map((n) => [n, n ? `${n} jugadores` : 'Sin bots']), def: 0 });
@@ -254,4 +256,8 @@ O({ id: 'colorMira', nombre: 'Color de la mira', grupo: 'Video', tipo: 'lista', 
 O({ id: 'fps', nombre: 'Mostrar FPS', grupo: 'Video', tipo: 'si-no', def: false });
 
 O({ id: 'volumen', nombre: 'Volumen general', grupo: 'Sonido', tipo: 'rango', min: 0, max: 1, paso: 0.05, def: 1, fmt: pct });
+O({ id: 'volEfectos', nombre: 'Efectos', ayuda: 'Tiros, pasos, construcción, cofres', grupo: 'Sonido', tipo: 'rango', min: 0, max: 1, paso: 0.05, def: 1, fmt: pct });
+O({ id: 'volAmbiente', nombre: 'Ambiente', ayuda: 'Mar, viento, pájaros y tormenta', grupo: 'Sonido', tipo: 'rango', min: 0, max: 1, paso: 0.05, def: 0.7, fmt: pct });
+O({ id: 'volInterfaz', nombre: 'Interfaz', ayuda: 'Botones del menú, avisos y cierre de la partida', grupo: 'Sonido', tipo: 'rango', min: 0, max: 1, paso: 0.05, def: 0.8, fmt: pct });
+O({ id: 'volMusica', nombre: 'Música', ayuda: 'La del menú, la del bus y la de los últimos en pie. Se calla sola en las peleas', grupo: 'Sonido', tipo: 'rango', min: 0, max: 1, paso: 0.05, def: 0.6, fmt: pct });
 O({ id: 'musicaBailes', nombre: 'Música de los bailes', ayuda: 'La tuya y la de quien baile cerca', grupo: 'Sonido', tipo: 'rango', min: 0, max: 1, paso: 0.05, def: 0.7, fmt: pct });

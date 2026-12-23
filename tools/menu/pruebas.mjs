@@ -22,7 +22,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const server = spawn(process.execPath, ['server.js'], {
   cwd: RAIZ, stdio: 'ignore',
-  env: { ...process.env, PORT: String(PORT), SF_DATOS: DATOS, SF_ADMIN_USUARIO: 'Admin', SF_ADMIN_CLAVE: 'clave-admin-123', SF_LIMITE_LOGIN: '1000' },
+  env: { ...process.env, SF_PRUEBAS: '1', PORT: String(PORT), SF_DATOS: DATOS, SF_ADMIN_USUARIO: 'Admin', SF_ADMIN_CLAVE: 'clave-admin-123', SF_LIMITE_LOGIN: '1000' },
 });
 let cerrado = false;
 const cerrar = () => { if (cerrado) return; cerrado = true; server.kill(); };
@@ -74,8 +74,20 @@ try {
   await page.click(`#p-tienda .tarjeta[data-id="${barata}"]`);
   await espera(400);
   await foto(page, 'tienda');
+  ok(await page.evaluate(() => document.getElementById('menu').classList.contains('con-ficha')), 'tocar una skin de la tienda la abre a pantalla completa');
+  // un clic no compra: hay que mantener apretado
   await page.click('#detalle [data-acc="comprar"]');
+  ok(await pavos(page) === 1000 && /Manten/.test(await page.textContent('#dError')), 'un clic corto no compra y dice que hay que mantener');
+  await page.hover('#detalle [data-acc="comprar"]');
+  await page.mouse.down();
   await page.waitForFunction((id) => window.__menu.sesion.cuenta.skins.includes(id), barata);
+  await page.mouse.up();
+  await page.waitForSelector('#rlPremio.ver');
+  ok(!!(await page.textContent('#rlPremio b')), 'al comprar se festeja');
+  await foto(page, 'compra');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#ruleta', { state: 'hidden' });
+  await page.click('.d-volver');
   ok(await pavos(page) < 1000, `compró ${barata} y bajaron los pavos (${await pavos(page)})`);
   // reroll
   const antesReroll = await page.evaluate(() => JSON.stringify(window.__menu.sesion.cuenta.tienda.diarios));
@@ -121,6 +133,8 @@ try {
   await page.waitForFunction(() => /Salió/.test(document.getElementById('apRes')?.textContent || ''));
   const p2 = await pavos(page);
   ok(Math.abs(p2 - p1) === 10, `cara o cruz mueve 10 pavos (${p1} → ${p2})`);
+  ok(await page.evaluate(() => { const m = document.getElementById('moneda'), salio = /Salió cruz/.test(document.getElementById('apRes').textContent) ? 'cruz' : 'cara'; return m.classList.contains(salio); }), 'la moneda queda del lado que salió');
+  ok(await page.inputValue('#apMonto') === '10', 'el monto queda como lo dejaste');
   await foto(page, 'apuestas');
   ok(!(await page.isVisible('[data-p="admin"]')), 'una cuenta común no ve Admin');
 
@@ -206,7 +220,19 @@ try {
   await s1.click('#btnVolverSala');
   e1 = await enSala(s1);
   ok(e1.sala && e1.canvas === 'salaEscena' && e1.nombres.length === 2, 'volver a la sala la trae de nuevo con los dos');
+  ok(await s1.locator('#salaNombres .sala-libre').count() === 1, 'el lugar que falta para tres se ve vacío, para invitar');
+  await s2.fill('#salaChatInput', 'hola sala');
+  await s2.press('#salaChatInput', 'Enter');
+  await s1.waitForFunction(() => /Dos: hola sala/.test(document.getElementById('salaChat').textContent), null, { polling: 500 });
+  ok(true, 'el chat anda en la sala de espera');
   await foto(s1, 'sala');
+  // salir: vuelve al menú, los demás lo ven irse y se puede entrar a otra sala sin recargar
+  await s2.click('#btnSalirSala');
+  ok(await s2.isVisible('#btnCreate'), 'Salir vuelve al menú');
+  await s1.waitForFunction(() => document.querySelectorAll('#salaNombres .sala-nombre').length === 1, null, { polling: 500 });
+  await s2.click('#btnCreate');
+  await s2.waitForSelector('#lobby:not(.hidden)');
+  ok(await s2.textContent('#roomCode') !== codigo, 'después de salir puede crear otra sala');
   await ctx3.close();
   await ctx4.close();
 

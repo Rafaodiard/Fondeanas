@@ -13,18 +13,22 @@
 //      TAPADO: se tiran rayos desde la cámara contra las paredes del mapa y el terreno (de a pocos por cuadro). Un
 //      cofre dentro de una casa, visto desde afuera, no se dibuja.
 import * as THREE from 'three';
+import { calidadSuelo } from './terreno.js';
+import { calidadVegetacion } from './vegetacion.js';
 
 // Del más liviano al más lindo. pr = tope de píxeles por punto de la pantalla, escala = resolución 3D extra,
 // sombra = tamaño del mapa de sombras (0 = sin sombras), sombraCada = cada cuántos cuadros se redibuja la sombra,
 // lejos = distancia de dibujo (m), cofres/loot/autos = distancia máxima para dibujar esas cosas, miniHz = veces por
-// segundo que se redibuja el minimapa (0 = cada cuadro), sombraLoot = el loot del piso tira sombra (es chico y flota: en
+// segundo que se redibuja el minimapa (0 = cada cuadro), suelo y agua = detalle de sus shaders (0 a 2, terreno.js),
+// arboles = hasta dónde van los árboles con el modelo completo (m, 0 = siempre el liviano), arbustos = hasta dónde se dibujan, pasto = radio del pasto (m, 0 = sin
+// pasto), viento = las hojas se hamacan, sombraLoot = el loot del piso tira sombra (es chico y flota: en
 // media se ahorra una pasada por objeto).
 export const NIVELES = {
-  minima: { nombre: 'Mínima', pr: 1, escala: 0.6, sombra: 0, sombraCada: 1, lejos: 450, cofres: 55, loot: 45, autos: 90, nubes: false, efectosPocos: true, miniHz: 12, sombraLoot: false },
-  muybaja: { nombre: 'Muy baja', pr: 1, escala: 0.8, sombra: 0, sombraCada: 1, lejos: 600, cofres: 70, loot: 60, autos: 120, nubes: false, efectosPocos: true, miniHz: 15, sombraLoot: false },
-  baja: { nombre: 'Baja', pr: 1, escala: 1, sombra: 0, sombraCada: 1, lejos: 800, cofres: 90, loot: 80, autos: 160, nubes: false, efectosPocos: false, miniHz: 20, sombraLoot: false },
-  media: { nombre: 'Media', pr: 1.25, escala: 1, sombra: 1024, sombraCada: 2, lejos: 1000, cofres: 120, loot: 110, autos: 220, nubes: true, efectosPocos: false, miniHz: 0, sombraLoot: false },
-  alta: { nombre: 'Alta', pr: 2, escala: 1, sombra: 2048, sombraCada: 1, lejos: 1200, cofres: 160, loot: 160, autos: 300, nubes: true, efectosPocos: false, miniHz: 0, sombraLoot: true },
+  minima: { nombre: 'Mínima', pr: 1, escala: 0.6, sombra: 0, sombraCada: 1, lejos: 450, cofres: 55, loot: 45, autos: 90, nubes: false, efectosPocos: true, miniHz: 12, sombraLoot: false, suelo: 0, agua: 0, arboles: 0, arbustos: 110, pasto: 0, viento: 0 },
+  muybaja: { nombre: 'Muy baja', pr: 1, escala: 0.8, sombra: 0, sombraCada: 1, lejos: 600, cofres: 70, loot: 60, autos: 120, nubes: false, efectosPocos: true, miniHz: 15, sombraLoot: false, suelo: 0, agua: 0, arboles: 0, arbustos: 150, pasto: 0, viento: 0 },
+  baja: { nombre: 'Baja', pr: 1, escala: 1, sombra: 0, sombraCada: 1, lejos: 800, cofres: 90, loot: 80, autos: 160, nubes: false, efectosPocos: false, miniHz: 20, sombraLoot: false, suelo: 1, agua: 1, arboles: 25, arbustos: 200, pasto: 22, viento: 1 },
+  media: { nombre: 'Media', pr: 1.25, escala: 1, sombra: 1024, sombraCada: 2, lejos: 1000, cofres: 120, loot: 110, autos: 220, nubes: true, efectosPocos: false, miniHz: 0, sombraLoot: false, suelo: 1, agua: 1, arboles: 45, arbustos: 260, pasto: 40, viento: 1 },
+  alta: { nombre: 'Alta', pr: 2, escala: 1, sombra: 2048, sombraCada: 1, lejos: 1200, cofres: 160, loot: 160, autos: 300, nubes: true, efectosPocos: false, miniHz: 0, sombraLoot: true, suelo: 2, agua: 2, arboles: 60, arbustos: 300, pasto: 60, viento: 1 },
 };
 export const ORDEN = ['minima', 'muybaja', 'baja', 'media', 'alta'];
 const LEJOS_MAX = 1200; // la niebla de siempre (alta) termina acá
@@ -114,6 +118,7 @@ export function crearCalidad({ renderer, scene, camera, sun, fx, nubes, opcion, 
     }
     if (nubes) nubes.visible = q.nubes;
     if (fx) fx.efectosPocos = q.efectosPocos;
+    calidadSuelo(q.suelo, q.agua); calidadVegetacion(q.viento);
     if (cambio) { saltear = 1; n = 0; t = 0; } // la medición siguiente tiene el tirón de recompilar: no cuenta
     return cambio;
   }
@@ -162,7 +167,7 @@ export function crearCalidad({ renderer, scene, camera, sun, fx, nubes, opcion, 
       s.applyMatrix4(o.matrixWorld);
       if (s.radius > 900) continue; // agua, calles: cubren toda la isla
       // chico (carteles): se deja de dibujar a la distancia de los autos
-      estaticos.push({ o, x: s.center.x, y: s.center.y, z: s.center.z, r: s.radius, chico: s.radius < 8 });
+      estaticos.push({ o, x: s.center.x, y: s.center.y, z: s.center.z, r: s.radius, chico: s.radius < 8, hasta: o.userData.hasta });
     }
   }
 
@@ -202,7 +207,7 @@ export function crearCalidad({ renderer, scene, camera, sun, fx, nubes, opcion, 
     const L = lejosAhora;
     for (const e of estaticos) {
       const dx = e.x - cam.x, dy = e.y - cam.y, dz = e.z - cam.z;
-      e.o.visible = Math.hypot(dx, dy, dz) - e.r < (e.chico ? Math.min(L, q.autos) : L);
+      e.o.visible = Math.hypot(dx, dy, dz) - e.r < Math.min(L, q[e.hasta] ?? L, e.chico ? q.autos : L);
     }
     // lo chico: distancia, pantalla y tapado
     _pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);

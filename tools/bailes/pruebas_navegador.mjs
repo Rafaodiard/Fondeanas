@@ -5,6 +5,7 @@
 //   CAPTURAS=carpeta  además guarda capturas de la ruleta abierta y del personaje bailando.
 // Necesita Playwright (en la nube viene instalado; en la PC: npm i -g playwright && npx playwright install chromium).
 // El jugador del navegador entra con una cuenta (con Cumbia y Trompo en la ruleta); el otro es un cliente de Node.
+import { abrir } from '../util_servidor.mjs';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -24,7 +25,7 @@ let abierta = null; // espera a que se abra la ruleta (con swiftshader cada cuad
 
 const datos = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-bailes-nav-'));
 const server = spawn(process.execPath, ['server.js'], {
-  cwd: RAIZ, env: { ...process.env, PORT: String(PORT), SF_DATOS: datos, SF_ADMIN_USUARIO: 'Admin', SF_ADMIN_CLAVE: 'clave-admin-123', SF_LIMITE_LOGIN: '1000' }, stdio: 'ignore',
+  cwd: RAIZ, env: { ...process.env, SF_PRUEBAS: '1', PORT: String(PORT), SF_DATOS: datos, SF_ADMIN_USUARIO: 'Admin', SF_ADMIN_CLAVE: 'clave-admin-123', SF_LIMITE_LOGIN: '1000' }, stdio: 'ignore',
 });
 process.on('exit', () => { server.kill(); try { fs.rmSync(datos, { recursive: true, force: true }); } catch { /* el servidor todavía escribe */ } });
 await espera(900);
@@ -43,7 +44,7 @@ function cliente() {
   return new Promise((res) => {
     const ws = new WebSocket(`ws://127.0.0.1:${PORT}`);
     const c = { ws, msgs: [], manda: (m) => ws.send(JSON.stringify(m)) };
-    ws.on('message', (d) => c.msgs.push(JSON.parse(d)));
+    ws.on('message', (d) => c.msgs.push(...abrir(JSON.parse(d))));
     ws.on('open', () => res(c));
   });
 }

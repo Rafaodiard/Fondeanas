@@ -11,6 +11,8 @@ Archivo: `tools/mapa/pruebas.mjs`. Se corre con `node tools/mapa/pruebas.mjs` (s
 5. **Alcance**: en cada uno de los planos arma una grilla de lugares donde cabe el jugador (1,8 m de alto, 45 cm de radio) y verifica que **todo el loot y todos los cofres se alcanzan caminando** desde afuera. Avisa aparte si algo solo se alcanza saltando.
 6. **Loot del mapa**: en la isla armada, cada lugar de loot y cada cofre queda sobre un piso y con lugar para pararse.
 
+También revisa los **carteles de los negocios**: que no se repitan en un pueblo y que cada uno esté atado a una pieza.
+
 Después corre las **pruebas visuales** de `tools/mapa/visuales.mjs` (`pruebasVisuales`), que revisan que lo que se ve coincida con lo que choca:
 
 7. **Caras al revés**: triángulos con la normal para adentro (se verían transparentes desde afuera).

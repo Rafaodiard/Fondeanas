@@ -1,0 +1,18 @@
+# Mejora grande de la jugabilidad
+
+Volver a [[Índice de memoria]] · los otros frentes del mismo pedido: [[Mejora grande de personajes]]
+
+**2026-12-22 · Rafael**
+
+"Necesito que mejores muchisimo el juego. Pone agentes de claude a analizar y hace todos los cambios que necesites. Mejora las animaciones, modelos, jugabilidad etc. Quiero que quede lo mas parecido al juego original. Tomate todo el tiempo que necesites para hacerlo, no tengo problema con gastar tokens o tiempo, prioriza la calidad."
+
+**2026-12-22 · Claude (análisis con cinco agentes: armas, movimiento, construcción, red, loot y ritmo)**
+
+- Lo más grave: un solo mensaje mal armado cerraba el servidor con todas las salas adentro.
+- Errores que se notaban jugando: se perdían tiros de las armas rápidas con la red a los saltos (22 de 28 llegaban), un perdigón a la cabeza hacía que toda la escopeta contara como cabeza, la munición subía y bajaba sola, la partida no terminaba si los rivales se desconectaban y con el pico en la mano se cambiaba el arma del primer lugar sin avisar.
+- Construcción: cada pieza espera la ida y vuelta al servidor, y pared + rampa desde el piso te deja trabado.
+- Orden elegido: 1) servidor y errores del combate, 2) armas, 3) construcción, 4) movimiento, 5) red, 6) objetos nuevos y ritmo, 7) equipos.
+- Armas (paso 2): se usaron números parecidos a los del género. El tiro del francotirador y el cohete viajan y los resuelve el que tira, porque es quien ve contra qué chocan; el servidor revisa que el tiempo de viaje cierre.
+- Construcción (paso 3, 2026-12-23): las piezas se muestran sin esperar al servidor, que las confirma o las saca. La rampa va contra la pared que se tiene adelante, como en el género, para poder subir corriendo.
+- Movimiento (paso 4, 2026-12-23): correr pasa de 6 a 7 m/s y el sprint gasta energía, como en el género actual. Agacharse y deslizarse comparten Ctrl. El daño por caída pasó al servidor, con una tabla por metros en vez de por velocidad. Los tiros le pegan a la pose que se ve (cabeza del esqueleto) y no a una altura fija.
+- Red (paso 5, 2026-12-23): los rivales se dibujan un poco atrás en el tiempo a cambio de que se muevan parejo, como hacen los juegos del género. Quien pierde la conexión tiene 20 s para volver con el mismo personaje; mientras tanto queda expuesto.

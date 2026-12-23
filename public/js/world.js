@@ -2,14 +2,18 @@
 // Todos los clientes de una sala generan exactamente el mismo mundo.
 import * as THREE from 'three';
 import { GRID, MATERIALS } from './items.js';
+import './planosDetalle.js'; // suma sus planos a PLANOS
 import { PLANOS, Plano, piezasDe, vecinasDe, sinApoyo } from './planos.js';
-import { PUEBLOS, RUTAS, RIO, SUELTOS, TELEFERICO } from './isla.js';
-import { Solidos } from './colision.js';
+import { PUEBLOS, RUTAS, RIO, SUELTOS, TELEFERICO, DETALLES } from './isla.js';
+import { Solidos, STEP } from './colision.js';
 import { sueloAuto, empujarDeAuto, COLORES } from './autos.js';
-import { superficie, cajasPieza, DEBAJO } from './construccion.js';
+import { superficie, cajasPieza, DEBAJO, ESCALON_PARED } from './construccion.js';
 import { makeStructMesh, empezarObra, avanzarObra, liberar } from './construccion3d.js';
 export { makeStructMesh };
-import { Lote, materialesMapa, terrainDetail } from './mallas.js';
+import { Lote, materialesMapa } from './mallas.js';
+import { Bosque, ESPECIES, especieDe, geoChoque, geoRoca, geoCactus, materialPlanta, olvidarVegetacion } from './vegetacion.js';
+import { Pasto } from './pasto.js';
+import { materialTerreno, materialCalles, materialMar, materialRio, olvidarSuelos, VIA } from './terreno.js';
 
 export function rng(seed) {
   let s = seed >>> 0;
@@ -48,7 +52,7 @@ function makeNoise(seed) {
 export const SEA_LEVEL = 0;
 
 // Lo completa el cliente con los modelos de Blender (assets.js). El servidor no lo usa.
-export const MODEL = { clone: null, baked: null, cofre: null, abrirCofre: null };
+export const MODEL = { clone: null, cofre: null, abrirCofre: null };
 
 const MAP_SEED = 20261124; // el mapa es fijo: todos los partidos se juegan en la misma isla
 const ROT_DIR = {
@@ -83,6 +87,7 @@ export class World {
     this.camMeshes = []; // para que la cámara no atraviese paredes
     this.pois = [];
     this.structs = new Map(); // construcciones de los jugadores
+    this.celdas = new Map(); // las mismas por celda de la grilla: 'i,j' -> [construcciones]
     this.structMeshes = [];
     this.obras = new Set(); // construcciones que se están levantando (cliente)
     this.placed = []; // estructuras ubicadas {P, r, x, y, z, fp, piezas, ids}
@@ -99,6 +104,23 @@ export class World {
     this.autoSpawns = []; // autos manejables estacionados en las calles {x, y, z, yaw, color}
     this.dinamicos = []; // cosas que se mueven y chocan (autos, ver autos.js): suelo y empuje
     this.layout();
+  }
+
+  // El servidor arma una sola vez la isla (tarda medio segundo, y mientras tanto se frenan todas las salas) y cada partida
+  // usa una copia: se comparte lo que no cambia nunca (terreno, calles, estructuras) y se copia lo que se rompe o se
+  // mueve (sólidos, piezas, árboles, rocas, cofres). Solo sirve para un mundo sin escena.
+  copia() {
+    const w = Object.assign(Object.create(World.prototype), this);
+    const sol = this.sol.copia(), circ = new Map(this.circles.map((c) => [c, { ...c }]));
+    w.sol = sol;
+    w.circles = [...circ.values()];
+    w.piezas = this.piezas.map((p) => ({ ...p, solids: p.solids.map((s) => sol.list[s.id]) }));
+    const conCirculo = (l) => l.map((o) => ({ ...o, circle: circ.get(o.circle) }));
+    w.trees = conCirculo(this.trees); w.rocks = conCirculo(this.rocks); w.cacti = conCirculo(this.cacti);
+    w.chestSpots = this.chestSpots.map((c) => ({ ...c }));
+    w.structs = new Map(); w.celdas = new Map(); w.obras = new Set();
+    w.structMeshes = []; w.dinamicos = []; w.solidMeshes = []; w.camMeshes = [];
+    return w;
   }
 
   // ---------- Terreno base ----------
@@ -206,6 +228,8 @@ export class World {
       if (this.circles.some((c) => Math.abs(c.x - x) < c.r + 1 && Math.abs(c.z - z) < c.r + 1 && Math.hypot(c.x - x, c.z - z) < c.r + 0.8)) continue; // ni adentro de un árbol o una roca
       this.lootSpots.push({ x, y: h, z });
     }
+    // 6) objetos propios de cada pueblo y lugares raros: al final y sin aplanar, para no mover nada de lo anterior
+    for (const [name, opts, x, z, r, y] of DETALLES) this.place(name, opts, x, z, r, y === undefined ? { pad: false } : { pad: false, y }, null);
   }
 
   gi(x) { return Math.round((x + this.size / 2) / this.cell); }
@@ -433,7 +457,7 @@ export class World {
       dePieza(this.sol.addCyl(x + cx, z + cz, cy.r, base + cy.y0, base + cy.y1, name), cy.g);
     }
     for (const l of P.loot) { const [lx, lz] = rot2(l.x, l.z, r); this.lootSpots.push({ x: x + lx, y: base + l.y, z: z + lz }); }
-    for (const g of P.signs || []) { const [lx, lz] = rot2(g.x, g.z, r); this.signs.push({ ...g, x: x + lx, y: base + g.y, z: z + lz, r }); }
+    for (const g of P.signs || []) { const [lx, lz] = rot2(g.x, g.z, r); this.signs.push({ ...g, x: x + lx, y: base + g.y, z: z + lz, r, pz: ids.get(g.g) ?? -1 }); }
     for (const ch of P.chests) { const [lx, lz] = rot2(ch.x, ch.z, r); this.chestSpots.push({ x: x + lx, y: base + ch.y, z: z + lz, rot: ((ch.rot + r) * Math.PI) / 2 }); }
     this.baseLoot = this.lootSpots.length;
     this.placed.push({ name, P, r, x, y: base, z, fp, town: town?.id, piezas: local, ids, lista: pz.lista });
@@ -447,6 +471,7 @@ export class World {
     pz.rota = true;
     for (const s of pz.solids) this.sol.remove(s);
     if (this.lotePz) { this.lotePz.get(id)?.ocultar(id); for (const L of this.lotesChoque) L.ocultar(id); }
+    this.ocultarCarteles(id);
     return pz;
   }
 
@@ -644,25 +669,53 @@ export class World {
       const t = sueloAuto(d, x, z, y);
       if (t > h) h = t;
     }
-    for (const st of this.structs.values()) {
-      if (st.type === 'pared') continue;
+    if (this.structs.size) this.structsCerca(x, z, 0.3, (st) => {
+      if (st.type === 'pared') {
+        // el canto de arriba de una pared (o el de una ventana baja) también se pisa
+        for (const b of st.boxes) if (b.maxY > h && y >= b.maxY - ESCALON_PARED && x > b.minX - 0.12 && x < b.maxX + 0.12 && z > b.minZ - 0.12 && z < b.maxZ + 0.12) h = b.maxY;
+        return;
+      }
       const top = superficie(st, x, z);
       if (top !== null && y >= top - 1.2 && top > h) h = top;
-    }
+    });
     return h;
   }
 
   // Parte de abajo más baja de una construcción por encima de la cabeza (que arrancó en `cabeza`), o Infinity.
   techoConstruido(x, z, cabeza) {
     let c = Infinity;
-    for (const st of this.structs.values()) {
-      if (st.type === 'pared') continue;
+    this.structsCerca(x, z, 0, (st) => {
+      if (st.type === 'pared') return;
       const top = superficie(st, x, z);
-      if (top === null) continue;
+      if (top === null) return;
       const abajo = top - DEBAJO[st.type];
       if (abajo >= cabeza - 0.05 && abajo < c) c = abajo;
-    }
+    });
     return c;
+  }
+
+  // Construcciones de las celdas que toca el cuadrado de lado 2r alrededor de (x, z).
+  structsCerca(x, z, r, fn) {
+    const i1 = Math.floor((x + r) / GRID), j1 = Math.floor((z + r) / GRID);
+    for (let i = Math.floor((x - r) / GRID); i <= i1; i++) for (let j = Math.floor((z - r) / GRID); j <= j1; j++) {
+      const l = this.celdas.get(`${i},${j}`);
+      if (l) for (const s of l) fn(s);
+    }
+  }
+
+  // Lo más alto que se puede pisar en (x, z) entre las alturas y0 e y1 (para trepar), o null. El terreno no cuenta.
+  bordeEntre(x, z, y0, y1) {
+    let h = this.sol.ground(x, z, y1 - STEP);
+    for (const d of this.dinamicos) { const t = sueloAuto(d, x, z, y1); if (t <= y1 && t > h) h = t; }
+    if (this.structs.size) this.structsCerca(x, z, 0.3, (st) => {
+      if (st.type === 'pared') {
+        for (const b of st.boxes) if (b.maxY > h && b.maxY <= y1 && x > b.minX - 0.12 && x < b.maxX + 0.12 && z > b.minZ - 0.12 && z < b.maxZ + 0.12) h = b.maxY;
+        return;
+      }
+      const t = superficie(st, x, z);
+      if (t !== null && t <= y1 && t > h) h = t;
+    });
+    return h >= y0 && h > this.terrainHeight(x, z) + 0.3 ? h : null;
   }
 
   ceilingHeight(x, z, feet) { return this.sol.ceiling(x, z, feet); }
@@ -704,6 +757,7 @@ export class World {
     this.buildTrees(scene);
     this.buildPlants(scene);
     this.buildRocks(scene);
+    this.pasto = new Pasto(scene, this);
     this.buildChests(scene);
     this.buildSigns(scene);
     // Lo que no se mueve nunca (terreno, agua, calles, casas, árboles, carteles): se calcula su matriz una vez y
@@ -714,7 +768,7 @@ export class World {
       if (antes.has(o) || !(o.isMesh || o.isLine || o.isPoints) || o.children.length || this.chestMeshes?.includes(o)) continue;
       o.updateMatrix(); o.updateMatrixWorld(true);
       o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false;
-      this.estaticos.push(o);
+      if (!o.userData.dinamica) this.estaticos.push(o); // lo de cerca lo prende y apaga actualizarVista
     }
   }
 
@@ -746,47 +800,96 @@ export class World {
     return c;
   }
 
+  // Libera la memoria de la placa de lo que armó build() (partida nueva en la misma sala). Los cofres son
+  // modelos compartidos y se quedan.
+  liberar() {
+    for (const o of this.estaticos || []) {
+      o.geometry.dispose();
+      if (o.isInstancedMesh) o.dispose();
+      for (const m of [].concat(o.material)) { m.map?.dispose(); m.dispose(); }
+    }
+    this.htex?.dispose();
+    this.pasto?.liberar();
+    olvidarSuelos(); olvidarVegetacion();
+  }
+
+  // Color de base (rgb en c) y pesos de las capas del suelo en un vértice: [arena, tierra, roca, nieve]. El shader
+  // (terreno.js) corre el borde de cada capa con ruido, así ninguna termina en triángulos.
+  capasSuelo(x, z, y, slope, c) {
+    const n = this.noise(x / 9, z / 9) * 0.5 + 0.5, n2 = this.noise(x / 46 + 13, z / 46 - 5) * 0.5 + 0.5;
+    const bio = this.biome(x, z, y);
+    const road = this.gridVal(this.roadDist, x, z), river = this.gridVal(this.riverDist, x, z);
+    const seco = 1 - smoothstep(0.15, 0.45, bio.sw);
+    c.copy(COL.pasto).lerp(COL.pasto2, n * 0.55 + n2 * 0.45);
+    if (bio.sw > 0) c.lerp(COL.barro, smoothstep(0.15, 0.6, bio.sw) * (0.55 + n * 0.45));
+    if (y > 24) c.lerp(COL.alpino, smoothstep(24, 60, y) * 0.55);
+    if (bio.quarry > 0) c.lerp(n > 0.5 ? COL.redrock : COL.redrock2, smoothstep(0.1, 0.16, bio.quarry));
+    let arena = Math.max((1 - smoothstep(1.2, 3.3, y)) * seco, smoothstep(0.15, 0.75, bio.des));
+    let tierra = Math.max((1 - smoothstep(-0.6, 2.6, road)) * 0.62, (1 - smoothstep(4, 9, river)) * 0.8 * seco, smoothstep(0, 0.06, bio.quarry) * 0.95);
+    let roca = Math.max(smoothstep(0.1, 0.24, bio.quarry) * 0.85, smoothstep(0.3, 0.55, slope));
+    let nieve = bio.snow;
+    if (nieve > 0) {
+      const r = this.noise(x / 22 + 7, z / 22 - 4);
+      const lejos = smoothstep(0, 25, Math.min(...this.pois.map((t) => Math.hypot(t.x - x, t.z - z) - t.r)));
+      const asoma = smoothstep(0.17, 0.25, r) * lejos;
+      roca = Math.max(roca, asoma * 0.9); nieve *= 1 - asoma * 0.75;
+      tierra *= 1 - bio.snow * 0.7;
+    }
+    return [arena, tierra, roca, nieve];
+  }
+
   // El terreno va en trozos de TROZO_TERRENO celdas por lado (200 m): three.js descarta los que quedan fuera de la
-  // pantalla y calidad.js los que quedan más lejos que la distancia de dibujo (antes era una sola malla de 180 mil
-  // triángulos que se dibujaba entera aunque se mirara al piso). Los bordes de los trozos comparten los mismos
-  // vértices: no quedan rendijas. terrainColors guarda los colores en el orden de siempre (celda por celda, 6 vértices)
-  // para el mapa (mapaHud.js).
+  // pantalla y calidad.js los que quedan más lejos que la distancia de dibujo. Los bordes de los trozos comparten los
+  // mismos vértices y las normales salen de la grilla entera: no quedan rendijas ni uniones a la vista. La diagonal de
+  // cada celda es la misma que usan terrainHeight y rayTerrain. terrainColors guarda los colores en el orden de siempre
+  // (celda por celda, 6 vértices) para el mapa (mapaHud.js).
   buildTerrain(scene) {
-    const N = this.res + 1;
-    const half = this.size / 2;
+    const N = this.N, H = this.heights, cell = this.cell, half = this.size / 2;
     const T = TROZO_TERRENO, nt = Math.ceil(this.res / T);
-    const trozos = Array.from({ length: nt * nt }, () => ({ p: [], c: [] }));
+    const at = (i, j) => H[Math.min(N - 1, Math.max(0, j)) * N + Math.min(N - 1, Math.max(0, i))];
+    const nor = new Float32Array(N * N * 3), col = new Float32Array(N * N * 3), peso = new Uint8Array(N * N * 4);
+    const c = new THREE.Color(), nv = new THREE.Vector3();
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const k = j * N + i;
+      nv.set(at(i - 1, j) - at(i + 1, j), cell * 2, at(i, j - 1) - at(i, j + 1)).normalize();
+      nor[k * 3] = nv.x; nor[k * 3 + 1] = nv.y; nor[k * 3 + 2] = nv.z;
+      const w = this.capasSuelo(-half + i * cell, -half + j * cell, H[k], 1 - nv.y, c);
+      col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
+      for (let q = 0; q < 4; q++) peso[k * 4 + q] = Math.round(Math.min(1, Math.max(0, w[q])) * 255);
+    }
+    // colores para el mapa (un color por triángulo)
     this.terrainColors = new Float32Array(this.res * this.res * 18);
-    const c = new THREE.Color();
-    const v = (i, j) => [-half + i * this.cell, this.heights[j * N + i], -half + j * this.cell];
-    const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nrm = new THREE.Vector3();
-    let k = 0;
-    for (let j = 0; j < this.res; j++) {
-      for (let i = 0; i < this.res; i++) {
-        const tz = trozos[Math.floor(j / T) * nt + Math.floor(i / T)];
-        const a = v(i, j), b = v(i + 1, j), d = v(i, j + 1), e = v(i + 1, j + 1);
-        for (const tri of [[a, d, b], [d, e, b]]) {
-          const y = (tri[0][1] + tri[1][1] + tri[2][1]) / 3;
-          e1.set(tri[1][0] - tri[0][0], tri[1][1] - tri[0][1], tri[1][2] - tri[0][2]);
-          e2.set(tri[2][0] - tri[0][0], tri[2][1] - tri[0][1], tri[2][2] - tri[0][2]);
-          nrm.crossVectors(e1, e2).normalize();
-          const cx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3, cz = (tri[0][2] + tri[1][2] + tri[2][2]) / 3;
-          this.terrainColor(cx, cz, y, 1 - Math.abs(nrm.y), c);
-          for (const p of tri) {
-            tz.p.push(...p); tz.c.push(c.r, c.g, c.b);
-            this.terrainColors[k++] = c.r; this.terrainColors[k++] = c.g; this.terrainColors[k++] = c.b;
-          }
-        }
+    let o = 0;
+    for (let j = 0; j < this.res; j++) for (let i = 0; i < this.res; i++) {
+      const x = -half + i * cell, z = -half + j * cell, a = at(i, j), b = at(i + 1, j), d = at(i, j + 1), e = at(i + 1, j + 1);
+      // la normal de cada triángulo: (-dh/dx, 1, -dh/dz)
+      for (const [y, sx, sz, f] of [[(a + d + b) / 3, b - a, d - a, 1 / 3], [(d + e + b) / 3, e - d, e - b, 2 / 3]]) {
+        const slope = 1 - 1 / Math.hypot(sx / cell, 1, sz / cell);
+        this.terrainColor(x + cell * f, z + cell * f, y, slope, c);
+        for (let q = 0; q < 3; q++) { this.terrainColors[o++] = c.r; this.terrainColors[o++] = c.g; this.terrainColors[o++] = c.b; }
       }
     }
-    const mat = terrainDetail(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 }));
+    const M = T + 1, idx = new Uint16Array(T * T * 6);
+    for (let j = 0, q = 0; j < T; j++) for (let i = 0; i < T; i++) {
+      const a = j * M + i, b = a + 1, d = a + M, e = d + 1;
+      idx.set([a, d, b, d, e, b], q); q += 6;
+    }
+    const indice = new THREE.BufferAttribute(idx, 1), mat = materialTerreno();
     this.terrenoTrozos = [];
-    for (const tz of trozos) {
-      if (!tz.p.length) continue;
+    for (let tj = 0; tj < nt; tj++) for (let ti = 0; ti < nt; ti++) {
+      const P = new Float32Array(M * M * 3), Q = new Float32Array(M * M * 3), C = new Float32Array(M * M * 3), W = new Uint8Array(M * M * 4);
+      for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
+        const gi = ti * T + i, gj = tj * T + j, k = gj * N + gi, v = j * M + i;
+        P[v * 3] = -half + gi * cell; P[v * 3 + 1] = H[k]; P[v * 3 + 2] = -half + gj * cell;
+        for (let q = 0; q < 3; q++) { Q[v * 3 + q] = nor[k * 3 + q]; C[v * 3 + q] = col[k * 3 + q]; }
+        for (let q = 0; q < 4; q++) W[v * 4 + q] = peso[k * 4 + q];
+      }
       const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(tz.p, 3));
-      geo.setAttribute('color', new THREE.Float32BufferAttribute(tz.c, 3));
-      geo.computeVertexNormals();
+      geo.setIndex(indice);
+      geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(Q, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(C, 3));
+      geo.setAttribute('peso', new THREE.BufferAttribute(W, 4, true));
       geo.computeBoundingSphere();
       const mesh = new THREE.Mesh(geo, mat);
       mesh.receiveShadow = true;
@@ -798,7 +901,6 @@ export class World {
   buildWater(scene) {
     const geo = new THREE.PlaneGeometry(this.size * 6, this.size * 6, 1, 1);
     geo.rotateX(-Math.PI / 2);
-    const mat = new THREE.MeshStandardMaterial({ color: '#2a9fd6', transparent: true, opacity: 0.82, roughness: 0.14, metalness: 0.05 });
     // Profundidad (R) y ciénaga (G) por vértice de la grilla: color según profundidad y espuma en la orilla.
     const N = this.N, data = new Uint8Array(N * N * 4), half = this.size / 2;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -809,29 +911,51 @@ export class World {
     }
     const htex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat);
     htex.magFilter = THREE.LinearFilter; htex.minFilter = THREE.LinearFilter; htex.needsUpdate = true;
-    const time = { value: 0 };
-    aguaShader(mat, { time, htex, half, cell: this.cell, N, mar: true });
-    this.water = new THREE.Mesh(geo, mat);
+    this.htex = htex;
+    this.water = new THREE.Mesh(geo, materialMar({ htex, half, cell: this.cell, N }));
     this.water.position.y = SEA_LEVEL;
-    this.water.onBeforeRender = () => { time.value = performance.now() / 1000; };
     scene.add(this.water);
-    // río: cinta de agua siguiendo el cauce
-    const { path, water } = this.river;
-    const pos = [];
-    for (let i = 0; i < path.length - 1; i++) {
-      const [ax, az] = path[i], [bx, bz] = path[i + 1];
-      const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L, w = RIO.w * 0.62;
-      const ya = Math.max(water[i], 0.05), yb = Math.max(water[i + 1], 0.05);
-      const p0 = [ax + nx * w, ya, az + nz * w], p1 = [ax - nx * w, ya, az - nz * w], p2 = [bx - nx * w, yb, bz - nz * w], p3 = [bx + nx * w, yb, bz + nz * w];
-      pos.push(...p0, ...p1, ...p2, ...p0, ...p2, ...p3);
-    }
+    const { pos, rio, idx } = this.cintaRio();
     const rg = new THREE.BufferGeometry();
+    rg.setIndex(idx);
     rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    rg.computeVertexNormals();
-    const rmat = new THREE.MeshStandardMaterial({ color: '#45b6e3', transparent: true, opacity: 0.8, roughness: 0.12, side: THREE.DoubleSide });
-    aguaShader(rmat, { time, mar: false });
-    const rm = new THREE.Mesh(rg, rmat);
-    scene.add(rm);
+    rg.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+    rg.setAttribute('rio', new THREE.Float32BufferAttribute(rio, 4));
+    scene.add(new THREE.Mesh(rg, materialRio()));
+  }
+
+  // Agua del río (sin escena, para poder probarla): en cada punto del cauce el nivel queda por debajo de la orilla más
+  // baja y la cinta se abre a cada lado hasta donde toca el terreno, así nunca queda agua colgando en el aire.
+  // rio = [profundidad, metros a lo largo, de lado a lado (m), cuánto falta para la desembocadura (0 a 1)].
+  cintaRio() {
+    const { path, water } = this.river, n = path.length, MAX = RIO.w * 0.5 + 9, PASO = 0.5;
+    const dir = path.map((_, i) => {
+      const [ax, az] = path[Math.max(0, i - 2)], [bx, bz] = path[Math.min(n - 1, i + 2)], L = Math.hypot(bx - ax, bz - az) || 1;
+      return [-(bz - az) / L, (bx - ax) / L];
+    });
+    const alt = (i, s) => this.terrainHeight(path[i][0] + dir[i][0] * s, path[i][1] + dir[i][1] * s);
+    const nivel = path.map((_, i) => {
+      let a = -1e9, b = -1e9;
+      for (let s = 1; s <= MAX; s += PASO) { a = Math.max(a, alt(i, s)); b = Math.max(b, alt(i, -s)); }
+      return Math.max(0.03, alt(i, 0) + 0.12, Math.min(water[i], a - 0.12, b - 0.12));
+    });
+    for (let i = 1; i < n; i++) nivel[i] = Math.min(nivel[i], nivel[i - 1]); // el agua no sube
+    const suave = nivel.map((v, i) => Math.min(v, ((nivel[i - 1] ?? v) + v + (nivel[i + 1] ?? v)) / 3));
+    const pos = [], rio = [], idx = [], K = 8; // K tiras a lo ancho
+    let largo = 0;
+    for (let i = 0; i < n; i++) {
+      if (i) largo += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
+      const y = suave[i];
+      const orilla = (lado) => { let s = 0.5; while (s < MAX && alt(i, s * lado) < y) s += PASO; return Math.min(MAX, s + 0.25) * lado; };
+      const s0 = orilla(-1), s1 = orilla(1), fin = Math.min(1, (n - 1 - i) / 14);
+      for (let k = 0; k <= K; k++) {
+        const s = s0 + ((s1 - s0) * k) / K, x = path[i][0] + dir[i][0] * s, z = path[i][1] + dir[i][1] * s;
+        pos.push(x, y, z);
+        rio.push(k === 0 || k === K ? 0 : Math.max(0, y - this.terrainHeight(x, z)), largo, s, fin);
+        if (i && k) { const v = i * (K + 1) + k, u = v - K - 1; idx.push(u - 1, u, v, u - 1, v, v - 1); }
+      }
+    }
+    return { pos, rio, idx, nivel: suave };
   }
 
   // ¿El punto está sobre el tablero de un puente? (ahí no se dibuja la calle: el tablero la reemplaza)
@@ -895,8 +1019,8 @@ export class World {
   // Triángulos de las calles (sin Three.js, para poder probarlos): pos = [x,y,z,...] y mat = material de cada triángulo.
   trisCalles() {
     if (this._tris) return this._tris;
-    const pos = [], mat = [];
-    const tri = (m, ...ps) => { for (const p of ps) pos.push(...p); mat.push(m); };
+    const pos = [], mat = [], via = []; // via: por vértice, de lado a lado (-1..1) y medio ancho (m), para el shader
+    const tri = (m, ...ps) => { for (const p of ps) { pos.push(p[0], p[1], p[2]); via.push(p[3] ?? 0, p[4] ?? 1); } mat.push(m); };
     this.ribbons.forEach((rb) => {
       const off = rb.off;
       const pts = rb.pts;
@@ -914,7 +1038,7 @@ export class World {
         const L = Math.hypot(dx, dz) || 1;
         dx /= L; dz /= L;
         const x = ax + (bx - ax) * t - dz * s, z = az + (bz - az) * t + dx * s;
-        return [x, this.terrainHeight(x, z) + off, z];
+        return [x, this.terrainHeight(x, z) + off, z, s / (rb.w / 2), rb.w / 2];
       };
       for (let i = 0; i < pts.length - 1; i++) {
         const w = rb.w / 2;
@@ -946,9 +1070,9 @@ export class World {
     for (const q of this.discosCalles()) {
       const seg = Math.max(14, Math.min(48, Math.ceil((q.r * Math.PI * 2) / 1.5))), rings = Math.max(1, Math.ceil(q.r / 1.5));
       const at = (k, j) => {
-        if (k === 0) return [q.x, this.terrainHeight(q.x, q.z) + q.off, q.z];
+        if (k === 0) return [q.x, this.terrainHeight(q.x, q.z) + q.off, q.z, 0, q.r];
         const a = (j / seg) * Math.PI * 2, rr = (q.r * k) / rings, x = q.x + Math.cos(a) * rr, z = q.z + Math.sin(a) * rr;
-        return [x, this.terrainHeight(x, z) + q.off, z];
+        return [x, this.terrainHeight(x, z) + q.off, z, k / rings, q.r];
       };
       for (let k = 0; k < rings; k++) for (let j = 0; j < seg; j++) {
         const p0 = at(k, j), p1 = at(k, j + 1), p2 = at(k + 1, j + 1), p3 = at(k + 1, j);
@@ -956,24 +1080,48 @@ export class World {
         else { tri(q.m, p0, p1, p2); tri(q.m, p0, p2, p3); }
       }
     }
-    return (this._tris = { pos, mat });
+    return (this._tris = { pos, mat, via });
   }
 
+  // Calles en trozos de 200 m (los mismos que el terreno), para no dibujar todas las de la isla en cada cuadro.
   buildRoads(scene) {
-    const { pos, mat } = this.trisCalles();
-    const col = [], cache = {};
-    const c = new THREE.Color();
-    for (const m of mat) {
-      if (!cache[m]) { c.set(m === 'linea' ? '#f2efe6' : CALLE_COLOR[m] || '#888'); cache[m] = [c.r, c.g, c.b]; }
-      for (let k = 0; k < 3; k++) col.push(...cache[m]);
+    const { pos, mat, via } = this.trisCalles();
+    const trozos = new Map(), cache = {}, c = new THREE.Color(), T = TROZO_TERRENO * this.cell;
+    for (let t = 0; t < mat.length; t++) {
+      const m = mat[t], o = t * 9, k = `${Math.floor(pos[o] / T)},${Math.floor(pos[o + 2] / T)}`;
+      if (!cache[m]) { c.set(m === 'linea' ? '#f7f1df' : CALLE_COLOR[m] || '#888'); cache[m] = [c.r, c.g, c.b]; }
+      if (!trozos.has(k)) trozos.set(k, { p: [], c: [], v: [] });
+      const tz = trozos.get(k);
+      // todas las caras para arriba: la normal de una cinta puede salir para abajo y quedaría a oscuras
+      const e1x = pos[o + 3] - pos[o], e1z = pos[o + 5] - pos[o + 2], e2x = pos[o + 6] - pos[o], e2z = pos[o + 8] - pos[o + 2];
+      for (const q of e1z * e2x - e1x * e2z > 0 ? [0, 1, 2] : [0, 2, 1]) {
+        tz.p.push(pos[o + q * 3], pos[o + q * 3 + 1], pos[o + q * 3 + 2]);
+        tz.c.push(...cache[m]);
+        tz.v.push(via[(t * 3 + q) * 2], 0, VIA[m] ?? 2, via[(t * 3 + q) * 2 + 1]);
+      }
     }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    g.computeVertexNormals();
-    const m = new THREE.Mesh(g, terrainDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide })));
-    m.receiveShadow = true;
-    scene.add(m);
+    const material = materialCalles();
+    this.callesTrozos = [];
+    for (const tz of trozos.values()) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(tz.p, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(tz.c, 3));
+      g.setAttribute('via', new THREE.Float32BufferAttribute(tz.v, 4));
+      const nn = new Float32Array(tz.p.length), nv = new THREE.Vector3();
+      for (let i = 0; i < nn.length; i += 3) { this.normalSuelo(tz.p[i], tz.p[i + 2], nv); nn[i] = nv.x; nn[i + 1] = nv.y; nn[i + 2] = nv.z; }
+      g.setAttribute('normal', new THREE.BufferAttribute(nn, 3));
+      g.computeBoundingSphere();
+      const m = new THREE.Mesh(g, material);
+      m.receiveShadow = true;
+      scene.add(m);
+      this.callesTrozos.push(m);
+    }
+  }
+
+  // Normal suave del terreno en un punto.
+  normalSuelo(x, z, out) {
+    const d = this.cell * 0.75;
+    return out.set(this.terrainHeight(x - d, z) - this.terrainHeight(x + d, z), d * 2, this.terrainHeight(x, z - d) - this.terrainHeight(x, z + d)).normalize();
   }
 
   buildStructures(scene) {
@@ -1024,151 +1172,167 @@ export class World {
   }
 
   // Carteles (nombres de pueblos e indicadores de caminos): texto dibujado en un canvas, en las dos caras.
+  // Textos de carteles, indicadores y negocios: todos en una sola imagen y una sola malla (una llamada de dibujo).
   buildSigns(scene) {
-    if (typeof document === 'undefined') return;
-    const tex = (g, flip) => {
-      const cv = document.createElement('canvas');
-      cv.width = 512; cv.height = Math.max(64, Math.round((512 * g.h) / g.w));
-      const ctx = cv.getContext('2d');
-      ctx.fillStyle = g.color; ctx.fillRect(0, 0, cv.width, cv.height);
-      ctx.strokeStyle = g.ink; ctx.globalAlpha = 0.85; ctx.lineWidth = Math.max(4, cv.height * 0.05);
-      ctx.strokeRect(ctx.lineWidth, ctx.lineWidth, cv.width - ctx.lineWidth * 2, cv.height - ctx.lineWidth * 2);
-      ctx.globalAlpha = 1; ctx.fillStyle = g.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      let text = g.text;
-      if (g.dir) text = flip ? `◀  ${text}` : `${text}  ▶`;
-      let fs = Math.round(cv.height * 0.55);
-      ctx.font = `bold ${fs}px system-ui, sans-serif`;
-      while (ctx.measureText(text).width > cv.width - 50 && fs > 14) { fs -= 2; ctx.font = `bold ${fs}px system-ui, sans-serif`; }
-      ctx.fillText(text, cv.width / 2, cv.height / 2 + fs * 0.06);
-      const t = new THREE.CanvasTexture(cv);
-      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-      return t;
-    };
+    this.carteles = null;
+    if (typeof document === 'undefined' || !this.signs.length) return;
+    const ANCHO = 2048, CW = 340, M = 4, celdas = new Map(), caras = [];
     for (const g of this.signs) {
       const ang = ((g.r + (g.face || 0)) * Math.PI) / 2;
       const nx = Math.sin(ang), nz = Math.cos(ang); // normal de la cara del frente
       // ¿la flecha del frente apunta a la derecha? (derecha de quien mira el frente = (cos, -sin))
       let right = true;
       if (g.dir) { const [wx, wz] = rot2(g.dir[0], g.dir[1], g.r); right = wx * Math.cos(ang) - wz * Math.sin(ang) > 0; }
-      for (const side of [1, -1]) {
+      for (const side of g.una ? [1] : [1, -1]) {
         const flip = g.dir ? (side === 1 ? !right : right) : false;
-        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(g.w, g.h), new THREE.MeshStandardMaterial({ map: tex(g, flip), roughness: 0.8 }));
-        mesh.position.set(g.x + nx * (g.d + 0.01) * side, g.y - g.h / 2, g.z + nz * (g.d + 0.01) * side);
-        mesh.rotation.y = ang + (side === 1 ? 0 : Math.PI);
-        scene.add(mesh);
+        const text = g.dir ? (flip ? `◀  ${g.text}` : `${g.text}  ▶`) : g.text;
+        const h = Math.max(40, Math.round((CW * g.h) / g.w)), k = [text, g.color, g.ink, h].join('|');
+        if (!celdas.has(k)) celdas.set(k, { text, h, color: g.color, ink: g.ink });
+        caras.push({ g, k, x: g.x + nx * (g.d + 0.01) * side, y: g.y - g.h / 2, z: g.z + nz * (g.d + 0.01) * side, nx: nx * side, nz: nz * side });
       }
     }
+    // se acomodan en filas, de la más alta a la más baja
+    let fx = 0, fy = 0, fila = 0;
+    for (const c of [...celdas.values()].sort((p, q) => q.h - p.h)) {
+      if (fx + CW > ANCHO) { fx = 0; fy += fila + M; fila = 0; }
+      c.x = fx; c.y = fy; fx += CW + 1; fila = Math.max(fila, c.h);
+    }
+    const cv = document.createElement('canvas');
+    cv.width = ANCHO; cv.height = Math.ceil((fy + fila) / 64) * 64;
+    const ctx = cv.getContext('2d');
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const c of celdas.values()) {
+      ctx.fillStyle = c.color; ctx.fillRect(c.x, c.y, CW, c.h);
+      ctx.strokeStyle = c.ink; ctx.globalAlpha = 0.85; ctx.lineWidth = Math.max(3, c.h * 0.05);
+      ctx.strokeRect(c.x + ctx.lineWidth * 1.3, c.y + ctx.lineWidth * 1.3, CW - ctx.lineWidth * 2.6, c.h - ctx.lineWidth * 2.6);
+      ctx.globalAlpha = 1; ctx.fillStyle = c.ink;
+      let fs = Math.round(c.h * 0.58);
+      const letra = () => { ctx.font = `bold ${fs}px system-ui, sans-serif`; };
+      for (letra(); ctx.measureText(c.text).width > CW - 34 && fs > 10; letra()) fs -= 1;
+      ctx.fillText(c.text, c.x + CW / 2, c.y + c.h / 2 + fs * 0.06);
+    }
+    const pos = [], nor = [], uv = [], idx = [], deCartel = new Map();
+    caras.forEach((q, i) => {
+      const c = celdas.get(q.k), rx = q.nz, rz = -q.nx, w = q.g.w / 2, h = q.g.h / 2; // (rx, rz) = derecha de quien lo mira
+      for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        pos.push(q.x + rx * w * a, q.y + h * b, q.z + rz * w * a); nor.push(q.nx, 0, q.nz);
+        uv.push((c.x + (a > 0 ? CW - 1 : 1)) / ANCHO, 1 - (c.y + (b > 0 ? 1 : c.h - 1)) / cv.height);
+      }
+      idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+      if (q.g.pz >= 0) { if (!deCartel.has(q.g.pz)) deCartel.set(q.g.pz, []); deCartel.get(q.g.pz).push(i); }
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: t }));
+    mesh.name = 'carteles';
+    this.carteles = { mesh, deCartel };
+    scene.add(mesh);
   }
 
+  // Saca el texto de los carteles que estaban en una pieza rota.
+  ocultarCarteles(id) {
+    const lista = this.carteles?.deCartel.get(id);
+    if (!lista) return;
+    const p = this.carteles.mesh.geometry.attributes.position;
+    for (const i of lista) for (let k = 0; k < 4; k++) p.setXYZ(i * 4 + k, 0, -500, 0);
+    p.needsUpdate = true;
+  }
+
+  // Árboles (vegetacion.js): la especie, el color y la nieve salen del lugar. `bosque` los dibuja con dos detalles y
+  // aparte van las mallas de choque, invisibles, con las que se tiran los rayos del pico y los disparos.
   buildTrees(scene) {
-    const trunkGeo = new THREE.CylinderGeometry(0.25, 0.4, 3, 6);
-    trunkGeo.translate(0, 1.5, 0);
-    const pineGeo = mergeCones([[2.6, 3.4, 3.2], [2.0, 3.0, 5.0], [1.3, 2.6, 6.6]]);
-    const roundGeo = new THREE.IcosahedronGeometry(2.4, 0);
-    roundGeo.translate(0, 4.6, 0);
-    let trunkMat = new THREE.MeshStandardMaterial({ color: '#7a5233', flatShading: true });
-    let pineMat = new THREE.MeshStandardMaterial({ color: '#2f7a3b', flatShading: true });
-    let roundMat = new THREE.MeshStandardMaterial({ color: '#59a83c', flatShading: true });
-    let trunkGeoG = trunkGeo, pineGeoG = pineGeo, roundGeoG = roundGeo;
-    const pino = MODEL.baked?.('pino'), arbol = MODEL.baked?.('arbol');
-    if (pino && arbol) {
-      const by = (parts, n) => parts.find((p) => p.name === n);
-      ({ geometry: pineGeoG, material: pineMat } = by(pino, 'HojasPino'));
-      ({ geometry: roundGeoG, material: roundMat } = by(arbol, 'HojasArbol'));
-      ({ geometry: trunkGeoG, material: trunkMat } = by(arbol, 'TroncoArbol'));
-    }
-    // Por zonas (ZONA_INST): cada zona tiene sus propias mallas instanciadas, así la cámara y la sombra del sol (que
-    // cubre 140 m) descartan las zonas que no ven en vez de dibujar los 1300 árboles de la isla en cada pasada.
-    const list = this.trees;
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3(), eu = new THREE.Euler();
-    const tint = new THREE.Color();
-    const colores = list.map((t) => {
-      const bio = this.biome(t.x, t.z, t.y);
-      tint.setRGB(1, 1, 1).lerp(new THREE.Color(bio.snow > 0.3 ? '#dfe9ee' : bio.sw > 0.3 ? '#a8b070' : '#ffffff'), Math.max(bio.snow, bio.sw) * 0.8);
-      tint.offsetHSL((this.noise(t.x / 60, t.z / 60)) * 0.03, 0, (this.noise(t.z / 25, t.x / 25)) * 0.08);
-      return tint.clone();
-    });
-    list.forEach((t) => {
+    this.instancias = [];
+    this.bosque = null;
+    const lista = this.trees.map((t, i) => {
+      const bio = this.biome(t.x, t.z, t.y), esp = especieDe(t, bio, this.noise), cols = ESPECIES[esp].colores;
       q.setFromEuler(eu.set(0, t.r, 0));
       sc.set(t.s * (t.sxz || 1), t.s * (t.sy || 1), t.s * (t.sxz || 1));
-      p.set(t.x, t.y - 0.2, t.z);
+      // el tronco baja hasta el punto más bajo de su pie: en las laderas quedaba en el aire
+      const pie = Math.min(...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => this.terrainHeight(t.x + a * 0.45 * t.s, t.z + b * 0.45 * t.s)));
+      p.set(t.x, Math.max(t.y - 0.6, Math.min(t.y - 0.08, pie + 0.1)), t.z);
       t.matrix = m.compose(p, q, sc).clone();
+      const color = new THREE.Color(cols[Math.floor(Math.abs(Math.sin(t.x * 3.7 + t.z * 1.9)) * 997) % cols.length]);
+      color.offsetHSL(this.noise(t.x / 60, t.z / 60) * 0.025, 0, this.noise(t.z / 25, t.x / 25) * 0.05);
+      return { x: t.x, z: t.z, esp, matriz: t.matrix, color, nieve: smoothstep(0.15, 0.6, bio.snow), vivo: true };
     });
-    this.instancias = [];
-    for (const zona of porZona(list.map((t, i) => i), (i) => list[i])) {
-      const pinos = zona.filter((i) => list[i].pine), redondos = zona.filter((i) => !list[i].pine);
-      const tr = this.instanciar(scene, trunkGeoG, trunkMat, zona, (i) => list[i].matrix, null, { kind: 'tree', map: zona });
-      zona.forEach((i, k) => { list[i].tronco = [tr, k]; });
-      for (const [ids, geo, mat] of [[pinos, pineGeoG, pineMat], [redondos, roundGeoG, roundMat]]) {
-        if (!ids.length) continue;
-        const im = this.instanciar(scene, geo, mat, ids, (i) => list[i].matrix, (i) => colores[i], { kind: 'tree', map: ids });
-        ids.forEach((i, k) => { list[i].fol = [im, k]; });
+    this.bosque = new Bosque(scene, lista, { zona: ZONA_INST, tope: 90 });
+    this.instancias.push(...this.bosque.mallas);
+    this.choques(scene, 'tree', this.trees, (i) => (['pino', 'palmera', 'alamo'].includes(lista[i].esp) ? lista[i].esp : 'roble'), geoChoque);
+  }
+
+  // Mallas de choque instanciadas por zona y forma. Cada árbol o roca guarda en `hit` su [malla, instancia].
+  choques(scene, kind, lista, forma, armar) {
+    const mat = new THREE.MeshBasicMaterial({ visible: false }), geos = {};
+    for (const zona of porZona(lista.map((_, i) => i), (i) => lista[i])) {
+      const grupos = {};
+      for (const i of zona) (grupos[forma(i)] ||= []).push(i);
+      for (const [f, ids] of Object.entries(grupos)) {
+        const im = new THREE.InstancedMesh(geos[f] ||= armar(f), mat, ids.length);
+        ids.forEach((i, k) => { im.setMatrixAt(k, lista[i].matrix); lista[i].hit = [im, k]; });
+        im.computeBoundingSphere();
+        im.userData.harvest = { kind, map: ids };
+        this.solidMeshes.push(im);
+        scene.add(im);
       }
     }
   }
 
-  // Una InstancedMesh de una zona (sombra, choque de disparos y mapa de instancia -> índice del árbol o roca).
-  instanciar(scene, geo, mat, ids, matriz, color, harvest) {
+  // Arbustos (decorativos) y cactus del desierto.
+  buildPlants(scene) {
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3();
+    const seco = this.bushes.filter((b) => b.y > 0.2 && this.gridVal(this.riverDist, b.x, b.z) > 6.5); // sin arbustos hundidos en el río
+    const lista = seco.map((b) => {
+      const bio = this.biome(b.x, b.z, b.y), color = new THREE.Color(bio.sw > 0.3 ? '#8f9c4c' : bio.des > 0.3 ? '#a8a860' : '#5fa83e');
+      color.offsetHSL(this.noise(b.x / 40, b.z / 40) * 0.04, 0, this.noise(b.z / 15, b.x / 15) * 0.07);
+      const pie = Math.min(b.y, this.terrainHeight(b.x + b.s * 0.7, b.z), this.terrainHeight(b.x - b.s * 0.7, b.z), this.terrainHeight(b.x, b.z + b.s * 0.7), this.terrainHeight(b.x, b.z - b.s * 0.7));
+      m.compose(p.set(b.x, Math.max(b.y - 0.45 * b.s, pie) - 0.05, b.z), q.setFromEuler(e.set(0, b.r, 0)), s.set(b.s * 1.15, b.s * 1.1, b.s * 1.15));
+      const flor = bio.snow < 0.1 && this.noise(b.x / 55 - 8, b.z / 55 + 3) > 0.02;
+      return { x: b.x, z: b.z, esp: flor ? 'florido' : 'arbusto', matriz: m.clone(), color, nieve: smoothstep(0.1, 0.5, bio.snow), vivo: true };
+    });
+    this.matorral = new Bosque(scene, lista, { zona: ZONA_INST, tope: 80, sombra: false, hasta: 'arbustos' });
+    this.instancias.push(...this.matorral.mallas);
+    const mat = materialPlanta();
+    for (const v of [0, 1]) {
+      const ids = this.cacti.map((_, i) => i).filter((i) => i % 2 === v);
+      if (!ids.length) continue;
+      const geo = geoCactus(v), im = this.instanciar(scene, geo, mat, ids, (i) => { const c = this.cacti[i]; return m.compose(p.set(c.x, c.y - 0.1, c.z), q.setFromEuler(e.set(0, c.r, 0)), s.set(c.s, c.s, c.s)); });
+      geo.setAttribute('nieve', new THREE.InstancedBufferAttribute(new Float32Array(ids.length), 1));
+      this.solidMeshes.push(im); // frenan los disparos
+    }
+  }
+
+  // Una InstancedMesh con sombra.
+  instanciar(scene, geo, mat, ids, matriz, color) {
     const im = new THREE.InstancedMesh(geo, mat, ids.length);
     ids.forEach((i, k) => { im.setMatrixAt(k, matriz(i)); if (color) im.setColorAt(k, color(i)); });
     im.computeBoundingSphere();
-    if (harvest) { im.userData.harvest = harvest; this.solidMeshes.push(im); }
     im.castShadow = true; im.receiveShadow = true;
     scene.add(im);
     this.instancias.push(im);
     return im;
   }
 
-  // Arbustos (decorativos) y cactus del desierto.
-  buildPlants(scene) {
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3();
-    const bushGeo = new THREE.IcosahedronGeometry(1, 0);
-    bushGeo.scale(1.2, 0.8, 1.2); bushGeo.translate(0, 0.45, 0);
-    const bushMat = new THREE.MeshStandardMaterial({ color: '#5aa33c', flatShading: true, roughness: 0.9 });
-    const tint = new THREE.Color();
-    const mats = [], cols = [];
-    this.bushes.forEach((b, i) => {
-      mats[i] = m.compose(p.set(b.x, b.y - 0.15, b.z), q.setFromEuler(e.set(0, b.r, 0)), s.set(b.s, b.s, b.s)).clone();
-      const bio = this.biome(b.x, b.z, b.y);
-      cols[i] = tint.set(bio.sw > 0.3 ? '#9aa860' : '#ffffff').offsetHSL(this.noise(b.x / 40, b.z / 40) * 0.04, 0, this.noise(b.z / 15, b.x / 15) * 0.1).clone();
-    });
-    for (const zona of porZona(this.bushes.map((b, i) => i), (i) => this.bushes[i])) this.instanciar(scene, bushGeo, bushMat, zona, (i) => mats[i], (i) => cols[i], null);
-    // cactus: tronco + dos brazos
-    const L = new Lote();
-    const I = new THREE.Matrix4();
-    const parts = [
-      { t: 'cyl', x: 0, y: 0, z: 0, r: 0.38, r2: 0.32, h: 3.0, seg: 8, m: 'hoja' },
-      { t: 'sph', x: 0, y: 3.0, z: 0, r: 0.32, m: 'hoja', half: true, seg: 8, sy: 1 },
-      { t: 'tube', a: [0, 1.3, 0], b: [0.9, 1.3, 0], r: 0.22, m: 'hoja', seg: 6 },
-      { t: 'cyl', x: 0.9, y: 1.1, z: 0, r: 0.22, r2: 0.2, h: 1.1, seg: 6, m: 'hoja' },
-      { t: 'tube', a: [0, 1.9, 0], b: [-0.75, 1.9, 0], r: 0.2, m: 'hoja', seg: 6 },
-      { t: 'cyl', x: -0.75, y: 1.7, z: 0, r: 0.2, r2: 0.18, h: 0.9, seg: 6, m: 'hoja' },
-    ];
-    for (const c of this.cacti) {
-      I.compose(p.set(c.x, c.y - 0.1, c.z), q.setFromEuler(e.set(0, c.r, 0)), s.set(c.s, c.s, c.s));
-      for (const part of parts) L.part(part, I, 0);
-    }
-    for (const mesh of L.meshes(materialesMapa())) { scene.add(mesh); this.solidMeshes.push(mesh); }
-  }
-
+  // Rocas talladas en tres formas. Arriba tienen nieve en la montaña y musgo en el bosque.
   buildRocks(scene) {
-    let geo = new THREE.DodecahedronGeometry(1, 0);
-    geo.scale(1.3, 0.8, 1);
-    let mat = new THREE.MeshStandardMaterial({ color: '#9a958a', flatShading: true });
-    const roca = MODEL.baked?.('roca');
-    if (roca) ({ geometry: geo, material: mat } = roca[0]);
-    const m = new THREE.Matrix4();
-    const tint = new THREE.Color();
-    const cols = this.rocks.map((r) => {
-      m.compose(new THREE.Vector3(r.x, r.y, r.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(r.r, r.r * 2, 0)), new THREE.Vector3(r.s, r.s, r.s));
-      r.matrix = m.clone();
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3();
+    const lista = this.rocks.map((r, i) => {
+      // apoyada en el punto más bajo de su base, para que en las laderas no quede un lado en el aire
+      const R = r.s * 0.95, pie = Math.min(...[0, 1, 2, 3, 4, 5].map((k) => this.terrainHeight(r.x + Math.cos(k * 1.047) * R, r.z + Math.sin(k * 1.047) * R)));
+      const y = Math.max(r.y - r.s * 0.75, Math.min(r.y, pie + r.s * 0.3));
+      r.matrix = m.compose(p.set(r.x, y, r.z), q.setFromEuler(e.set(Math.sin(r.r * 5) * 0.16, r.r * 2, Math.cos(r.r * 3) * 0.16)), s.set(r.s, r.s, r.s)).clone();
       const bio = this.biome(r.x, r.z, r.y);
-      return tint.set('#ffffff').lerp(new THREE.Color('#d98a6a'), bio.quarry * 0.8).lerp(new THREE.Color('#e8d2a8'), bio.des * 0.6).clone();
+      const color = new THREE.Color('#a8a6a4').lerp(new THREE.Color('#b5593a'), bio.quarry * 0.8).lerp(new THREE.Color('#d9b583'), bio.des * 0.75).offsetHSL(0, 0, this.noise(r.x / 9, r.z / 9) * 0.08);
+      return { x: r.x, z: r.z, esp: `roca${i % 3}`, matriz: r.matrix, color, nieve: smoothstep(0.15, 0.6, bio.snow), vivo: true };
     });
-    for (const zona of porZona(this.rocks.map((r, i) => i), (i) => this.rocks[i])) {
-      const im = this.instanciar(scene, geo, mat, zona, (i) => this.rocks[i].matrix, (i) => cols[i], { kind: 'rock', map: zona });
-      zona.forEach((i, k) => { this.rocks[i].inst = [im, k]; });
-    }
+    this.pedregal = new Bosque(scene, lista, { zona: ZONA_INST, tope: 60, hojas: false });
+    this.instancias.push(...this.pedregal.mallas);
+    this.choques(scene, 'rock', this.rocks, (i) => i % 3, (v) => geoRoca(+v, true));
   }
 
   // Los cofres los arma loot.js (MODEL.cofre, lo inyectan main.js y mapa.html): modelo, aura y animación.
@@ -1226,30 +1390,37 @@ export class World {
   }
 
   destroyResource(kind, idx) {
-    const list = kind === 'tree' ? this.trees : this.rocks;
-    const r = list[idx];
+    const r = (kind === 'tree' ? this.trees : this.rocks)[idx];
     if (!r || !r.alive) return;
     r.alive = false;
     r.circle.top = -1e9; // ya no choca
     if (!this.scene) return;
-    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
-    for (const [mesh, k] of kind === 'tree' ? [r.tronco, r.fol] : [r.inst]) {
-      mesh.setMatrixAt(k, zero); mesh.instanceMatrix.needsUpdate = true;
-      mesh.computeBoundingSphere();
-    }
+    this.ponerRecurso(kind, idx, new THREE.Matrix4().makeScale(0, 0, 0), true);
   }
 
-  // Sacudón visual al pegarle con el pico.
+  // Cambia la matriz con la que se dibuja un árbol o una roca (choque: también la de los rayos).
+  ponerRecurso(kind, idx, matriz, choque = false) {
+    const r = (kind === 'tree' ? this.trees : this.rocks)[idx];
+    const B = kind === 'tree' ? this.bosque : this.pedregal, o = B.lista[idx];
+    o.matriz = matriz; o.vivo = r.alive; B.tocar(idx);
+    if (choque && r.hit) { const [mesh, k] = r.hit; mesh.setMatrixAt(k, matriz); mesh.instanceMatrix.needsUpdate = true; }
+  }
+
+  // Sacudón visual al pegarle con el pico: se achica y se inclina un instante.
   shakeResource(kind, idx) {
     const r = (kind === 'tree' ? this.trees : this.rocks)[idx];
     if (!r || !r.alive || !this.scene) return;
-    const meshes = kind === 'tree' ? [r.tronco, r.fol] : [r.inst];
-    const m = r.matrix.clone().multiply(new THREE.Matrix4().makeScale(0.93, 0.93, 0.93));
-    for (const [mesh, k] of meshes) { mesh.setMatrixAt(k, m); mesh.instanceMatrix.needsUpdate = true; }
-    setTimeout(() => {
-      if (!r.alive) return;
-      for (const [mesh, k] of meshes) { mesh.setMatrixAt(k, r.matrix); mesh.instanceMatrix.needsUpdate = true; }
-    }, 90);
+    this.ponerRecurso(kind, idx, r.matrix.clone().multiply(new THREE.Matrix4().makeRotationZ(0.035)).multiply(new THREE.Matrix4().makeScale(0.95, 0.95, 0.95)));
+    setTimeout(() => { if (r.alive) this.ponerRecurso(kind, idx, r.matrix); }, 90);
+  }
+
+  /** Una vez por cuadro (cliente): vegetación de cerca según la cámara. cerca = metros con el modelo completo. */
+  actualizarVista(cam, { arboles = 60, pasto = 60, jugador = null } = {}) {
+    this.bosque?.actualizar(cam, arboles);
+    if (jugador) this.bosque?.despejar(cam);
+    this.matorral?.actualizar(cam, arboles * 0.5);
+    this.pedregal?.actualizar(cam, arboles);
+    this.pasto?.actualizar(cam, pasto, jugador);
   }
 
   // ---------- Construcciones ----------
@@ -1259,6 +1430,8 @@ export class World {
     s.e = s.e || 0;
     s.boxes = cajasPieza(s);
     this.structs.set(s.key, s);
+    const c = `${s.i},${s.j}`;
+    if (this.celdas.has(c)) this.celdas.get(c).push(s); else this.celdas.set(c, [s]);
     if (this.scene) this.mallaStruct(s, s.crece || 0);
   }
 
@@ -1290,6 +1463,8 @@ export class World {
     const s = this.structs.get(key);
     if (!s) return;
     this.structs.delete(key);
+    const c = `${s.i},${s.j}`, l = this.celdas.get(c);
+    if (l.length > 1) l.splice(l.indexOf(s), 1); else this.celdas.delete(c);
     this.obras.delete(s);
     if (s.mesh) {
       this.scene.remove(s.mesh);
@@ -1318,16 +1493,17 @@ export class World {
       }
     }
     this.sol.push(pos, radius, height, choque && ((s, nx, nz) => s.pz >= 0 && choque({ pz: s.pz }, nx, nz)));
-    for (const s of this.structs.values()) {
-      if (!s.boxes) continue;
+    if (this.structs.size) this.structsCerca(pos.x, pos.z, radius + 0.3, (s) => {
       for (const b of s.boxes) {
+        // casi arriba de una pared (el final de una rampa que da contra ella): se pasa por encima
+        if (!choque && s.type === 'pared' && b.maxY - pos.y <= ESCALON_PARED) continue;
         if (!choque) { pushOut(pos, b, radius, height); continue; }
         const x = pos.x, z = pos.z;
         pushOut(pos, b, radius, height);
         const dx = pos.x - x, dz = pos.z - z, d = Math.hypot(dx, dz);
         if (d > 1e-9 && choque({ key: s.key }, dx / d, dz / d)) { pos.x = x; pos.z = z; }
       }
-    }
+    });
     for (const d of this.dinamicos) if (d !== ignorar) empujarDeAuto(d, pos, radius, height);
   }
 
@@ -1391,46 +1567,8 @@ export class World {
   }
 }
 
-// Agua con olitas (normales animadas) y, en el mar, color según profundidad y espuma en la orilla.
-function aguaShader(mat, { time, htex, half = 0, cell = 1, N = 1, mar }) {
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uTime = time;
-    if (mar) { sh.uniforms.uHeight = { value: htex }; sh.uniforms.uHalf = { value: half }; sh.uniforms.uCell = { value: cell }; sh.uniforms.uN = { value: N }; }
-    sh.vertexShader = 'varying vec3 vAgW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vAgW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    let head = 'varying vec3 vAgW;\nuniform float uTime;\n';
-    if (mar) head += 'uniform sampler2D uHeight; uniform float uHalf, uCell, uN;\n';
-    let col = '';
-    if (mar) col = `
-      vec2 wuv = ((vAgW.xz + uHalf) / uCell + 0.5) / uN;
-      float inside = step(0.0, wuv.x) * step(wuv.x, 1.0) * step(0.0, wuv.y) * step(wuv.y, 1.0);
-      vec4 hs = texture2D(uHeight, clamp(wuv, 0.0, 1.0));
-      float depth = mix(20.0, hs.r * 24.0 - 4.0, inside);
-      float swampW = hs.g * inside;
-      vec3 deep = vec3(0.012, 0.16, 0.42), shallow = vec3(0.07, 0.55, 0.62), murky = vec3(0.12, 0.2, 0.07);
-      vec3 wc = mix(shallow, deep, smoothstep(0.2, 10.0, depth));
-      wc = mix(wc, murky, swampW * 0.7);
-      float fN = sin(vAgW.x * 0.9 + uTime * 1.7) * sin(vAgW.z * 0.8 - uTime * 1.3) * 0.5 + 0.5;
-      float edge = 1.0 - smoothstep(0.0, 0.3 + 0.18 * sin(uTime * 0.9 + vAgW.x * 0.07 + vAgW.z * 0.05), depth);
-      float foam = clamp(edge * (0.6 + 0.4 * fN), 0.0, 1.0) * (1.0 - swampW);
-      diffuseColor.rgb = mix(wc, vec3(0.92, 0.96, 1.0), foam * 0.85);
-      diffuseColor.a = clamp(mix(0.6, 0.92, smoothstep(0.0, 6.0, depth)) + foam * 0.35, 0.0, 1.0);`;
-    sh.fragmentShader = head + sh.fragmentShader
-      .replace('#include <color_fragment>', '#include <color_fragment>' + col)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      {
-        vec2 p = vAgW.xz; float t = uTime;
-        float fade = 1.0 - smoothstep(50.0, 400.0, length(vViewPosition));
-        vec2 g = vec2(0.0);
-        g += vec2(0.31, 0.12) * cos(dot(p, vec2(0.31, 0.12)) + t * 1.5) * 0.32;
-        g += vec2(-0.11, 0.38) * cos(dot(p, vec2(-0.11, 0.38)) + t * 1.8) * 0.26;
-        g += (vec2(0.95, 0.62) * cos(dot(p, vec2(0.95, 0.62)) - t * 2.6) * 0.06 + vec2(-0.7, 1.15) * cos(dot(p, vec2(-0.7, 1.15)) + t * 3.0) * 0.05) * fade;
-        vec3 nW = normalize(vec3(-g.x, 1.0, -g.y));
-        normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);
-      }`);
-  };
-}
-
 const COL = {
+  pasto: new THREE.Color('#8cc152'), pasto2: new THREE.Color('#57a04a'), barro: new THREE.Color('#7d8443'), alpino: new THREE.Color('#8fae58'),
   sand: new THREE.Color('#e8d39a'), grass: new THREE.Color('#6cbf4b'), grass2: new THREE.Color('#58a83f'),
   rock: new THREE.Color('#8a8576'), rock2: new THREE.Color('#6f6c66'), snow: new THREE.Color('#f2f6fa'), snowsh: new THREE.Color('#cddbeb'), seabed: new THREE.Color('#c9b98a'),
   mud: new THREE.Color('#6f7a3e'), desert: new THREE.Color('#e3c78f'), desert2: new THREE.Color('#d6ae72'),
@@ -1495,22 +1633,6 @@ function catmull(pts, step) {
   }
   dense.push(pts[pts.length - 1]);
   return resample(dense, 0.5).filter((_, k, arr) => k % Math.round(step / 0.5) === 0 || k === arr.length - 1);
-}
-
-function mergeCones(defs) {
-  const geos = defs.map(([r, h, y]) => {
-    const g = new THREE.ConeGeometry(r, h, 7);
-    g.translate(0, y, 0);
-    return g.toNonIndexed();
-  });
-  const total = geos.reduce((s, g) => s + g.attributes.position.count, 0);
-  const pos = new Float32Array(total * 3);
-  let o = 0;
-  for (const g of geos) { pos.set(g.attributes.position.array, o); o += g.attributes.position.array.length; }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  out.computeVertexNormals();
-  return out;
 }
 
 function pushOut(pos, b, radius, height) {

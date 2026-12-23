@@ -45,7 +45,7 @@ await import(path.join(RAIZ, 'public/js/construir.js')).catch(() => {});
 
 // ---------- 2) Servidor ----------
 console.log('Servidor');
-const server = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
+const server = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, SF_PRUEBAS: '1', PORT: String(PORT) }, stdio: 'ignore' });
 process.on('exit', () => server.kill());
 await espera(900);
 const WebSocket = require(path.join(RAIZ, 'node_modules/ws'));
@@ -107,6 +107,7 @@ try {
   page.on('pageerror', (e) => errores.push(String(e)));
   await page.goto(`http://localhost:${PORT}/salto-final`);
   await page.waitForFunction(() => window.__game && !document.getElementById('btnCreate').disabled, null, { timeout: 120000 });
+  await page.evaluate(() => document.getElementById('lgInvitado')?.click()); // sin la ventana de crear cuenta (tapaba los clics)
   await page.fill('#name', 'Rafa');
   await page.evaluate(() => document.getElementById('btnCreate').click());
   await page.waitForFunction(() => !document.getElementById('lobby').classList.contains('hidden'), null, { timeout: 30000 });

@@ -18,7 +18,7 @@ let fallas = 0;
 const ok = (c, m) => { if (c) console.log('  ok ', m); else { fallas++; console.log('  MAL', m); } };
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const server = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
+const server = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, SF_PRUEBAS: '1', PORT: String(PORT) }, stdio: 'ignore' });
 process.on('exit', () => server.kill());
 await espera(800);
 
@@ -116,7 +116,7 @@ try {
   ok(barra.slots === 6 && barra.fotos === 6 && barra.cargadas === 6, `la barra tiene ${barra.fotos} fotos cargadas de ${barra.slots} lugares (pico + 5)`);
   ok(/rifle de asalto legendaria/i.test(barra.mano), `al costado de la barra dice lo que tenés en la mano: "${barra.mano}"`);
   ok(barra.nombresOcultos, 'los lugares con foto no tapan la foto con el nombre');
-  ok(barra.tamano && barra.tamano[0] >= 60 && barra.tamano[1] >= 35, `cada foto se ve a ${barra.tamano?.join('×')} px`);
+  ok(barra.tamano && barra.tamano[0] >= 50 && barra.tamano[1] >= 45, `cada foto se ve a ${barra.tamano?.join('×')} px`);
   if (CAPTURAS) {
     await page.evaluate(() => window.__ponerSlots());
     const caja = await page.locator('#inventario').boundingBox();

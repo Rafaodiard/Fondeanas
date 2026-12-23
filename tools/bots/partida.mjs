@@ -6,6 +6,7 @@ import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import path from 'path';
 import WebSocket from 'ws';
+import { abrir } from '../util_servidor.mjs';
 import { BOT_TOTALES, BOT_DIFICULTADES, totalValido, dificultadValida } from '../../public/js/opcionesBots.js';
 
 const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -15,7 +16,7 @@ if (!totalValido(total) || total === 0 || !dificultadValida(dif)) {
   process.exit(1);
 }
 const PORT = 3000 + Math.floor(Math.random() * 900) + 50;
-const srv = spawn(process.execPath, ['server.js'], { cwd: raiz, env: { ...process.env, PORT, SF_BOTS_HASTA_EL_FINAL: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
+const srv = spawn(process.execPath, ['server.js'], { cwd: raiz, env: { ...process.env, SF_PRUEBAS: '1', PORT, SF_BOTS_HASTA_EL_FINAL: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
 // SF_BOTS_DEBUG=1 muestra qué hace cada bot cada 10 s
 srv.stdout.on('data', (d) => { if (process.env.SF_BOTS_DEBUG) process.stdout.write(String(d).split('\n').filter((l) => l.startsWith('[bot]')).map((l) => l + '\n').join('')); });
 let errores = '';
@@ -30,7 +31,9 @@ const st = { bailes: new Set(), baileAjeno: null, saltos: 0, aterrizan: new Set(
 const t0 = Date.now();
 let fin = null, miId = null;
 ws.on('message', (raw) => {
-  const m = JSON.parse(raw);
+  for (const m of abrir(JSON.parse(raw), miId)) recibir(m);
+});
+function recibir(m) {
   if (m.t === 'welcome') { miId = m.id; send({ t: 'bots', total, dif }); }
   if (m.t === 'room' && m.room.phase === 'lobby' && m.room.bots.total === total && !st.empezo) { st.empezo = true; send({ t: 'start' }); }
   if (m.t === 'matchStart') {
@@ -58,7 +61,7 @@ ws.on('message', (raw) => {
     st.muertes.push([((Date.now() - t0) / 1000).toFixed(0), st.bots.get(m.id)?.name || 'yo', m.by ? st.bots.get(m.by)?.name || 'yo' : '-', m.cause]);
   }
   if (m.t === 'matchEnd') { st.ganador = m.winner ? st.bots.get(m.winner)?.name : null; fin = Date.now(); }
-});
+}
 // el espectador se queda quieto lejos, en el agua, para no meterse en la pelea
 const lejos = setInterval(() => send({ t: 'state', p: [1100, -1.3, 1100], r: 0, s: 'ground' }), 500);
 

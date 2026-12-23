@@ -9,9 +9,10 @@ import { WebSocketServer } from 'ws';
 import { World } from './public/js/world.js';
 import {
   WEAPONS, CONSUMABLES, AMMO, MATERIALS, BUILD_COST, MAX_MATS, PICKAXE, PUNTO_DEBIL, SLOTS, GRID, DIRS, CHEST_HOLD, RECOGER_SOLO, seRecogeSolo,
-  randomWeapon, randomConsumable, randomAmmo, weaponDamage, weaponReload, structKey,
+  randomWeapon, randomConsumable, randomAmmo, randomMat, weaponDamage, danioTiro, weaponReload, porCartucho, CARTUCHO_ANTES, structKey,
 } from './public/js/items.js';
-import { TIPOS, normalizar, motivoNoEncaja, sinApoyo, vidaDe, editValida, OBRA, ALCANCE_EDICION, cajaPieza, superficie, DEBAJO } from './public/js/construccion.js';
+import { TIPOS, normalizar, motivoNoEncaja, sinApoyo, vidaDe, editValida, OBRA, ALCANCE_EDICION, cajaPieza, superficie, DEBAJO, TURBO_MS } from './public/js/construccion.js';
+import { MOV, danioCaida } from './public/js/movimiento.js';
 import { AUTO, nuevoAuto, aplicarRed, estadoRed, autoPublico, asientoLibre, rapidez, materialChoque, impacto, claveChoque } from './public/js/autos.js';
 import { repartirLoot, acomodarLoot, trayectoLoot, LOOT_RADIO, LOOT_ALTO } from './public/js/lugarLoot.js';
 import { totalValido, dificultadValida, cuantosBots, BOT_TOTALES } from './public/js/opcionesBots.js';
@@ -22,6 +23,7 @@ import { almacenPostgres } from './servidor/almacenPg.js';
 import { crearApi } from './servidor/api.js';
 import { SKINS, EQUIPO_INICIAL, RANURAS_BAILE, baileValido } from './public/js/skins.js';
 import { servirArchivo, salud, latido, topeBots, rutaPagina } from './servidor/hosting.js';
+import { indice, elegir, texto, numero, punto, enMano, gastar, seguro } from './servidor/validar.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3000;
@@ -36,9 +38,12 @@ const BOTS_HASTA_EL_FINAL = !!process.env.SF_BOTS_HASTA_EL_FINAL;
 const JUGADORES_MAPA = Number(process.env.SF_JUGADORES_MAPA) || 0; // fija para cuántos jugadores es el mapa (pruebas)
 // En un hosting chico (Render gratis): SF_BOTS_MAX=8 limita los bots de cada sala a 8 jugadores en total.
 const BOTS_MAX = topeBots(BOT_TOTALES, process.env.SF_BOTS_MAX);
+const PRUEBAS = process.env.SF_PRUEBAS === '1'; // pruebas y capturas: deja mover al jugador de golpe a cualquier lado
 const PICKUP_RANGE = 3.2;
 // Sólo para probar la construcción: SF_MATS=500 npm start arranca cada partida con 500 de cada material.
 const MATS_INICIALES = Math.max(0, Math.min(MAX_MATS, Number(process.env.SF_MATS) || 0));
+// Sólo para probar las armas: SF_ARMAS=1 npm start arranca con las 5 primeras armas de items.js (2: desde la segunda…).
+const ARMAS_INICIALES = Number(process.env.SF_ARMAS) || 0;
 
 // ---------- Cuentas (servidor/cuentas.js) ----------
 // Se guardan en Postgres si existe DATABASE_URL (hosting sin disco fijo, servidor/almacenPg.js) y si no en
@@ -127,6 +132,7 @@ const server = http.createServer((req, res) => {
   }
   let url;
   try { url = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400); return res.end('Dirección inválida'); } // "/%" tiraba el servidor
+  if (url.includes('\0')) { res.writeHead(400); return res.end('Dirección inválida'); } // "/%00" también
   if (url === '/salud') return salud(res, { version: VERSION, salas: rooms.size, conectados: wss.clients.size });
   const destino = rutaPagina(url, req.url);
   if (destino.redirigir) { res.writeHead(302, { Location: destino.redirigir, 'Cache-Control': 'no-store' }); return res.end(); }
@@ -144,6 +150,8 @@ const server = http.createServer((req, res) => {
 
 // ---------- Salas ----------
 const rooms = new Map();
+let isla = null; // la isla entera, sin tocar: cada partida juega en una copia. Se arma apenas abre el servidor
+const islaLista = () => (isla ||= new World(0, ISLAND_SIZE));
 let nextId = 1;
 const COLORS = ['#ff5a5f', '#3fa7ff', '#ffd23f', '#5ad65a', '#c77dff', '#ff9f1c', '#2ec4b6', '#f15bb5',
   '#9b5de5', '#00bbf9', '#fee440', '#00f5d4', '#e76f51', '#8ac926', '#ff006e', '#8338ec'];
@@ -181,8 +189,22 @@ function compactarEstado(m) {
   if (!m.x || m.x.every((v) => v === 0)) delete m.x;
   return m;
 }
+// Los estados no salen de a uno: se juntan los de toda la sala y van en un solo mensaje 'S' 20 veces por segundo (con 16
+// jugadores son 20 mensajes por segundo a cada uno en vez de 225). Solo va el último de cada jugador; el propio también
+// va (así el texto se arma una sola vez) y el cliente lo saltea.
+const ESTADOS_MS = 50;
+const ATASCADO = 64 * 1024; // bytes sin salir: a esa conexión no se le suman más posiciones, que ya van a ser viejas
+function mandarEstados() {
+  for (const room of rooms.values()) {
+    if (!room.estados?.size) continue;
+    const data = JSON.stringify({ t: 'S', l: [...room.estados.values()] });
+    room.estados.clear();
+    for (const p of room.players.values()) if (p.ws && p.ws.readyState === 1 && p.ws.bufferedAmount < ATASCADO) p.ws.send(data);
+  }
+}
+setInterval(mandarEstados, ESTADOS_MS);
 function broadcast(room, msg, exceptId) {
-  if (msg.t === 'state') compactarEstado(msg);
+  if (msg.t === 'state') { const m = compactarEstado(msg); delete m.t; (room.estados ||= new Map()).set(m.id, m); return; }
   const data = JSON.stringify(msg);
   for (const p of room.players.values()) if (p.id !== exceptId && p.ws && p.ws.readyState === 1) p.ws.send(data);
 }
@@ -232,7 +254,7 @@ function structPublic(s) {
 }
 
 function invMsg(p) {
-  return { t: 'inv', slots: p.slots, ammo: p.ammo, mats: p.mats, hp: Math.ceil(p.hp), shield: Math.ceil(p.shield) };
+  return { t: 'inv', slots: p.slots, ammo: p.ammo, mats: p.mats, hp: Math.ceil(p.hp), shield: Math.ceil(p.shield), nt: p.nTiro || 0 };
 }
 
 function spawnItem(room, item, x, y, z) {
@@ -268,10 +290,45 @@ function acomodarItems(room, cajas) {
 }
 const cajaDeAabb = (a) => ({ x0: a[0], y0: a[1], z0: a[2], x1: a[3], y1: a[4], z1: a[5] });
 
+// ---------- Cortes de conexión ----------
+// A quien se le corta la conexión en medio de la partida le queda el personaje quieto en su lugar un rato (le pueden
+// pegar) y puede volver con la clave `vuelta` que recibió al entrar. Cerrar la pestaña no cuenta como corte: sale ya.
+const GRACIA_MS = 20000;
+const CORTE = new Set([1006, 4000]); // se perdió sin avisar / el cliente dejó de recibir y se reconecta
+const enPartida = (room) => room.phase === 'playing' || room.phase === 'bus';
+function ausentar(room, player) {
+  player.ws = null; player.ausente = Date.now();
+  if (player.auto) bajarDelAuto(room, player);
+  soltarAutos(room, player);
+  player.use = null; player.recarga = null; player.abriendo = null;
+  broadcast(room, { t: 'ausente', id: player.id, si: true });
+}
+function soltarAutos(room, player) {
+  for (const a of room.autos) if (a.ctrl === player.id) { a.ctrl = null; a.vx = a.vy = a.vz = 0; broadcast(room, { t: 'auto', a: a.id, ...estadoRed(a) }); }
+}
+function salir(room, player) {
+  // se fue en medio de la partida: cuenta como eliminado y deja lo que tenía
+  if (player.alive && enPartida(room) && personas(room).length > 1) killPlayer(room, player, null, 'salio');
+  if (player.auto) bajarDelAuto(room, player);
+  soltarAutos(room, player);
+  room.players.delete(player.id);
+  // sin personas la sala se cierra (aunque queden bots jugando)
+  const quedan = personas(room);
+  if (quedan.length === 0) { rooms.delete(room.code); return; }
+  if (room.hostId === player.id) room.hostId = (quedan.find((p) => p.ws) || quedan[0]).id;
+  broadcast(room, { t: 'left', id: player.id });
+  broadcast(room, { t: 'room', room: roomInfo(room) });
+}
+// saca a los que no volvieron (todos: al volver a la sala y al empezar otra partida)
+function sacarAusentes(room, now, todos = false) {
+  for (const p of [...room.players.values()]) if (p.ausente && (todos || now - p.ausente > GRACIA_MS)) salir(room, p);
+}
+
 function startMatch(room) {
   room.phase = 'bus';
   room.winner = null;
-  room.world = new World(room.seed, ISLAND_SIZE);
+  room.world = islaLista().copia(); // la isla es siempre la misma: armarla de nuevo frenaba a todas las salas medio segundo
+  room.estados?.clear();
   room.items = new Map();
   room.nextItem = 1;
   room.trees = room.world.trees.map(() => 150);
@@ -306,6 +363,7 @@ function startMatch(room) {
   room.partida++;
   room.personasInicio = personas(room).length;
   agregarBots(room);
+  room.jugadoresInicio = room.players.size;
   for (const p of room.players.values()) resetPlayer(p, room);
   prepararBots(room);
   broadcast(room, { t: 'matchStart', room: roomInfo(room), snap: matchSnapshot(room) });
@@ -331,10 +389,15 @@ function sacarBots(room) {
 
 function resetPlayer(p, room) {
   p.hp = 100; p.shield = 0; p.alive = true; p.kills = 0; p.killsP = 0; p.killsB = 0; p.premiada = 0; p.state = 'bus';
-  p.pos = [...room.bus.from]; p.lastShot = 0; p.lastSwing = 0; p.debil = null; p.use = null; p.auto = null; p.marca = null;
+  p.pos = [...room.bus.from]; p.gatillo = {}; p.obra = {}; p.pico = null; p.sacaHasta = 0; p.enVuelo = new Map(); p.nTiro = 0; p.margen = null; p.tTormenta = 0; p.recarga = null; p.abriendo = null; p.lastSwing = 0; p.debil = null; p.use = null; p.auto = null; p.marca = null;
+  p.danio = 0; p.tiros = 0; p.aciertos = 0; p.puesto = 0; p.tMuerte = 0; // para la tabla del final
   p.slots = Array(SLOTS).fill(null);
   p.ammo = { ligera: 0, media: 0, pesada: 0, cartuchos: 0, cohetes: 0 };
   p.mats = { madera: MATS_INICIALES, piedra: MATS_INICIALES, metal: MATS_INICIALES };
+  if (ARMAS_INICIALES && !p.bot) {
+    p.slots = Object.keys(WEAPONS).slice(ARMAS_INICIALES - 1, ARMAS_INICIALES - 1 + SLOTS).map((w) => ({ kind: 'weapon', w, rarity: WEAPONS[w].rarities.at(-1), mag: WEAPONS[w].mag }));
+    for (const a of Object.keys(AMMO)) p.ammo[a] = Math.min(200, AMMO[a].max);
+  }
 }
 
 function stormAt(storm, now) {
@@ -349,6 +412,18 @@ function stormAt(storm, now) {
     }
   }
   return ph[ph.length - 1];
+}
+
+// Aviso al que pegó, antes de aplicar el daño: cuánto, si fue al escudo o a la cabeza, si le rompe el escudo (roto) y si lo
+// elimina (mato). Guarda el golpe en el que lo recibe, para contar cómo fue la eliminación.
+function avisarGolpe(room, attacker, target, dmg, head = false, rareza = undefined) {
+  const total = target.shield + target.hp;
+  attacker.danio = (attacker.danio || 0) + Math.min(dmg, total);
+  target.ultimoGolpe = { de: attacker.id, head, rareza };
+  send(attacker.ws, {
+    t: 'hitConfirm', id: target.id, dmg: Math.round(dmg), head, shield: target.shield > 0, pos: target.pos,
+    ...(target.shield > 0 && dmg >= target.shield ? { roto: true } : {}), ...(dmg >= total ? { mato: true } : {}),
+  });
 }
 
 // Aplica daño respetando el escudo. Devuelve true si murió.
@@ -375,6 +450,7 @@ function dist3(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 function killPlayer(room, victim, killer, cause) {
   if (!victim.alive) return;
   if (victim.auto) bajarDelAuto(room, victim);
+  room.estados?.delete(victim.id); // que no salga una posición vieja después de avisar que murió
   victim.alive = false; victim.hp = 0; victim.shield = 0; victim.state = 'dead';
   victim.marca = null; // los clientes sacan su marca al recibir 'death'
   if (killer && killer !== victim) {
@@ -389,22 +465,43 @@ function killPlayer(room, victim, killer, cause) {
   for (const [m, n] of Object.entries(victim.mats)) if (n > 0) drops.push({ kind: 'mat', m, count: n });
   victim.slots = Array(SLOTS).fill(null);
   if (room.world) spawnAround(room, drops, victim.pos[0], victim.pos[1], victim.pos[2]);
-  broadcast(room, { t: 'death', id: victim.id, by: killer ? killer.id : null, cause, players: [...room.players.values()].map(publicPlayer) });
+  // puesto en la tabla, cómo fue y cómo quedó el que lo eliminó
+  victim.puesto = [...room.players.values()].filter((p) => p.alive).length + 1;
+  victim.tMuerte = Date.now();
+  const g = killer && killer !== victim && victim.ultimoGolpe?.de === killer.id ? victim.ultimoGolpe : null;
+  const como = {
+    puesto: victim.puesto, total: Math.max(room.jugadoresInicio || 1, victim.puesto), danio: Math.round(victim.danio), seg: segundosDe(room, victim),
+    ...(killer && killer !== victim ? { dist: Math.round(dist3(killer.pos, victim.pos)), porHp: Math.ceil(killer.hp), porEscudo: Math.ceil(killer.shield) } : {}),
+    ...(g?.head ? { head: true } : {}), ...(g?.rareza !== undefined ? { rareza: g.rareza } : {}),
+  };
+  broadcast(room, { t: 'death', id: victim.id, by: killer ? killer.id : null, cause, ...como, players: [...room.players.values()].map(publicPlayer) });
   checkWinner(room);
+}
+
+const VUELVE_MS = 9000; // de la pantalla final a la sala
+// Cuánto aguantó en la partida, en segundos (desde que salió el bus)
+const segundosDe = (room, p) => Math.max(0, Math.round(((p.tMuerte || Date.now()) - room.bus.start) / 1000));
+// Tabla del final: primero los que quedaron en pie y después por puesto
+function tablaFinal(room) {
+  const filas = [...room.players.values()].filter((p) => p.alive || p.puesto).map((p) => ({
+    id: p.id, name: p.name, puesto: p.alive ? 1 : p.puesto, kills: p.kills, danio: Math.round(p.danio), tiros: p.tiros, aciertos: p.aciertos, seg: segundosDe(room, p),
+  }));
+  return filas.sort((a, b) => a.puesto - b.puesto || b.kills - a.kills || b.danio - a.danio);
 }
 
 function checkWinner(room) {
   if (room.phase !== 'playing' && room.phase !== 'bus') return;
   const alive = [...room.players.values()].filter((p) => p.alive);
-  if ((room.players.size > 1 && alive.length <= 1) || alive.length === 0) return endMatch(room, alive[0] ? alive[0].id : null);
+  // jugadoresInicio y no players.size: si los rivales se desconectan ya no están en la sala, y la partida no terminaba nunca
+  if ((room.jugadoresInicio > 1 && alive.length <= 1) || alive.length === 0) return endMatch(room, alive[0] ? alive[0].id : null);
   // ya no queda ninguna persona viva (solo bots): la partida termina al rato, para que se vea el cartel de eliminado
   if (!BOTS_HASTA_EL_FINAL && !alive.some((p) => !p.bot)) {
     const n = room.partida;
-    setTimeout(() => {
+    setTimeout(seguro('fin de la partida', () => {
       if (rooms.has(room.code) && room.partida === n && (room.phase === 'playing' || room.phase === 'bus')) {
         endMatch(room, null, [...room.players.values()].filter((p) => p.alive).length);
       }
-    }, 4500);
+    }), 4500);
   }
 }
 // Pavos por la partida (una vez por partida y por persona con cuenta): al morir o al terminar la partida.
@@ -421,45 +518,51 @@ function endMatch(room, winner, botsVivos = 0) {
   room.phase = 'ended';
   room.winner = winner;
   for (const p of room.players.values()) if (p.alive) premiar(room, p, p.id === winner);
-  broadcast(room, { t: 'matchEnd', winner, players: [...room.players.values()].map(publicPlayer), ...(botsVivos ? { botsVivos } : {}) });
+  broadcast(room, { t: 'matchEnd', winner, tabla: tablaFinal(room), vuelveMs: VUELVE_MS, players: [...room.players.values()].map(publicPlayer), ...(botsVivos ? { botsVivos } : {}) });
   const n = room.partida;
-  setTimeout(() => {
+  setTimeout(seguro('volver a la sala', () => {
     if (!rooms.has(room.code) || room.partida !== n) return;
     room.phase = 'lobby';
+    sacarAusentes(room, 0, true);
+    if (!rooms.has(room.code)) return;
     sacarBots(room);
     room.nav = null;
     for (const p of room.players.values()) { p.state = 'lobby'; p.alive = true; p.hp = 100; }
     broadcast(room, { t: 'room', room: roomInfo(room) });
-  }, 9000);
+  }), VUELVE_MS);
 }
 
 function tick() {
   const now = Date.now();
-  for (const room of rooms.values()) {
-    if (room.phase === 'bus' && now > room.bus.start) {
-      room.phase = 'playing';
-      broadcast(room, { t: 'phase', phase: 'playing' });
-    }
-    if (room.phase !== 'playing') continue;
-    if (now > room.bus.start + room.bus.duration) {
-      for (const p of room.players.values()) {
-        if (p.state === 'bus') { p.state = 'falling'; broadcast(room, { t: 'forceJump', id: p.id }); }
-      }
-    }
-    recogerSolo(room, now);
-    const s = stormAt(room.storm, now);
+  for (const room of rooms.values()) tickSala(room, now);
+}
+// un error en una sala no frena a las demás
+const tickSala = seguro('tick', (room, now) => {
+  sacarAusentes(room, now);
+  if (room.phase === 'bus' && now > room.bus.start) {
+    room.phase = 'playing';
+    broadcast(room, { t: 'phase', phase: 'playing' });
+  }
+  if (room.phase !== 'playing') return;
+  if (now > room.bus.start + room.bus.duration) {
     for (const p of room.players.values()) {
-      if (!p.alive || p.state === 'bus') continue;
-      const dx = p.pos[0] - s.x, dz = p.pos[2] - s.z;
-      if (dx * dx + dz * dz > s.r * s.r) {
-        // La tormenta ignora el escudo.
-        p.hp -= s.dps * (TICK_MS / 1000);
-        if (p.hp <= 0) killPlayer(room, p, null, 'storm');
-        else send(p.ws, { ...invMsg(p), storm: true });
-      }
+      if (p.state === 'bus') { saltarDelBus(room, p, now); broadcast(room, { t: 'forceJump', id: p.id }); }
     }
   }
-}
+  recogerSolo(room, now);
+  const s = stormAt(room.storm, now);
+  for (const p of room.players.values()) {
+    if (room.phase !== 'playing') return; // la muerte de otro terminó la partida
+    if (!p.alive || p.state === 'bus') continue;
+    const dx = p.pos[0] - s.x, dz = p.pos[2] - s.z;
+    if (dx * dx + dz * dz > s.r * s.r) {
+      // La tormenta ignora el escudo.
+      p.hp -= s.dps * (TICK_MS / 1000);
+      if (p.hp <= 0) killPlayer(room, p, null, 'storm');
+      else if (now - (p.tTormenta || 0) >= 480) { p.tTormenta = now; send(p.ws, { ...invMsg(p), storm: true }); } // la vida baja de a poquito: alcanza con avisar 2 veces por segundo
+    }
+  }
+});
 setInterval(tick, TICK_MS);
 
 // Munición y materiales se agarran solos al pasar cerca (personas y bots por igual): a menos de RECOGER_SOLO.radio
@@ -501,6 +604,7 @@ function busPos(room, now) {
   const b = room.bus, k = Math.max(0, Math.min(1.4, (now - b.start) / b.duration));
   return { x: b.from[0] + (b.to[0] - b.from[0]) * k, y: b.from[1] + (b.to[1] - b.from[1]) * k, z: b.from[2] + (b.to[2] - b.from[2]) * k };
 }
+const moverBots = seguro('bots', actualizarBots);
 let ultimoBots = Date.now();
 setInterval(() => {
   const now = Date.now();
@@ -508,9 +612,52 @@ setInterval(() => {
   ultimoBots = now;
   for (const room of rooms.values()) {
     if ((room.phase !== 'bus' && room.phase !== 'playing') || !room.nav) continue;
-    actualizarBots(room, { now, dt, handleGame, broadcast, stormAt, busPos });
+    moverBots(room, { now, dt, handleGame, broadcast, stormAt, busPos });
   }
 }, BOT_MS);
+
+// ---------- Movimiento ----------
+// Cada uno simula su personaje; el servidor solo frena los teletransportes. Cada jugador junta metros a la velocidad
+// máxima de lo que está haciendo (con un resto para la red a los saltos y los empujones) y los gasta al moverse.
+const VEL_MAX = { ground: 24, falling: 88, glider: 40 }; // m/s: el deslizamiento llega a 17, la picada a 72
+const RESTO_MAX = 30;                                   // m que se pueden juntar
+const LIMITE_MAPA = ISLAND_SIZE * 0.75 + 5;             // el cliente no deja salir de size * 0,75
+function movimientoValido(player, p, now) {
+  if (player.bot || player.auto || PRUEBAS) return true;
+  const m = player.margen || (player.margen = { m: RESTO_MAX, t: now });
+  m.m = Math.min(RESTO_MAX + (m.extra || 0), m.m + (VEL_MAX[player.state] || 24) * Math.min(3, (now - m.t) / 1000));
+  m.t = now;
+  // caer a pie (de un techo o una construcción) puede ser más rápido que correr: hacia abajo cuenta la mitad
+  const dy = p[1] - player.pos[1];
+  const d = Math.hypot(p[0] - player.pos[0], player.state === 'ground' && dy < 0 ? dy * 0.4 : dy, p[2] - player.pos[2]);
+  if (d > m.m) return false;
+  m.m -= d;
+  if (m.extra) m.extra = Math.max(0, m.extra - d);
+  return true;
+}
+// Un empujón (auto, explosión) lo mueve más rápido que corriendo: le suma metros.
+function darMargen(player, metros) {
+  const m = player.margen || (player.margen = { m: RESTO_MAX, t: Date.now() });
+  m.extra = metros; m.m += metros;
+}
+// Daño por caída: se acuerda del punto más alto mientras está en el aire (bit 8 de k) y al tocar el piso saca la cuenta.
+// Trepar (64), el paracaídas, un auto y el agua no lastiman.
+function caida(room, p, k) {
+  if (p.state !== 'ground' || k & 64) { p.pico = null; return; }
+  if (k & 8) { p.pico = Math.max(p.pico ?? -Infinity, p.pos[1]); return; }
+  if (p.pico === null || p.pico === undefined) return;
+  const dmg = p.pos[1] <= MOV.AGUA + 0.1 ? 0 : danioCaida(p.pico - p.pos[1]);
+  p.pico = null;
+  if (!dmg) return;
+  p.hp -= dmg;
+  if (p.hp <= 0) killPlayer(room, p, null, 'fall'); else send(p.ws, invMsg(p));
+}
+function saltarDelBus(room, p, now) {
+  const b = busPos(room, now);
+  p.state = 'falling';
+  p.pos = [b.x, b.y - 3, b.z];
+  p.margen = null;
+}
 
 // ---------- Acciones de juego ----------
 function addToInventory(p, item) {
@@ -560,25 +707,32 @@ function handleGame(room, player, msg) {
   switch (msg.t) {
     case 'jump':
       if (room.phase === 'playing' && player.state === 'bus') {
-        player.state = 'falling';
+        saltarDelBus(room, player, now);
         broadcast(room, { t: 'jumped', id: player.id });
       }
       break;
     case 'state': {
       if (!player.alive || player.state === 'bus') break;
-      const p = msg.p;
-      if (!Array.isArray(p) || p.length !== 3 || !p.every(Number.isFinite)) break;
+      const p = punto(msg.p, LIMITE_MAPA);
+      if (!p) break;
+      if (!movimientoValido(player, p, now)) {
+        // no se movió: se lo devuelve a donde estaba (a lo sumo 4 veces por segundo)
+        if (now - (player.tCorregido || 0) > 250) { player.tCorregido = now; send(player.ws, { t: 'corregir', p: player.pos }); }
+        break;
+      }
       // velocidad aproximada (la usan los bots para saber si el blanco se mueve)
       if (player.tState) player.velEst = Math.min(30, Math.hypot(p[0] - player.pos[0], p[2] - player.pos[2]) / Math.max(0.03, (now - player.tState) / 1000));
       player.tState = now;
       player.pos = p;
       if (player.auto) player.state = 'auto';
       else if (['falling', 'glider', 'ground'].includes(msg.s)) player.state = msg.s;
-      const rl = Math.min(5, Math.max(0, Number(msg.rl) || 0));
+      if (!player.bot) caida(room, player, numero(msg.k, 0, 255));
+      if (!player.alive) break;
+      const rl = numero(msg.rl, 0, 8);
       // parámetros de animación de la caída, el paracaídas y el deslizamiento (caida.js): 4 enteros chicos
-      const x = Array.isArray(msg.x) ? msg.x.slice(0, 4).map((v) => Math.max(-100, Math.min(100, Math.round(Number(v) || 0)))) : undefined;
-      broadcast(room, { t: 'state', id: player.id, p, r: Number(msg.r) || 0, s: player.state, a: !!msg.a, h: msg.h, sw: !!msg.sw, b: baileValido(player.sk, msg.b), rl, x,
-        i: Math.max(-160, Math.min(160, Math.round(Number(msg.i) || 0))),       // adónde mira de arriba a abajo (rad × 100)
+      const x = Array.isArray(msg.x) ? msg.x.slice(0, 4).map((v) => Math.round(numero(v, -100, 100))) : undefined;
+      broadcast(room, { t: 'state', id: player.id, c: Number.isFinite(msg.c) ? Math.round(numero(msg.c, 0, 1e12)) : undefined, p, r: numero(msg.r, -100, 100), s: player.state, a: !!msg.a, h: enMano(msg.h), sw: !!msg.sw, b: baileValido(player.sk, msg.b), rl, x,
+        i: Math.round(numero(msg.i, -160, 160)),                                // adónde mira de arriba a abajo (rad × 100)
         k: Number.isInteger(msg.k) ? msg.k & 255 : undefined }, player.id);     // qué está haciendo, en bits (main.js estadoBits)
       break;
     }
@@ -586,15 +740,21 @@ function handleGame(room, player, msg) {
       if (!player.alive || player.state !== 'ground') break;
       const it = room.items.get(msg.id);
       if (!it || dist3(player.pos, [it.x, it.y, it.z]) > PICKUP_RANGE + 1) break;
+      // Inventario lleno: se cambia por lo que tenga en la mano. Con el pico en la mano no se cambia nada (antes
+      // tiraba lo del primer lugar sin avisar).
+      const slot = indice(msg.slot, SLOTS);
+      const entra = player.slots.includes(null) || (it.kind !== 'weapon' && it.kind !== 'consumable')
+        || (it.kind === 'consumable' && player.slots.some((s) => s?.kind === 'consumable' && s.c === it.c && s.count < CONSUMABLES[it.c].stack));
+      if (!entra && slot < 0) { send(player.ws, { t: 'lleno' }); break; }
       room.items.delete(it.id);
       let rest = addToInventory(player, stripItem(it));
       const removed = [it.id];
       const added = [];
-      if (rest && rest.kind === 'weapon') {
-        // Inventario lleno: cambia por lo que tenga en la mano (si no es el pico).
-        const slot = Number.isInteger(msg.slot) && msg.slot >= 0 && msg.slot < SLOTS ? msg.slot : 0;
+      if (rest && !entra) {
         const old = player.slots[slot];
         player.slots[slot] = rest;
+        if (player.recarga?.slot === slot) player.recarga = null;
+        player.use = null;
         rest = old;
       }
       if (rest) added.push(spawnItem(room, rest, it.x, it.y, it.z));
@@ -605,10 +765,11 @@ function handleGame(room, player, msg) {
     }
     case 'drop': {
       if (!player.alive) break;
-      const slot = msg.slot;
+      const slot = indice(msg.slot, SLOTS);
       const it = player.slots[slot];
       if (!it) break;
       player.slots[slot] = null;
+      if (player.recarga?.slot === slot) player.recarga = null;
       spawnAround(room, [it], player.pos[0], player.pos[1], player.pos[2]);
       send(player.ws, invMsg(player));
       break;
@@ -616,7 +777,7 @@ function handleGame(room, player, msg) {
     // Cofres: se mantiene la tecla CHEST_HOLD segundos. chestStart al apretar, chestCancel al soltar o alejarse y
     // chest al terminar; el servidor sólo lo abre si pasó el tiempo desde chestStart (con margen por la latencia).
     case 'chestStart': {
-      const c = room.chests[msg.idx];
+      const c = elegir(room.chests, msg.idx);
       if (!c || c.open || !player.alive || player.state !== 'ground' || dist3(player.pos, [c.x, c.y, c.z]) > PICKUP_RANGE + 1) break;
       player.abriendo = { idx: msg.idx, t: now };
       break;
@@ -625,7 +786,7 @@ function handleGame(room, player, msg) {
       player.abriendo = null;
       break;
     case 'chest': {
-      const c = room.chests[msg.idx];
+      const c = elegir(room.chests, msg.idx);
       if (!c || c.open || !player.alive || player.state !== 'ground' || dist3(player.pos, [c.x, c.y, c.z]) > PICKUP_RANGE + 1) break;
       const a = player.abriendo, paso = a && a.idx === msg.idx ? now - a.t : -1;
       if (paso < CHEST_HOLD * 1000 - 250 || paso > CHEST_HOLD * 1000 + 5000) break;
@@ -639,74 +800,106 @@ function handleGame(room, player, msg) {
         send(player.ws, { t: 'pirata', idx: msg.idx, cuenta: cuentas.publica(cu) });
       }
       const w = randomWeapon(true);
-      const loot = [w, randomAmmo(Math.random, WEAPONS[w.w].ammo), randomConsumable(), { kind: 'mat', m: 'madera', count: 30 }];
+      const loot = [w, randomAmmo(Math.random, WEAPONS[w.w].ammo), randomConsumable(), randomMat()];
       if (Math.random() < 0.4) loot.push(randomAmmo());
       spawnAround(room, loot, c.x, c.y, c.z);
       break;
     }
+    case 'sel': {
+      // cambió lo que tiene en la mano: se corta la recarga y el consumible, y hay que esperar a sacar el arma
+      player.recarga = null;
+      player.use = null;
+      const it = player.slots[indice(msg.slot, SLOTS)];
+      player.sacaHasta = it?.kind === 'weapon' ? now + WEAPONS[it.w].saca * 700 : 0; // con margen por la red
+      break;
+    }
     case 'reload': {
-      const it = player.slots[msg.slot];
-      if (!it || it.kind !== 'weapon') break;
+      const slot = indice(msg.slot, SLOTS), it = player.slots[slot];
+      if (!player.alive || !it || it.kind !== 'weapon') break;
       const def = WEAPONS[it.w];
-      const need = def.mag - it.mag;
-      const take = Math.min(need, player.ammo[def.ammo]);
-      if (take <= 0) break;
-      player.reloadDone = now + weaponReload(it) * 1000 * 0.85;
-      player.reloadSlot = msg.slot;
-      player.reloadTake = take;
-      setTimeout(() => {
-        if (!player.alive || player.reloadSlot !== msg.slot || player.slots[msg.slot] !== it) return;
-        const t2 = Math.min(def.mag - it.mag, player.ammo[def.ammo]);
-        it.mag += t2; player.ammo[def.ammo] -= t2;
-        player.reloadSlot = null;
-        send(player.ws, invMsg(player));
-      }, weaponReload(it) * 1000 * 0.95);
+      if (Math.min(def.mag - it.mag, player.ammo[def.ammo]) <= 0) break;
+      // cada recarga es un objeto nuevo: un temporizador viejo no puede terminar una recarga que se volvió a empezar
+      const rec = player.recarga = { slot, it };
+      player.use = null;
+      const sigue = () => player.alive && player.recarga === rec && player.slots[slot] === it;
+      if (def.cartucho) {
+        // de a un cartucho: cada uno que entra ya se puede tirar (tirar corta la recarga)
+        const uno = seguro('cartucho', () => {
+          if (!sigue()) return;
+          it.mag++; player.ammo[def.ammo]--;
+          if (it.mag < def.mag && player.ammo[def.ammo] > 0) setTimeout(uno, porCartucho(it) * 1000);
+          else player.recarga = null;
+          send(player.ws, invMsg(player));
+        });
+        setTimeout(uno, (CARTUCHO_ANTES + porCartucho(it) * 0.9) * 1000);
+      } else {
+        setTimeout(seguro('recarga', () => {
+          if (!sigue()) return;
+          const n = Math.min(def.mag - it.mag, player.ammo[def.ammo]);
+          it.mag += n; player.ammo[def.ammo] -= n;
+          player.recarga = null;
+          send(player.ws, invMsg(player));
+        }), weaponReload(it) * 1000 * 0.95);
+      }
       break;
     }
     case 'shoot': {
-      if (!player.alive || room.phase !== 'playing' || player.state !== 'ground') break;
-      const it = player.slots[msg.slot];
-      if (!it || it.kind !== 'weapon' || it.mag <= 0) break;
+      // Cada tiro lleva un número (n): el inventario que manda el servidor dice hasta cuál contó (invMsg), y con eso el
+      // cliente no ve saltar la munición mientras hay tiros en viaje.
+      if (Number.isInteger(msg.n)) player.nTiro = msg.n;
+      const slot = indice(msg.slot, SLOTS), it = player.slots[slot];
+      const no = () => { if (!player.bot) send(player.ws, invMsg(player)); }; // tiro que no vale: que vuelva a ver su munición
+      if (!player.alive || room.phase !== 'playing' || player.state !== 'ground') { no(); break; }
+      if (!it || it.kind !== 'weapon' || it.mag <= 0) { no(); break; }
       const def = WEAPONS[it.w];
-      const t = now / 1000;
-      if (t - player.lastShot < def.cooldown * 0.75) break;
-      player.lastShot = t;
-      player.reloadSlot = null;
+      const from = punto(msg.from), to = punto(msg.to);
+      if (!from || !to || dist3(from, player.pos) > 6 || now < player.sacaHasta) { no(); break; }
+      // cadencia por arma, con lugar para tiros que llegan amontonados
+      const g = player.gatillo[it.w] || (player.gatillo[it.w] = {});
+      if (!gastar(g, now, 1.05 / def.cooldown, def.cooldown < 0.3 ? 4 : 1.3)) { no(); break; }
+      player.recarga = null;
+      player.use = null;
       it.mag--;
-      broadcast(room, { t: 'shot', id: player.id, from: msg.from, to: msg.to, w: it.w }, player.id);
-      const base = weaponDamage(it);
-      if (def.rocket) {
-        const to = msg.to;
-        if (!Array.isArray(to) || to.length !== 3 || !to.every(Number.isFinite) || dist3(to, player.pos) > def.range + 5) break;
-        const travel = Math.min(2000, dist3(to, player.pos) / 60 * 1000);
-        setTimeout(() => explode(room, player, to, def, base), travel);
+      if (!def.rocket) player.tiros++;
+      const tiro = { w: it.w, rarity: it.rarity }; // el arma puede cambiar de manos antes de que la bala llegue
+      if (def.vel && !player.bot) {
+        // bala o cohete que viaja: lo simula el que tira y avisa con 'impacto' dónde pegó. Acá queda anotado.
+        const v = punto(msg.v, def.vel * 1.1);
+        if (!v) break;
+        for (const [k, o] of player.enVuelo) if (now - o.t > 15000) player.enVuelo.delete(k);
+        player.enVuelo.set(player.nTiro, { it: tiro, from, t: now });
+        broadcast(room, { t: 'shot', id: player.id, from, to, w: it.w, v }, player.id);
         break;
       }
-      // Impactos: lista de { pid | key, n (perdigones), head }
-      const hits = Array.isArray(msg.hits) ? msg.hits.slice(0, def.pellets) : [];
-      let pelletsUsed = 0;
-      for (const h of hits) {
-        const n = Math.max(1, Math.min(def.pellets - pelletsUsed, h.n | 0));
-        pelletsUsed += n;
-        if (Number.isInteger(h.auto)) {
-          const a = room.autos[h.auto];
-          if (a && dist3([a.x, a.y, a.z], player.pos) <= def.range + 8) danarAuto(room, a, def.struct * RARITIESmul(it) * (n / def.pellets), player);
-        } else if (h.key) {
-          const s = room.world.structs.get(h.key);
-          if (s) damageStruct(room, s, def.struct * RARITIESmul(it) * (n / def.pellets) * (def.pellets > 1 ? 1 : 1));
-        } else if (Number.isInteger(h.pz)) {
-          if (distPieza(room, h.pz, player.pos) <= def.range + 5) damagePieza(room, h.pz, def.struct * RARITIESmul(it) * (n / def.pellets));
-        } else if (h.pid) {
-          const target = room.players.get(h.pid);
-          if (!target || !target.alive || target === player) continue;
-          const dist = dist3(target.pos, player.pos);
-          if (dist > def.range + 5) continue;
-          let dmg = base * n * (h.head ? def.head : 1);
-          if (def.pellets > 1) dmg *= Math.max(0.35, 1 - dist / def.range);
-          send(player.ws, { t: 'hitConfirm', id: target.id, dmg: Math.round(dmg), head: !!h.head, shield: target.shield > 0, pos: target.pos });
-          damagePlayer(room, target, dmg, player, it.w);
-        }
+      broadcast(room, { t: 'shot', id: player.id, from, to, w: it.w }, player.id);
+      if (def.rocket) {
+        // cohete de un bot: va derecho a donde apuntó
+        if (dist3(to, player.pos) > def.range + 5) break;
+        const n = room.partida;
+        setTimeout(seguro('cohete', () => { if (rooms.has(room.code) && room.partida === n) explode(room, player, to, def, weaponDamage(tiro)); }), dist3(to, player.pos) / def.vel * 1000);
+        break;
       }
+      // Impactos: lista de { pid | key | pz | auto, n (perdigones), nh (cuántos de esos fueron a la cabeza) }
+      let quedan = def.pellets, acerto = false;
+      for (const h of Array.isArray(msg.hits) ? msg.hits.slice(0, def.pellets) : []) {
+        if (!h || typeof h !== 'object' || quedan <= 0) continue;
+        const n = Math.min(quedan, Math.max(1, Math.round(numero(h.n, 1, def.pellets, 1))));
+        quedan -= n;
+        if (aplicarImpacto(room, player, tiro, h, n)) acerto = true;
+      }
+      if (acerto) player.aciertos++;
+      break;
+    }
+    case 'impacto': {
+      // una bala o un cohete propio llegó: { n (número de tiro), at, y lo mismo que un impacto de 'shoot' }
+      const o = player.enVuelo?.get(msg.n), at = punto(msg.at);
+      if (!o || !at || room.phase !== 'playing') break;
+      player.enVuelo.delete(msg.n);
+      const def = WEAPONS[o.it.w], d = dist3(o.from, at);
+      // no puede haber llegado más lejos que lo que viaja en ese tiempo (con margen por la red)
+      if (d > def.range + 8 || d > def.vel * 1.15 * ((now - o.t) / 1000 + 0.3) + 5) break;
+      if (def.rocket) explode(room, player, at, def, weaponDamage(o.it));
+      else if (msg.h && typeof msg.h === 'object') { if (aplicarImpacto(room, player, o.it, msg.h, 1, at)) player.aciertos++; }
       break;
     }
     case 'swing': {
@@ -717,19 +910,19 @@ function handleGame(room, player, msg) {
       if (msg.pid) {
         const target = room.players.get(msg.pid);
         if (target && target.alive && target !== player && dist3(target.pos, player.pos) < PICKAXE.range + 2) {
-          send(player.ws, { t: 'hitConfirm', id: target.id, dmg: PICKAXE.damage, head: false, shield: target.shield > 0, pos: target.pos });
+          avisarGolpe(room, player, target, PICKAXE.damage);
           damagePlayer(room, target, PICKAXE.damage, player, 'pico');
         }
       } else if (msg.key) {
         const s = room.world.structs.get(msg.key);
-        if (!s) break;
+        if (!s || distStruct(s, player.pos) > PICKAXE.range + 2) break;
         const o = { key: s.key }, at = puntoGolpe(room, player, o, msg.at);
         const crit = esCritico(player, o, at, now);
         damageStruct(room, s, PICKAXE.struct * (crit ? PUNTO_DEBIL.mult : 1));
         avisarDebil(room, player, o, at, msg.n, crit, now);
       } else if (Number.isInteger(msg.auto)) {
         // los autos se pican como el metal
-        const a = room.autos[msg.auto];
+        const a = elegir(room.autos, msg.auto);
         if (!a || a.rota || dist3([a.x, a.y + 0.8, a.z], player.pos) > PICKAXE.range + 4) break;
         const rompio = danarAuto(room, a, PICKAXE.struct, player);
         const [gainMat, base] = PICKAXE.gain.metal;
@@ -747,13 +940,11 @@ function handleGame(room, player, msg) {
         const amount = rompio ? base * 2 : base;
         player.mats[gainMat] = Math.min(MAX_MATS, player.mats[gainMat] + amount);
         send(player.ws, { ...invMsg(player), gained: [gainMat, amount] });
-      } else if (msg.res === 'tree' || msg.res === 'rock' || msg.res === 'house') {
+      } else if (msg.res === 'tree' || msg.res === 'rock') {
         let gainMat, amount;
-        if (msg.res === 'house') {
-          [gainMat, amount] = PICKAXE.gain.house;
-        } else {
+        {
           const list = msg.res === 'tree' ? room.trees : room.rocks;
-          const info = (msg.res === 'tree' ? room.world.trees : room.world.rocks)[msg.idx];
+          const info = elegir(msg.res === 'tree' ? room.world.trees : room.world.rocks, msg.idx);
           if (!info || list[msg.idx] <= 0) break;
           if (Math.hypot(info.x - player.pos[0], info.z - player.pos[2]) > PICKAXE.range + info.s * 2 + 2) break;
           const o = { res: msg.res, idx: msg.idx }, at = puntoGolpe(room, player, o, msg.at);
@@ -773,18 +964,22 @@ function handleGame(room, player, msg) {
       break;
     }
     case 'build': {
-      if (!player.alive || ['bus', 'falling', 'glider', 'auto'].includes(player.state) || room.phase !== 'playing') break;
+      // el cliente ya la muestra puesta: si no va, buildNo (con el número de pedido) para que la saque
+      const no = () => { if (!player.bot) send(player.ws, { t: 'buildNo', n: Number.isInteger(msg.n) ? msg.n : 0 }); };
+      if (!player.alive || ['bus', 'falling', 'glider', 'auto'].includes(player.state) || room.phase !== 'playing') { no(); break; }
       const { type, i, j, y, dir, mat } = msg;
-      if (!TIPOS.includes(type) || !MATERIALS[mat]) break;
-      if (![i, j, y * 2, dir].every(Number.isInteger) || dir < 0 || dir > 3) break;
-      if (player.mats[mat] < BUILD_COST) break;
+      if (!TIPOS.includes(type) || !Object.hasOwn(MATERIALS, mat)) { no(); break; }
+      if (![i, j, y * 2, dir].every(Number.isInteger) || dir < 0 || dir > 3) { no(); break; }
+      if (player.mats[mat] < BUILD_COST || !gastar(player.obra, now, 1100 / TURBO_MS, 12)) { no(); break; }
       const cx = i * GRID + GRID / 2, cz = j * GRID + GRID / 2;
-      if (Math.hypot(cx - player.pos[0], cz - player.pos[2]) > GRID * 3 || Math.abs(y - player.pos[1]) > GRID * 2.5) break;
+      if (Math.hypot(cx - player.pos[0], cz - player.pos[2]) > GRID * 3 || Math.abs(y - player.pos[1]) > GRID * 2.5) { no(); break; }
       const s = normalizar({ type, i, j, y, dir, mat, e: 0 });
       s.key = structKey(s);
       // grilla de encastre (construccion.js): lugar libre, misma grilla que lo que toca y apoyada en el piso,
       // en el mapa o en el borde de otra construcción. Lo mismo que pinta de verde la vista previa.
-      if (motivoNoEncaja(room.world, s)) break;
+      if (motivoNoEncaja(room.world, s)) { no(); break; }
+      const sube = superficie(s, player.pos[0], player.pos[2]);
+      if (sube !== null && sube > player.pos[1]) darMargen(player, GRID + 1); // la pieza lo levanta
       s.born = Date.now(); s.dano = 0;
       s.owner = player.id;
       room.world.addStruct(s);
@@ -799,9 +994,10 @@ function handleGame(room, player, msg) {
       if (!player.alive || room.phase !== 'playing') break;
       const s = room.world.structs.get(msg.key);
       if (!s || s.owner !== player.id) break;
+      const como = () => send(player.ws, { t: 'structEdit', key: s.key, e: s.e, dir: s.dir }); // no va: que vuelva a verla como está
       const b = cajaPieza(s);
-      if (dist3([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2], [player.pos[0], player.pos[1] + 1, player.pos[2]]) > ALCANCE_EDICION + 2) break;
-      if (!editValida(s.type, msg.e)) break;
+      if (dist3([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2], [player.pos[0], player.pos[1] + 1, player.pos[2]]) > ALCANCE_EDICION + 2) { como(); break; }
+      if (!editValida(s.type, msg.e)) { como(); break; }
       const dir = s.type === 'rampa' && Number.isInteger(msg.dir) && msg.dir >= 0 && msg.dir <= 3 ? msg.dir : s.dir;
       room.world.editStruct(s.key, msg.e, dir);
       broadcast(room, { t: 'structEdit', key: s.key, e: s.e, dir: s.dir });
@@ -809,9 +1005,10 @@ function handleGame(room, player, msg) {
       break;
     }
     case 'useStart': {
-      const it = player.slots[msg.slot];
+      const slot = indice(msg.slot, SLOTS), it = player.slots[slot];
       if (!player.alive || !it || it.kind !== 'consumable') break;
-      player.use = { slot: msg.slot, c: it.c, start: now };
+      player.recarga = null;
+      player.use = { slot, c: it.c, start: now };
       break;
     }
     case 'useCancel': player.use = null; break;
@@ -838,7 +1035,7 @@ function handleGame(room, player, msg) {
     // ---------- Autos ----------
     case 'subir': {
       // si no se puede, se avisa por qué (el cliente lo muestra)
-      const a = room.autos[msg.a];
+      const a = elegir(room.autos, msg.a);
       const no = (por) => send(player.ws, { t: 'autoNo', a: msg.a, por });
       if (!a || !player.alive || player.auto || room.phase !== 'playing') break;
       if (a.rota) { no('roto'); break; }
@@ -871,7 +1068,7 @@ function handleGame(room, player, msg) {
     }
     case 'auto': {
       // estado del auto que simula este jugador (el conductor, o el último que lo manejó mientras frena solo)
-      const a = room.autos[msg.a];
+      const a = elegir(room.autos, msg.a);
       if (!a || a.ctrl !== player.id || !player.alive) break;
       const antes = [a.x, a.y, a.z], t = a.tRed || 0;
       const prueba = { ...a };
@@ -903,15 +1100,16 @@ function handleGame(room, player, msg) {
       target.atropellado = now;
       const dmg = Math.round(Math.min(80, 10 + (v - AUTO.ATROPELLO) * 3));
       const dx = target.pos[0] - a.x, dz = target.pos[2] - a.z, d = Math.hypot(dx, dz) || 1;
+      darMargen(target, 45);
       send(target.ws, { t: 'empujon', v: [+(dx / d * v * 0.45 + a.vx * 0.35).toFixed(2), 7, +(dz / d * v * 0.45 + a.vz * 0.35).toFixed(2)] });
-      send(player.ws, { t: 'hitConfirm', id: target.id, dmg, head: false, shield: target.shield > 0, pos: target.pos });
+      avisarGolpe(room, player, target, dmg);
       damagePlayer(room, target, dmg, player, 'auto');
       break;
     }
     case 'choque': {
       // golpe fuerte contra algo: el auto se abolla (el que lo simula avisa, el servidor limita)
-      const a = room.autos[msg.a];
-      const v = Math.min(40, Number(msg.v) || 0);
+      const a = elegir(room.autos, msg.a);
+      const v = numero(msg.v, 0, 40);
       if (!a || a.ctrl !== player.id || a.rota || v < 12 || now - (a.tChoque || 0) < 400) break;
       a.tChoque = now;
       danarAuto(room, a, (v - 12) * 9, null);
@@ -939,13 +1137,13 @@ function handleGame(room, player, msg) {
     case 'embestida': {
       // el auto le pegó a algo rompible (autos.js, embestir): el servidor decide con la vida de verdad y con la
       // velocidad que conoce si lo daña o lo rompe, y cuánto se daña el auto al atravesarlo
-      const a = room.autos[msg.a];
+      const a = elegir(room.autos, msg.a);
       if (!a || a.ctrl !== player.id || a.rota || !player.alive || room.phase !== 'playing') break;
       const o = cosaEmbestida(msg.o);
       const m = o && materialChoque(room.world, o);
       if (!m) break;
       // a lo sumo un poco más que la velocidad de los últimos estados (llegan 15 por segundo)
-      const v = Math.min(Number(msg.v) || 0, Math.max(rapidez(a), a.vAntes || 0) + 3, AUTO.TURBO_MAX + 3);
+      const v = Math.min(numero(msg.v, 0, 200), Math.max(rapidez(a), a.vAntes || 0) + 3, AUTO.TURBO_MAX + 3);
       if (!(v > 0) || distEmbestida(room, o, a) > AUTO.LARGO / 2 + AUTO.RADIO + 1.5 + v * 0.15) break;
       if (!a.embestidas) a.embestidas = new Map();
       const id = claveChoque(o);
@@ -962,7 +1160,9 @@ function handleGame(room, player, msg) {
       break;
     }
     case 'fall': {
-      const dmg = Math.min(100, Math.max(0, Number(msg.dmg) || 0));
+      // el daño por caída lo calcula 'state' (caida); esto queda solo para las pruebas
+      if (!PRUEBAS) break;
+      const dmg = numero(msg.dmg, 0, 100);
       if (player.alive && dmg > 0 && player.state === 'ground') {
         player.hp -= dmg;
         if (player.hp <= 0) killPlayer(room, player, null, 'fall');
@@ -970,6 +1170,33 @@ function handleGame(room, player, msg) {
       }
       break;
     }
+  }
+}
+
+// Un impacto de bala: { pid | key | pz | auto, nh } con n perdigones. at: dónde pegó, si es una bala que viajó.
+// Devuelve true si le pegó a alguien.
+function aplicarImpacto(room, player, it, h, n, at = null) {
+  const def = WEAPONS[it.w], alcance = def.range + 5, parte = def.struct * RARITIESmul(it) * (n / def.pellets);
+  if (h.auto !== undefined && h.auto !== null) {
+    const a = elegir(room.autos, h.auto);
+    if (a && dist3([a.x, a.y, a.z], player.pos) <= alcance + 3) danarAuto(room, a, parte, player);
+  } else if (h.key) {
+    const s = room.world.structs.get(h.key);
+    if (s && distStruct(s, player.pos) <= alcance) damageStruct(room, s, parte);
+  } else if (h.pz !== undefined && h.pz !== null) {
+    if (Number.isInteger(h.pz) && distPieza(room, h.pz, player.pos) <= alcance) damagePieza(room, h.pz, parte);
+  } else if (h.pid) {
+    const target = room.players.get(h.pid);
+    if (!target || !target.alive || target === player || target.state === 'bus') return;
+    const dist = dist3(target.pos, player.pos);
+    if (dist > alcance || (at && dist3(target.pos, at) > 8)) return;
+    // solo los perdigones que dieron en la cabeza cuentan como cabeza
+    const nh = Math.min(n, Math.round(numero(h.nh, 0, n, h.head ? n : 0)));
+    const dmg = Math.round(danioTiro(it, n, nh, dist));
+    if (dmg <= 0) return;
+    avisarGolpe(room, player, target, dmg, nh > 0, it.rarity);
+    damagePlayer(room, target, dmg, player, it.w);
+    return true;
   }
 }
 
@@ -981,13 +1208,15 @@ function explode(room, attacker, at, def, base) {
     const d = dist3(target.pos, [at[0], at[1] - 0.9, at[2]]);
     if (d > def.splash) continue;
     const dmg = base * (1 - (d / def.splash) * 0.6);
-    if (target !== attacker) send(attacker.ws, { t: 'hitConfirm', id: target.id, dmg: Math.round(dmg), head: false, shield: target.shield > 0, pos: target.pos });
+    if (target !== attacker) avisarGolpe(room, attacker, target, dmg);
     damagePlayer(room, target, target === attacker ? dmg * 0.5 : dmg, attacker, 'lanzacohetes');
   }
+  const rotas = []; // todo lo que rompe la explosión se derrumba y se avisa junto
   for (const s of [...room.world.structs.values()]) {
     const c = [s.i * GRID + GRID / 2, s.y + GRID / 2, s.j * GRID + GRID / 2];
-    if (dist3(c, at) < def.splash + GRID * 0.6) damageStruct(room, s, def.struct);
+    if (dist3(c, at) < def.splash + GRID * 0.6) damageStruct(room, s, def.struct, rotas);
   }
+  avisarRotas(room, rotas);
   // piezas del mapa dentro del radio (cada una una sola vez, con menos daño cuanto más lejos)
   const golpes = new Map();
   room.world.sol.near(at[0], at[2], def.splash, (s) => {
@@ -1034,7 +1263,7 @@ function danarAuto(room, a, dmg, atacante) {
     const d = dist3(target.pos, [a.x, a.y + 0.6, a.z]);
     if (d > 7) continue;
     const golpe = Math.round(70 * (1 - d / 7) + 10);
-    if (atacante && target !== atacante) send(atacante.ws, { t: 'hitConfirm', id: target.id, dmg: golpe, head: false, shield: target.shield > 0, pos: target.pos });
+    if (atacante && target !== atacante) avisarGolpe(room, atacante, target, golpe);
     damagePlayer(room, target, golpe, atacante && atacante !== target ? atacante : null, 'auto');
   }
   return true;
@@ -1079,6 +1308,12 @@ function danarRecurso(room, res, idx, dmg) {
   room.world.destroyResource(res, idx);
   broadcast(room, { t: 'resGone', res, idx });
   return true;
+}
+
+// Distancia de un punto a una construcción.
+function distStruct(s, p) {
+  const b = cajaPieza(s);
+  return Math.hypot(Math.max(b.x0 - p[0], 0, p[0] - b.x1), Math.max(b.y0 - p[1], 0, p[1] - b.y1), Math.max(b.z0 - p[2], 0, p[2] - b.z1));
 }
 
 // Distancia de un punto a la caja de una pieza del mapa.
@@ -1228,16 +1463,22 @@ function avisarDebil(room, player, o, at, nCliente, crit, now) {
   send(player.ws, msg);
 }
 
-function damageStruct(room, s, dmg) {
+// rotas: si viene, lo que se rompe se junta ahí y después se avisa todo junto (avisarRotas).
+function damageStruct(room, s, dmg, rotas = null) {
   if (!room.world.structs.has(s.key) || !(dmg > 0)) return;
   s.dano = (s.dano || 0) + dmg;
   const hp = vidaDe(s, Date.now());
   if (hp <= 0) {
     room.world.removeStruct(s.key);
-    const cajas = [cajaPieza(s)];
-    broadcast(room, { t: 'structDel', key: s.key, caidas: derrumbar(room, cajas) });
-    acomodarItems(room, cajas);
+    if (rotas) rotas.push(s); else avisarRotas(room, [s]);
   } else broadcast(room, { t: 'structHp', key: s.key, hp: Math.ceil(hp), dano: Math.round(s.dano) });
+}
+
+function avisarRotas(room, rotas) {
+  if (!rotas.length) return;
+  const cajas = rotas.map(cajaPieza);
+  broadcast(room, { t: 'structDel', key: rotas[0].key, caidas: [...rotas.slice(1).map((s) => s.key), ...derrumbar(room, cajas)] });
+  acomodarItems(room, cajas);
 }
 
 // Saca las construcciones que quedaron sin apoyo (como en el género: lo que no llega al piso se cae). Devuelve sus claves.
@@ -1256,43 +1497,61 @@ function derrumbar(room, cajas = null) {
 // ---------- WebSocket ----------
 // permessage-deflate (SF_WS_COMPRIMIR=1): los mensajes viajan comprimidos y gastan unas 5 veces menos ancho de banda (medido con 8 jugadores), pero
 // comprimir para cada jugador cuesta CPU: con 0,1 CPU (Render gratis) la partida se traba, por eso viene apagado.
-const wss = new WebSocketServer({ server, perMessageDeflate: process.env.SF_WS_COMPRIMIR === '1' ? { threshold: 64, zlibDeflateOptions: { level: 1 } } : false });
+const wss = new WebSocketServer({ server, maxPayload: 16 * 1024, perMessageDeflate: process.env.SF_WS_COMPRIMIR === '1' ? { threshold: 64, zlibDeflateOptions: { level: 1 } } : false });
 latido(wss);
 
 wss.on('connection', (ws) => {
   let player = null;
   let room = null;
+  const mensajes = {}, chat = {}; // límites por conexión (validar.js gastar)
 
-  ws.on('message', (raw) => {
+  ws.on('error', () => ws.terminate()); // mensaje gigante o mal armado: se corta esa conexión (sin esto se cerraba el servidor)
+  ws.on('message', seguro('mensaje', (raw) => {
     let msg;
     try { msg = JSON.parse(raw); } catch { return; }
-    if (typeof msg !== 'object' || !msg) return;
+    if (typeof msg !== 'object' || !msg || typeof msg.t !== 'string') return;
+    if (!gastar(mensajes, Date.now(), 90, 240)) return; // jugando se mandan unos 30 por segundo
 
     if (msg.t === 'create' || msg.t === 'join') {
       if (room) return;
       if (msg.t === 'create') room = createRoom();
       else {
-        room = rooms.get(String(msg.code || '').toUpperCase().trim());
+        room = rooms.get(texto(msg.code, 12).toUpperCase().trim());
         if (!room) return send(ws, { t: 'error', message: 'No existe una sala con ese código.' });
         if (personas(room).length >= MAX_PLAYERS) { room = null; return send(ws, { t: 'error', message: 'La sala está llena.' }); }
       }
       // con sesión iniciada: el nombre es el de la cuenta y se ponen sus skins; sin sesión, invitado con lo básico
-      const cu = cuentas.deToken(msg.token);
-      let name = String(msg.name || 'Jugador').replace(/[<>]/g, '').slice(0, 16) || 'Jugador';
+      const cu = cuentas.deToken(texto(msg.token, 200) || undefined);
+      let name = texto(msg.name, 40).replace(/[<>]/g, '').trim().slice(0, 16) || 'Jugador';
       if (cu) name = cu.usuario;
       else if (cuentas.usuario(name)) name = `${name.slice(0, 15)}*`; // un invitado no puede usar el nombre de una cuenta
       const used = new Set([...room.players.values()].map((p) => p.color));
       player = {
         cuenta: cu ? cu.usuario.toLowerCase() : null, sk: cu ? cuentas.publica(cu).equipo : { ...EQUIPO_INICIAL },
-        id: nextId++, ws, name, color: COLORS.find((c) => !used.has(c)) || COLORS[0],
+        id: nextId++, ws, vuelta: crypto.randomBytes(12).toString('hex'), ausente: 0, name, color: COLORS.find((c) => !used.has(c)) || COLORS[0],
         hp: 100, shield: 0, alive: room.phase === 'lobby', kills: 0,
         state: room.phase === 'lobby' ? 'lobby' : 'dead', pos: [0, 0, 0],
         slots: Array(SLOTS).fill(null), ammo: { ligera: 0, media: 0, pesada: 0, cartuchos: 0, cohetes: 0 }, mats: { madera: 0, piedra: 0, metal: 0 },
       };
       room.players.set(player.id, player);
       if (!room.hostId) room.hostId = player.id;
-      send(ws, { t: 'welcome', id: player.id, version: VERSION, viejo: codigoViejo(), room: roomInfo(room), snap: room.world && room.phase !== 'lobby' ? matchSnapshot(room) : null, ...(cu ? { cuenta: cuentas.publica(cu) } : {}) });
+      send(ws, { t: 'welcome', id: player.id, vuelta: player.vuelta, version: VERSION, viejo: codigoViejo(), room: roomInfo(room), snap: room.world && room.phase !== 'lobby' ? matchSnapshot(room) : null, ...(cu ? { cuenta: cuentas.publica(cu) } : {}) });
       broadcast(room, { t: 'room', room: roomInfo(room) }, player.id);
+      return;
+    }
+    if (msg.t === 'volver') {
+      // se le había cortado: sigue con el mismo personaje si todavía está en la sala
+      if (room) return;
+      const sala = rooms.get(texto(msg.code, 12)), clave = texto(msg.vuelta, 40);
+      const p = clave && sala && [...sala.players.values()].find((q) => !q.bot && q.vuelta === clave);
+      if (!p) return send(ws, { t: 'noVuelve', sala: !!sala });
+      room = sala; player = p;
+      const vieja = p.ws;
+      p.ws = ws; p.ausente = 0; p.margen = null; p.pico = null;
+      if (vieja && vieja !== ws) vieja.terminate(); // la conexión anterior seguía a medio cerrar
+      send(ws, { t: 'volviste', id: p.id, room: roomInfo(room), snap: room.world && room.phase !== 'lobby' ? matchSnapshot(room) : null, yo: { p: p.pos, s: p.state, vivo: p.alive } });
+      if (room.phase !== 'lobby') send(ws, invMsg(p));
+      broadcast(room, { t: 'ausente', id: p.id, si: false }, p.id);
       return;
     }
     if (!player || !room) return;
@@ -1303,35 +1562,31 @@ wss.on('connection', (ws) => {
     if (msg.t === 'bots') {
       // el anfitrión elige hasta cuántos jugadores completan los bots y su dificultad
       if (player.id !== room.hostId || room.phase !== 'lobby') return;
-      const total = Number(msg.total), dif = String(msg.dif || room.bots.dif);
+      const total = Number(msg.total), dif = texto(msg.dif, 20) || room.bots.dif;
       if (!totalValido(total) || !dificultadValida(dif)) return;
       room.bots = { total: BOTS_MAX == null ? total : Math.min(total, BOTS_MAX), dif };
       broadcast(room, { t: 'room', room: roomInfo(room) });
       return;
     }
     if (msg.t === 'chat') {
-      const text = String(msg.text || '').slice(0, 120);
-      if (text) broadcast(room, { t: 'chat', id: player.id, name: player.name, text });
+      const text = texto(msg.text, 120);
+      if (text && gastar(chat, Date.now(), 1, 5)) broadcast(room, { t: 'chat', id: player.id, name: player.name, text });
       return;
     }
     if (room.world && room.phase !== 'lobby') handleGame(room, player, msg);
-  });
+  }));
 
-  ws.on('close', () => {
-    if (!player || !room) return;
-    if (player.auto) bajarDelAuto(room, player);
-    for (const a of room.autos) if (a.ctrl === player.id) { a.ctrl = null; a.vx = a.vy = a.vz = 0; broadcast(room, { t: 'auto', a: a.id, ...estadoRed(a) }); }
-    room.players.delete(player.id);
-    // sin personas la sala se cierra (aunque queden bots jugando)
-    const quedan = personas(room);
-    if (quedan.length === 0) { rooms.delete(room.code); return; }
-    if (room.hostId === player.id) room.hostId = quedan[0].id;
-    broadcast(room, { t: 'left', id: player.id });
-    broadcast(room, { t: 'room', room: roomInfo(room) });
-    if (player.alive && room.phase !== 'lobby') checkWinner(room);
-  });
+  ws.on('close', seguro('desconexión', (codigo) => {
+    if (!player || !room || player.ws !== ws) return; // (ya volvió por otra conexión)
+    if (enPartida(room) && CORTE.has(codigo)) ausentar(room, player); else salir(room, player);
+  }));
 });
 
-server.listen(PORT, () => console.log(`Salto Final en http://localhost:${PORT}`));
+// última red: un error que se haya escapado queda en la consola y las salas siguen (en este proceso están todas)
+server.on('error', (e) => { console.error(`No se pudo abrir el puerto ${PORT}: ${e.message}`); process.exit(1); });
+process.on('uncaughtException', (e) => console.error('Error sin atrapar:', e));
+process.on('unhandledRejection', (e) => console.error('Promesa sin atrapar:', e));
+
+server.listen(PORT, () => { console.log(`Salto Final en http://localhost:${PORT}`); setTimeout(islaLista, 20); });
 
 export { DIRS };

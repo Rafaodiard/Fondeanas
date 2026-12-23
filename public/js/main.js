@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { World, makeStructMesh, MODEL } from './world.js';
-import { loadAssets, cloneAsset, bakedParts, ASSETS } from './assets.js';
+import { loadAssets, cloneAsset, ASSETS } from './assets.js';
 import { createChest, abrirCofre, cofrePirata, animarLoot, luzLoot } from './loot.js';
 import { createCharacter, animateCharacter, createBus, createNameTag, createItemMesh, setHeld, weaponAction, stopWeaponAction, weaponShot, vestirPersonaje } from './models.js';
 import { avanzarAspecto } from './aspecto.js';
@@ -8,14 +8,17 @@ import { iniciarMenu, sesion, ponerCuenta, avisoPavos, abrirSobreSala, colorDelJ
 import { clipBaile, EQUIPO_INICIAL } from './skins.js';
 import { crearRuleta } from './ruletaBailes.js';
 import { musica } from './musica.js';
+import { crearMusicaFondo } from './musicaFondo.js';
 import { hallazgo } from './pirata.js';
 import {
   WEAPONS, CONSUMABLES, AMMO, MATERIALS, MAT_ORDER, RARITIES, BUILD_COST, PICKAXE, SLOTS, GRID, DIRS, CHEST_HOLD, seRecogeSolo,
   itemLabel, itemColor, weaponReload, structKey,
 } from './items.js';
-import { sfx, setVolumen } from './audio.js';
+import { sfx, setVolumen, setCanal } from './audio.js';
+import { crearSonidoJuego, superficieEn } from './sonidoJuego.js';
+import './sonidoMenu.js';
 import { setRigEnv, rigSaltear, rigGolpeado } from './rig.js';
-import { prepararIconos, iconoDe, iconoPico } from './iconos.js';
+import { prepararIconos, iconoDe } from './iconos.js';
 import {
   estadoCaida, fisicaAire, abrirParacaidas, puedeCerrar, cerrarParacaidas, PARACAIDAS, DESLIZ,
   puedeDeslizar, empezarDeslizar, terminarDeslizar, fisicaDeslizar, paramsRed, leerParams,
@@ -29,11 +32,17 @@ import { crearManejo } from './manejar.js';
 import { crearGolpes, objetivoDe, aMensaje } from './golpes.js';
 import { crearMapa } from './mapaHud.js';
 import { crearEfectos } from './efectos.js';
+import { crearPunteria } from './punteria.js';
+import { crearProyectiles } from './proyectiles.js';
+import { MOV, estadoPie, agacharse, moverPie } from './movimiento.js';
+import { crearPista } from './interpolar.js';
+import { crearHud } from './hud.js';
 import { acelerar as acelerarRayos } from './rayos.js';
 import { precalcularDeAPoco, actualizarDetalle, sinDetalle, estadisticas as detalleStats, DETALLE } from './detalle.js';
 import { detectarEquipo, nivelInicial, crearCalidad, NIVELES } from './calidad.js';
+import { crearAmbiente, prepararTono } from './ambiente.js';
 
-const GRAVITY = 25, WALK = 6, SPRINT = 9.5, AIM_WALK = 3.5, JUMP = 8.5, SWIM_Y = -1.3;
+const SWIM_Y = MOV.AGUA;
 const PICKUP_RANGE = 3;
 
 // ---------- DOM ----------
@@ -42,11 +51,8 @@ const canvas = $('game');
 const ui = {
   menu: $('menu'), lobby: $('lobby'), hud: $('hud'), name: $('name'), code: $('code'), menuError: $('menuError'),
   roomCode: $('roomCode'), playerList: $('playerList'), btnStart: $('btnStart'), waitHost: $('waitHost'),
-  center: $('center-msg'), alive: $('alive'), kills: $('kills'), storm: $('stormInfo'), minimap: $('minimap'),
-  killfeed: $('killfeed'), hpfill: $('hpfill'), hptext: $('hptext'), shieldfill: $('shieldfill'), shieldtext: $('shieldtext'),
-  hit: $('hitmarker'), damage: $('damage'), chatlog: $('chatlog'), chatInput: $('chatInput'), click: $('clickToPlay'),
-  slots: $('slots'), itemMano: $('itemMano'), prompt: $('prompt'), usebar: $('usebar'), usefill: $('usefill'), usetext: $('usetext'),
-  pickupFeed: $('pickupFeed'), buildbar: $('buildbar'), buildhint: $('buildhint'), structhp: $('structhp'), scope: $('scope'), dmgnums: $('dmgnums'), crosshair: $('crosshair'),
+  minimap: $('minimap'), damage: $('damage'), chatlog: $('chatlog'), chatInput: $('chatInput'), click: $('clickToPlay'),
+  slots: $('slots'), buildbar: $('buildbar'), buildhint: $('buildhint'), structhp: $('structhp'), scope: $('scope'), crosshair: $('crosshair'),
   autohud: $('autohud'), autovel: $('autovel'), autovida: $('autovida'), autoturbo: $('autoturbo'), autohint: $('autohint'),
   btnBots: $('btnBots'), botsResumenMenu: $('botsResumenMenu'), botsElegir: $('botsElegir'), botsTotal: $('botsTotal'), botsDif: $('botsDif'), botsResumen: $('botsResumen'), salaMapa: $('salaMapa'),
 };
@@ -54,18 +60,34 @@ ui.name.value = storageGet('br-name') || '';
 // Modelos de Blender: se cargan antes de habilitar el menú.
 const btns = [$('btnCreate'), $('btnJoin'), $('btnBots')];
 btns.forEach((b) => { b.disabled = true; });
-ui.menuError.textContent = 'Cargando modelos…';
-await loadAssets((k) => { ui.menuError.textContent = `Cargando modelos… ${Math.round(k * 100)}%`; });
+// Pantalla de carga (#carga): la barra sigue a los modelos y abajo va un consejo al azar.
+const CONSEJOS = [
+  'La tormenta lastima más en cada cierre: fijate en el minimapa hacia dónde se mueve el círculo.',
+  'El frasco azul sube el escudo hasta 50. Para llegar a 100 hace falta un bidón.',
+  'Mantené E para abrir un cofre. Si está cerca, lo vas a escuchar zumbar.',
+  'Pegale al punto brillante con el pico: rompe el doble de rápido.',
+  'La mira se cierra si te quedás quieto y apuntás. Moviéndote o en el aire, los tiros se abren.',
+  'Una rampa con una pared adelante te cubre mientras subís.',
+  'Tocá M para abrir el mapa y marcar un lugar: lo ve toda la sala.',
+  'Los sonidos dicen de dónde vienen: con auriculares se escuchan los pasos de cada lado.',
+  'Mantené B para abrir tu ruleta de bailes.',
+];
+$('cargaDato').textContent = CONSEJOS[Math.floor(Math.random() * CONSEJOS.length)];
+await loadAssets((k) => {
+  $('cargaBarra').style.transform = `scaleX(${k.toFixed(3)})`;
+  $('cargaTxt').textContent = `Cargando la isla… ${Math.round(k * 100)} %`;
+});
 // niveles de detalle según la distancia (detalle.js): se calculan de a poco mientras se está en el menú
 {
   const t0 = performance.now();
   window.__detalleListo = precalcularDeAPoco(['cofre', 'armas', 'objetos', 'auto', 'personaje', 'cuerpos', 'skins', 'bus'].map((n) => ASSETS[n]))
     .then(() => { window.__detalleMs = performance.now() - t0; });
 }
-MODEL.clone = cloneAsset; MODEL.baked = bakedParts; MODEL.cofre = createChest; MODEL.abrirCofre = abrirCofre; MODEL.cofrePirata = cofrePirata;
+MODEL.clone = cloneAsset; MODEL.cofre = createChest; MODEL.abrirCofre = abrirCofre; MODEL.cofrePirata = cofrePirata;
 btns.forEach((b) => { b.disabled = false; });
-ui.menuError.textContent = '';
 await iniciarMenu(); // cuentas, tienda y vitrina (menu.js)
+$('carga').classList.add('fuera');
+setTimeout(() => $('carga').classList.add('hidden'), 450);
 $('btnSkinsSala').onclick = abrirSobreSala;
 function storageGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function storageSet(k, v) { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } }
@@ -79,56 +101,23 @@ const nivelArranque = NIVELES[opcion('calidad')] ? opcion('calidad') : nivelInic
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: nivelArranque === 'alta' || nivelArranque === 'media', powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+prepararTono(renderer);
 setRigEnv(renderer);
 luzLoot(renderer);
 prepararIconos(renderer); // fotos de las armas y objetos para la barra de items (iconos.js)
 renderer.localClippingEnabled = true; // las construcciones se llenan de abajo hacia arriba mientras se levantan
 
 const scene = new THREE.Scene();
-const SKY = new THREE.Color('#7cc8ff');
-scene.background = SKY;
-scene.fog = new THREE.Fog(SKY, 280, 1200);
 const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 3000);
-scene.add(new THREE.HemisphereLight('#e6f6ff', '#4f8a3a', 1.25));
-const sun = new THREE.DirectionalLight('#fff1d6', 2.4);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 600 });
-sun.shadow.bias = -0.0005;
-scene.add(sun, sun.target);
-const SUN_DIR = new THREE.Vector3(0.5, 1, 0.3).normalize();
-const nubes = addClouds();
+const ambiente = crearAmbiente(scene); // luces, niebla, cielo y nubes (ambiente.js)
+const { sol: sun, nubes } = ambiente;
 let calidad = null; // calidad.js (se crea cuando ya están los efectos)
 function aplicarOpciones() {
   if (calidad) { calidad.aplicar(); resize(); }
   setVolumen(opcion('volumen'));
+  setCanal('efectos', opcion('volEfectos')); setCanal('ambiente', opcion('volAmbiente')); setCanal('interfaz', opcion('volInterfaz')); setCanal('musica', opcion('volMusica'));
   document.documentElement.style.setProperty('--mira', opcion('colorMira'));
   $('fps').classList.toggle('hidden', !opcion('fps'));
-}
-
-function addClouds() {
-  const geo = new THREE.IcosahedronGeometry(1, 1);
-  const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', flatShading: true, roughness: 1, emissive: '#c9e6ff', emissiveIntensity: 0.25 });
-  const n = 260;
-  const clouds = new THREE.InstancedMesh(geo, mat, n);
-  const m = new THREE.Matrix4();
-  let k = 0;
-  for (let c = 0; c < 40; c++) {
-    const cx = (Math.random() - 0.5) * 1800, cz = (Math.random() - 0.5) * 1800, cy = 300 + Math.random() * 70;
-    for (let p = 0; p < 6 && k < n; p++, k++) {
-      const s = 10 + Math.random() * 14;
-      m.compose(new THREE.Vector3(cx + (Math.random() - 0.5) * 50, cy + Math.random() * 8, cz + (Math.random() - 0.5) * 25),
-        new THREE.Quaternion(), new THREE.Vector3(s * 1.6, s * 0.8, s));
-      clouds.setMatrixAt(k, m);
-    }
-  }
-  clouds.count = k;
-  clouds.userData.keep = true;
-  scene.add(clouds);
-  return clouds;
 }
 
 function resize() {
@@ -162,18 +151,37 @@ const me = {
   hp: 100, shield: 0, kills: 0, onGround: false, aiming: false,
   slots: Array(SLOTS).fill(null), ammo: {}, mats: { madera: 0, piedra: 0, metal: 0 },
   sel: -1, // -1 = pico, 0..4 = slots
-  reloading: 0, reloadSlot: -1, lastShot: 0, lastSwing: 0, use: null,
-  build: null, mat: 'madera', mesh: null, spectate: null, minVy: 0,
+  reloading: 0, reloadSlot: -1, lastSwing: 0, use: null,
+  build: null, mat: 'madera', mesh: null, spectate: null, minVy: 0, ...estadoPie(),
   ...estadoCaida(), // caída libre, paracaídas y deslizarse (caida.js)
 };
 let bus = null;
 let mouseDown = false, mouseClicked = false, locked = false, rmbDown = false;
 const effects = [];
-const dmgNums = [];
 let interact = null;
+const punteria = crearPunteria({ me }); // dispersión, retroceso, cadencia y cambio de arma (punteria.js)
+// Balas y cohetes que viajan (proyectiles.js): los propios avisan al servidor dónde pegaron.
+const proyectiles = crearProyectiles({
+  scene, camera, fx, sfx, castRay: (...a) => castRay(...a),
+  alPegar: (b, res, dir) => {
+    const at = b.p.toArray().map((c) => +c.toFixed(2));
+    if (!b.def.rocket && !res.pid) { fx.impacto(b.p, res.n, colorSuperficie(res)); sfx.impacto(claseImpacto(res), b.p); }
+    if (!b.mio) return;
+    const h = res.pid ? { pid: res.pid, nh: res.head ? 1 : 0 } : res.key ? { key: res.key } : res.auto !== undefined ? { auto: res.auto } : res.pz !== undefined ? { pz: res.pz } : null;
+    sendMsg({ t: 'impacto', n: b.n, at, h });
+    const o = objetivoDe(res);
+    if (o && !b.def.rocket) golpes.mostrar(o);
+  },
+});
 // Construcción (construir.js): modo construcción, vista previa, edición y su HUD.
-const cons = crearConstruccion({ scene, camera, me, getWorld: () => world, getMyId: () => myId, sendMsg, ui, sfx, feed });
+const cons = crearConstruccion({ scene, camera, me, getWorld: () => world, getMyId: () => myId, sendMsg, ui, sfx, feed, alPoner: (s) => piezaPuesta(s) });
 // Daño visible (grietas y barra de vida) y punto débil del pico (golpes.js).
+// HUD de la partida (hud.js)
+const hud = crearHud({
+  camera, me, nameOf: (id) => nameOf(id), infoDe: (id) => (id === myId ? me : others.get(id)?.info), foto: fotoSkin,
+  teclaDe: (id) => teclaDe(id), anunciar: (titulo, sub) => fx.anunciar(titulo, sub, 'tormenta'),
+});
+const addDmgNum = (pos, dmg, color, clase = '', clave = '') => hud.danio(pos, dmg, { color, clase, clave });
 const golpes = crearGolpes({ scene, camera, me, getWorld: () => world, ui, sfx, cons, rayo: (o, d, r, n) => castRay(o, d, r, n), mirar: mirarPico, addDmgNum, sparks });
 // Autos (manejar.js): manejo, autos de los demás, subir y bajar, pose sentado y su HUD.
 const autos = crearManejo({
@@ -188,7 +196,7 @@ const autos = crearManejo({
     if (me.reloadSlot >= 0) { me.reloading = 0; me.reloadSlot = -1; stopWeaponAction(me.mesh); }
     if (me.desliz) terminarDeslizar(me);
     me.dance = false; mouseDown = false; rmbDown = false; me.aiming = false;
-    ui.prompt.classList.add('hidden');
+    hud.interaccion(null);
     updateSlots();
   },
   alBajar: () => updateSlots(),
@@ -198,13 +206,15 @@ const mapa = crearMapa({
   scene, camera, me, hud: ui.hud, minimapa: ui.minimap, others, autos, sendMsg, sfx,
   getWorld: () => world, getRoom: () => room, getBus: () => bus, getMyId: () => myId,
   rayo: (o, d, r) => castRay(o, d, r, 0.5).dist,
-  textoTormenta: () => ui.storm.textContent,
+  textoTormenta: () => $('stormInfo').parentNode.innerText.replace(/\s+/g, ' ').trim(),
   alAbrir: () => { document.exitPointerLock?.(); ui.click.classList.add('hidden'); },
   alCerrar: () => {
-    if (PLAYING.includes(me.state)) canvas.requestPointerLock()?.catch?.(() => {});
+    if (PLAYING.includes(me.state)) tomarMouse();
     ui.click.classList.toggle('hidden', locked || !PLAYING.includes(me.state));
   },
 });
+// Pasos, recargas, cofres que zumban, bus, ambiente… (sonidoJuego.js): mira lo que pasa y lo hace sonar.
+const sonido = crearSonidoJuego({ me, others, camera, sfx, getWorld: () => world, getRoom: () => room, getBus: () => bus, nivel: () => calidad.nivel });
 me.cancelUse = () => { if (me.use) cancelUse(); };
 me.onBuildChange = () => { if (me.build && opcion('apuntarAlternar')) rmbDown = false; updateSlots(); };
 
@@ -213,14 +223,93 @@ const now = () => Date.now() + serverOffset;
 // ---------- Red ----------
 function connect(onOpen) {
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-  ws = new WebSocket(`${proto}://${location.host}`);
-  ws.onopen = onOpen;
-  ws.onmessage = (e) => handle(JSON.parse(e.data));
-  ws.onclose = () => {
-    if (myId) showCenter('Se perdió la conexión con el servidor', 'Recargá la página para volver a entrar');
+  saliendo = false;
+  const s = ws = new WebSocket(`${proto}://${location.host}`);
+  s.onopen = onOpen;
+  s.onmessage = (e) => { sinNoticias = 0; if (ws === s) handle(JSON.parse(e.data)); };
+  s.onclose = () => {
+    if (ws !== s || saliendo) return;
+    if (corte) corte.proximo = performance.now() + 1000; // no se pudo: prueba de nuevo en un segundo
+    else if (myId) perdiConexion();
     else ui.menuError.textContent = 'No se pudo conectar con el servidor.';
   };
 }
+// ---------- Volver después de un corte ----------
+// El servidor guarda el personaje 20 s. Mientras tanto queda quieto; al volver se acomoda lo que cambió (volvi).
+let vuelta = null, corte = null, sinNoticias = 0;
+function perdiConexion() {
+  corte = { desde: performance.now(), proximo: 0, fin: false };
+  document.exitPointerLock?.();
+  showCenter('Se cortó la conexión', 'Volviendo a entrar…');
+}
+function reintentar() {
+  const t = performance.now();
+  if (corte.fin || t < corte.proximo) return;
+  if (t - corte.desde > 25000) { corte.fin = true; showCenter('Se perdió la conexión con el servidor', 'Recargá la página para volver a entrar'); return; }
+  corte.proximo = t + 6000; // si en este rato no contesta, prueba con otra
+  connect(() => sendMsg({ t: 'volver', code: room.code, vuelta }));
+}
+// Si la partida sigue pero hace rato que no llega nada, la conexión está muerta aunque el navegador no se haya enterado
+// (cambió de red, se durmió la compu): se corta y se vuelve a entrar.
+function cuidarConexion(dt) {
+  if (corte) { reintentar(); return; }
+  if (!['falling', 'glider', 'ground', 'auto'].includes(me.state) || room?.phase !== 'playing') { sinNoticias = 0; return; }
+  sinNoticias += Math.min(0.1, dt); // cuenta el tiempo jugado, no el de la pestaña escondida
+  if (sinNoticias < 5) return;
+  const s = ws;
+  ws = null; sinNoticias = 0;
+  try { s?.close(4000, 'sin noticias'); } catch { /* ya estaba cerrada */ }
+  perdiConexion();
+}
+function volvi(m) {
+  corte = null;
+  setRoom(m.room);
+  if (room.phase === 'lobby') { showLobby(); return; }
+  if (m.snap) ponerAlDia(m.snap);
+  cons.cancelar();
+  Object.assign(me, { use: null, build: null, desliz: null, trepa: null, reloading: 0, reloadSlot: -1 });
+  tirosEnViaje.length = 0;
+  for (const o of others.values()) o.pista.reiniciar();
+  if (m.yo.vivo) {
+    me.state = m.yo.s === 'auto' ? 'ground' : m.yo.s;
+    if (me.state !== 'bus') { me.pos.fromArray(m.yo.p); me.vel.set(0, 0, 0); me.minVy = 0; }
+    showCenter('');
+    feed('Volviste a la partida', '#5ad65a');
+    if (!locked) ui.click.classList.remove('hidden');
+  } else if (me.state !== 'dead') {
+    me.state = 'dead'; me.hp = 0;
+    startSpectating();
+    showCenter('Te eliminaron', 'Fue mientras no tenías conexión');
+  } else showCenter('');
+}
+// El mundo ya está armado: se rompe, se abre, se pone y se saca lo que cambió mientras no había conexión.
+function ponerAlDia(snap) {
+  const loot = new Map(snap.items.map((it) => [it.id, it]));
+  for (const [id, e] of [...items]) { const it = loot.get(id); if (!it || it.x !== e.it.x || it.y !== e.it.y || it.z !== e.it.z) { scene.remove(e.mesh); items.delete(id); } }
+  for (const it of snap.items) addItem(it);
+  const obras = new Map(snap.structs.map((s) => [s.key, s]));
+  for (const s of [...world.structs.values()]) { const n = obras.get(s.key); if (!n || n.e !== s.e || n.dir !== s.dir || n.owner !== s.owner) world.removeStruct(s.key); }
+  aplicarSnap(snap);
+  autos.iniciar(snap.autos);
+}
+// Salir de la sala de espera: se corta la conexión (el servidor avisa a los demás y, si eras el anfitrión, pasa a otro)
+// y se vuelve al menú. En la partida se recarga la página, así arranca todo limpio.
+let saliendo = false;
+function salirDeSala() {
+  saliendo = true;
+  ws?.close();
+  ws = null; myId = null; room = null; personasSala = 0;
+  for (const id of [...others.keys()]) removeOther(id);
+  me.state = 'lobby';
+  ui.lobby.classList.add('hidden');
+  ui.menu.classList.remove('hidden', 'sobre-sala');
+  salaEnVitrina(null);
+  $('salaChat').replaceChildren();
+  $('avisoServidor').classList.add('hidden');
+  history.replaceState(null, '', location.pathname); // sin ?sala=…, para no volver a la misma al recargar
+}
+$('btnSalirSala').onclick = salirDeSala;
+$('btnSalirPartida').onclick = (e) => { e.stopPropagation(); saliendo = true; location.assign(location.pathname); };
 function sendMsg(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
 
 // conBots: "Jugar con bots" crea la sala con bots y la empieza enseguida.
@@ -234,6 +323,7 @@ function enter(type, conBots = false) {
   ui.menuError.textContent = '';
   // la sala nueva arranca con los bots de Configuración (o con los de "Jugar con bots")
   alCrear = type === 'create' ? { total: conBots ? opcion('botsTotal') || BOT_TOTAL_DEF : opcion('botsTotal'), dif: opcion('botsDificultad'), empezar: conBots } : null;
+  saliendo = false;
   const go = () => sendMsg({ t: type, name, code, token: sesion.token || undefined });
   if (ws && ws.readyState === 1) go(); else connect(go);
 }
@@ -252,9 +342,17 @@ function cambiarBots() {
 }
 ui.botsTotal.onchange = cambiarBots;
 ui.botsDif.onchange = cambiarBots;
+// en el menú, las mismas opciones arriba del botón Jugar (sin "Sin bots": ese botón es para jugar ya, contra bots)
+const mTotal = $('mBotsTotal'), mDif = $('mBotsDif');
+mTotal.innerHTML = BOT_TOTALES.filter(Boolean).map((n) => `<option value="${n}">${n}</option>`).join('');
+mDif.innerHTML = ui.botsDif.innerHTML;
+mTotal.onchange = () => fijarOpcion('botsTotal', Number(mTotal.value));
+mDif.onchange = () => fijarOpcion('botsDificultad', mDif.value);
 function resumenMenuBots() {
   const total = opcion('botsTotal') || BOT_TOTAL_DEF;
-  ui.botsResumenMenu.textContent = `${total} jugadores · ${BOT_DIFICULTADES[opcion('botsDificultad')] || 'Normal'}`;
+  mTotal.value = String(total);
+  mDif.value = opcion('botsDificultad');
+  ui.botsResumenMenu.textContent = `Contra bots, empieza ya · ${total} jugadores`;
 }
 resumenMenuBots();
 alCambiar((tipo, id) => { if (tipo === 'opcion' && (!id || id.startsWith('bots'))) resumenMenuBots(); });
@@ -267,21 +365,41 @@ ui.roomCode.onclick = () => {
   clearTimeout(copiadoT);
   copiadoT = setTimeout(() => ui.roomCode.classList.remove('copiado'), 1400);
 };
+// enlace para invitar: abre el juego con el código ya puesto
+let enlaceT = 0;
+$('btnEnlace').onclick = () => {
+  const url = `${location.origin}${location.pathname}?sala=${room.code}`, b = $('btnEnlace');
+  const decir = (t) => { b.textContent = t; clearTimeout(enlaceT); enlaceT = setTimeout(() => { b.textContent = 'Copiar enlace para invitar'; }, 2200); };
+  // sin permiso para el portapapeles (o sin https) se muestra para copiarlo a mano
+  if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => decir('¡Enlace copiado!'), () => decir(url)); else decir(url);
+};
 const urlCode = new URLSearchParams(location.search).get('sala');
-if (urlCode) ui.code.value = urlCode.toUpperCase();
+if (urlCode) {
+  ui.code.value = urlCode.toUpperCase().slice(0, 5);
+  const c = document.querySelector('.j-codigo');
+  c.classList.add('invitado');
+  c.querySelector('label').textContent = 'Te invitaron a esta sala:';
+}
+// chat de la sala de espera
+$('salaChatInput').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  const text = e.target.value.trim();
+  if (text) sendMsg({ t: 'chat', text });
+  e.target.value = '';
+});
 
 function handle(m) {
   if (m.t.startsWith('auto') || m.t === 'bocina') { if (world) autos.mensaje(m); return; }
   if (m.t === 'marca') { if (world) mapa.mensaje(m); return; }
   switch (m.t) {
-    case 'error': ui.menuError.textContent = m.message; break;
+    case 'error': ui.menuError.textContent = m.message; sfx.error(); break;
     case 'cuenta': ponerCuenta(m.cuenta); break;
     case 'pavos': avisoPavos(m); break;
     // tienda pirata: a vos te tocó el acceso (cartel grande) / alguien abrió el cofre que lo tenía (haz dorado)
     case 'pirata': ponerCuenta(m.cuenta); hallazgo(); break;
     case 'cofrePirata': world?.cofrePirata(m.idx); break;
     case 'welcome':
-      myId = m.id;
+      myId = m.id; vuelta = m.vuelta; corte = null;
       if (m.cuenta) ponerCuenta(m.cuenta);
       // servidor viejo: no manda versión (antes de los autos) o el código cambió en el disco después de arrancarlo
       if (!m.version || m.viejo) {
@@ -295,7 +413,7 @@ function handle(m) {
         if (alCrear.empezar) sendMsg({ t: 'start' });
         alCrear = null;
       }
-      ensureWorld();
+      ensureWorld(!!world?.usado); // (al volver a entrar a una partida empezada, el mundo ya estaba jugado)
       if (room.phase === 'lobby') showLobby();
       else {
         setupMatch(m.snap);
@@ -304,42 +422,46 @@ function handle(m) {
         showCenter('Partida en curso', 'Vas a poder jugar en la próxima');
       }
       break;
+    case 'volviste': volvi(m); break;
+    case 'noVuelve':
+      // ya no estaba su lugar: si la sala sigue, entra de nuevo (a mirar, o a la sala de espera)
+      if (m.sala) sendMsg({ t: 'join', name: ui.name.value.trim() || 'Jugador', code: room.code, token: sesion.token || undefined });
+      else { corte = { fin: true }; showCenter('La partida se cerró', 'Recargá la página para volver a entrar'); }
+      break;
+    case 'ausente': {
+      const o = others.get(m.id);
+      if (o) { o.ausente = m.si; feed(`${escapeHtml(o.info?.name || 'Alguien')} ${m.si ? 'perdió la conexión' : 'volvió'}`, '#9fb3c8'); }
+      break;
+    }
     case 'room':
       setRoom(m.room);
       if (room.phase === 'lobby') showLobby();
       break;
     case 'matchStart':
       setRoom(m.room);
-      ensureWorld(true);
+      ensureWorld(!!world?.usado); // el que se armó al entrar a la sala todavía está sin jugar
       setupMatch(m.snap);
       break;
     case 'phase': room.phase = m.phase; break;
     case 'forceJump': if (m.id === myId && me.state === 'bus') jumpFromBus(); else markJumped(m.id); break;
     case 'jumped': markJumped(m.id); break;
-    case 'state': {
-      const o = others.get(m.id);
-      if (!o) break;
-      o.target.fromArray(m.p);
-      o.rotTarget = m.r; o.state = m.s; o.aiming = m.a; o.x = leerParams(m.x);
-      o.pitchTarget = (m.i || 0) / 100; o.k = m.k;
-      // baile: el id (skins.js); true es el de los clientes viejos. Al cambiar arranca de cero, con su música
-      const b = typeof m.b === 'string' ? m.b : m.b ? 'paso_basico' : false;
-      if (b !== o.dance) o.danceDesde = performance.now();
-      o.dance = b;
-      if (m.h) setHeld(o.mesh, m.h[0], m.h[1]);
-      // recarga de los demás: empieza cuando aparece el tiempo restante y se corta si desaparece antes
-      const rl = m.rl || 0;
-      if (rl > 0 && !(o.rl > 0)) weaponAction(o.mesh, 'reload', rl);
-      else if (!rl && o.rl > 0.35) stopWeaponAction(o.mesh);
-      o.rl = rl;
-      if (!o.seen) { o.mesh.position.copy(o.target); o.seen = true; }
+    // posiciones de todos juntas: van a la pista de cada uno (interpolar.js) y updateOthers las recorre
+    case 'S': {
+      const t = performance.now();
+      for (const e of m.l) if (e.id !== myId) others.get(e.id)?.pista.agregar(e.c, t, e);
       break;
     }
     case 'shot': {
       const so = others.get(m.id);
       if (so) { so.mesh.userData.recoil = 1; weaponShot(so.mesh, m.w, so.aiming); }
       const from = new THREE.Vector3().fromArray(m.from), to = new THREE.Vector3().fromArray(m.to);
-      if (WEAPONS[m.w]?.rocket) addRocket(from, to);
+      // se lo dibuja un poco atrás en el tiempo: la bala sale del arma que se ve, no de donde ya está él
+      if (so?.vis && so.mesh.userData.muzzle && !m.v) { const boca = so.mesh.userData.muzzle.getWorldPosition(new THREE.Vector3()); if (boca.distanceTo(from) < 6) from.copy(boca); }
+      if (m.v) {
+        const v = new THREE.Vector3().fromArray(m.v);
+        proyectiles.lanzar(m.w, from, v);
+        if (from.distanceTo(camera.position) < 200) fx.fogonazo(from, v.clone().normalize(), m.w);
+      } else if (WEAPONS[m.w]?.rocket) proyectiles.lanzar(m.w, from, to.clone().sub(from).normalize().multiplyScalar(WEAPONS[m.w].vel));
       else {
         fx.estela(from, to, m.w);
         const largo = from.distanceTo(to);
@@ -347,7 +469,9 @@ function handle(m) {
         // si no llegó al alcance máximo, pegó en algo
         if (largo < (WEAPONS[m.w]?.range || 0) - 1 && to.distanceTo(camera.position) < 150) fx.impacto(to, null);
       }
-      sfx.shot(m.w, from.distanceTo(me.pos));
+      sfx.shot(m.w, { pos: from });
+      if (from.distanceTo(camera.position) < 70) musicaFondo.pelea();
+      if (!WEAPONS[m.w]?.vel) sonido.disparoCerca(from, to); // las que viajan silban al pasar (proyectiles.js)
       break;
     }
     case 'golpe': {
@@ -356,32 +480,33 @@ function handle(m) {
       if (o?.mesh) rigGolpeado(o.mesh, Math.sin(m.d), Math.cos(m.d), m.f);
       break;
     }
-    case 'swing': { const o = others.get(m.id); if (o) o.mesh.userData.swing = 1; break; }
+    case 'swing': { const o = others.get(m.id); if (o) { o.mesh.userData.swing = 1; sfx.whiff(o.mesh.position); } break; }
     case 'boom': explosionFx(new THREE.Vector3().fromArray(m.at)); break;
     case 'hitConfirm':
-      ui.hit.classList.toggle('head', m.head);
-      ui.hit.classList.add('show');
-      setTimeout(() => ui.hit.classList.remove('show'), 90);
-      if (m.shield) sfx.shieldHit(); else sfx.hit(m.head);
-      addDmgNum(new THREE.Vector3(m.pos[0], m.pos[1] + 2.2, m.pos[2]), m.dmg, m.head ? '#ffd23f' : m.shield ? '#6ec6ff' : '#ffffff');
+      musicaFondo.pelea();
+      hud.golpe(m.mato ? 'baja' : m.head ? 'cabeza' : m.shield ? 'escudo' : 'cuerpo', m.roto);
+      if (m.roto) sfx.escudoRoto(v3arr(m.pos));
+      sfx.hit(m.head, m.shield);
+      addDmgNum(new THREE.Vector3(m.pos[0], m.pos[1] + 2.2, m.pos[2]), m.dmg, m.head ? '#ffd23f' : m.shield ? '#6ec6ff' : '#ffffff', '', `p${m.id}`);
       fx.golpeJugador(new THREE.Vector3(m.pos[0], m.pos[1] + (m.head ? 1.9 : 1.2), m.pos[2]), m.shield, m.head);
       break;
     case 'inv': onInventory(m); break;
     case 'itemsAdd': for (const it of m.items) addItem(it); break;
     case 'itemsDel': for (const id of m.ids) removeItem(id); break;
-    case 'chestOpen': world.openChest(m.idx, true); if (world.chestSpots[m.idx] && me.pos.distanceTo(v3(world.chestSpots[m.idx])) < 15) sfx.chest(); break;
-    case 'resHit': world.shakeResource(m.res, m.idx); break;
-    case 'resGone': world.destroyResource(m.res, m.idx); golpes.alRomper({ tipo: m.res, id: m.idx }); break;
+    case 'chestOpen': world.openChest(m.idx, true); if (world.chestSpots[m.idx]) sfx.chest(world.chestSpots[m.idx]); break;
+    case 'resHit': world.shakeResource(m.res, m.idx); sonarRecurso(m, false); break;
+    case 'resGone': sonarRecurso(m, true); world.destroyResource(m.res, m.idx); golpes.alRomper({ tipo: m.res, id: m.idx }); break;
     case 'structAdd':
+      if (cons.confirmar(m.s)) break; // es mía y ya estaba puesta
       world.addStruct(m.s);
       cons.alAgregar(m.s);
       if (m.s.dano) golpes.vidaStruct(world.structs.get(m.s.key), m.s.dano, false);
-      if (me.pos.distanceTo(new THREE.Vector3(m.s.i * GRID, m.s.y, m.s.j * GRID)) < 40) sfx.build();
-      if (me.pos.distanceTo(new THREE.Vector3(m.s.i * GRID, m.s.y, m.s.j * GRID)) < 60) fx.construir(new THREE.Vector3(m.s.i * GRID + GRID / 2, m.s.y, m.s.j * GRID + GRID / 2), MATERIALS[m.s.mat]?.color || '#c8a27a', GRID);
+      piezaPuesta(m.s);
       break;
+    case 'buildNo': cons.rechazar(m.n); break;
     case 'structDel': {
       // la pieza rota y las que se cayeron por quedar sin apoyo
-      let cerca = false;
+      let suena = null; // la más cercana, para el sonido
       for (const key of [m.key, ...(m.caidas || [])]) {
         const s = key && world.structs.get(key);
         if (!s) continue;
@@ -391,30 +516,27 @@ function handle(m) {
           escombros(caja, MATERIALS[s.mat].color);
           fx.romper(caja, MATERIALS[s.mat].color);
         }
-        if (c.distanceTo(me.pos) < 60) cerca = true;
+        if (!suena || c.distanceTo(me.pos) < suena.d) suena = { d: c.distanceTo(me.pos), mat: s.mat, pos: c };
         golpes.alRomper({ tipo: 'key', id: key });
         world.removeStruct(key);
       }
-      if (cerca) sfx.structBreak();
+      if (suena) sfx.structBreak(suena.mat, suena.pos);
       break;
     }
-    case 'structEdit': {
-      const s = world.structs.get(m.key);
-      if (s && (s.e !== m.e || s.dir !== m.dir)) world.editStruct(m.key, m.e, m.dir);
-      break;
-    }
+    case 'structEdit': cons.alEditar(m); break;
     case 'pzRota': {
       // piezas del mapa rotas (la primera es la que se rompió; las otras se cayeron por quedar sin apoyo)
-      let cerca = false;
+      let suena = null;
       for (const id of m.ids) {
         const p = world.romperPieza(id);
         golpes.alRomper({ tipo: 'pz', id });
         if (!p) continue;
         const a = p.aabb;
         if (Math.hypot((a[0] + a[3]) / 2 - camera.position.x, (a[2] + a[5]) / 2 - camera.position.z) < 120) { escombros(a, p.color); fx.romper(a, p.color); }
-        if (Math.hypot((a[0] + a[3]) / 2 - me.pos.x, (a[2] + a[5]) / 2 - me.pos.z) < 60) cerca = true;
+        const pos = { x: (a[0] + a[3]) / 2, y: (a[1] + a[4]) / 2, z: (a[2] + a[5]) / 2 }, d = me.pos.distanceTo(pos);
+        if (!suena || d < suena.d) suena = { d, mat: p.clase, pos };
       }
-      if (cerca) sfx.structBreak();
+      if (suena) sfx.structBreak(suena.mat, suena.pos);
       break;
     }
     case 'chestMove': world.moveChest(m.idx, m.y); break;
@@ -436,37 +558,61 @@ function handle(m) {
         me.vel.set(...m.v); me.onGround = false; me.minVy = 0;
       }
       break;
-    case 'chat': addChat(`<b>${escapeHtml(m.name)}:</b> ${escapeHtml(m.text)}`); break;
+    case 'corregir':
+      // el servidor no aceptó el movimiento (demasiado lejos de golpe): se vuelve a donde estaba
+      if (['falling', 'glider', 'ground'].includes(me.state) && Array.isArray(m.p)) { me.pos.fromArray(m.p); me.vel.set(0, 0, 0); me.minVy = 0; me.trepa = null; }
+      break;
+    case 'lleno': feed('Inventario lleno: elegí qué cambiar (no el pico)', '#ff9f1c'); break;
+    case 'chat': if (m.id !== myId) sfx.mensaje(); addChat(`<b>${escapeHtml(m.name)}:</b> ${escapeHtml(m.text)}`, room?.phase === 'lobby'); break;
   }
 }
 const v3 = (o) => new THREE.Vector3(o.x, o.y, o.z);
+const v3arr = (a) => new THREE.Vector3().fromArray(a);
 
+let nTiro = 0;
+const tirosEnViaje = []; // { n, slot, w }
+let danioT = 0;
 function onInventory(m) {
   const prevHp = me.hp + me.shield;
   if (m.hp + m.shield < prevHp - 0.5) {
-    ui.damage.classList.add('show'); setTimeout(() => ui.damage.classList.remove('show'), 120);
-    if (!m.storm) sfx.hurt();
+    ui.damage.classList.add('show'); clearTimeout(danioT); danioT = setTimeout(() => ui.damage.classList.remove('show'), 120);
+    if (!m.storm) { musicaFondo.pelea(); if (me.shield > 0 && m.shield <= 0) sfx.escudoRoto(); sfx.hurt(m.shield < me.shield && m.hp >= me.hp); }
   }
   if (m.storm) fx.danioTormenta(performance.now()); // el pulso violeta y el zumbido van una vez por segundo
   else if (m.from && m.hp + m.shield < prevHp) { const o = others.get(m.from); if (o) fx.danioDesde(o.mesh.position, me.pos); }
   if (m.hp > me.hp + 0.5) { sfx.heal(); if (me.mesh) fx.curar(me.pos, false); }
   if (m.shield > me.shield + 0.5) { sfx.shield(); if (me.mesh) fx.curar(me.pos, true); }
   me.hp = m.hp; me.shield = m.shield;
-  // Conservar la munición local del arma que se está disparando para no "saltar" por la latencia.
   me.slots = m.slots; me.ammo = m.ammo; me.mats = m.mats;
-  if (m.picked) { sfx.pickup(); feed(itemLabel(m.picked), itemColor(m.picked)); }
+  cons.descontarEnViaje();
+  // Tiros propios que el servidor todavía no contó (m.nt = el último que sí): se descuentan del cargador que manda, así la
+  // munición no sube y baja mientras se tira y se recibe daño a la vez.
+  while (tirosEnViaje.length && tirosEnViaje[0].n <= (m.nt || 0)) tirosEnViaje.shift();
+  for (const v of tirosEnViaje) { const it = me.slots[v.slot]; if (it?.kind === 'weapon' && it.w === v.w && it.mag > 0) it.mag--; }
+  if (m.picked) { sfx.pickup(m.picked); hud.recogido(m.picked); }
   // munición y materiales que se agarraron solos al pasar cerca
-  if (Array.isArray(m.auto) && m.auto.length) { sfx.pickup(); for (const it of m.auto) feed(itemLabel(it), itemColor(it)); }
-  if (m.gained) feed(`+${m.gained[1]} ${MATERIALS[m.gained[0]].name}`, MATERIALS[m.gained[0]].color);
-  if (me.reloadSlot >= 0 && me.slots[me.reloadSlot]?.kind === 'weapon' && me.slots[me.reloadSlot].mag >= WEAPONS[me.slots[me.reloadSlot].w].mag) { me.reloading = 0; me.reloadSlot = -1; }
+  if (Array.isArray(m.auto) && m.auto.length) { sfx.pickup(m.auto[0]); for (const it of m.auto) hud.recogido(it); }
+  if (m.gained) hud.recogido({ kind: 'mat', m: m.gained[0] }, m.gained[1]);
+  if (me.reloadSlot >= 0) {
+    const it = me.slots[me.reloadSlot], def = it?.kind === 'weapon' ? WEAPONS[it.w] : null;
+    if (!def) { me.reloading = 0; me.reloadSlot = -1; stopWeaponAction(me.mesh); }
+    else if (it.mag >= def.mag && !def.cartucho) { me.reloading = 0; me.reloadSlot = -1; }
+  }
   cons.autoMaterial(); // si se terminó el material elegido, pasa solo al siguiente que alcance
   updateHp(); updateSlots();
 }
 
+let personasSala = 0;
 function setRoom(r) {
   room = r;
   serverOffset = r.serverTime - Date.now();
   const ids = new Set(r.players.map((p) => p.id));
+  if (r.phase === 'lobby') {
+    // entró o salió alguien de la sala (los bots no cuentan)
+    const personas = r.players.filter((p) => !p.bot).length;
+    if (personasSala && personas > personasSala) sfx.entraJugador(); else if (personas < personasSala) sfx.saleJugador();
+    personasSala = personas;
+  }
   for (const id of [...others.keys()]) if (!ids.has(id)) removeOther(id);
   for (const p of r.players) {
     if (p.id === myId) { me.kills = p.kills; me.color = p.color; me.name = p.name; me.sk = p.sk; colorDelJugador(p.color); continue; }
@@ -478,7 +624,7 @@ function setRoom(r) {
       mesh.add(tag);
       mesh.visible = false;
       scene.add(mesh);
-      o = { mesh, tag, target: new THREE.Vector3(), rotTarget: 0, state: p.state, prev: new THREE.Vector3(), speed: 0, seen: false };
+      o = { mesh, tag, pista: crearPista(), state: p.state, prev: new THREE.Vector3(), speed: 0, seen: false };
       others.set(p.id, o);
     }
     o.info = p;
@@ -495,17 +641,18 @@ function markJumped(id) {
   const o = others.get(id);
   if (!o || !bus) return;
   o.state = 'falling';
-  o.target.copy(bus.position).y -= 3;
-  o.mesh.position.copy(o.target);
+  o.pista.reiniciar();
+  o.mesh.position.copy(bus.position).y -= 3;
   o.seen = true;
 }
 
 function ensureWorld(fresh = false) {
-  if (world && world.seed === room.seed && !fresh) return;
+  if (world && !fresh) return; // la isla es la misma en todas las salas
   if (world) {
     // Partida nueva en la misma sala: rehacer el mundo para resetear árboles, cofres y construcciones.
     const keep = new Set([sun, sun.target, bus, me.mesh, ...[...others.values()].map((o) => o.mesh)]);
     for (const obj of [...scene.children]) if (!keep.has(obj) && !obj.isLight && !obj.userData.keep) scene.remove(obj);
+    world.liberar();
     for (const it of items.values()) scene.remove(it.mesh);
     items.clear();
   }
@@ -539,10 +686,14 @@ function showLobby() {
   ui.hud.classList.add('hidden');
   ui.lobby.classList.remove('hidden');
   me.state = 'lobby';
+  hud.reiniciar();
+  // la isla de la próxima partida se rearma acá, mirando los resultados, y no cuando ya está saliendo el bus
+  if (world?.usado) { const w = world; setTimeout(() => { if (world === w && room?.phase === 'lobby') ensureWorld(true); }, 700); }
   if (me.mesh) me.mesh.visible = false;
   for (const o of others.values()) o.mesh.visible = false;
   if (bus) bus.visible = false;
   fx.reiniciar();
+  sonido.reiniciar();
   mapa.cerrar();
   document.exitPointerLock?.();
   ui.roomCode.textContent = room.code;
@@ -551,12 +702,16 @@ function showLobby() {
   const nBots = cuantosBots(bots.total, personas.length);
   const dif = BOT_DIFICULTADES[bots.dif] || 'Normal';
   ui.playerList.innerHTML = personas.map((p) =>
-    `<li${p.id === myId ? ' class="yo"' : ''}><span class="dot" style="background:${p.color}">${escapeHtml([...(p.name || '?')][0].toUpperCase())}</span><span class="pl-nombre">${escapeHtml(p.name)}</span>${p.id === room.hostId ? '<span class="pl-tag host">👑 Anfitrión</span>' : ''}${p.id === myId ? '<span class="pl-tag">Vos</span>' : ''}</li>`).join('') +
-    (nBots ? `<li class="bot"><span class="dot" style="background:#5ad65a">🤖</span><span class="pl-nombre">+ ${nBots} ${nBots === 1 ? 'bot' : 'bots'}</span><span class="pl-tag">${dif}</span></li>` : '');
+    `<li${p.id === myId ? ' class="yo"' : ''}><span class="dot" style="background:${p.color}">${escapeHtml([...(p.name || '?')][0].toUpperCase())}</span><span class="pl-nombre">${escapeHtml(p.name)}</span>${p.id === room.hostId ? '<span class="pl-tag host">Anfitrión</span>' : ''}${p.id === myId ? '<span class="pl-tag">Vos</span>' : ''}</li>`).join('') +
+    (nBots ? `<li class="bot"><span class="dot" style="background:#2f9e44">B</span><span class="pl-nombre">+ ${nBots} ${nBots === 1 ? 'bot' : 'bots'}</span><span class="pl-tag">${dif}</span></li>` : '') +
+    // lugares libres a la vista, para que se note que falta gente
+    (personas.length < 4 && !nBots ? '<li class="libre"><span class="dot"></span><span class="pl-nombre">Lugar libre</span></li>'.repeat(4 - personas.length) : '');
+  $('salaMas').classList.toggle('hidden', personas.length <= 5);
+  $('salaMas').textContent = `y ${personas.length - 5} más`;
   $('salaCuenta').textContent = `${personas.length} ${personas.length === 1 ? 'persona' : 'personas'}${nBots ? ` + ${nBots} ${nBots === 1 ? 'bot' : 'bots'}` : ''}`;
   // el mapa se agranda o se achica según cuántos juegan (zonaJuego.js)
   const tam = tamanoMapa(personas.length + nBots);
-  ui.salaMapa.textContent = `🗺️ ${tam.nombre}`;
+  ui.salaMapa.textContent = tam.nombre;
   ui.salaMapa.dataset.tam = tam.id;
   ui.salaMapa.title = (tam.r ? `Zona de juego de ${tam.r * 2} m de ancho. ` : 'Se juega toda la isla. ') +
     'El mapa depende de cuántos juegan (personas + bots): con menos jugadores la zona es más chica, hay menos loot y la tormenta se cierra antes.';
@@ -565,7 +720,7 @@ function showLobby() {
   const host = room.hostId === myId;
   ui.btnStart.classList.toggle('hidden', !host);
   ui.waitHost.classList.toggle('hidden', host);
-  ui.btnStart.textContent = nBots ? `Empezar con ${nBots} ${nBots === 1 ? 'bot' : 'bots'}` : personas.length > 1 ? 'Empezar partida' : 'Empezar (solo, para explorar)';
+  ui.btnStart.textContent = nBots ? `Empezar con ${nBots} ${nBots === 1 ? 'bot' : 'bots'}` : personas.length > 1 ? 'Empezar partida' : 'Explorar la isla solo';
   // el anfitrión elige los bots; los demás ven lo que eligió
   ui.botsElegir.classList.toggle('hidden', !host);
   // un servidor chico (SF_BOTS_MAX, por ejemplo Render gratis) no deja elegir más bots de los que aguanta
@@ -581,91 +736,55 @@ function setupMatch(snap) {
   ui.menu.classList.add('hidden');
   ui.menu.classList.remove('sobre-sala');
   ui.hud.classList.remove('hidden');
-  ui.killfeed.innerHTML = '';
+  hud.reiniciar();
   cons.cancelar();
   golpes.reiniciar();
   Object.assign(me, {
-    hp: 100, shield: 0, kills: 0, state: 'bus', spectate: null, sel: -1, build: null, ...estadoCaida(),
+    hp: 100, shield: 0, kills: 0, state: 'bus', spectate: null, sel: -1, build: null, ...estadoCaida(), ...estadoPie(),
     reloading: 0, reloadSlot: -1, use: null, slots: Array(SLOTS).fill(null), mats: { madera: 0, piedra: 0, metal: 0 }, ammo: {},
   });
+  nTiro = 0; tirosEnViaje.length = 0;
+  punteria.reiniciar(); proyectiles.reiniciar();
   me.vel.set(0, 0, 0);
   me.yaw = Math.atan2(-(room.bus.to[0] - room.bus.from[0]), -(room.bus.to[2] - room.bus.from[2]));
   if (me.mesh) scene.remove(me.mesh);
   me.mesh = createCharacter(me.color || '#ffffff', me.sk);
   me.mesh.visible = false;
   scene.add(me.mesh);
-  for (const o of others.values()) { o.state = 'bus'; o.mesh.visible = false; o.seen = false; }
+  for (const o of others.values()) { o.state = 'bus'; o.mesh.visible = false; o.seen = false; o.ausente = false; o.pista.reiniciar(); o.estado = null; }
   if (snap) {
     for (const it of snap.items) addItem(it);
-    for (const i of snap.chests) world.openChest(i);
-    for (const i of snap.trees) world.destroyResource('tree', i);
-    for (const i of snap.rocks) world.destroyResource('rock', i);
-    for (const s of snap.structs) { world.addStruct(s); cons.alAgregar(s); if (s.dano) golpes.vidaStruct(world.structs.get(s.key), s.dano, false); }
-    for (const id of snap.piezas || []) world.romperPieza(id);
-    for (const [id, hp] of snap.pzHp || []) golpes.vidaPieza(id, hp, false);
-    for (const [i, y] of snap.cofresMovidos || []) world.moveChest(i, y);
+    aplicarSnap(snap);
   }
+  world.usado = true;
   autos.iniciar(snap?.autos);
   mapa.reiniciar(snap?.marcas);
   bus.visible = true;
   fx.reiniciar();
+  sonido.reiniciar();
   updateHp(); updateSlots();
   showCenter('');
   if (!locked) ui.click.classList.remove('hidden');
 }
-
-function showCenter(text, small = '') {
-  ui.center.innerHTML = text ? `${text}${small ? `<small>${small}</small>` : ''}` : '';
+// Lo que ya pasó en la partida: cofres abiertos, árboles, rocas y piezas rotas, construcciones.
+function aplicarSnap(snap) {
+  for (const i of snap.chests) world.openChest(i);
+  for (const i of snap.trees) world.destroyResource('tree', i);
+  for (const i of snap.rocks) world.destroyResource('rock', i);
+  for (const s of snap.structs) { world.addStruct(s); cons.alAgregar(s); if (s.dano) golpes.vidaStruct(world.structs.get(s.key), s.dano, false); }
+  for (const id of snap.piezas || []) world.romperPieza(id);
+  for (const [id, hp] of snap.pzHp || []) golpes.vidaPieza(id, hp, false);
+  for (const [i, y] of snap.cofresMovidos || []) world.moveChest(i, y);
 }
 
-function updateHp() {
-  const hp = Math.max(0, me.hp);
-  ui.hpfill.style.width = `${hp}%`;
-  ui.hpfill.style.background = hp > 50 ? 'linear-gradient(#7cf27c,#34b234)' : hp > 25 ? 'linear-gradient(#ffe066,#f2b705)' : 'linear-gradient(#ff7b7b,#d62828)';
-  ui.hptext.textContent = Math.ceil(hp);
-  ui.shieldfill.style.width = `${Math.max(0, me.shield)}%`;
-  ui.shieldtext.textContent = Math.ceil(me.shield);
-}
+function showCenter(titulo, sub = '') { hud.decir(titulo, sub); }
+function updateHp() { hud.vida(); }
 
 function heldItem() { return me.sel >= 0 ? me.slots[me.sel] : null; }
 
 
 function updateSlots() {
-  const cells = [];
-  const foto = (url) => (url ? `<img class="ic" src="${url}" alt="" draggable="false">` : '');
-  // con foto, el nombre no entra en el lugar: queda de título y se muestra el de lo que tenés en la mano (itemMano)
-  const conFoto = (url) => (url ? ' foto' : '');
-  cells.push(`<div class="slot${conFoto(iconoPico())} ${me.sel === -1 && !me.build ? 'active' : ''}" title="Pico"><span class="k">${escapeHtml(teclaDe('pico'))}</span>${foto(iconoPico())}<span class="n">${iconoPico() ? '' : '⛏ '}Pico</span></div>`);
-  for (let i = 0; i < SLOTS; i++) {
-    const it = me.slots[i];
-    let inner = '', clase = '', titulo = '';
-    if (it) {
-      clase = conFoto(iconoDe(it));
-      titulo = ` title="${escapeHtml(itemLabel(it))}"`;
-      const col = itemColor(it);
-      if (it.kind === 'weapon') {
-        const def = WEAPONS[it.w];
-        const ammo = me.reloadSlot === i && me.reloading > 0 ? '…' : `${it.mag}/${me.ammo[def.ammo] || 0}`;
-        inner = `<span class="rar" style="--c:${col}"></span>${foto(iconoDe(it))}<span class="a">${ammo}</span><span class="n">${def.name}</span>`;
-      } else {
-        inner = `<span class="rar" style="--c:${col}"></span>${foto(iconoDe(it))}<span class="a">×${it.count}</span><span class="n">${CONSUMABLES[it.c].name}</span>`;
-      }
-    }
-    cells.push(`<div class="slot${clase} ${me.sel === i && !me.build ? 'active' : ''}"${titulo}><span class="k">${escapeHtml(teclaDe('ranura' + (i + 1)))}</span>${inner}</div>`);
-  }
-  ui.slots.innerHTML = cells.join('');
-  // nombre de lo que tenés en la mano, al costado de la barra (con la rareza si es un arma)
-  const mano = heldItem();
-  ui.itemMano.classList.toggle('hidden', !!me.build);
-  if (!mano) ui.itemMano.innerHTML = 'Pico';
-  else if (mano.kind === 'weapon') ui.itemMano.innerHTML = `${escapeHtml(WEAPONS[mano.w].name)}<small style="--c:${RARITIES[mano.rarity].color}">${escapeHtml(RARITIES[mano.rarity].name)}</small>`;
-  else ui.itemMano.innerHTML = escapeHtml(CONSUMABLES[mano.c].name);
-  document.querySelectorAll('.mat').forEach((el) => {
-    const m = el.dataset.m;
-    el.querySelector('i').style.background = MATERIALS[m].color;
-    el.querySelector('span').textContent = me.mats[m] || 0;
-    el.classList.toggle('active', m === me.mat);
-  });
+  hud.inventario();
   cons.hud(); // barra de piezas arriba del inventario y ayuda de construcción
   // Lo que tiene en la mano
   if (me.mesh) {
@@ -677,47 +796,35 @@ function updateSlots() {
   }
 }
 
-function feed(text, color) {
-  const d = document.createElement('div');
-  d.textContent = text;
-  d.style.borderLeftColor = color;
-  ui.pickupFeed.append(d);
-  while (ui.pickupFeed.children.length > 5) ui.pickupFeed.firstChild.remove();
-  setTimeout(() => d.remove(), 3000);
-}
+// Mensaje corto para el jugador: algo que no se puede hacer, o un cambio que conviene saber
+function feed(text, color) { if (color === '#ff6b6b' || color === '#ff9f1c') sfx.error(); hud.aviso(text, color); }
 
 function nameOf(id) {
   if (id === myId) return me.name || 'Vos';
   return others.get(id)?.info?.name || '???';
 }
 
-const CAUSES = { storm: 'la tormenta', fall: 'una caída', pico: 'Pico', auto: 'un auto' };
 function onDeath(m) {
   mapa.quitar(m.id); // la marca de un eliminado se va
   {
     // el eliminado se desarma en luz de su color
     const o = others.get(m.id), yo = m.id === myId;
     const pos = yo ? me.pos : o?.vis ? o.mesh.position : null;
-    if (pos && pos.distanceTo(camera.position) < 150) fx.eliminado(pos, yo ? me.color : o.info?.color);
+    if (pos && pos.distanceTo(camera.position) < 150) { fx.eliminado(pos, yo ? me.color : o.info?.color); if (!yo) sfx.elimLejos(pos); }
   }
   for (const p of m.players) {
     if (p.id === myId) me.kills = p.kills;
     const o = others.get(p.id);
     if (o) o.info = p;
   }
-  const env = m.cause === 'storm' || m.cause === 'fall' || !m.by;
-  const how = WEAPONS[m.cause]?.name || (m.cause === 'auto' ? 'Auto' : CAUSES[m.cause]) || '';
-  const line = env ? `${escapeHtml(nameOf(m.id))} fue eliminado por ${CAUSES[m.cause] || 'el entorno'}` : `${escapeHtml(nameOf(m.by))} <small>[${how}]</small> ${escapeHtml(nameOf(m.id))}`;
-  const div = document.createElement('div');
-  div.innerHTML = line;
-  ui.killfeed.prepend(div);
-  setTimeout(() => div.remove(), 7000);
-  if (m.by === myId && m.id !== myId) { sfx.elim(); showCenter(''); ui.center.innerHTML = `<small>Eliminaste a ${escapeHtml(nameOf(m.id))}</small>`; setTimeout(() => { if (ui.center.innerHTML.includes('Eliminaste')) showCenter(''); }, 2500); }
+  hud.anotar(m, myId);
+  if (m.by === myId && m.id !== myId) { sfx.elim(); hud.golpe('baja'); hud.eliminaste(m); }
   if (m.id === myId) {
     me.state = 'dead'; me.hp = 0; me.shield = 0; updateHp();
-    me.mesh.visible = false; cons.cancelar(); me.auto = null;
-    const alive = m.players.filter((p) => p.alive).length;
-    showCenter('ELIMINADO', `${env ? `Te eliminó ${CAUSES[m.cause] || 'el entorno'}` : `Te eliminó ${escapeHtml(nameOf(m.by))}`} · Puesto #${alive + 1} · Clic para ver a otro jugador`);
+    me.mesh.visible = false; cons.cancelar(); me.auto = null; me.use = null;
+    showCenter('');
+    hud.eliminado(m, myId);
+    sfx.derrota();
     startSpectating(m.by);
   } else {
     const o = others.get(m.id);
@@ -728,10 +835,8 @@ function onDeath(m) {
 
 function onMatchEnd(m) {
   for (const p of m.players) { const o = others.get(p.id); if (o) o.info = p; }
-  if (m.winner === myId) showCenter('🏆 ¡ÚLTIMO EN PIE!', `Ganaste con ${me.kills} ${me.kills === 1 ? 'eliminación' : 'eliminaciones'} · Volviendo a la sala…`);
-  else if (m.winner) showCenter(`Ganó ${escapeHtml(nameOf(m.winner))}`, 'Volviendo a la sala…');
-  else if (m.botsVivos) showCenter('Fin de la partida', `Quedaban ${m.botsVivos} ${m.botsVivos === 1 ? 'bot' : 'bots'} en pie · Volviendo a la sala…`);
-  else showCenter('Fin de la partida', 'Volviendo a la sala…');
+  if (m.winner === myId) sfx.victoria();
+  hud.fin(m, myId);
   if (me.state !== 'dead') me.state = 'ended';
 }
 
@@ -742,9 +847,14 @@ function startSpectating(preferId) {
   else me.spectate = alive[(alive.indexOf(me.spectate) + 1) % alive.length];
 }
 
-function addChat(html) {
+function addChat(html, enSala = false) {
   const d = document.createElement('div');
   d.innerHTML = html;
+  if (enSala) { // en la sala de espera quedan los últimos 8, sin borrarse
+    $('salaChat').append(d);
+    while ($('salaChat').children.length > 8) $('salaChat').firstChild.remove();
+    return;
+  }
   ui.chatlog.append(d);
   while (ui.chatlog.children.length > 6) ui.chatlog.firstChild.remove();
   setTimeout(() => d.remove(), 15000);
@@ -758,9 +868,14 @@ const contexto = () => (me.state === 'auto' ? 'vehiculo' : cons.contexto());
 canvas.addEventListener('click', () => {
   sfx.unlock();
   if (configAbierta()) return;
-  if (me.state === 'dead') { startSpectating(); return; }
-  if (!locked && PLAYING.includes(me.state)) canvas.requestPointerLock();
+  if (me.state === 'dead') { hud.cerrarEliminado(); startSpectating(); return; }
+  if (!locked && PLAYING.includes(me.state)) tomarMouse();
 });
+// Captura el mouse. Sin aceleración si el navegador lo permite (si no, como siempre).
+function tomarMouse() {
+  const p = canvas.requestPointerLock(opcion('mouseCrudo') ? { unadjustedMovement: true } : undefined);
+  p?.catch?.((e) => { if (e?.name === 'NotSupportedError') canvas.requestPointerLock()?.catch?.(() => {}); });
+}
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === canvas;
   if (!locked) soltarEntradas();
@@ -774,7 +889,7 @@ function abrirConfigDesdeJuego() {
   ui.click.classList.add('hidden');
   abrirConfig(() => {
     // al cerrar con un clic o una tecla se vuelve a capturar el mouse
-    if (PLAYING.includes(me.state)) canvas.requestPointerLock()?.catch?.(() => {});
+    if (PLAYING.includes(me.state)) tomarMouse();
     ui.click.classList.toggle('hidden', locked || !PLAYING.includes(me.state));
   });
 }
@@ -786,7 +901,9 @@ document.addEventListener('mousemove', (e) => {
   const scoped = me.aiming && heldItem()?.kind === 'weapon' && WEAPONS[heldItem().w].scope;
   const sens = 0.0022 * opcion('sens') * (scoped ? opcion('sensMira') : me.aiming ? opcion('sensApunta') : 1);
   me.yaw -= e.movementX * sens;
-  me.pitch = Math.max(-1.35, Math.min(1.2, me.pitch - e.movementY * sens * (opcion('invertirY') ? -1 : 1)));
+  const dPitch = -e.movementY * sens * (opcion('invertirY') ? -1 : 1);
+  punteria.mouse(dPitch);
+  me.pitch = Math.max(-1.35, Math.min(1.2, me.pitch + dPitch));
 });
 document.addEventListener('mousedown', (e) => {
   if (!locked) return;
@@ -809,7 +926,7 @@ document.addEventListener('keydown', (e) => {
       ui.chatInput.value = '';
       ui.chatInput.classList.add('hidden');
       ui.chatInput.blur();
-      canvas.requestPointerLock();
+      tomarMouse();
     } else if (e.key === 'Escape') { ui.chatInput.classList.add('hidden'); ui.chatInput.blur(); }
     return;
   }
@@ -848,14 +965,17 @@ function hacer(a, e) {
   const ranura = /^ranura([1-5])$/.exec(a);
   if (ranura) { selectSlot(Number(ranura[1]) - 1); return; }
   switch (a) {
-    case 'disparar': mouseDown = true; mouseClicked = true; break;
+    case 'disparar': mouseDown = true; mouseClicked = true; punteria.clic(performance.now() / 1000); cons.clic(); break;
     case 'apuntar': rmbDown = opcion('apuntarAlternar') ? !rmbDown : true; me.aiming = rmbDown && canAim(); break;
     case 'saltar': onSpace(); break;
     case 'recargar': startReload(); break;
     case 'interactuar': doInteract(); break;
     case 'tirar': dropHeld(); break;
     case 'bailar': apretarBailar(); break;
-    case 'deslizar': intentarDeslizar(); break;
+    case 'deslizar':
+      if (me.state !== 'ground' || !me.onGround) break;
+      if (!intentarDeslizar()) agacharse(world, me, opcion('agacharAlternar') ? !me.agachado : true);
+      break;
     case 'pico': selectSlot(-1); break;
     case 'ranuraSiguiente': case 'ranuraAnterior':
       if (!me.build) selectSlot(((me.sel + 1 + (a === 'ranuraSiguiente' ? 1 : -1) + SLOTS + 1) % (SLOTS + 1)) - 1);
@@ -921,6 +1041,19 @@ function actualizarBailes() {
   if (id) musica.tocar(id, { clave, vol }); else musica.parar('juego:');
 }
 
+// Música de fondo (musicaFondo.js): el menú y la sala, el vuelo en el bus y, si la partida arrancó con 5 o más, los
+// últimos 3 en pie. El resto de la partida va sin música, para oír los pasos.
+let vivosAhora = 99;
+const musicaFondo = crearMusicaFondo({
+  callada: () => !!musica.sonando,
+  momento() {
+    if (!room) return 'menu';
+    if (room.phase === 'lobby') return 'sala';
+    if (me.state === 'bus' && room.phase !== 'ended') return 'bus';
+    return room.phase === 'playing' && room.players.length >= 5 && vivosAhora <= 3 && me.state !== 'dead' ? 'final' : null;
+  },
+});
+
 // Solo se apunta con un arma en la mano (con el pico, objetos o construyendo, el clic derecho no hace zoom).
 function canAim() {
   const it = heldItem();
@@ -929,16 +1062,17 @@ function canAim() {
 
 function selectSlot(i) {
   if (i === me.sel && !me.build && !cons.editando) return;
+  if (me.sel !== i) sendMsg({ t: 'sel', slot: i }); // el servidor corta la recarga y el consumible
   me.sel = i;
   cons.salir(); // confirma la edición si había una y sale del modo construcción
   if (opcion('apuntarAlternar')) rmbDown = false;
   if (me.use) cancelUse();
   if (me.reloadSlot >= 0 && me.reloadSlot !== i) { me.reloading = 0; me.reloadSlot = -1; stopWeaponAction(me.mesh); }
-  sfx.click();
+  const it = heldItem(), arma = it?.kind === 'weapon' ? it.w : null;
+  punteria.sacar(arma, performance.now() / 1000);
   updateSlots();
   // Recarga automática al sacar un arma vacía.
-  const it = heldItem();
-  if (it?.kind === 'weapon' && it.mag === 0) startReload();
+  if (arma && it.mag === 0) startReload();
 }
 // Para pruebas: entrar a construir una pieza (o salir con null).
 function setBuild(type) {
@@ -951,10 +1085,9 @@ function onSpace() {
   if (me.state === 'bus' && room?.bus && now() > room.bus.start) jumpFromBus();
   else if (me.state === 'falling' && altura > PARACAIDAS.MIN) openGlider();
   else if (me.state === 'glider' && puedeCerrar(me, altura)) { cerrarParacaidas(me); sfx.paracaidasCierra(); }
-  else if (me.state === 'ground' && me.onGround) {
-    // saltar en medio de un deslizamiento conserva la velocidad
-    if (me.desliz) terminarDeslizar(me);
-    me.vel.y = JUMP; me.onGround = false;
+  else if (me.state === 'ground') {
+    // el salto lo hace movimiento.js: si todavía no tocó el piso, se acuerda un momento
+    me.tSalto = MOV.BUFFER;
   }
 }
 function jumpFromBus() {
@@ -972,16 +1105,18 @@ function startReload() {
   const it = heldItem();
   if (!it || it.kind !== 'weapon' || me.reloading > 0 || me.state !== 'ground') return;
   const def = WEAPONS[it.w];
-  if (it.mag >= def.mag || !(me.ammo[def.ammo] > 0)) return;
-  me.reloading = weaponReload(it);
+  if (it.mag >= def.mag) return;
+  if (!(me.ammo[def.ammo] > 0)) { if (it.mag === 0) sfx.vacio(); return; }
+  // de a un cartucho: dura según cuántos entran, y tirar la corta
+  me.reloading = weaponReload(it, Math.min(def.mag - it.mag, me.ammo[def.ammo]));
   me.reloadSlot = me.sel;
   weaponAction(me.mesh, 'reload', me.reloading);
   sendMsg({ t: 'reload', slot: me.sel });
-  sfx.reload();
   updateSlots();
 }
 function dropHeld() {
   if (me.sel < 0 || !heldItem() || me.state !== 'ground') return;
+  sfx.tirar();
   sendMsg({ t: 'drop', slot: me.sel });
 }
 
@@ -1011,7 +1146,7 @@ function findInteract() {
 }
 function doInteract() {
   if (!interact) return;
-  if (interact.kind === 'item') sendMsg({ t: 'pickup', id: interact.id, slot: Math.max(0, me.sel) });
+  if (interact.kind === 'item') sendMsg({ t: 'pickup', id: interact.id, slot: me.sel });
   else if (interact.kind === 'auto') autos.subir(interact.i);
   else empezarCofre(interact.idx);
 }
@@ -1023,11 +1158,13 @@ let pedido = null;     // { idx, hasta }: ya se mandó abrir y se espera el ches
 const cofrePedido = (idx) => pedido && pedido.idx === idx && performance.now() < pedido.hasta;
 function empezarCofre(idx) {
   abriendo = { idx, desde: performance.now(), t: 0 };
+  sfx.cofreForcejeo(CHEST_HOLD);
   sendMsg({ t: 'chestStart', idx });
 }
 function cancelarCofre() {
   if (!abriendo) return;
   abriendo = null;
+  sfx.cofreSuelta();
   sendMsg({ t: 'chestCancel' });
 }
 function updateCofre() {
@@ -1043,22 +1180,19 @@ function updateCofre() {
   }
 }
 function updatePrompt() {
-  if (abriendo) {
-    const pct = Math.min(100, (abriendo.t / CHEST_HOLD) * 100).toFixed(1);
-    ui.prompt.classList.remove('hidden');
-    ui.prompt.innerHTML = `<b>${escapeHtml(teclaDe('interactuar'))}</b> Abriendo cofre…<span class="carga"><i style="width:${pct}%"></i></span>`;
-    return;
-  }
+  const tecla = teclaDe('interactuar');
+  if (abriendo) { hud.interaccion({ tecla, icono: 'cofre', color: '#ffd23f', titulo: 'Abriendo cofre…', carga: abriendo.t / CHEST_HOLD }); return; }
   interact = findInteract();
-  if (!interact) { ui.prompt.classList.add('hidden'); return; }
-  ui.prompt.classList.remove('hidden');
-  const tecla = escapeHtml(teclaDe('interactuar'));
-  if (interact.kind === 'chest') ui.prompt.innerHTML = `<b>${tecla}</b> Mantené para abrir el cofre`;
-  else if (interact.kind === 'auto') ui.prompt.innerHTML = `<b>${tecla}</b> ${interact.maneja ? 'Manejar' : 'Subir al auto'}`;
+  if (!interact) hud.interaccion(null);
+  else if (interact.kind === 'chest') hud.interaccion({ tecla, icono: 'cofre', color: '#ffd23f', titulo: 'Mantené para abrir el cofre' });
+  else if (interact.kind === 'auto') hud.interaccion({ tecla, icono: 'auto', titulo: interact.maneja ? 'Manejar' : 'Subir al auto' });
   else {
-    const it = interact.it;
-    const full = it.kind === 'weapon' && me.slots.every(Boolean);
-    ui.prompt.innerHTML = `<b>${tecla}</b> ${full ? 'Cambiar por' : 'Agarrar'} <span style="color:${itemColor(it)}">${escapeHtml(itemLabel(it))}</span>`;
+    const it = interact.it, arma = it.kind === 'weapon';
+    hud.interaccion({
+      tecla, color: itemColor(it), url: iconoDe(it), rareza: arma ? it.rarity : undefined,
+      sub: `${arma && me.slots.every(Boolean) ? 'Cambiar por' : 'Agarrar'}${arma ? ` · ${RARITIES[it.rarity].name}` : ''}`,
+      titulo: arma ? WEAPONS[it.w].name : itemLabel(it), datos: hud.comparar(it),
+    });
   }
 }
 
@@ -1075,15 +1209,11 @@ function startUse() {
 function cancelUse() {
   me.use = null;
   sendMsg({ t: 'useCancel' });
-  ui.usebar.classList.add('hidden');
 }
 function updateUse(dt) {
-  if (!me.use) { ui.usebar.classList.add('hidden'); return; }
+  if (!me.use) return;
   me.use.t += dt;
-  ui.usebar.classList.remove('hidden');
-  ui.usefill.style.width = `${Math.min(100, (me.use.t / me.use.total) * 100)}%`;
-  ui.usetext.textContent = `${CONSUMABLES[me.use.c].name} ${Math.max(0, me.use.total - me.use.t).toFixed(1)}s`;
-  if (me.use.t >= me.use.total) { sendMsg({ t: 'useEnd' }); me.use = null; ui.usebar.classList.add('hidden'); }
+  if (me.use.t >= me.use.total) { sendMsg({ t: 'useEnd' }); me.use = null; }
 }
 
 // ---------- Disparo / pico ----------
@@ -1117,7 +1247,9 @@ function normalDe(h, dir) {
 }
 
 // Primer impacto a lo largo del rayo: { dist, n (normal de la cara), pid, head, key, res, idx, pz, auto }
-function castRay(origin, dir, range, near) {
+// conmigo: también puede pegarme a mí (las balas que viajan de los demás).
+const _cabeza = new THREE.Vector3(), CABEZA = 0.16, CUERPO = [0.18, 0.44, 0.72]; // centro de la cabeza sobre su hueso; y del piso a la cabeza
+function castRay(origin, dir, range, near, conmigo = false) {
   let best = { dist: range };
   raycaster.set(origin, dir);
   raycaster.near = near; raycaster.far = range;
@@ -1149,13 +1281,19 @@ function castRay(origin, dir, range, near) {
   if (tt < best.dist) best = { dist: tt };
   const ra = autos.rayo(origin, dir, near, best.dist);
   if (ra) best = ra;
+  if (conmigo && me.state === 'ground') {
+    const t = rayVsSphere(origin, dir, _v.set(me.pos.x, me.pos.y + 1, me.pos.z), 0.8);
+    if (t < best.dist) best = { dist: t, pid: myId };
+  }
   for (const [id, o] of others) {
     if (!o.vis || o.state === 'dead' || o.state === 'bus') continue;
-    const p = o.mesh.position;
-    const th = rayVsSphere(origin, dir, _v.set(p.x, p.y + 1.95, p.z), 0.3);
+    // los blancos siguen a la pose que se ve: agachado o deslizándose la cabeza y el cuerpo están más abajo
+    const p = o.mesh.position, B = o.mesh.userData.B;
+    if (B?.head) _cabeza.setFromMatrixPosition(B.head.matrixWorld).y += CABEZA; else _cabeza.set(p.x, p.y + 1.95, p.z);
+    const th = rayVsSphere(origin, dir, _cabeza, 0.3);
     if (th > near && th < best.dist) best = { dist: th, pid: id, head: true };
-    for (const y of [0.35, 0.85, 1.4]) {
-      const t = rayVsSphere(origin, dir, _v.set(p.x, p.y + y, p.z), 0.42);
+    for (const k of CUERPO) {
+      const t = rayVsSphere(origin, dir, _v.copy(p).lerp(_cabeza, k), 0.42);
       if (t > near && t < best.dist) best = { dist: t, pid: id, head: false };
     }
   }
@@ -1163,13 +1301,13 @@ function castRay(origin, dir, range, near) {
 }
 
 function tryUseHeld() {
-  if (me.state !== 'ground') return;
+  if (me.state !== 'ground' || me.trepa) return;
   if (me.build || cons.editando) return;
   const it = heldItem();
   if (!it) { if (mouseDown) trySwing(); return; }
   if (it.kind === 'consumable') { if (mouseClicked) startUse(); return; }
-  const def = WEAPONS[it.w];
-  if (def.auto ? !mouseDown : !mouseClicked) return;
+  const def = WEAPONS[it.w], t = performance.now() / 1000;
+  if (def.auto ? !mouseDown : !punteria.hayClic(t)) return;
   tryShoot(it, def);
 }
 
@@ -1194,13 +1332,13 @@ function trySwing() {
     const n = res.n || camDir.clone().negate();
     sendMsg({ t: 'swing', ...aMensaje(obj), at: at.toArray().map((v) => +v.toFixed(2)), n: n.toArray().map((v) => +v.toFixed(3)) });
     golpes.golpePico(obj, at, n);
-    if (obj.tipo === 'pz') { const p = world.piezas[res.pz]; sfx.pickaxe(p.clase === 'madera' ? 'tree' : 'rock'); sparks(at, p.color || '#dddddd'); return; }
-    if (obj.tipo === 'key') sfx.pickaxe('struct');
+    if (obj.tipo === 'pz') { const p = world.piezas[res.pz]; sfx.pickaxe(p.clase); sparks(at, p.color || '#dddddd'); return; }
+    if (obj.tipo === 'key') sfx.pickaxe(world.structs.get(res.key)?.mat);
     else { sfx.pickaxe(res.res); world.shakeResource(res.res, res.idx); }
-  } else if (res.pid) sendMsg({ t: 'swing', pid: res.pid });
-  else if (res.auto !== undefined) { sendMsg({ t: 'swing', auto: res.auto }); sfx.pickaxe('rock'); }
+  } else if (res.pid) { sendMsg({ t: 'swing', pid: res.pid }); sfx.picoCarne(); }
+  else if (res.auto !== undefined) { sendMsg({ t: 'swing', auto: res.auto }); sfx.pickaxe('metal'); }
   else if (res.res) { sendMsg({ t: 'swing', res: res.res, idx: res.idx }); sfx.pickaxe(res.res); }
-  else { sfx.pickaxe('rock'); sendMsg({ t: 'swing' }); }
+  else { sfx.paso(superficieEn(world, at.x, at.y, at.z), { fuerza: 2 }); sendMsg({ t: 'swing' }); }
   sparks(at, res.res === 'tree' ? '#c58b4c' : '#dddddd');
 }
 
@@ -1213,45 +1351,80 @@ function mirarPico() {
 
 function tryShoot(it, def) {
   const t = performance.now() / 1000;
-  if (me.reloading > 0 || t - me.lastShot < def.cooldown) return;
-  if (it.mag <= 0) { startReload(); return; }
-  me.lastShot = t;
+  if (me.reloading > 0) {
+    // de a un cartucho: con algo cargado se puede cortar la recarga y tirar
+    if (!def.cartucho || it.mag <= 0) return;
+    me.reloading = 0; me.reloadSlot = -1;
+    stopWeaponAction(me.mesh);
+  }
+  if (!punteria.puede(it.w, t)) return;
+  if (it.mag <= 0) { punteria.olvidarClic(); startReload(); return; }
   it.mag--;
+  tirosEnViaje.push({ n: ++nTiro, slot: me.sel, w: it.w });
   const muzzle = (me.mesh.userData.muzzle || me.mesh.userData.gun).getWorldPosition(new THREE.Vector3());
-  const camDir0 = camera.getWorldDirection(new THREE.Vector3());
-  if (!def.rocket) fx.fogonazo(muzzle, camDir0, it.w);
+  const camDir = camera.getWorldDirection(new THREE.Vector3());
+  fx.fogonazo(muzzle, camDir, it.w);
   me.mesh.userData.recoil = 1;
   weaponShot(me.mesh, it.w, me.aiming);
   me.dance = false;
-  crossKick = Math.min(30, crossKick + (def.pellets > 1 ? 16 : def.auto ? 4 : 7));
-  const camDir = camera.getWorldDirection(new THREE.Vector3());
+  crossKick = Math.min(14, crossKick + (def.pellets > 1 ? 10 : def.auto ? 1.5 : 4));
   const near = Math.max(0.1, headDepth(camDir) + 0.3);
-  const moving = Math.hypot(me.vel.x, me.vel.z) > 1;
-  const spread = (me.aiming ? def.aimSpread : def.spread) * (me.onGround ? 1 : 2) * (moving && !me.aiming ? 1.4 : 1);
-  const tally = new Map();
-  let mainEnd = null;
-  for (let i = 0; i < def.pellets; i++) {
-    _d.copy(camDir);
-    _d.x += (Math.random() - 0.5) * spread * 2; _d.y += (Math.random() - 0.5) * spread * 2; _d.z += (Math.random() - 0.5) * spread * 2;
-    _d.normalize();
-    const res = castRay(camera.position, _d, def.range, near);
-    const end = camera.position.clone().addScaledVector(_d, res.dist);
-    if (i === 0) mainEnd = end;
-    if (res.pid || res.key || res.pz !== undefined || res.auto !== undefined) {
-      const k = res.pid ? `p${res.pid}` : res.key ? `s${res.key}` : res.auto !== undefined ? `a${res.auto}` : `z${res.pz}`;
-      const e = tally.get(k) || { pid: res.pid, key: res.key, pz: res.pz, auto: res.auto, n: 0, head: false };
-      e.n++; e.head = e.head || !!res.head;
-      tally.set(k, e);
+  const cm = (v) => v.toArray().map((c) => +c.toFixed(2));
+  if (def.vel) {
+    // viaja: sale de la boca hacia lo que se está apuntando
+    punteria.direccion(def, camDir, 0, _d);
+    const fin = camera.position.clone().addScaledVector(_d, castRay(camera.position, _d, def.range, near).dist);
+    const v = fin.clone().sub(muzzle);
+    if (v.dot(camDir) < 0.5) v.copy(camDir); // apuntando a algo pegado a la cara
+    v.normalize().multiplyScalar(def.vel);
+    proyectiles.lanzar(it.w, muzzle, v, { n: nTiro, mio: true });
+    sendMsg({ t: 'shoot', n: nTiro, slot: me.sel, from: cm(muzzle), to: cm(fin), v: cm(v) });
+  } else {
+    const tally = new Map();
+    let mainEnd = null;
+    for (let i = 0; i < def.pellets; i++) {
+      punteria.direccion(def, camDir, i, _d);
+      const res = castRay(camera.position, _d, def.range, near);
+      const end = camera.position.clone().addScaledVector(_d, res.dist);
+      if (i === 0) mainEnd = end;
+      if (res.pid || res.key || res.pz !== undefined || res.auto !== undefined) {
+        const k = res.pid ? `p${res.pid}` : res.key ? `s${res.key}` : res.auto !== undefined ? `a${res.auto}` : `z${res.pz}`;
+        const e = tally.get(k) || { pid: res.pid, key: res.key, pz: res.pz, auto: res.auto, n: 0, nh: 0 };
+        e.n++; if (res.head) e.nh++; // nh: cuántos perdigones fueron a la cabeza
+        tally.set(k, e);
+      }
+      fx.estela(muzzle, end, it.w);
+      if (!res.pid && res.dist < def.range - 0.5) { fx.impacto(end, res.n, colorSuperficie(res)); if (i === 0) sfx.impacto(claseImpacto(res), end); }
     }
-    if (!def.rocket) { fx.estela(muzzle, end, it.w); if (!res.pid && res.dist < def.range - 0.5) fx.impacto(end, res.n, colorSuperficie(res)); }
+    for (const e of tally.values()) { const o = objetivoDe(e); if (o) { golpes.mostrar(o); break; } }
+    sendMsg({ t: 'shoot', n: nTiro, slot: me.sel, from: cm(muzzle), to: cm(mainEnd), hits: [...tally.values()] });
   }
-  if (def.rocket) addRocket(muzzle, mainEnd);
-  for (const e of tally.values()) { const o = objetivoDe(e); if (o) { golpes.mostrar(o); break; } }
-  sendMsg({ t: 'shoot', slot: me.sel, from: muzzle.toArray(), to: mainEnd.toArray(), hits: [...tally.values()] });
   sfx.shot(it.w);
-  me.pitch = Math.min(1.2, me.pitch + ({ rifle: 0.008, subfusil: 0.006, pistola: 0.012, escopeta: 0.04, francotirador: 0.06, lanzacohetes: 0.05 }[it.w] || 0.01));
+  musicaFondo.pelea();
+  punteria.tiro(it.w, t);
   updateSlots();
   if (it.mag === 0) setTimeout(startReload, 150);
+}
+
+// Una construcción que aparece (propia o ajena): sonido y polvo.
+function piezaPuesta(s) {
+  const c = new THREE.Vector3(s.i * GRID + GRID / 2, s.y, s.j * GRID + GRID / 2);
+  sfx.build(s.mat, s.owner === myId ? null : { x: c.x, y: c.y + 1, z: c.z });
+  if (me.pos.distanceTo(c) < 60) fx.construir(c, MATERIALS[s.mat]?.color || '#c8a27a', GRID);
+}
+
+// De qué es lo que se golpeó: madera, piedra o metal (para el sonido).
+function claseImpacto(res) {
+  if (res.key) return world.structs.get(res.key)?.mat;
+  if (res.pz !== undefined) return world.piezas[res.pz]?.clase;
+  return res.res === 'tree' ? 'madera' : res.auto !== undefined ? 'metal' : 'piedra';
+}
+// Árbol o roca que golpea o rompe otro (el golpe propio ya sonó al darlo).
+function sonarRecurso(m, roto) {
+  const r = (m.res === 'tree' ? world.trees : world.rocks)[m.idx];
+  if (!r) return;
+  const pos = { x: r.x, y: r.y + 1, z: r.z };
+  if (roto) sfx.structBreak(m.res, pos); else if (me.pos.distanceTo(pos) > PICKAXE.range + 2) sfx.pickaxe(m.res, pos);
 }
 
 // Color del polvo de un impacto según lo que se golpeó.
@@ -1264,18 +1437,9 @@ function colorSuperficie(res) {
   return '#b9a98a'; // terreno
 }
 
-function addRocket(from, to) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.6, 8), new THREE.MeshStandardMaterial({ color: '#9cff6b', emissive: '#55aa22' }));
-  m.position.copy(from);
-  m.lookAt(to); m.rotateX(Math.PI / 2);
-  scene.add(m);
-  const dist = from.distanceTo(to);
-  effects.push({ obj: m, life: dist / 60, total: dist / 60, from: from.clone(), to: to.clone(), rocket: true });
-}
-
 function explosionFx(at, color = '#ff9a3c', scale = 1) {
   fx.explosion(at, color, scale);
-  if (scale >= 1) sfx.boom(at.distanceTo(me.pos));
+  if (scale >= 1) sfx.boom(at.distanceTo(me.pos), at);
 }
 
 // Escombros de algo que se rompe (pieza del mapa o construcción): pedazos de su color que saltan y caen.
@@ -1298,35 +1462,12 @@ function escombros(a, color) {
 }
 function sparks(at, color, n = 6) { fx.chispas(at, color, n); }
 
-function addDmgNum(pos, dmg, color, cls = '') {
-  if (!opcion('numerosDanio')) return;
-  const el = document.createElement('div');
-  el.textContent = dmg;
-  el.style.color = color;
-  if (cls) el.className = cls;
-  ui.dmgnums.append(el);
-  dmgNums.push({ el, pos: pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.8, 0, 0)), life: 0.9 });
-}
-
 function updateEffects(dt) {
   for (let i = effects.length - 1; i >= 0; i--) {
     const e = effects[i];
     e.life -= dt;
-    const k = 1 - e.life / e.total;
-    if (e.rocket) { e.obj.position.lerpVectors(e.from, e.to, Math.min(1, k)); fx.humoCohete(e.obj.position, dt); }
-    else if (e.vel) { e.vel.y -= 15 * dt; e.obj.position.addScaledVector(e.vel, dt); }
+    if (e.vel) { e.vel.y -= 15 * dt; e.obj.position.addScaledVector(e.vel, dt); }
     if (e.life <= 0) { scene.remove(e.obj); effects.splice(i, 1); }
-  }
-  const w = window.innerWidth, h = window.innerHeight;
-  for (let i = dmgNums.length - 1; i >= 0; i--) {
-    const d = dmgNums[i];
-    d.life -= dt;
-    d.pos.y += dt * 1.2;
-    const p = d.pos.clone().project(camera);
-    d.el.style.left = `${(p.x * 0.5 + 0.5) * w}px`;
-    d.el.style.top = `${(-p.y * 0.5 + 0.5) * h}px`;
-    d.el.style.opacity = p.z < 1 ? Math.min(1, d.life * 2) : 0;
-    if (d.life <= 0) { d.el.remove(); dmgNums.splice(i, 1); }
   }
 }
 
@@ -1384,58 +1525,52 @@ function updateMe(dt) {
     // caída libre (planeo / picada) y paracaídas: caida.js
     const ent = { fwd, right, adelante: activa('adelante'), atras: activa('atras'), izq: activa('izquierda'), der: activa('derecha') };
     if (fisicaAire(me, ent, dt, alturaSuelo()) === 'abrir') sfx.glider();
-  } else if (me.state === 'ground' && me.desliz) {
-    // deslizándose: el impulso se gasta con el roce y crece en bajada
-    const swimming = ground < SWIM_Y;
-    if (swimming || !fisicaDeslizar(me, dt, pendiente(me.pos.x, me.pos.z), input, activa('deslizar'))) terminarDeslizar(me);
-    me.vel.y -= GRAVITY * dt;
-    if (!me.onGround) me.minVy = Math.min(me.minVy, me.vel.y);
+    // pasos chicos con piso, techo y paredes: no se atraviesan techos ni pisos aunque se caiga rápido
+    world.moveBody(me.pos, me.vel, dt);
+    const g = Math.max(world.groundHeight(me.pos.x, me.pos.z, me.pos.y), SWIM_Y);
+    if (me.pos.y <= g) {
+      fx.aterrizar(me.pos, g <= SWIM_Y + 0.01, Math.min(-me.minVy, 40) / 20);
+      Object.assign(me, { state: 'ground', minVy: 0, onGround: true, salto: false });
+      me.pos.y = g; me.vel.y = 0;
+    } else me.onGround = false;
   } else if (me.state === 'ground') {
+    // a pie: movimiento.js
     const swimming = ground < SWIM_Y;
     // mantener apretado deslizarse mientras se arranca a correr también vale (una vez por apretada: al terminar un
     // deslizamiento con la tecla apretada no empieza otro hasta soltarla)
-    if (!activa('deslizar')) me.deslizSuelta = true;
-    else if (me.deslizSuelta && puedeDeslizar(me, swimming)) intentarDeslizar();
-    const slow = me.use ? 0.5 : 1;
-    // "Correr siempre": se corre sin apretar nada y la tecla de correr pasa a caminar
-    const corre = activa('adelante') && (activa('correr') !== !!opcion('correrSiempre'));
-    const speed = (swimming ? 4 : me.aiming ? AIM_WALK : corre ? SPRINT : WALK) * slow;
-    const accel = me.onGround || swimming ? 12 : 3;
-    me.vel.x += (input.x * speed - me.vel.x) * Math.min(1, dt * accel);
-    me.vel.z += (input.z * speed - me.vel.z) * Math.min(1, dt * accel);
-    me.vel.y -= GRAVITY * dt;
-    if (!me.onGround) me.minVy = Math.min(me.minVy, me.vel.y);
+    if (!activa('deslizar')) {
+      me.deslizSuelta = true;
+      if (me.agachado && !opcion('agacharAlternar')) agacharse(world, me, false);
+    } else if (me.deslizSuelta && puedeDeslizar(me, swimming)) intentarDeslizar();
+    if (me.agachado && (swimming || (activa('correr') && activa('adelante')))) agacharse(world, me, false); // el sprint levanta
+    const ent = { x: input.x, z: input.z, fw: (activa('adelante') ? 1 : 0) - (activa('atras') ? 1 : 0), lat: (activa('derecha') ? 1 : 0) - (activa('izquierda') ? 1 : 0),
+      corre: activa('correr') !== !!opcion('correrSiempre'), tira: mouseDown && heldItem()?.kind === 'weapon', saltando: activa('saltar') };
+    const ev = moverPie(world, me, ent, dt, (h) => {
+      // deslizándose: el impulso se gasta con el roce y crece en bajada; al terminar con la tecla apretada queda agachado
+      if (!swimming && fisicaDeslizar(me, h, pendiente(me.pos.x, me.pos.z), input, activa('deslizar'))) return;
+      terminarDeslizar(me);
+      if (!swimming && activa('deslizar') && !ent.corre) me.agachado = true;
+    });
+    if (ev.salto) me.dance = false;
+    if (ev.trepa) { me.dance = false; sfx.trepar?.(); }
+    // aterrizaje: polvo (o salpicadura en el agua) según lo rápido que venía cayendo. El daño por caída lo pone el servidor.
+    if (ev.cayo < -7) fx.aterrizar(me.pos, me.pos.y <= SWIM_Y + 0.01, Math.min(-ev.cayo, 40) / 20);
   }
-  // pasos chicos con piso, techo y paredes: no se atraviesan techos ni pisos aunque se caiga rápido
-  world.moveBody(me.pos, me.vel, dt);
   const lim = world.size * 0.75;
   me.pos.x = Math.max(-lim, Math.min(lim, me.pos.x));
   me.pos.z = Math.max(-lim, Math.min(lim, me.pos.z));
-
-  const g2 = Math.max(world.groundHeight(me.pos.x, me.pos.z, me.pos.y), SWIM_Y);
-  if (me.pos.y <= g2) {
-    // aterrizaje: polvo (o salpicadura en el agua) según lo rápido que venía cayendo
-    if (!me.onGround && (me.minVy < -7 || me.state !== 'ground')) fx.aterrizar(me.pos, g2 <= SWIM_Y + 0.01, Math.min(-me.minVy, 40) / 20);
-    if (me.state === 'falling' || me.state === 'glider') { me.state = 'ground'; me.vel.y = 0; me.minVy = 0; }
-    // Daño por caída
-    if (me.state === 'ground' && me.minVy < -20 && g2 > SWIM_Y) sendMsg({ t: 'fall', dmg: Math.round((-me.minVy - 20) * 5) });
-    me.minVy = 0;
-    me.pos.y = g2;
-    if (me.vel.y < 0) me.vel.y = 0;
-    me.onGround = true;
-  } else if (me.state === 'ground' && me.pos.y - g2 < 0.3 && me.vel.y <= 0) {
-    me.pos.y = g2; me.vel.y = 0; me.onGround = true; me.minVy = 0;
-  } else me.onGround = false;
 
   if (me.reloading > 0) {
     me.reloading -= dt;
     if (me.reloading <= 0) { me.reloading = 0; updateSlots(); }
   }
+  punteria.update(dt, performance.now() / 1000);
   tryUseHeld();
   mouseClicked = false;
 
   me.mesh.visible = true;
   me.mesh.position.copy(me.pos);
+  me.mesh.position.y += me.suaviza; // escalones: el cuerpo los sube de a poco
   const hs = Math.hypot(me.vel.x, me.vel.z);
   const it = heldItem();
   const armado = (me.aiming || mouseDown) && it?.kind === 'weapon';
@@ -1445,7 +1580,7 @@ function updateMe(dt) {
   // velocidad en los ejes del cuerpo: las piernas van para el lado que se camina
   const cy = Math.cos(me.mesh.rotation.y), sy = Math.sin(me.mesh.rotation.y);
   animateCharacter(me.mesh, me.state, hs, dt, armado,
-    { air: !me.onGround, vy: me.vel.y, vx: me.vel.x * cy - me.vel.z * sy, vz: -me.vel.x * sy - me.vel.z * cy, pitch: me.pitch, dance: clipBaile(me.dance), caida: me.caida, giro: me.giro, freno: me.freno, desliz: !!me.desliz });
+    { air: !me.onGround, vy: me.vel.y, vx: me.vel.x * cy - me.vel.z * sy, vz: -me.vel.x * sy - me.vel.z * cy, pitch: me.pitch, dance: clipBaile(me.dance), caida: me.caida, giro: me.giro, freno: me.freno, desliz: !!me.desliz, agachado: me.agachado, trepando: me.trepa ? me.trepa.t / me.trepa.dur : 0 });
   sfx.viento(me.state === 'falling' ? Math.min(1, -me.vel.y / 70) : me.state === 'glider' ? 0.25 : 0);
   if (me.desliz) sfx.deslizar(hs / DESLIZ.MAX); else sfx.deslizar(0);
   if (me.state === 'ground' && me.mesh.userData.headG) me.mesh.userData.headG.rotation.x = me.pitch * 0.5;
@@ -1463,44 +1598,68 @@ function pendiente(x, z) {
 }
 function intentarDeslizar() {
   const ground = world?.groundHeight(me.pos.x, me.pos.z, me.pos.y) ?? 0;
-  if (!puedeDeslizar(me, ground < SWIM_Y)) return;
+  if (!puedeDeslizar(me, ground < SWIM_Y)) return false;
   empezarDeslizar(me);
   me.deslizSuelta = false;
   if (me.use) cancelUse();
+  me.agachado = false;
   sfx.deslizarInicio();
+  return true;
 }
 
 // Lo que se está haciendo, en bits (campo k del mensaje 'state').
-const K_AIRE = 8;
+const K_AIRE = 8, K_AGACHADO = 32, K_TREPA = 64;
 function estadoBits() {
-  return me.state === 'ground' && !me.onGround ? K_AIRE : 0;
+  if (me.state !== 'ground') return 0;
+  return me.trepa ? K_TREPA : (me.onGround ? 0 : K_AIRE) | (me.agachado ? K_AGACHADO : 0);
 }
 
+// Lo que está haciendo otro jugador cuando su pista llega a un estado nuevo (la posición la pone updateOthers).
+function aplicarEstado(o, m) {
+  o.state = m.s; o.aiming = m.a; o.x = leerParams(m.x); o.k = m.k;
+  // baile: el id (skins.js); true es el de los clientes viejos. Al cambiar arranca de cero, con su música
+  const b = typeof m.b === 'string' ? m.b : m.b ? 'paso_basico' : false;
+  if (b !== o.dance) o.danceDesde = performance.now();
+  o.dance = b;
+  if (m.h) setHeld(o.mesh, m.h[0], m.h[1]);
+  // recarga de los demás: empieza cuando aparece el tiempo restante y se corta si desaparece antes
+  const rl = m.rl || 0;
+  if (rl > 0 && !(o.rl > 0)) weaponAction(o.mesh, 'reload', rl);
+  else if (!rl && o.rl > 0.35) stopWeaponAction(o.mesh);
+  o.rl = rl;
+}
+const _otro = { x: 0, y: 0, z: 0, r: 0, i: 0 };
 function updateOthers(dt) {
+  const ahora = performance.now();
   for (const [id, o] of others) {
+    // dónde estaba y qué hacía hace un momento, al ritmo de su reloj (interpolar.js)
+    const e = o.info?.alive === false ? null : o.pista.ver(ahora, _otro);
+    if (e && !o.seen) { o.mesh.position.set(_otro.x, _otro.y, _otro.z); o.seen = true; }
+    if (e && e !== o.estado) { o.estado = e; aplicarEstado(o, e); }
+    const dtPos = Math.min(1, Math.max(dt, (ahora - (o.tPos || 0)) / 1000)); // tiempo de verdad desde el cuadro anterior
+    o.tPos = ahora;
     const vis = o.seen && o.state !== 'bus' && o.state !== 'dead' && o.info?.alive !== false && room.phase !== 'lobby';
     // o.vis = está en el juego (para disparos, atropellos, música…); mesh.visible además lo apaga calidad.js si no se ve
     const recortado = o.mesh.userData.recorte && o.vis;
     o.vis = vis;
     o.mesh.visible = vis;
+    // al que mirás no le hace falta el nombre (está en la franja de abajo), y con el cartel del final taparía el resultado
+    o.tag.visible = me.state !== 'ended' && !(me.state === 'dead' && me.spectate === id);
     if (!vis) continue;
     // sentado en un auto: va donde está el asiento (manejar.js)
     if (autos.sentarOtro(id, o.mesh, dt)) { o.speed = 0; o.vy = 0; continue; }
     if (o.mesh.rotation.x || o.mesh.rotation.z) o.mesh.rotation.set(0, o.mesh.rotation.y, 0);
     o.prev.copy(o.mesh.position);
-    o.mesh.position.lerp(o.target, 1 - Math.exp(-dt * 12));
-    let dr = o.rotTarget - o.mesh.rotation.y;
-    dr = Math.atan2(Math.sin(dr), Math.cos(dr));
-    o.mesh.rotation.y += dr * Math.min(1, dt * 12);
-    const dx = (o.mesh.position.x - o.prev.x) / Math.max(dt, 1e-3), dz = (o.mesh.position.z - o.prev.z) / Math.max(dt, 1e-3);
+    if (e) { o.mesh.position.set(_otro.x, _otro.y, _otro.z); o.mesh.rotation.y = _otro.r; }
+    const dx = (o.mesh.position.x - o.prev.x) / dtPos, dz = (o.mesh.position.z - o.prev.z) / dtPos;
     const sp = Math.hypot(dx, dz);
     o.speed += (sp - o.speed) * Math.min(1, dt * 8);
     // velocidad en los ejes del cuerpo (derecha, adelante), para que las piernas vayan hacia donde camina
     const cy = Math.cos(o.mesh.rotation.y), sy = Math.sin(o.mesh.rotation.y);
     o.vx = (o.vx || 0) + (dx * cy - dz * sy - (o.vx || 0)) * Math.min(1, dt * 8);
     o.vz = (o.vz || 0) + (-dx * sy - dz * cy - (o.vz || 0)) * Math.min(1, dt * 8);
-    o.pitch = (o.pitch || 0) + ((o.pitchTarget || 0) - (o.pitch || 0)) * Math.min(1, dt * 12);
-    const vy = (o.mesh.position.y - o.prev.y) / Math.max(dt, 1e-3);
+    if (e) o.pitch = _otro.i / 100;
+    const vy = (o.mesh.position.y - o.prev.y) / dtPos;
     o.vy = (o.vy || 0) + (vy - (o.vy || 0)) * Math.min(1, dt * 10);
     const x = o.x || {};
     // fuera de la pantalla, lejos o tapado (el cuadro anterior): no se le mueven los 53 huesos, total no se ve
@@ -1511,7 +1670,7 @@ function updateOthers(dt) {
     if (o.animDt < (d2 < 30 * 30 ? 0 : d2 < 70 * 70 ? 1 / 32 : d2 < 140 * 140 ? 1 / 16 : 1 / 9)) continue;
     // en el aire: lo dice el jugador (k); los clientes viejos no lo mandan y se adivina por lo rápido que sube o baja
     const aire = o.k !== undefined ? !!(o.k & K_AIRE) : Math.abs(o.vy) > 1.6;
-    animateCharacter(o.mesh, o.state, o.speed, o.animDt, o.aiming, { air: !x.desliz && aire, vy: o.vy, vx: o.vx, vz: o.vz, pitch: o.pitch, dance: clipBaile(o.dance), ...x });
+    animateCharacter(o.mesh, o.state, o.speed, o.animDt, o.aiming, { air: !x.desliz && aire, vy: o.vy, vx: o.vx, vz: o.vz, pitch: o.pitch, dance: clipBaile(o.dance), agachado: !!(o.k & K_AGACHADO), trepando: o.k & K_TREPA ? (o.tTrepa = Math.min(1, (o.tTrepa || 0) + o.animDt / 0.45)) : (o.tTrepa = 0), ...x });
     o.animDt = 0;
   }
 }
@@ -1555,8 +1714,8 @@ function updateCamera(dt, t) {
     dist = 6.6 + Math.min(2.2, Math.hypot(a.vx, a.vz) * 0.07); up = 0.75; collide = true;
   } else {
     // cámara al hombro, cerca del personaje (como en los battle royale en tercera persona); baja al deslizarse
-    camAlto += ((me.desliz ? DESLIZ.ALTO_CAMARA : 1.68) - camAlto) * Math.min(1, dt * 8);
-    focus = _foco.copy(me.pos).setY(me.pos.y + camAlto);
+    camAlto += ((me.desliz ? DESLIZ.ALTO_CAMARA : me.agachado ? 1.2 : 1.68) - camAlto) * Math.min(1, dt * 8);
+    focus = _foco.copy(me.pos).setY(me.pos.y + camAlto + me.suaviza);
     dist = scoped ? 0.2 : me.aiming ? 1.9 : me.build || cons.editando ? 4.6 : 3.6;
     side = scoped ? 0 : me.aiming ? 0.72 : me.build || cons.editando ? 0.9 : 0.8;
     up = scoped ? 0 : me.aiming ? 0.12 : 0.28;
@@ -1592,7 +1751,7 @@ function updateCamera(dt, t) {
   camera.lookAt(_camMira.copy(camera.position).add(dir));
   const fovBase = opcion('fov');
   const enAuto = me.state === 'auto' && autos.mio;
-  const fovTarget = scoped ? 18 : me.aiming ? fovBase - 18 : me.state === 'falling' ? fovBase + 8 + 8 * Math.max(0, me.caida) : me.desliz ? fovBase + 5
+  const fovTarget = scoped ? 18 : me.aiming ? fovBase - 18 : me.state === 'falling' ? fovBase + 8 + 8 * Math.max(0, me.caida) : me.desliz || (me.sprint && Math.hypot(me.vel.x, me.vel.z) > 7.5) ? fovBase + 6
     : enAuto ? fovBase + Math.min(9, Math.hypot(enAuto.a.vx, enAuto.a.vz) * 0.22) + (enAuto.a.turbando ? 5 : 0) : fovBase;
   camera.fov += (fovTarget - camera.fov) * Math.min(1, dt * 12);
   camera.updateProjectionMatrix();
@@ -1600,6 +1759,8 @@ function updateCamera(dt, t) {
   updateCrosshair(dt, scoped);
   // con la cámara pegada a la cabeza (contra una pared) el personaje se oculta para no verlo por dentro
   if (me.mesh) me.mesh.visible = me.mesh.visible && !scoped && !(camArm !== null && camArm < 0.9 && me.state === 'ground');
+  const mirado = (me.state === 'dead' || me.state === 'ended') && camArm !== null && camArm < 0.9 && others.get(me.spectate);
+  if (mirado) mirado.mesh.visible = false; // lo mismo con el que se mira después de morir
 }
 
 // Mira según lo que hay en la mano; la apertura sigue a la dispersión real del disparo (en píxeles de pantalla)
@@ -1612,9 +1773,7 @@ function updateCrosshair(dt, scoped) {
   let gap = 5;
   if (it?.kind === 'weapon' && !me.build) {
     const def = WEAPONS[it.w];
-    const moving = Math.hypot(me.vel.x, me.vel.z) > 1;
-    const spread = (me.aiming ? def.aimSpread : def.spread) * (me.onGround ? 1 : 2) * (moving && !me.aiming ? 1.4 : 1);
-    gap = spread / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (innerHeight / 2);
+    gap = punteria.dispersion(def) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (innerHeight / 2);
     gap = Math.max(def.pellets > 1 ? 12 : def.rocket ? 13 : def.scope ? 10 : 3, gap);
   } else if (type === 'pico') gap = 6;
   crossKick *= Math.exp(-dt * 9);
@@ -1626,30 +1785,30 @@ function updateCrosshair(dt, scoped) {
 function updateStorm(t) {
   if (!room?.storm || room.phase === 'lobby') return null;
   const s = stormAt(t);
-  const sec = Math.max(0, Math.ceil(s.wait));
-  ui.storm.textContent = s.moving ? `🌀 La tormenta avanza · ${sec}s` : s.wait > 0 ? `🌀 Se cierra en ${sec}s` : '🌀 Tormenta final';
+  hud.tormenta(s);
   return s;
 }
 
+let enAire = false; // el cartel del bus o de la altura está puesto
 function updateHud(t) {
   const alive = room.players.filter((p) => (p.id === myId ? me.state !== 'dead' && me.hp > 0 : others.get(p.id)?.info?.alive !== false && others.get(p.id)?.state !== 'dead')).length;
-  ui.alive.textContent = `👤 ${alive} vivos`;
-  ui.kills.textContent = `💀 ${me.kills}`;
+  hud.topes(alive, me.kills);
+  vivosAhora = alive;
   if (me.state === 'bus') {
+    enAire = true;
     const left = (room.bus.start - t) / 1000;
     const mp = room.mapa;
     const sub = mp && !mp.entera ? `${mp.nombre} para ${mp.n} jugadores · Elegí dónde caer mirando el mapa` : 'Elegí dónde caer mirando el mapa';
     if (left > 0) showCenter(`Despegue en ${Math.ceil(left)}`, sub);
-    else ui.center.innerHTML = `<small>Apretá ${escapeHtml(teclaDe('saltar').toUpperCase())} para saltar del bus</small>`;
+    else hud.decir('', 'Saltar del bus', { tecla: teclaDe('saltar'), abajo: true });
   } else if (me.state === 'falling' || me.state === 'glider') {
     // altura y qué hace la tecla de saltar; debajo del límite el paracaídas ya no se cierra
     const alt = Math.round(alturaSuelo());
-    const tecla = escapeHtml(teclaDe('saltar').toUpperCase());
-    const que = me.state === 'falling' ? `${tecla} abre el paracaídas`
-      : !me.paraBloq && alt >= PARACAIDAS.LIMITE ? `${tecla} lo cierra` : '';
-    ui.center.innerHTML = `<small class="altura">${alt} m${que ? ' · ' + que : ''}</small>`;
-  } else if ((me.state === 'ground' || me.state === 'auto') && (ui.center.innerHTML.includes('altura') || ui.center.innerHTML.includes('bus'))) showCenter('');
-  if (me.state === 'ground') updatePrompt(); else { cancelarCofre(); ui.prompt.classList.add('hidden'); }
+    const que = me.state === 'falling' ? 'Abrir el paracaídas' : !me.paraBloq && alt >= PARACAIDAS.LIMITE ? 'Cerrar el paracaídas' : '';
+    hud.decir(`${alt} m`, que, { tecla: que ? teclaDe('saltar') : '', abajo: true });
+    enAire = true;
+  } else if (enAire && (me.state === 'ground' || me.state === 'auto')) { enAire = false; showCenter(''); }
+  if (me.state === 'ground') updatePrompt(); else { cancelarCofre(); hud.interaccion(null); }
   autos.hud();
 }
 
@@ -1664,10 +1823,12 @@ function frame() {
   if (calidad.medir(rawDt, !!(world && room && room.phase !== 'lobby' && me.state !== 'lobby'))) resize();
   if (fpsT >= 0.5) { if (opcion('fps')) $('fps').textContent = `${Math.round(fpsN / fpsT)} FPS · ${NIVELES[calidad.nivel].nombre}`; fpsN = 0; fpsT = 0; }
   const t = now();
+  cuidarConexion(rawDt);
   tormentaAhora = null;
   if (world && room && room.phase !== 'lobby') {
     updateBus(t);
-    if (['falling', 'glider', 'ground'].includes(me.state)) { updateMe(dt); cons.update(dt, mouseDown); updateUse(dt); updateCofre(); }
+    if (corte) { /* sin conexión: el personaje queda quieto hasta volver */ }
+    else if (['falling', 'glider', 'ground'].includes(me.state)) { updateMe(dt); cons.update(dt, mouseDown); updateUse(dt); updateCofre(); }
     else if (me.state === 'bus') { me.pos.copy(bus.position); me.mesh.visible = false; }
     autos.update(dt); // autos (el propio se simula acá) y yo sentado si voy en uno
     updateOthers(dt);
@@ -1677,16 +1838,19 @@ function frame() {
     tormentaAhora = updateStorm(t);
     mapa.update(dt, t, tormentaAhora, NIVELES[calidad.nivel].miniHz);
     updateHud(t);
+    hud.update(dt);
+    sonido.update(dt, t, tormentaAhora);
     sendTimer -= dt;
     if (sendTimer <= 0 && ['falling', 'glider', 'ground', 'auto'].includes(me.state)) {
-      sendTimer = 1 / 15;
+      sendTimer = Math.max(0, sendTimer + 1 / 15); // sin perder el resto: 15 por segundo parejos a cualquier FPS
       const it = heldItem();
       const h = me.build ? [null] : !it ? ['pico'] : it.kind === 'weapon' ? [it.w, RARITIES[it.rarity].color] : ['item', CONSUMABLES[it.c].color];
-      sendMsg({ t: 'state', p: [+me.pos.x.toFixed(2), +me.pos.y.toFixed(2), +me.pos.z.toFixed(2)], r: +me.mesh.rotation.y.toFixed(3), s: me.state, x: paramsRed(me), a: (me.aiming || mouseDown) && it?.kind === 'weapon', h, b: me.dance || false, rl: me.reloading > 0 ? +me.reloading.toFixed(2) : 0,
+      sendMsg({ t: 'state', c: Math.round(performance.now()), p: [+me.pos.x.toFixed(2), +me.pos.y.toFixed(2), +me.pos.z.toFixed(2)], r: +me.mesh.rotation.y.toFixed(3), s: me.state, x: paramsRed(me), a: (me.aiming || mouseDown) && it?.kind === 'weapon', h, b: me.dance || false, rl: me.reloading > 0 ? +me.reloading.toFixed(2) : 0,
         i: Math.round(me.pitch * 100), k: estadoBits() });
     }
   }
   actualizarBailes();
+  if (world) proyectiles.update(dt);
   updateEffects(dt);
   const jugando = ['falling', 'glider', 'ground', 'auto'].includes(me.state);
   const hs = Math.hypot(me.vel.x, me.vel.z);
@@ -1697,12 +1861,12 @@ function frame() {
   updateCamera(dt, t);
   fx.aplicarCamara(camera);
   const focus = ['ground', 'glider', 'falling', 'auto'].includes(me.state) ? me.pos : camera.position;
-  sun.target.position.copy(focus);
-  sun.position.copy(focus).addScaledVector(SUN_DIR, 300);
+  ambiente.actualizar(performance.now() / 1000, focus, fx.k);
   // el menú principal tapa todo el juego (fondo opaco): no se dibuja nada atrás
   if (!ui.menu.classList.contains('hidden')) return;
   const enPartida = !!(world && room && room.phase !== 'lobby');
   camera.updateMatrixWorld();
+  { const q = NIVELES[calidad.nivel]; world?.actualizarVista(camera.position, { arboles: q.arboles, pasto: q.pasto, jugador: me.pos }); }
   calidad.recortar(world, enPartida ? gruposRecorte : []);
   if (world) actualizarDetalle(camera, renderer, raicesDetalle());
   calidad.antesDeDibujar(enPartida);
@@ -1749,7 +1913,8 @@ import * as ITEMS from "./items.js";
 window.__WEAPONS = ITEMS.WEAPONS;
 window.__game = {
   calidad: () => calidad, fijarOpcion,
-  detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, fx, stormAt: (t) => (room?.storm ? stormAt(t ?? now()) : null), selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, autos, golpes, castRay, mapa,
-  ruleta, empezarBaile, musica,
+  detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, fx, stormAt: (t) => (room?.storm ? stormAt(t ?? now()) : null), selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, autos, golpes, castRay, mapa, hud,
+  ruleta, empezarBaile, musica, musicaFondo, punteria, proyectiles, updateMe,
+  get ws() { return ws; }, get corte() { return corte; },
   get room() { return room; }, get world() { return world; }, get abriendo() { return abriendo; },
 };

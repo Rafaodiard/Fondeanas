@@ -18,8 +18,8 @@ Carpeta `public/models/`. Los carga [[assets.js]]; si alguno falla, [[models.js]
 | `casa.glb` | Casa (vieja) | nadie: ya no se carga, las casas del mapa salen de [[planos.js]] | |
 | `cofre.glb` | Cofre: `cofre_cuerpo` y `cofre_tapa` (pivote en la bisagra, abre girando sobre X) | [[loot.js]] | `BrilloCofre` (se clona para apagarlo por cofre) |
 | `skins.glb` | Accesorios de las skins: `acc_*` (cascos, cabezas enteras, colas, hombreras, mochilas) y `pico_*` | [[aspecto.js]] | todos (cada skin pinta `A`, `B`, `C`, `D`, `Ojo`, `Luz`, `Metal`, `Vidrio`) |
-| `pino.glb`, `arbol.glb` | Árboles (instanciados) | [[world.js]] | |
-| `roca.glb` | Roca (instanciada) | [[world.js]] | |
+
+Los árboles y las rocas ya no son GLB: los arma [[vegetacion.js]] (2026-12-23).
 
 ## De dónde salen
 

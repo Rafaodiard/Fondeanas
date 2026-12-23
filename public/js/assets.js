@@ -9,7 +9,7 @@ export const ANIMS = {};
 // (heroe_caida.py) y bailes de la tienda (heroe_bailes.py).
 export const CLIPS_HEROE = ['animaciones_armas', 'animaciones_caida', 'animaciones_bailes'];
 // cuerpos: el cuerpo femenino y las complexiones; ropa: prendas con piel (las viste aspecto.js)
-const FILES = ['personaje', 'cuerpos', 'ropa', ...CLIPS_HEROE, 'bus', 'auto', 'paracaidas', 'cofre', 'armas', 'objetos', 'pino', 'arbol', 'roca', 'skins'];
+const FILES = ['personaje', 'cuerpos', 'ropa', ...CLIPS_HEROE, 'bus', 'auto', 'paracaidas', 'cofre', 'armas', 'objetos', 'skins'];
 
 export async function loadAssets(onProgress) {
   const loader = new GLTFLoader();
@@ -51,15 +51,4 @@ export function cloneAsset(name, child, tints = {}) {
     }
   });
   return obj;
-}
-
-// Geometrías "horneadas" (con la transformación del nodo aplicada) para InstancedMesh.
-export function bakedParts(name) {
-  const src = ASSETS[name];
-  if (!src) return null;
-  const parts = [];
-  src.traverse((o) => {
-    if (o.isMesh) parts.push({ name: o.name, geometry: o.geometry.clone().applyMatrix4(o.matrixWorld), material: o.material });
-  });
-  return parts;
 }

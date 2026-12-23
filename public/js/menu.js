@@ -11,9 +11,11 @@
 //   o a la sala; con uno activo la tienda muestra todo GRATIS y cuánto falta.
 //   fotoSkin(id)             la miniatura de una skin (la usa la ruleta de bailes de la partida)
 import { SKINS, SKIN, RAREZAS, TIPOS, ORDEN_TIPOS, OPCIONALES, EQUIPO_INICIAL, RANURAS_BAILE, precio, vendible, puesta as estaPuesta } from './skins.js';
-import { CAJAS, CAJA, probabilidades, poolCaja, MONEDA, CONTRATO, precioVenta } from './tienda.js';
+import { CAJAS, CAJA, probabilidades, poolCaja, MONEDA, CONTRATO, PAVOS_INICIALES, precioVenta } from './tienda.js';
 import { crearVitrina } from './vitrina.js';
 import { iconoPirata, pantallaDesbloqueo, faltaPirata } from './pirata.js';
+import { sfx } from './audio.js';
+import { abierto as configAbierta } from './configuracion.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -27,6 +29,10 @@ let token = guardado('sf-token') || '';
 let cuenta = null;
 let vitrina = null;
 let pestana = 'jugar';
+let monto = 100;          // lo último que se apostó y de qué lado quedó la moneda (se conservan al redibujar)
+let ladoMoneda = 'cara';
+let tirando = false;
+let desfase = 0;           // hora del servidor menos la de esta compu (el reloj de la tienda no depende del de la compu)
 let seleccion = null;      // id de la skin elegida (se prueba en la vitrina)
 let tipoCasillero = 'personaje';
 let ranuraBaile = null;   // lugar de la ruleta de bailes elegido en el casillero (null = el primero libre)
@@ -49,6 +55,8 @@ async function api(ruta, cuerpo, { diferir = false } = {}) {
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
     });
+    const hora = Date.parse(r.headers.get('Date') || '');
+    if (hora) desfase = hora + 500 - Date.now();
     try { j = await r.json(); } catch { j = { ok: false, error: r.status === 404 ? 'El servidor no tiene cuentas: reinicialo con npm start.' : 'El servidor no respondió bien.' }; }
     if (r.status === 401 && token && ruta !== 'entrar' && ruta !== 'registro') { salirLocal(); j.error = 'Se venció la sesión. Volvé a entrar.'; }
   } catch {
@@ -65,11 +73,12 @@ export function ponerCuenta(c) {
   pirataRecibida = performance.now();
   const pav = $('mPavos');
   pav.classList.toggle('hidden', !c);
-  $('btnCuenta').textContent = c ? c.usuario : 'Entrar';
+  $('btnCuenta').querySelector('span').textContent = c ? c.usuario : 'Entrar';
   $('btnCuenta').classList.toggle('logueado', !!c);
   document.querySelector('[data-p="admin"]').classList.toggle('hidden', !c?.admin);
   const nombre = $('name');
   if (c) { nombre.value = c.usuario; nombre.readOnly = true; nombre.title = 'Jugás con el nombre de tu cuenta'; } else { nombre.readOnly = false; nombre.title = ''; }
+  dibujarPerfil();
   if (c) contarPavos(antes ? antes.pavos : c.pavos, c.pavos);
   if (!antes || !c || JSON.stringify(antes.equipo) !== JSON.stringify(c.equipo)) vitrina?.mostrar(c ? c.equipo : EQUIPO_INICIAL, colorJugador);
   if (!c && pestana === 'admin') abrir('jugar');
@@ -120,6 +129,7 @@ function contarPavos(de, a) {
   $('mPavos').classList.remove('sube', 'baja');
   void $('mPavos').offsetWidth;
   $('mPavos').classList.add(a > de ? 'sube' : 'baja');
+  if (a > de) sfx.moneda();
   const t0 = performance.now(), dur = 700;
   const paso = (t) => {
     const k = Math.min(1, (t - t0) / dur);
@@ -127,6 +137,30 @@ function contarPavos(de, a) {
     if (k < 1) animPavos = requestAnimationFrame(paso);
   };
   animPavos = requestAnimationFrame(paso);
+}
+
+// ---------- quién sos (pestaña Jugar): nivel y números de la cuenta ----------
+// El nivel es solo para mostrar: sale de las partidas, eliminaciones y victorias que ya guarda la cuenta.
+export function nivelDe(st = {}) {
+  let xp = (st.partidas || 0) * 40 + (st.kills || 0) * 25 + (st.victorias || 0) * 150, nivel = 1, falta = 120;
+  while (xp >= falta) { xp -= falta; nivel++; falta = Math.min(600, 120 + (nivel - 1) * 30); }
+  return { nivel, xp, falta };
+}
+function dibujarPerfil() {
+  const n = $('mNivel'), el = $('jCuenta');
+  n.classList.toggle('hidden', !cuenta);
+  $('jNivel').parentElement.classList.toggle('hidden', !cuenta);
+  if (!cuenta) {
+    el.innerHTML = `<div class="j-invitado"><span>Estás como invitado. Con una cuenta arrancás con ${fmt(PAVOS_INICIALES)} pavos, ganás más en cada partida y guardás tus skins.</span><button type="button" class="chico">Crear cuenta</button></div>`;
+    el.querySelector('button').onclick = () => mostrarLogin('crear');
+    return;
+  }
+  const st = cuenta.stats || {}, { nivel, xp, falta } = nivelDe(st);
+  n.textContent = $('jNivel').textContent = nivel;
+  n.title = `Nivel ${nivel}`;
+  el.innerHTML = `<div class="j-xp"><i style="transform:scaleX(${(xp / falta).toFixed(3)})"></i></div>
+    <div class="j-xptxt"><span>${fmt(xp)} de ${fmt(falta)} XP</span><span>Nivel ${nivel + 1}</span></div>
+    <div class="j-numeros"><span><b>${fmt(st.victorias)}</b>Victorias</span><span><b>${fmt(st.kills)}</b>Eliminaciones</span><span><b>${fmt(st.partidas)}</b>Partidas</span></div>`;
 }
 
 function salirLocal() {
@@ -140,6 +174,7 @@ function mostrarLogin(modo = 'entrar') {
   $('login').classList.remove('hidden');
   $('lgError').textContent = '';
   $('login').dataset.modo = modo;
+  $('lgClave').autocomplete = modo === 'crear' ? 'new-password' : 'current-password';
   $('lgTitulo').textContent = modo === 'crear' ? 'Crear cuenta' : 'Entrar';
   $('lgOk').textContent = modo === 'crear' ? 'Crear cuenta' : 'Entrar';
   $('lgCambiar').innerHTML = modo === 'crear' ? '¿Ya tenés cuenta? <b>Entrar</b>' : '¿No tenés cuenta? <b>Creá una</b> y arrancás con 1.000 pavos';
@@ -153,7 +188,7 @@ async function enviarLogin(e) {
   $('lgOk').disabled = true;
   const j = await api(modo === 'crear' ? 'registro' : 'entrar', { usuario, clave });
   $('lgOk').disabled = false;
-  if (!j.ok) { $('lgError').textContent = j.error || 'No se pudo.'; return; }
+  if (!j.ok) { $('lgError').textContent = j.error || 'No se pudo.'; sfx.error(); return; }
   token = j.token;
   guardado('sf-token', token);
   $('lgClave').value = '';
@@ -168,10 +203,10 @@ function menuCuenta() {
   if (!m.classList.contains('hidden')) { m.classList.add('hidden'); return; }
   const st = cuenta.stats || {};
   m.innerHTML = `
-    <div class="cm-cab"><b>${esc(cuenta.usuario)}</b>${cuenta.admin ? '<span class="chip admin">ADMIN</span>' : ''}</div>
+    <div class="cm-cab"><i class="m-nivel">${nivelDe(st).nivel}</i><b>${esc(cuenta.usuario)}</b>${cuenta.admin ? '<span class="chip adm">ADMIN</span>' : ''}</div>
     <div class="cm-stats"><span><b>${fmt(st.partidas)}</b>partidas</span><span><b>${fmt(st.victorias)}</b>victorias</span><span><b>${fmt(st.kills)}</b>eliminaciones</span><span><b>${fmt(st.ganados)}</b>pavos ganados</span></div>
     <div class="cm-hist">${(cuenta.historial || []).map((h) => `<div><span>${esc(h.texto)}</span>${h.pavos ? `<b class="${h.pavos > 0 ? 'mas' : 'menos'}">${h.pavos > 0 ? '+' : ''}${fmt(h.pavos)}</b>` : ''}</div>`).join('') || '<div>Sin movimientos todavía.</div>'}</div>
-    <button id="cmSalir" class="chico">Cerrar sesión</button>`;
+    <button id="cmSalir" class="chico" data-son="volver">Cerrar sesión</button>`;
   m.classList.remove('hidden');
   $('cmSalir').onclick = async () => { await api('salir', {}); salirLocal(); m.classList.add('hidden'); };
 }
@@ -182,6 +217,8 @@ function abrir(p) {
   $('menu').dataset.pestana = p; // el CSS acomoda la pestaña Jugar con el personaje grande
   for (const b of document.querySelectorAll('#pestanas [data-p]')) b.classList.toggle('on', b.dataset.p === p);
   for (const s of document.querySelectorAll('#menu .pest')) s.classList.toggle('hidden', s.id !== `p-${p}`);
+  document.querySelector('#menu .m-contenido').scrollTop = 0;
+  if (vitrina) vitrina.quieto = p === 'jugar';
   elegir(null);
   dibujar();
 }
@@ -193,24 +230,23 @@ function dibujar() {
 }
 
 function sinCuenta(el, que) {
-  el.innerHTML = `<div class="m-vacio"><div class="m-vacio-ico">🔒</div><p>Para ${que} necesitás una cuenta.</p><p class="hint">Con cuenta arrancás con 1.000 pavos y ganás más jugando partidas.</p>
+  el.innerHTML = `<div class="m-vacio"><b>Para ${que} necesitás una cuenta</b><p>Es gratis y no pide mail: arrancás con ${fmt(PAVOS_INICIALES)} pavos y ganás más jugando partidas.</p>
     <div class="row"><button class="primary" data-login="crear">Crear cuenta</button><button data-login="entrar">Entrar</button></div></div>`;
   for (const b of el.querySelectorAll('[data-login]')) b.onclick = () => mostrarLogin(b.dataset.login);
 }
 
 // ---------- tarjetas de skins ----------
-function tarjeta(id, { pie = '', clase = '', marca = '' } = {}) {
+const ponerFoto = (img, id, grande = false) => vitrina?.foto(id, { grande }).then((url) => { if (url) { img.src = url; img.classList.add('lista'); } });
+function tarjeta(id, { pie = '', clase = '', marca = '', grande = false } = {}) {
   const s = SKIN[id];
-  const r = RAREZAS[s.rareza];
   const el = document.createElement('button');
   el.type = 'button';
   el.className = `tarjeta r${s.rareza} ${clase}`;
-  el.style.setProperty('--r', r.color);
   el.dataset.id = id;
+  el.title = `${s.nombre}: ${TIPOS[s.tipo].uno}, rareza ${RAREZAS[s.rareza].name}`;
   el.innerHTML = `<div class="t-foto"><img alt=""></div>${marca ? `<span class="t-marca">${marca}</span>` : ''}
-    <div class="t-info"><b>${esc(s.nombre)}</b><small>${TIPOS[s.tipo].uno} · ${r.name}</small>${pie}</div>`;
-  const img = el.querySelector('img');
-  vitrina?.foto(id).then((url) => { if (url) { img.src = url; img.classList.add('lista'); } });
+    <div class="t-info"><b>${esc(s.nombre)}</b><small>${TIPOS[s.tipo].uno} · ${RAREZAS[s.rareza].name}</small>${pie}</div>`;
+  ponerFoto(el.querySelector('img'), id, grande);
   el.onclick = () => elegir(id);
   if (seleccion === id) el.classList.add('sel');
   return el;
@@ -222,40 +258,88 @@ function elegir(id) {
   seleccion = id;
   for (const t of document.querySelectorAll('#menu .tarjeta')) t.classList.toggle('sel', t.dataset.id === id);
   if (id) vitrina?.probar(id); else vitrina?.soltar();
+  // en la tienda lo elegido se ve a pantalla completa, con el fondo de su rareza
+  const ficha = !!id && pestana === 'tienda';
+  $('menu').classList.toggle('con-ficha', ficha);
+  $('menu').classList.remove('r0', 'r1', 'r2', 'r3', 'r4');
+  if (ficha) $('menu').classList.add(`r${SKIN[id].rareza}`);
   dibujarDetalle();
 }
 
-// panel debajo de la vitrina: qué es la skin elegida y qué se puede hacer con ella
+// Botón que hay que mantener apretado para confirmar (con el mouse, el dedo, Enter o la barra): así nadie gasta pavos
+// de un clic sin querer.
+const MANTENER_MS = 600;
+function mantener(b, hecho) {
+  let t = 0;
+  b.style.setProperty('--dura', `${MANTENER_MS}ms`);
+  const soltar = () => { clearTimeout(t); t = 0; b.classList.remove('llenando'); };
+  const apretar = () => {
+    if (t || b.disabled) return;
+    b.classList.add('llenando');
+    t = setTimeout(() => { soltar(); if (b.isConnected) hecho(); }, MANTENER_MS);
+  };
+  b.addEventListener('pointerdown', (e) => { if (e.button === 0) apretar(); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) b.addEventListener(ev, soltar);
+  b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) apretar(); } });
+  b.addEventListener('keyup', soltar);
+}
+// Botón que pide tocar dos veces: a los 3 segundos vuelve a como estaba
+function seguro(b, texto) {
+  if (b.dataset.seguro) return true;
+  const antes = b.innerHTML;
+  b.dataset.seguro = 1;
+  b.textContent = texto;
+  setTimeout(() => { if (b.isConnected && b.dataset.seguro) { delete b.dataset.seguro; b.innerHTML = antes; } }, 3000);
+  return false;
+}
+
+// Qué es la skin elegida y qué se puede hacer con ella: al lado del personaje en el casillero, a pantalla completa en la tienda
 function dibujarDetalle() {
   const d = $('detalle');
   const s = seleccion && SKIN[seleccion];
   if (!s) {
-    d.innerHTML = cuenta ? `<p class="hint">Arrastrá para girar. Tocá una skin para probártela.</p>` : `<p class="hint">Jugás como invitado: con cuenta tenés pavos, tienda y skins.</p>`;
+    d.innerHTML = '<p class="hint">Tocá una skin para probártela. Arrastrá para girar.</p>';
     return;
   }
-  const r = RAREZAS[s.rareza];
   const mia = tiene(s.id), puesta = estaPuesta(cuenta?.equipo, s);
   const enTienda = cuenta && [...cuenta.tienda.destacados, ...cuenta.tienda.diarios].includes(s.id);
+  const vender = () => `<button class="chico peligro" data-acc="vender" data-son="click">Vender por ${fmt(precioVenta(s))}</button>`;
   let acciones = '';
   if (cuenta) {
     if (mia && s.tipo === 'baile') {
       const donde = ranuraBaile !== null ? ` en el lugar ${ranuraBaile + 1}` : '';
       acciones += puesta && (ranuraBaile === null || cuenta.equipo.bailes[ranuraBaile] === s.id)
-        ? `<span class="chip ok">En la ruleta</span><button class="chico" data-acc="sacarBaile">Sacar de la ruleta</button>`
-        : `<button class="primary chico" data-acc="equipar">${puesta ? `Pasar al lugar ${ranuraBaile + 1}` : `Poner en la ruleta${donde}`}</button>`; // ya en otro lugar: se cambian
-      if (vendible(s)) acciones += `<button class="chico peligro" data-acc="vender">Vender por ${fmt(precioVenta(s))}</button>`;
+        ? `<span class="chip ok">En la ruleta</span><button class="chico" data-acc="sacarBaile" data-son="volver">Sacar de la ruleta</button>`
+        : `<button class="primary chico" data-acc="equipar" data-son="">${puesta ? `Pasar al lugar ${ranuraBaile + 1}` : `Poner en la ruleta${donde}`}</button>`; // ya en otro lugar: se cambian
+      if (vendible(s) && !dePirata(s.id)) acciones += vender();
     } else if (mia) {
-      acciones += puesta ? '<span class="chip ok">Equipada</span>' : `<button class="primary chico" data-acc="equipar">Equipar</button>`;
+      acciones += puesta ? '<span class="chip ok">Equipada</span>' : '<button class="primary chico" data-acc="equipar" data-son="">Equipar</button>';
       if (dePirata(s.id)) acciones += '<span class="chip pirata">De la tienda pirata</span>';
-      else if (vendible(s) && !SKINS.some((t) => t.incluye === s.id && cuenta.skins.includes(t.id))) acciones += `<button class="chico peligro" data-acc="vender">Vender por ${fmt(precioVenta(s))}</button>`;
-    } else if (enTienda) acciones += pirataActiva() ? `<button class="primary chico btn-pirata" data-acc="comprar">${iconoPirata()} Reclamar gratis</button>` : `<button class="primary chico" data-acc="comprar">Comprar · ${fmt(precio(s))} pavos</button>`;
-    else acciones += `<span class="chip">No la tenés</span>`;
+      else if (vendible(s) && !SKINS.some((t) => t.incluye === s.id && cuenta.skins.includes(t.id))) acciones += vender();
+    } else if (enTienda && pirataActiva()) acciones += `<button class="primary btn-pirata" data-acc="comprar" data-son="">${iconoPirata()} Reclamar gratis</button>`;
+    else if (enTienda) {
+      const faltan = precio(s) - cuenta.pavos;
+      acciones += `<span class="precio d-precio"><i class="pavo"></i>${fmt(precio(s))}</span>` + (faltan > 0
+        ? `<button class="primary" disabled>Te faltan ${fmt(faltan)} pavos</button><p class="hint">Ganás pavos jugando partidas, con cada eliminación y con cada victoria.</p>`
+        : '<button class="primary mantener" data-acc="comprar" data-son=""><span>Mantené para comprar</span></button>');
+    } else acciones += '<span class="chip">No la tenés</span>';
   }
-  const incluye = s.incluye && SKIN[s.incluye] ? `<p class="d-incl">Trae la mochila <b>${esc(SKIN[s.incluye].nombre)}</b></p>`
-    : s.tipo === 'baile' ? '<p class="d-incl">Con su propia música. En la partida, mantené <b>B</b> y elegilo en la ruleta.</p>' : '';
-  d.innerHTML = `<div class="d-cab" style="--r:${r.color}"><b>${esc(s.nombre)}</b><span>${TIPOS[s.tipo].uno} ${r.name}</span></div>
-    <p class="d-desc">${esc(s.desc || '')}</p>${incluye}<div class="d-acc">${acciones}</div><p id="dError" class="error"></p>`;
-  for (const b of d.querySelectorAll('[data-acc]')) b.onclick = () => accion(b.dataset.acc, s, b);
+  const mochila = s.incluye && SKIN[s.incluye];
+  const incluye = mochila ? `<div class="d-incl"><img alt=""><span>Viene con la mochila <b>${esc(mochila.nombre)}</b></span></div>`
+    : s.tipo === 'baile' ? '<p class="d-incl"><span>Tiene su propia música. En la partida, mantené <b>B</b> y elegilo en la ruleta.</span></p>' : '';
+  d.innerHTML = `${$('menu').classList.contains('con-ficha') ? '<button type="button" class="chico d-volver" data-son="volver">← Volver a la tienda</button>' : ''}
+    <div class="d-rar"><span class="chip rar r${s.rareza}">${RAREZAS[s.rareza].name}</span><span>${TIPOS[s.tipo].uno}</span></div>
+    <div class="d-cab">${esc(s.nombre)}</div>
+    <p class="d-desc">${esc(s.desc || '')}</p>${incluye}<div class="d-acc">${acciones}</div><p id="dError" class="error" role="alert"></p>`;
+  if (mochila) ponerFoto(d.querySelector('.d-incl img'), mochila.id);
+  const volver = d.querySelector('.d-volver');
+  if (volver) volver.onclick = () => elegir(null);
+  for (const b of d.querySelectorAll('[data-acc]')) {
+    if (b.classList.contains('mantener')) {
+      mantener(b, () => accion(b.dataset.acc, s, b));
+      b.addEventListener('click', () => { if ($('dError')) $('dError').textContent = tiene(s.id) ? '' : 'Mantené apretado el botón hasta que se llene.'; });
+    } else b.onclick = () => accion(b.dataset.acc, s, b);
+  }
 }
 
 async function accion(que, s, boton) {
@@ -264,18 +348,23 @@ async function accion(que, s, boton) {
   if (que === 'equipar') j = await api('equipar', s.tipo === 'baile' ? { tipo: 'baile', id: s.id, ranura: ranuraBaile } : { tipo: s.tipo, id: s.id });
   if (que === 'sacarBaile') j = await api('equipar', { tipo: 'baile', id: null, ranura: cuenta.equipo.bailes.indexOf(s.id) });
   if (j?.ok && s.tipo === 'baile') ranuraBaile = null;
-  if (que === 'comprar') { j = await api('tienda/comprar', { id: s.id }); if (j.ok) avisar(`¡${s.nombre} es tuya!`, j.gratis ? 'Gratis, de la tienda pirata' : ''); }
-  if (que === 'vender') {
-    if (boton && !boton.dataset.seguro) { boton.dataset.seguro = 1; boton.disabled = false; boton.textContent = '¿Seguro? Tocá de nuevo'; return; }
-    j = await api('vender', { id: s.id });
-    if (j.ok) { avisar(`Vendiste ${s.nombre}: +${fmt(j.pavos)} pavos`); seleccion = null; vitrina?.soltar(); dibujar(); }
+  if (j?.ok && que === 'equipar') sfx.equipar();
+  if (que === 'comprar') {
+    j = await api('tienda/comprar', { id: s.id });
+    if (j.ok) { sfx.compra(); festejar(s, j.gratis ? 'Gratis, de la tienda pirata. Ya está en tu casillero.' : '¡Es tuya! Ya está en tu casillero.'); }
   }
-  if (j && !j.ok && $('dError')) $('dError').textContent = j.error;
+  if (que === 'vender') {
+    if (boton) boton.disabled = false;
+    if (boton && !seguro(boton, '¿Seguro? Tocá de nuevo')) return;
+    j = await api('vender', { id: s.id });
+    if (j.ok) { avisar(`Vendiste ${s.nombre}: +${fmt(j.pavos)} pavos`); elegir(null); dibujar(); }
+  }
+  if (j && !j.ok) { sfx.error(); if ($('dError')) $('dError').textContent = j.error; }
   if (boton) boton.disabled = false;
 }
 
 // ---------- tienda ----------
-let relojTienda = 0;
+let relojTienda = 0, ultimaVuelta = 0; // al llegar a cero se pide la tienda nueva, como mucho cada 30 segundos
 function dibujarTienda(el) {
   clearInterval(relojTienda);
   if (!cuenta) return sinCuenta(el, 'comprar skins');
@@ -285,42 +374,47 @@ function dibujarTienda(el) {
   const banda = gratis ? `<div class="pirata-banda"><i class="pb-ico">${iconoPirata()}</i><div><b>Tienda pirata activa</b><small>Todo lo de tu tienda del día es gratis. ¡Saqueala!</small></div>
       <div class="pb-reloj">Termina en<span id="tPirata"></span></div></div>` : '';
   const saquear = pir.fichas > 0 ? `<button id="btnSaquear" class="chico btn-pirata">${iconoPirata()} Saquear la tienda${pir.fichas > 1 ? ` (${pir.fichas})` : ''}</button>` : '';
-  el.innerHTML = `${banda}<div class="m-cab"><h2>${gratis ? 'Tienda pirata' : 'Tienda del día'}</h2><span class="m-reloj">Cambia en <b id="tReloj"></b></span>
-      ${saquear}<button id="btnReroll" class="chico">🎲 Reroll ${precioHtml(t.costoReroll)}</button></div>
-    <p id="tError" class="error"></p>
-    <h3>Destacadas</h3><div class="grilla grande" id="tDest"></div>
-    <h3>Del día</h3><div class="grilla" id="tDia"></div>`;
+  el.innerHTML = `${banda}<div class="m-cab"><h2>${gratis ? 'Tienda pirata' : 'Tienda'}</h2><span class="m-reloj">Cambia en <b id="tReloj"></b></span>
+      <span class="der"></span>${saquear}<button id="btnReroll" class="chico" title="Volver a sortear las 8 de tu tienda">Sortear otras ${precioHtml(t.costoReroll)}</button></div>
+    <p id="tError" class="error" role="alert"></p>
+    <div class="t-tienda"><section><h3>Destacadas</h3><div class="t-grande" id="tDest"></div></section>
+      <section><h3>Del día</h3><div class="t-dia" id="tDia"></div></section></div>`;
   const pie = (id) => (tiene(id) ? '<span class="chip ok">Ya la tenés</span>'
     : gratis ? `<span class="precio-pirata"><s>${precioHtml(precio(SKIN[id]))}</s><b>GRATIS</b></span>` : precioHtml(precio(SKIN[id])));
   const clase = (id) => (tiene(id) ? 'mia' : gratis ? 'pirata' : '');
-  for (const id of t.destacados) $('tDest').append(tarjeta(id, { pie: pie(id), clase: clase(id) }));
-  for (const id of t.diarios) $('tDia').append(tarjeta(id, { pie: pie(id), clase: clase(id) }));
+  let n = 0;
+  const poner = (en, id, grande) => { const c = tarjeta(id, { pie: pie(id), clase: `${clase(id)} t-${SKIN[id].tipo}`, grande }); c.style.setProperty('--i', n++); en.append(c); };
+  for (const id of t.destacados) poner($('tDest'), id, true);
+  for (const id of t.diarios) poner($('tDia'), id, false);
   if ($('btnSaquear')) $('btnSaquear').onclick = abrirPirata;
   const reloj = () => {
-    const ms = Math.max(0, t.cambia - Date.now());
+    const ms = Math.max(0, t.cambia - (Date.now() + desfase));
     const h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60;
     if ($('tReloj')) $('tReloj').textContent = `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     if (gratis && $('tPirata')) $('tPirata').textContent = faltaPirata(pirataQueda());
-    if (ms <= 0 || (gratis && pirataQueda() <= 0)) { clearInterval(relojTienda); api('cuenta'); }
+    if (ms <= 0 || (gratis && pirataQueda() <= 0)) { clearInterval(relojTienda); setTimeout(() => { if (pestana === 'tienda') api('cuenta'); }, ultimaVuelta + 30000 > Date.now() ? 30000 : 1000); ultimaVuelta = Date.now(); }
   };
   reloj();
   relojTienda = setInterval(reloj, 1000);
   $('btnReroll').onclick = async () => {
     $('btnReroll').disabled = true;
     const j = await api('tienda/reroll', {});
-    if (!j.ok) { $('tError').textContent = j.error; $('btnReroll').disabled = false; }
+    if (!j.ok) { sfx.error(); $('tError').textContent = j.error; $('btnReroll').disabled = false; }
   };
 }
 
 // ---------- casillero ----------
 function dibujarCasillero(el) {
   if (!cuenta) return sinCuenta(el, 'guardar y equipar skins');
+  // cada pestaña muestra lo que llevás puesto de ese tipo
+  const puestaDe = (t) => (t === 'baile' ? (cuenta.equipo.bailes || []).find(Boolean) : cuenta.equipo[t]);
   const total = (t) => SKINS.filter((s) => s.tipo === t).length;
   const mias = (t) => SKINS.filter((s) => s.tipo === t && tiene(s.id));
   el.innerHTML = `<div class="m-cab"><h2>Casillero</h2><span class="hint">${cuenta.skins.length} de ${SKINS.length} skins</span></div>
-    <div class="subpest">${ORDEN_TIPOS.map((t) => `<button data-t="${t}" class="${t === tipoCasillero ? 'on' : ''}">${TIPOS[t].icono} ${TIPOS[t].nombre} <small>${mias(t).length}/${total(t)}</small></button>`).join('')}</div>
+    <div class="subpest">${ORDEN_TIPOS.map((t) => `<button type="button" data-t="${t}" class="${SKIN[puestaDe(t)] ? `r${SKIN[puestaDe(t)].rareza}` : ''} ${t === tipoCasillero ? 'on' : ''}" title="${TIPOS[t].nombre}: ${esc(SKIN[puestaDe(t)]?.nombre || 'nada puesto')}"><img alt=""><span>${TIPOS[t].nombre} <small>${mias(t).length}/${total(t)}</small></span></button>`).join('')}</div>
     <div class="grilla" id="cGrilla"></div>`;
   for (const b of el.querySelectorAll('.subpest [data-t]')) b.onclick = () => { tipoCasillero = b.dataset.t; ranuraBaile = null; elegir(null); dibujar(); };
+  for (const b of el.querySelectorAll('.subpest [data-t]')) if (puestaDe(b.dataset.t)) ponerFoto(b.querySelector('img'), puestaDe(b.dataset.t));
   const g = $('cGrilla');
   if (tipoCasillero === 'baile') g.before(ruletaCasillero());
   if (OPCIONALES.has(tipoCasillero)) {
@@ -328,13 +422,15 @@ function dibujarCasillero(el) {
     nada.type = 'button';
     nada.className = `tarjeta nada ${cuenta.equipo[tipoCasillero] ? '' : 'puesta'}`;
     nada.innerHTML = `<div class="t-foto"><span>∅</span></div><div class="t-info"><b>Nada</b><small>Sin ${TIPOS[tipoCasillero].uno.toLowerCase()}</small></div>`;
-    nada.onclick = async () => { elegir(null); await api('equipar', { tipo: tipoCasillero, id: null }); };
+    nada.onclick = async () => { elegir(null); sfx.equipar(); await api('equipar', { tipo: tipoCasillero, id: null }); };
     g.append(nada);
   }
   const lista = mias(tipoCasillero).sort((a, b) => b.rareza - a.rareza || a.nombre.localeCompare(b.nombre));
   for (const s of lista) {
     const puesta = estaPuesta(cuenta.equipo, s);
-    g.append(tarjeta(s.id, { clase: puesta ? 'puesta' : '', marca: puesta ? (s.tipo === 'baile' ? `✔ Lugar ${cuenta.equipo.bailes.indexOf(s.id) + 1}` : '✔ Puesta') : '' }));
+    const c = tarjeta(s.id, { clase: puesta ? 'puesta' : '', marca: puesta ? (s.tipo === 'baile' ? `Lugar ${cuenta.equipo.bailes.indexOf(s.id) + 1}` : 'Puesta') : '' });
+    c.ondblclick = () => { if (!estaPuesta(cuenta.equipo, s)) accion('equipar', s); }; // doble clic: equipar directo
+    g.append(c);
   }
   if (!lista.length) g.insertAdjacentHTML('beforeend', `<p class="hint">Todavía no tenés ${TIPOS[tipoCasillero].nombre.toLowerCase()}. Conseguilas en la tienda o en las cajas.</p>`);
 }
@@ -348,7 +444,7 @@ function ruletaCasillero() {
   el.innerHTML = `<p class="hint">Tu ruleta de bailes. Elegí un lugar y después un baile. En la partida mantené <b>B</b>, mové el mouse y soltá.</p>
     <div class="rl-ranuras">${Array.from({ length: RANURAS_BAILE }, (_, i) => {
       const s = SKIN[bailes[i]];
-      return `<button type="button" data-r="${i}" class="rl-ranura ${i === ranuraBaile ? 'on' : ''} ${s ? 'llena' : ''}" ${s ? `style="--r:${RAREZAS[s.rareza].color}"` : ''}>
+      return `<button type="button" data-r="${i}" class="rl-ranura ${i === ranuraBaile ? 'on' : ''} ${s ? `llena r${s.rareza}` : ''}" >
         <small>${i + 1}</small><b>${s ? esc(s.nombre) : 'Vacío'}</b>${s ? `<span class="rl-quitar" data-q="${i}" title="Sacar">✕</span>` : ''}</button>`;
     }).join('')}</div>`;
   for (const b of el.querySelectorAll('[data-r]')) {
@@ -369,86 +465,121 @@ function dibujarCajas(el) {
   if (!cuenta) return sinCuenta(el, 'abrir cajas');
   el.innerHTML = `<div class="m-cab"><h2>Cajas</h2><span class="hint">Si sale una que ya tenés, te devolvemos la mitad de lo que vale.</span></div>
     <p id="cjError" class="error"></p><div class="cajas" id="cjLista"></div>`;
-  for (const c of CAJAS) {
+  CAJAS.forEach((c, i) => {
     const pr = probabilidades(c);
-    const n = poolCaja(c).length;
     const el2 = document.createElement('div');
     el2.className = 'caja';
     el2.style.setProperty('--c', c.color);
-    el2.innerHTML = `<div class="caja-ico"><div class="caja-tapa"></div><div class="caja-cuerpo">?</div></div>
-      <b>${esc(c.nombre)}</b><p class="hint">${esc(c.desc)} (${n} skins)</p>
-      <div class="caja-prob">${pr.map((p, r) => (p > 0 ? `<span style="--r:${RAREZAS[r].color}"><i></i>${RAREZAS[r].name} <b>${(p * 100).toFixed(p < 0.1 ? 1 : 0)}%</b></span>` : '')).join('')}</div>
-      <div class="caja-pie"><button class="chico" data-ver>Ver qué trae</button><button class="primary chico" data-abrir>Abrir ${precioHtml(c.precio)}</button></div>`;
+    el2.style.setProperty('--i', i);
+    const alcanza = cuenta.pavos >= c.precio;
+    el2.innerHTML = `<div class="caja-ico">${dibujoCaja()}</div>
+      <b>${esc(c.nombre)}</b><p class="hint">${esc(c.desc)} ${salenDe(c).length} skins distintas.</p>
+      <div class="caja-barra">${pr.map((p, r) => (p > 0 ? `<i class="r${r}" style="flex:${p.toFixed(4)}"></i>` : '')).join('')}</div>
+      <div class="caja-prob">${pr.map((p, r) => (p > 0 ? `<span class="r${r}"><i></i>${RAREZAS[r].name} <b>${porciento(p)}</b></span>` : '')).join('')}</div>
+      <div class="caja-pie"><button class="primary" data-abrir data-son="" ${alcanza ? '' : 'disabled title="No te alcanzan los pavos"'}>Abrir ${precioHtml(c.precio)}</button><button class="chico" data-ver>Ver qué trae</button></div>`;
     el2.querySelector('[data-abrir]').onclick = (e) => abrirCaja(c, e.currentTarget);
     el2.querySelector('[data-ver]').onclick = () => verCaja(c);
     $('cjLista').append(el2);
-  }
+  });
 }
+// lo que de verdad puede salir: sin las rarezas que en esa caja tienen 0 %
+const salenDe = (c) => poolCaja(c).filter((s) => c.pesos[s.rareza] > 0);
+const porciento = (p) => `${(p * 100).toLocaleString('es-AR', { maximumFractionDigits: 1 })} %`;
+// cajón de madera reforzado del color de la caja (SVG: pesa nada y la tapa se levanta al pasar el mouse)
+const dibujoCaja = () => `<svg viewBox="0 0 200 190" aria-hidden="true">
+    <path d="M100 178 20 142V74l80 34Z" fill="color-mix(in srgb, var(--c) 62%, #0b1238)"/><path d="m100 178 80-36V74l-80 34Z" fill="color-mix(in srgb, var(--c) 82%, #0b1238)"/>
+    <path d="M20 96v14l80 35v-14Zm160 0v14l-80 35v-14Z" fill="#fff" opacity=".22"/><path d="M52 88v68l12 5V93Zm96 0v68l-12 5V93Z" fill="#0b1238" opacity=".28"/>
+    <path d="m84 118 16 7 16-7v24l-16 9-16-9Z" fill="#ffd23f"/><path d="m100 125 16-7v24l-16 9Z" fill="#c98a00"/>
+    <g class="tapa"><path d="M100 26 12 62v14l88 38 88-38V62Z" fill="color-mix(in srgb, var(--c) 58%, #0b1238)"/><path d="M100 26 12 62l88 38 88-38Z" fill="color-mix(in srgb, var(--c) 78%, #fff)"/>
+      <path d="m100 114 88-38V62l-88 38Z" fill="color-mix(in srgb, var(--c) 88%, #0b1238)"/><path d="m56 44 88 37 12-5-88-37Z" fill="#fff" opacity=".45"/><path d="m144 44-88 37-12-5 88-37Z" fill="#fff" opacity=".45"/></g></svg>`;
 
 function verCaja(c) {
   const capa = $('ruleta');
-  capa.classList.remove('hidden');
-  capa.innerHTML = `<div class="panel ancho"><div class="m-cab"><h2>${esc(c.nombre)}</h2><button class="chico" id="rlCerrar">Cerrar</button></div><div class="grilla chica" id="rlTodo"></div></div>`;
-  for (const s of poolCaja(c).sort((a, b) => b.rareza - a.rareza)) $('rlTodo').append(tarjeta(s.id, { clase: tiene(s.id) ? 'mia' : '', marca: tiene(s.id) ? '✔' : '' }));
-  for (const t of capa.querySelectorAll('.tarjeta')) t.onclick = null;
-  $('rlCerrar').onclick = () => capa.classList.add('hidden');
+  capa.className = 'screen capa';
+  capa.innerHTML = `<div class="panel ancho"><div class="m-cab"><h2>${esc(c.nombre)}</h2><span class="hint">Todo lo que puede salir. Las que ya tenés están marcadas.</span><span class="der"></span><button class="chico" id="rlCerrar" data-son="volver">Cerrar</button></div><div class="grilla chica" id="rlTodo"></div></div>`;
+  for (const s of salenDe(c).sort((a, b) => b.rareza - a.rareza)) {
+    const t = tarjeta(s.id, { clase: tiene(s.id) ? 'mia' : '', marca: tiene(s.id) ? '✔' : '' });
+    t.onclick = null;
+    t.dataset.son = '';
+    $('rlTodo').append(t);
+  }
+  $('rlCerrar').onclick = cerrarCapa;
 }
+function cerrarCapa() { $('ruleta').className = 'screen capa hidden'; $('ruleta').innerHTML = ''; }
 
 async function abrirCaja(c, boton) {
   boton.disabled = true;
   const j = await api('cajas/abrir', { caja: c.id }, { diferir: true });
   boton.disabled = false;
-  if (!j.ok) { $('cjError').textContent = j.error; return; }
+  if (!j.ok) { sfx.error(); $('cjError').textContent = j.error; return; }
+  sfx.compra();
   // los pavos bajan ahora (se pagó la caja); el premio se muestra cuando para la ruleta
   contarPavos(cuenta.pavos, cuenta.pavos - c.precio);
   const capa = $('ruleta');
-  capa.classList.remove('hidden');
+  capa.className = 'screen capa';
   capa.innerHTML = `<div class="ruleta-caja"><h2>${esc(c.nombre)}</h2><div class="cinta-marco"><div class="cinta" id="cinta"></div><div class="cinta-flecha"></div></div>
-    <div id="rlPremio" class="rl-premio"></div><button id="rlSaltar" class="chico">Saltar</button></div>`;
+    <button id="rlSaltar" class="chico">Saltar</button></div>`;
   const cinta = $('cinta');
   for (const id of j.cinta) {
     const s = SKIN[id];
     const it = document.createElement('div');
-    it.className = 'c-item';
-    it.style.setProperty('--r', RAREZAS[s.rareza].color);
+    it.className = `c-item r${s.rareza}`;
     it.innerHTML = `<img alt=""><span>${esc(s.nombre)}</span>`;
     vitrina.foto(id).then((u) => { if (u) it.querySelector('img').src = u; });
     cinta.append(it);
   }
-  const ANCHO = 132; // ancho de cada casillero + separación (style.css .c-item)
-  const marco = capa.querySelector('.cinta-marco');
-  const centro = marco.clientWidth / 2;
-  const final = j.pos * ANCHO + ANCHO / 2 - centro + (Math.random() - 0.5) * (ANCHO * 0.7);
+  vitrina.foto(j.premio, { grande: true }); // que la foto del premio ya esté cuando pare
+  const paso = cinta.children[1].offsetLeft - cinta.children[0].offsetLeft; // ancho de cada casillero con su separación
+  const ancho = cinta.children[0].offsetWidth;
+  const centro = capa.querySelector('.cinta-marco').clientWidth / 2;
+  const final = j.pos * paso + ancho / 2 - centro + (Math.random() - 0.5) * (ancho * 0.8);
   const dur = 5600, t0 = performance.now();
-  let listo = false;
-  const terminar = () => {
+  let listo = false, casillero = -1;
+  const terminar = (enseguida) => {
     if (listo) return;
     listo = true;
     cinta.style.transform = `translateX(${-final}px)`;
     cinta.children[j.pos].classList.add('gano');
-    mostrarPremio(j, $('rlPremio'));
-    $('rlSaltar').textContent = 'Seguir';
-    $('rlSaltar').onclick = () => { capa.classList.add('hidden'); };
+    $('rlSaltar').disabled = true;
+    setTimeout(() => mostrarPremio(j), enseguida ? 0 : 750);
   };
-  const paso = (t) => {
-    if (listo) return;
-    const k = Math.min(1, (t - t0) / dur);
-    const e = 1 - (1 - k) ** 4;
-    cinta.style.transform = `translateX(${-final * e}px)`;
-    if (k < 1) requestAnimationFrame(paso); else terminar();
+  const cuadro = (t) => {
+    if (listo || !cinta.isConnected) return;
+    const k = Math.min(1, Math.max(0, (t - t0) / dur));
+    const x = final * (1 - (1 - k) ** 4);
+    cinta.style.transform = `translateX(${-x}px)`;
+    const cual = Math.floor((x + centro) / paso);
+    if (cual !== casillero) { casillero = cual; sfx.tic(); }
+    if (k < 1) requestAnimationFrame(cuadro); else terminar(false);
   };
-  requestAnimationFrame(paso);
-  $('rlSaltar').onclick = terminar;
+  requestAnimationFrame(cuadro);
+  $('rlSaltar').onclick = () => terminar(true);
 }
 
-function mostrarPremio(j, el) {
+function mostrarPremio(j) {
   const s = SKIN[j.premio];
-  const r = RAREZAS[s.rareza];
   ponerCuenta(j.cuenta);
-  el.style.setProperty('--r', r.color);
-  el.innerHTML = `<small>${r.name}</small><b>${esc(s.nombre)}</b>${j.repetida ? `<span>Ya la tenías: te devolvemos ${fmt(j.reintegro)} pavos</span>` : `<span>¡Nueva! Ya está en tu casillero.</span>`}`;
-  el.classList.add('ver');
-  if (!j.repetida) { elegir(s.id); }
+  sfx.premio(s.rareza);
+  festejar(s, j.repetida ? `Ya la tenías: te devolvemos ${fmt(j.reintegro)} pavos.` : '¡Nueva! Ya está en tu casillero.', { equipar: !j.repetida });
+}
+
+// Festejo a pantalla completa con los colores de la rareza: lo que salió de una caja o de un contrato, o lo que compraste.
+const PAPELES = [8, 12, 18, 30, 46]; // papelitos según la rareza
+function festejar(s, texto, { equipar = true } = {}) {
+  const capa = $('ruleta');
+  capa.className = `screen capa r${s.rareza}`;
+  const colores = ['#ffd23f', '#ffffff', '#5fe06a', '#56a8ff', '#ff6fb1'];
+  const papeles = Array.from({ length: PAPELES[s.rareza] }, (_, i) => {
+    const a = Math.random() * Math.PI * 2, d = 24 + Math.random() * 46;
+    return `<i class="f-papel" style="background:${colores[i % 5]};--x:${(Math.cos(a) * d).toFixed(1)}vw;--y:${(Math.sin(a) * d * 0.7 + 14).toFixed(1)}vh;--g:${Math.round(Math.random() * 1400 - 700)}deg"></i>`;
+  }).join('');
+  capa.innerHTML = `<div class="fiesta"><i class="f-rayos"></i>${papeles}<div class="f-foto f-${s.tipo}"><img alt=""></div>
+    <div id="rlPremio" class="rl-premio ver"><i class="chip rar">${RAREZAS[s.rareza].name} · ${TIPOS[s.tipo].uno}</i><b>${esc(s.nombre)}</b><span>${esc(texto)}</span></div>
+    <div class="f-acc">${equipar && !estaPuesta(cuenta?.equipo, s) ? '<button id="rlEquipar" class="primary" data-son="">Equipar</button>' : ''}<button id="rlSaltar" class="chico">Seguir</button></div>
+    <i class="f-destello"></i></div>`;
+  ponerFoto(capa.querySelector('.f-foto img'), s.id, true);
+  $('rlSaltar').onclick = cerrarCapa;
+  if ($('rlEquipar')) $('rlEquipar').onclick = async () => { ranuraBaile = null; await accion('equipar', s); cerrarCapa(); };
 }
 
 // ---------- apuestas ----------
@@ -459,20 +590,27 @@ function dibujarApuestas(el) {
       <div class="apuesta">
         <h3>Cara o cruz</h3>
         <p class="hint">Duplicás lo que apostás o lo perdés. 50 y 50.</p>
-        <div class="moneda" id="moneda"><div class="m-cara">☀</div><div class="m-cruz">✖</div></div>
-        <label>Apuesta (${MONEDA.min} a ${fmt(MONEDA.max)})<input id="apMonto" type="number" min="${MONEDA.min}" max="${MONEDA.max}" step="10" value="${Math.min(100, Math.max(MONEDA.min, cuenta.pavos))}"></label>
-        <div class="row"><button class="primary" data-lado="cara">☀ Cara</button><button class="primary" data-lado="cruz">✖ Cruz</button></div>
-        <p id="apRes" class="ap-res"></p>
+        <div class="moneda-caja"><div class="moneda ${ladoMoneda}" id="moneda"><div class="m-cara"><svg viewBox="0 0 24 24">${Array.from({ length: 8 }, (_, i) => `<rect x="11" y="0.5" width="2" height="5" rx="1" transform="rotate(${i * 45} 12 12)"/>`).join('')}<circle cx="12" cy="12" r="5"/></svg></div><div class="m-cruz"><svg viewBox="0 0 24 24"><path d="M9.200 2h5.600v7.200H22v5.600h-7.200V22H9.200v-7.200H2V9.200h7.200Z"/></svg></div></div></div>
+        <p id="apRes" class="ap-res" role="status"></p>
+        <label>Apuesta (de ${MONEDA.min} a ${fmt(MONEDA.max)})<input id="apMonto" type="number" min="${MONEDA.min}" max="${MONEDA.max}" step="10" value="${monto}"></label>
+        <div class="ap-montos">${[10, 100, 500, 'Todo'].map((m) => `<button type="button" data-monto="${m}">${m}</button>`).join('')}</div>
+        <div class="row"><button class="primary" data-lado="cara" data-son="">Cara</button><button class="primary" data-lado="cruz" data-son="">Cruz</button></div>
       </div>
       <div class="apuesta">
         <h3>Contrato</h3>
         <p class="hint">Entregá ${CONTRATO.cantidad} skins de la misma rareza y recibí una de la rareza siguiente.</p>
-        <div class="grilla chica" id="ctGrilla"></div>
+        <div class="ct-lugares" id="ctLugares"></div>
         <button class="primary" id="ctFirmar" disabled>Firmar contrato (0/${CONTRATO.cantidad})</button>
-        <p id="ctRes" class="error"></p>
+        <p id="ctRes" class="error" role="alert"></p>
+        <div class="grilla chica" id="ctGrilla"></div>
       </div>
     </div>`;
-  for (const b of el.querySelectorAll('[data-lado]')) b.onclick = () => tirarMoneda(b.dataset.lado, el);
+  for (const b of el.querySelectorAll('[data-lado]')) { b.onclick = () => tirarMoneda(b.dataset.lado); b.disabled = tirando; }
+  $('apMonto').oninput = () => { monto = Math.floor(Number($('apMonto').value)) || 0; };
+  for (const b of el.querySelectorAll('[data-monto]')) b.onclick = () => {
+    monto = b.dataset.monto === 'Todo' ? Math.max(MONEDA.min, Math.min(MONEDA.max, cuenta.pavos)) : Number(b.dataset.monto);
+    $('apMonto').value = monto;
+  };
   elegidasContrato = elegidasContrato.filter((id) => cuenta.skins.includes(id));
   const lista = SKINS.filter((s) => !s.gratis && s.rareza < 4 && tiene(s.id) && !dePirata(s.id) && !SKINS.some((t) => t.incluye === s.id && tiene(t.id)))
     .sort((a, b) => a.rareza - b.rareza || a.nombre.localeCompare(b.nombre));
@@ -488,48 +626,50 @@ function dibujarApuestas(el) {
         if (rarezaSel !== null && s.rareza !== rarezaSel) elegidasContrato = [];
         if (elegidasContrato.length < CONTRATO.cantidad) elegidasContrato.push(s.id);
       }
-      elegir(s.id);
+      const y = g.scrollTop;
       dibujarApuestas(el);
+      $('ctGrilla').scrollTop = y;
     };
     g.append(t);
   }
   const n = elegidasContrato.length;
+  $('ctLugares').innerHTML = Array.from({ length: CONTRATO.cantidad }, (_, i) => (elegidasContrato[i] ? `<div class="ct-lugar r${rarezaSel}"><img alt="" data-id="${elegidasContrato[i]}"></div>` : `<div class="ct-lugar">${i + 1}</div>`)).join('')
+    + `<i>→</i><div class="ct-lugar ${rarezaSel !== null ? `r${rarezaSel + 1}` : ''}">?</div>`;
+  for (const im of $('ctLugares').querySelectorAll('img')) ponerFoto(im, im.dataset.id);
   $('ctFirmar').disabled = n !== CONTRATO.cantidad;
   $('ctFirmar').textContent = n === CONTRATO.cantidad ? `Firmar: 5 ${RAREZAS[rarezaSel].name} → 1 ${RAREZAS[rarezaSel + 1].name}` : `Firmar contrato (${n}/${CONTRATO.cantidad})`;
   $('ctFirmar').onclick = async () => {
     const btn = $('ctFirmar');
-    if (!btn.dataset.seguro) { btn.dataset.seguro = 1; btn.textContent = 'Las 5 se van. ¿Seguro?'; return; }
+    if (!seguro(btn, 'Las 5 se van. ¿Seguro?')) return;
     btn.disabled = true;
     const j = await api('apuestas/contrato', { ids: elegidasContrato }, { diferir: true });
-    if (!j.ok) { $('ctRes').textContent = j.error; btn.disabled = false; return; }
+    if (!j.ok) { sfx.error(); $('ctRes').textContent = j.error; btn.disabled = false; return; }
     elegidasContrato = [];
-    const capa = $('ruleta');
-    capa.classList.remove('hidden');
-    capa.innerHTML = `<div class="ruleta-caja"><h2>Contrato firmado</h2><div id="rlPremio" class="rl-premio"></div><button id="rlSaltar" class="chico">Seguir</button></div>`;
-    $('rlSaltar').onclick = () => capa.classList.add('hidden');
-    mostrarPremio(j, $('rlPremio'));
+    mostrarPremio(j);
   };
 }
 
-async function tirarMoneda(lado, el) {
-  const monto = Math.floor(Number($('apMonto').value));
-  const botones = el.querySelectorAll('[data-lado]');
-  botones.forEach((b) => { b.disabled = true; });
-  $('apRes').textContent = '';
-  $('apRes').className = 'ap-res';
+async function tirarMoneda(lado) {
+  if (tirando) return;
+  const trabar = (si) => { tirando = si; document.querySelectorAll('#p-apuestas [data-lado]').forEach((b) => { b.disabled = si; }); };
+  const decir = (texto, clase) => { const res = $('apRes'); if (res) { res.textContent = texto; res.className = `ap-res ${clase}`; } };
+  trabar(true);
+  decir('', '');
   const j = await api('apuestas/moneda', { monto, lado }, { diferir: true });
-  if (!j.ok) { $('apRes').textContent = j.error; $('apRes').classList.add('error'); botones.forEach((b) => { b.disabled = false; }); return; }
+  if (!j.ok) { sfx.error(); decir(j.error, 'error'); trabar(false); return; }
+  sfx.moneda();
   const m = $('moneda');
-  m.classList.remove('gira-cara', 'gira-cruz');
-  void m.offsetWidth;
-  m.classList.add(j.salio === 'cara' ? 'gira-cara' : 'gira-cruz');
+  if (m) {
+    m.style.setProperty('--de', ladoMoneda === 'cruz' ? '180deg' : '0deg'); // gira desde el lado que se veía
+    m.classList.remove('cara', 'cruz');
+    m.classList.add(`gira-${j.salio}`);
+  }
   setTimeout(() => {
-    ponerCuenta(j.cuenta);
-    const res = $('apRes');
-    if (!res) return;
-    res.textContent = j.gano ? `Salió ${j.salio}: ¡ganaste ${fmt(j.monto)} pavos!` : `Salió ${j.salio}: perdiste ${fmt(j.monto)} pavos.`;
-    res.classList.add(j.gano ? 'gano' : 'perdio');
-    el.querySelectorAll('[data-lado]').forEach((b) => { b.disabled = false; });
+    ladoMoneda = j.salio;
+    tirando = false;
+    ponerCuenta(j.cuenta); // redibuja la pestaña: la moneda queda del lado que salió y el monto como estaba
+    decir(j.gano ? `Salió ${j.salio}: ¡ganaste ${fmt(j.monto)} pavos!` : `Salió ${j.salio}: perdiste ${fmt(j.monto)} pavos.`, j.gano ? 'gano' : 'perdio');
+    if (j.gano) sfx.premio(2); else sfx.error();
   }, 1700);
 }
 
@@ -550,7 +690,7 @@ async function cargarUsuarios() {
   const l = $('admUsuarios');
   if (!l) return;
   if (!j.ok) { l.innerHTML = `<p class="error">${esc(j.error)}</p>`; return; }
-  l.innerHTML = j.usuarios.map((u) => `<button type="button" class="adm-u ${adminSel === u.usuario ? 'on' : ''}" data-u="${esc(u.usuario)}"><b>${esc(u.usuario)}</b>${u.admin ? '<span class="chip admin">ADMIN</span>' : ''}<span>${precioHtml(u.pavos)} · ${u.skins} skins · ${u.partidas} partidas</span></button>`).join('') || '<p class="hint">No hay usuarios.</p>';
+  l.innerHTML = j.usuarios.map((u) => `<button type="button" class="adm-u ${adminSel === u.usuario ? 'on' : ''}" data-u="${esc(u.usuario)}"><b>${esc(u.usuario)}</b>${u.admin ? '<span class="chip adm">ADMIN</span>' : ''}<span>${precioHtml(u.pavos)} · ${u.skins} skins · ${u.partidas} partidas</span></button>`).join('') || '<p class="hint">No hay usuarios.</p>';
   for (const b of l.querySelectorAll('[data-u]')) b.onclick = () => { adminSel = b.dataset.u; for (const x of l.querySelectorAll('.adm-u')) x.classList.toggle('on', x === b); verUsuario(); };
 }
 async function verUsuario(msg = '') {
@@ -566,7 +706,7 @@ async function verUsuario(msg = '') {
     <div class="row"><span class="hint">Tienda pirata: ${u.pirata?.activa ? `activa (${faltaPirata(u.pirata.queda)})` : 'no activa'} · ${u.pirata?.fichas || 0} sin reclamar</span><button class="chico btn-pirata" id="admDarPirata">${iconoPirata()} Dar acceso pirata</button></div>
     <p id="admMsg" class="${msg.startsWith('!') ? 'error' : 'ok'}">${esc(msg.replace(/^!/, ''))}</p>
     <h3>Skins (${u.skins.length})</h3>
-    <div class="adm-skins">${u.skins.map((id) => SKIN[id] ? `<span class="chip" style="--r:${RAREZAS[SKIN[id].rareza].color}">${esc(SKIN[id].nombre)}<button type="button" title="Sacar" data-q="${id}">✕</button></span>` : '').join('') || '<span class="hint">Ninguna</span>'}</div>`;
+    <div class="adm-skins">${u.skins.map((id) => SKIN[id] ? `<span class="chip r${SKIN[id].rareza}">${esc(SKIN[id].nombre)}<button type="button" title="Sacar" data-q="${id}">✕</button></span>` : '').join('') || '<span class="hint">Ninguna</span>'}</div>`;
   const despues = async (r, ok) => {
     if (r.ok && adminSel.toLowerCase() === cuenta.usuario.toLowerCase()) await api('cuenta');
     await verUsuario(r.ok ? ok : `!${r.error}`);
@@ -576,7 +716,7 @@ async function verUsuario(msg = '') {
   $('admDarPirata').onclick = async () => { const r = await api('admin/dar', { usuario: adminSel, pirata: true }); despues(r, `Listo: le diste ${r.cambios?.join(', ')}`); };
   $('admDarSkin').onclick = async () => { const r = await api('admin/dar', { usuario: adminSel, skin: $('admSkin').value }); despues(r, `Listo: le diste ${r.cambios?.join(', ')}`); };
   for (const b of f.querySelectorAll('[data-q]')) b.onclick = async () => {
-    if (!b.dataset.seguro) { b.dataset.seguro = 1; b.textContent = '¿Sacar?'; return; }
+    if (!seguro(b, '¿Sacar?')) return;
     const r = await api('admin/quitar', { usuario: adminSel, skin: b.dataset.q });
     despues(r, `Le sacaste ${SKIN[b.dataset.q].nombre}`);
   };
@@ -653,6 +793,20 @@ export async function iniciarMenu() {
   $('lgCambiar').onclick = () => mostrarLogin($('login').dataset.modo === 'crear' ? 'entrar' : 'crear');
   $('lgInvitado').onclick = () => { $('login').classList.add('hidden'); guardado('sf-invitado', '1'); };
   $('btnVolverSala').onclick = cerrarSobreSala;
+  vitrina.alInvitar = () => $('btnEnlace').click();
+  // Esc cierra lo último que se abrió (la configuración tiene lo suyo)
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || configAbierta()) return;
+    const ver = (id) => !$(id).classList.contains('hidden');
+    let cerro = true;
+    if (ver('ruleta')) { const b = $('rlCerrar') || $('rlSaltar'); if (b) b.click(); else cerro = false; }
+    else if (ver('login')) $('lgInvitado').click();
+    else if (ver('cuentaMenu')) $('cuentaMenu').classList.add('hidden');
+    else if (ver('menu') && $('menu').classList.contains('con-ficha')) { sfx.volver(); elegir(null); }
+    else if (ver('menu') && $('menu').classList.contains('sobre-sala')) { sfx.volver(); cerrarSobreSala(); }
+    else cerro = false;
+    if (cerro) e.preventDefault();
+  });
   // sin vitrina cuando no se ve ni el menú ni la sala (en la partida)
   const obs = new MutationObserver(() => { ubicarVitrina(); revisarPirata(); });
   obs.observe($('menu'), { attributes: true, attributeFilter: ['class'] });

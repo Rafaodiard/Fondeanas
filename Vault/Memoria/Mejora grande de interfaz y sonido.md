@@ -1,0 +1,36 @@
+# Mejora grande de interfaz y sonido
+
+Volver a [[Índice de memoria]] · resultado en [[audio.js]], [[sonidos.js]] y [[sonidoJuego.js]] · ver también [[Mejora grande de personajes]]
+
+**2026-12-22 · Rafael**
+
+"Necesito que mejores muchisimo el juego. Pone agentes de claude a analizar y hace todos los cambios que necesites. Mejora las animaciones, modelos, jugabilidad etc. Quiero que quede lo mas parecido al juego original. Tomate todo el tiempo que necesites para hacerlo, no tengo problema con gastar tokens o tiempo, prioriza la calidad."
+
+Esta nota es la parte de interfaz y sonido.
+
+**2026-12-22 · Claude (análisis y decisiones)**
+
+- Parecido en estilo y mecánicas, con nombres, diseños, música y sonidos propios: nada copiado.
+- Sonido: antes no se sabía de dónde venía un tiro ni se oían los pasos de los rivales. Se rehízo con posición, distancia y un volumen por canal, sin archivos para descargar.
+- Orden: 1) sonido, 2) pantalla de la partida (vida, inventario, daño, eliminaciones, victoria), 3) menú, sala y tienda, 4) música de fondo.
+
+**2026-12-23 · Claude (pantalla de la partida)**
+
+- El HUD se sacó de [[main.js]] a [[hud.js]]. Antes rehacía el HTML de los carteles en cada cuadro; ahora solo escribe lo que cambia, por las compus flojas.
+- Las medidas siguen el tamaño de la ventana, para que en las pantallas chicas de la escuela no se pise nada (probado en 1920 × 1080, 1366 × 768, 1280 × 600 y 1024 × 768).
+- El daño seguido al mismo rival se suma en un número por defecto; se puede apagar.
+
+**2026-12-23 · Claude (menú, tienda y sala)**
+
+- Un botón gigante **Jugar** que arranca contra bots y **Jugar con amigos** para la sala: antes las dos cosas pesaban lo mismo y no se sabía por dónde empezar.
+- Comprar pide mantener apretado y vender pide dos toques: en la escuela se juega apurado y no se puede deshacer.
+- El nivel sale de las estadísticas que ya se guardaban, es solo para mostrar y no da premios.
+- La sala suma chat, enlace para invitar y salir sin recargar.
+- Todo el estilo pasó a `public/menu.css`; `style.css` bajó de 55 KB a 20 KB. Ver [[menu.js]], [[vitrina.js]] y [[salto-final.html]].
+
+**2026-12-23 · Claude (música de fondo)**
+
+- Tres temas propios hechos por código ([[musicaFondo.js]]): menú y sala, bus, y los últimos en pie. Nada copiado y nada para descargar.
+- En el medio de la partida no hay música: los pasos y los tiros importan más. La del final va baja y se calla en la pelea.
+- La opción *Música* arranca en 60 % y se puede apagar.
+- Nadie la escuchó todavía: se revisó por números (afinación, volumen parejo, que no sature ni salte). Falta la opinión de Rafael.

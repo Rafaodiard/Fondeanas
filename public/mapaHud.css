@@ -18,7 +18,7 @@
 
 /* ---------- Mapa grande ---------- */
 #mapaGrande { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; gap: 18px; padding: 16px;
-  background: radial-gradient(ellipse at center, rgba(8,14,34,.72), rgba(4,7,18,.9)); pointer-events: auto; backdrop-filter: blur(3px); }
+  background: radial-gradient(ellipse at center, rgba(8,14,34,.72), rgba(4,7,18,.9)); pointer-events: auto; }
 #mapaGrande.hidden { display: none; }
 .mg-marco { position: relative; width: min(calc(100vh - 48px), calc(100vw - 340px)); aspect-ratio: 1; min-width: 260px;
   border-radius: 14px; overflow: hidden; border: 3px solid rgba(255,255,255,.55); box-shadow: 0 18px 60px rgba(0,0,0,.6), inset 0 0 0 1px rgba(0,0,0,.4); }

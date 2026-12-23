@@ -26,13 +26,15 @@ Archivo: `server.js` (raíz del repo). Se arranca con `npm start` (`node server.
 ## Funciones principales
 
 - `makeCode`, `createRoom`, `roomInfo`, `matchSnapshot` → [[Salas y partidas]]
-- `startMatch`: crea el `World` ([[world.js]]), elige el tamaño del mapa según personas + bots con `planearPartida` de [[zonaJuego.js]] (`room.mapa`; `SF_JUGADORES_MAPA` lo fija), reparte loot del piso solo en la zona y abre los cofres de afuera, arma el recorrido del bus y las fases de la tormenta, resetea jugadores y la vida de las piezas del mapa (`room.pzHp`, `room.pzRotas`).
+- `startMatch`: copia la isla ([[world.js]] `copia`), elige el tamaño del mapa según personas + bots con `planearPartida` de [[zonaJuego.js]] (`room.mapa`; `SF_JUGADORES_MAPA` lo fija), reparte loot del piso solo en la zona y abre los cofres de afuera, arma el recorrido del bus y las fases de la tormenta, resetea jugadores y la vida de las piezas del mapa (`room.pzHp`, `room.pzRotas`).
 - `stormAt` → [[Tormenta]]
 - `damagePlayer` (el escudo absorbe primero), `killPlayer` (tira todo lo que tenía), `checkWinner`.
 - `recogerSolo(room, now)` (en cada `tick`) y `cabeAlgo`: munición y materiales que se agarran solos al pasar cerca, para personas y bots (2026-11-29). `case 'chestStart'` / `'chestCancel'` / `'chest'`: el cofre se abre manteniendo `CHEST_HOLD` (`player.abriendo`). Cada objeto guarda `nace` (cuándo apareció; `stripItem` lo saca). → [[Loot y rarezas]]
 - `addToInventory` (devuelve lo que no entra, también munición desde 2026-11-29), `spawnItem`, `spawnAround` (reparte con `repartirLoot` de [[lugarLoot.js]]: no atraviesa paredes) → [[Loot y rarezas]]
 - `acomodarItems(room, cajas)`: el loot cerca de esas cajas se acomoda con `acomodarLoot` de [[lugarLoot.js]] (sale de una pared nueva, sube arriba de un piso o rampa, cae si se rompió lo de abajo) y se reenvía con `itemsDel` + `itemsAdd`. Se llama al construir y editar (`build`, `edit`), al romperse una construcción (`damageStruct`) y en `damagePieza`. `derrumbar(room, cajas?)` suma a `cajas` las de las construcciones que se cayeron.
-- `handleGame`: un `case` por mensaje de juego (salto, estado, loot, cofres, recarga, disparo, pico, construcción, consumibles, caída, marcas del mapa: `marca`, ver [[Mapa y marcas]]).
+- `handleGame`: un `case` por mensaje de juego (salto, estado, loot, cofres, recarga, disparo, pico, construcción, consumibles, marcas del mapa: `marca`, ver [[Mapa y marcas]]).
+- `mandarEstados`, `ausentar`, `salir`, `sacarAusentes` y `case 'volver'` → [[Red y cortes de conexión]]. `isla`: la isla se arma una vez y `startMatch` usa `isla.copia()`.
+- `caida(room, p, k)`: daño por caída con las posiciones de `state` y `danioCaida` de [[movimiento.js]] → [[Moverse a pie]]. El mensaje `fall` quedó solo para las pruebas (`SF_PRUEBAS=1`).
 - `explode` (lanzacohetes, daño en área; el que dispara recibe la mitad; también daña las piezas del mapa dentro del radio) y `damageStruct` (suma daño y compara con `vidaDe`) → [[Armas y disparo]], [[Construcción]]
 - `derrumbar` (saca las construcciones sin apoyo, también después de romperse una pieza del mapa), `structPublic` y los `case 'build'` / `case 'edit'` → [[Construcción]]. `SF_MATS` (variable de entorno) da materiales al empezar, para probar.
 - Punto débil del pico: `puntoGolpe`, `esCritico`, `nuevoDebil`, `avisarDebil` (`player.debil`) → [[Daño visible y punto débil]]
@@ -80,3 +82,17 @@ Archivo: `server.js` (raíz del repo). Se arranca con `npm start` (`node server.
 
 - `state`: `b` pasa por `baileValido(player.sk, msg.b)` ([[skins.js]]): solo un baile de la ruleta del jugador o el Paso Básico; se reenvía el id o `false`.
 - `skinsBot()` también le da a cada bot una ruleta de 6 bailes al azar. Ver [[Bailes]].
+
+## Robustez y límites (2026-12-22)
+
+- Cada mensaje, cada `tickSala`, los bots y los temporizadores van envueltos en `seguro` de [[validar.js]]; los campos se validan ahí. Mensajes de hasta 16 KB, 90 por segundo por conexión (240 seguidos) y chat 1 por segundo (5 seguidos).
+- `movimientoValido` frena los teletransportes: cada jugador junta metros a la velocidad máxima de su estado (`VEL_MAX`) y los gasta al moverse; si se pasa, no se acepta y le llega `corregir` con su posición. `darMargen` suma metros a quien recibe un empujón. `SF_PRUEBAS=1` lo apaga (lo usan las pruebas y las capturas). `saltarDelBus` pone la posición en la del bus.
+- `gastar` controla la cadencia por arma con lugar para tiros amontonados. `player.recarga` es un objeto por recarga: `sel`, tirar el arma o empezar otra la cortan.
+- `room.jugadoresInicio`: con cuántos empezó. El que se desconecta en medio de la partida queda eliminado (`cause: 'salio'`) y deja lo suyo.
+- `SF_ARMAS=1` arranca con las 5 primeras armas de [[items.js]] (2: desde la segunda), para probar.
+- Pruebas: `node tools/combate/servidor.mjs`; `tools/util_servidor.mjs` levanta el servidor y arma partidas para cualquier prueba por red.
+
+## Datos para los carteles (2026-12-23)
+
+- `avisarGolpe(room, attacker, target, dmg, head, rareza)`: manda `hitConfirm` antes de aplicar el daño, con `roto` y `mato`, y suma el daño del que pega. Lo usan los disparos, el pico, las explosiones y los autos.
+- Cada jugador lleva `danio`, `tiros`, `aciertos`, `puesto` y `tMuerte` (se ponen en cero en `resetPlayer`). `tablaFinal(room)` arma la tabla de `matchEnd` y `VUELVE_MS` (9 s) es lo que falta para volver a la sala. Ver [[hud.js]].

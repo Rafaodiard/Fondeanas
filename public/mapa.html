@@ -26,32 +26,23 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { World, MODEL } from './js/world.js';
-import { loadAssets, cloneAsset, bakedParts } from './js/assets.js';
+import { loadAssets, cloneAsset } from './js/assets.js';
 import { createChest, abrirCofre, luzLoot } from './js/loot.js';
 import { createAuto } from './js/models.js';
+import { crearAmbiente, prepararTono } from './js/ambiente.js';
 
 await loadAssets();
-MODEL.clone = cloneAsset; MODEL.baked = bakedParts; MODEL.cofre = createChest; MODEL.abrirCofre = abrirCofre;
+MODEL.clone = cloneAsset; MODEL.cofre = createChest; MODEL.abrirCofre = abrirCofre;
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+prepararTono(renderer);
 document.body.appendChild(renderer.domElement);
 luzLoot(renderer);
 const scene = new THREE.Scene();
-const SKY = new THREE.Color('#7cc8ff');
-scene.background = SKY;
-scene.fog = new THREE.Fog(SKY, 400, 2200);
-scene.add(new THREE.HemisphereLight('#e6f6ff', '#4f8a3a', 1.25));
-const sun = new THREE.DirectionalLight('#fff1d6', 2.4);
-sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096);
-Object.assign(sun.shadow.camera, { left: -120, right: 120, top: 120, bottom: -120, near: 1, far: 800 });
-sun.shadow.bias = -0.0005;
-scene.add(sun, sun.target);
+const ambiente = crearAmbiente(scene, { sombra: 120, mapa: 4096, lejos: 2200 });
+ambiente.sol.shadow.camera.far = 800;
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 5000);
 const world = new World(1, 1200);
 world.build(scene);
@@ -89,15 +80,15 @@ function frame(t) {
   mv.multiplyScalar(dt * 60);
   camera.position.add(mv); controls.target.add(mv);
   controls.update();
-  sun.position.copy(controls.target).add(new THREE.Vector3(120, 220, 80));
-  sun.target.position.copy(controls.target);
+  ambiente.actualizar(t / 1000, controls.target);
+  world.actualizarVista(camera.position, { arboles: 60, pasto: 60 });
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 // Para capturas automáticas.
 window.MAPA = {
-  world, camera, controls, scene, renderer, goTo,
+  world, ambiente, camera, controls, scene, renderer, goTo,
   view(px, py, pz, tx, ty, tz) { camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); },
   // vista a la altura de los ojos (x,z del mundo, rumbo en grados: 0 = norte)
   eye(x, z, yaw = 0, up = 1.7, pitch = -5, y = null) {
