@@ -94,3 +94,7 @@ Ver [[calidad.js]] y [[Compus flojas]].
 ## Sonido (2026-12-22)
 
 `crearSonidoJuego` ([[sonidoJuego.js]]) se llama en cada cuadro después del HUD (`sonido.update`) y se reinicia al volver a la sala y al empezar una partida. Los sonidos de los mensajes de red (`shot`, `swing`, `hitConfirm`, `chestOpen`, `structAdd`, `structDel`, `pzRota`, muertes y fin de partida) salen desde acá con su posición.
+
+## HUD (2026-12-23)
+
+Lo que se ve en la pantalla de la partida lo dibuja [[hud.js]] (`hud`). `updateSlots`, `updateHp`, `showCenter`, `feed` y `addDmgNum` siguen existiendo acá pero solo lo llaman; `updateHud` arma los datos y `hud.update` corre después en cada cuadro. `updatePrompt` arma la tarjeta de interacción.

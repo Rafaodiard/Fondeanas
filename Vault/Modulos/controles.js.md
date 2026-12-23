@@ -35,3 +35,7 @@ Contexto `vehiculo`, grupo *Vehículos*: `acelerar` (W, ↑), `frenar` (S, ↓),
 ## Volúmenes por canal (2026-12-22)
 
 - Opciones `volEfectos` (100 %), `volAmbiente` (70 %) y `volInterfaz` (80 %), grupo Sonido. [[main.js]] `aplicarOpciones` las pasa a `setCanal` de [[audio.js]]. El volumen general sigue siendo `volumen`.
+
+## HUD (2026-12-23)
+
+- [[hud.js]] registra `tamanoHud` (de 70 a 130 %) y `sumarDanio` (*Sumar el daño seguido*, sí de fábrica), grupo Juego.
