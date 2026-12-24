@@ -10,9 +10,9 @@ export const G = 26;
 export const CARGA = [0.75, 1.75, 3.0];           // segundos de derrape para cada nivel
 export const TURBO_DERRAPE = [0.65, 1.15, 1.9];   // cuánto dura el turbo de cada nivel
 export const CILINDRADAS = { tranqui: { nombre: 'Tranqui', vel: 0.86 }, normal: { nombre: 'Normal', vel: 1 }, rapido: { nombre: 'A fondo', vel: 1.14 } };
-const VEL_BASE = 27;
+const VEL_BASE = 29;
 const AGARRE = { hielo: 1.7, nieve: 5, arena: 5.5, tierra: 6, asfalto: 9, madera: 8, metal: 8, pasto: 5 };
-const FRENA_PISO = { arena: 0.5, nieve: 0.52, pasto: 0.56, tierra: 0.58 }; // tope de velocidad afuera de la calle
+const FRENA_PISO = { arena: 0.55, nieve: 0.57, pasto: 0.6, tierra: 0.62 }; // tope de velocidad afuera de la calle
 
 /** Números finales de una combinación piloto + kart (cada característica va de 1 a 5). */
 export function prestaciones(c, cilindrada = 'normal') {
@@ -27,7 +27,7 @@ export function prestaciones(c, cilindrada = 'normal') {
 export const nuevoKart = (st) => ({
   st, x: 0, y: 0, z: 0, ang: 0, v: 0, lat: 0, vy: 0, suelo: true, dir: 0,
   derrape: 0, carga: 0, nivel: 0, brinco: false, aprieta: false, angVis: 0, pend: 0, rol: 0, aire: 0, truco: 0,
-  turbo: 0, fuerza: 0, golpe: 0, tipoGolpe: 0, inmune: 0, choque: 0, lento: 0, murga: 0, bondi: 0, rebufo: 0, alfajores: 0,
+  turbo: 0, fuerza: 0, golpe: 0, tipoGolpe: 0, inmune: 0, choque: 0, roza: 0, lento: 0, murga: 0, bondi: 0, rebufo: 0, alfajores: 0,
   cor: 0, corte: null, s: 0, d: 0, avance: 0, sEje: 0, contramano: 0, caido: 0, bloqueado: true, eventos: [],
 });
 
@@ -57,7 +57,7 @@ const hacia = (a, b, m) => (a < b ? Math.min(b, a + m) : Math.max(b, a - m));
  */
 export function mover(k, e, dt, pista) {
   const st = k.st, ev = k.eventos;
-  for (const c of ['turbo', 'golpe', 'inmune', 'lento', 'murga', 'bondi', 'choque']) if (k[c] > 0) k[c] = Math.max(0, k[c] - dt);
+  for (const c of ['turbo', 'golpe', 'inmune', 'lento', 'murga', 'bondi', 'choque', 'roza']) if (k[c] > 0) k[c] = Math.max(0, k[c] - dt);
 
   // se cayó: queda un momento afuera y vuelve al medio de la calle
   if (k.caido > 0) {
@@ -104,7 +104,9 @@ export function mover(k, e, dt, pista) {
   else if (recien && !k.suelo && !k.brinco && k.aire > 0.06 && !k.truco) { k.truco = 0.01; ev.push({ t: 'truco' }); }
   if (k.derrape) {
     if (!aprieta || k.v < st.vmax * 0.34 || !anda) {
-      if (k.nivel && anda) { darTurbo(k, TURBO_DERRAPE[k.nivel - 1], 1.24 + 0.04 * k.nivel); ev.push({ t: 'turbo', nivel: k.nivel }); }
+      if (k.nivel && anda) { darTurbo(k, TURBO_DERRAPE[k.nivel - 1], 1.25 + 0.05 * k.nivel); ev.push({ t: 'turbo', nivel: k.nivel }); }
+      // sale para donde apunta la trompa: una parte del ángulo que traía de costado pasa a ser rumbo
+      if (anda) { const q = k.angVis * 0.3; k.ang += q; k.angVis -= q; }
       k.derrape = 0; k.carga = 0; k.nivel = 0;
     } else if (k.suelo) {
       k.carga += dt * st.carga * (0.72 + 0.5 * Math.max(0, k.dir * k.derrape)) * (enCalle ? 1 : 0.4);
@@ -139,13 +141,15 @@ export function mover(k, e, dt, pista) {
     let vx = sn * k.v + cs * k.lat, vz = cs * k.v - sn * k.lat;
     const vn = vx * nx + vz * nz;
     if (vn < 0) {
-      const golpe = -vn;
-      vx -= vn * 1.35 * nx; vz -= vn * 1.35 * nz;
-      const roce = 1 - Math.min(0.55, golpe * 0.028);
-      k.v = (vx * sn + vz * cs) * (protegido ? 1 : roce); k.lat = vx * cs - vz * sn;
-      // enderezar un poco para salir de la pared
-      const rumbo = Math.atan2(o.tx, o.tz), para = Math.abs(angDif(k.ang, rumbo)) < Math.PI / 2 ? rumbo : rumbo + Math.PI;
-      k.ang += angDif(para, k.ang) * Math.min(1, dt * (3 + golpe * 0.5));
+      const golpe = -vn, nuevo = !(k.roza > 0); k.roza = 0.15;
+      vx -= vn * nx; vz -= vn * nz;
+      // el primer toque frena según cuánto iba de frente; después se resbala por la pared sin quedar clavado
+      const alLargo = Math.hypot(vx, vz) * (k.v < 0 ? -1 : 1), frena = protegido ? 1 : nuevo ? 1 - Math.min(0.5, golpe * 0.03) : 1 - 0.7 * dt;
+      k.v = nuevo ? Math.max(Math.abs(alLargo), Math.abs(k.v) * 0.45) * Math.sign(k.v || 1) * frena : k.v * frena;
+      if (nuevo) k.lat = Math.min(4, golpe * 0.3) * (nx * cs - nz * sn); else k.lat *= 0.8;
+      // la trompa se endereza para salir de la pared
+      const rumbo = Math.atan2(o.tx, o.tz), para = Math.abs(angDif(k.ang, rumbo)) < Math.PI / 2 ? rumbo : rumbo + Math.PI, va = angDif(para, k.ang);
+      if (k.v > 0) k.ang += Math.sign(va) * Math.min(Math.abs(va), dt * (2.6 + Math.abs(va) * 5));
       if (golpe > 5 && k.choque <= 0) { k.choque = 0.35; ev.push({ t: 'choque', fuerza: Math.min(1, golpe / 20) }); if (golpe > 11) { k.derrape = 0; k.carga = 0; k.nivel = 0; } }
     }
     o = pista.ubicar(k.x, k.z, k.y, k);
@@ -170,7 +174,7 @@ export function mover(k, e, dt, pista) {
         if (aprieta && Math.abs(k.dir) > 0.25 && k.v > st.vmax * 0.4 && !k.derrape) { k.derrape = Math.sign(k.dir); k.carga = 0; k.nivel = 0; ev.push({ t: 'derrape' }); }
       } else {
         ev.push({ t: 'aterriza', fuerza: Math.min(1, caida / 16) });
-        if (k.truco && k.golpe <= 0) { darTurbo(k, 0.95, 1.28); ev.push({ t: 'turbo', nivel: 1, truco: true }); }
+        if (k.truco && k.golpe <= 0) { darTurbo(k, 1.0, 1.32); ev.push({ t: 'turbo', nivel: 1, truco: true }); }
         if (k.derrape === 0 && aprieta && Math.abs(k.dir) > 0.25 && k.v > st.vmax * 0.4) { k.derrape = Math.sign(k.dir); k.carga = 0; ev.push({ t: 'derrape' }); }
       }
       k.vy = 0; k.brinco = false; k.truco = 0; k.aire = 0;
@@ -183,7 +187,7 @@ export function mover(k, e, dt, pista) {
   // flechas de turbo del piso
   if (k.suelo && k.golpe <= 0) for (const t of pista.turbos) {
     if (t.c !== o.c || Math.abs(o.d - t.d) > t.ancho / 2 + 0.5 || Math.abs(o.s - t.s) > t.largo / 2 + 0.8) continue;
-    if (k.turbo < 0.75 || k.fuerza < 1.36) { if (k.turbo < 0.5) ev.push({ t: 'pad' }); darTurbo(k, 0.95, 1.38); }
+    if (k.turbo < 0.75 || k.fuerza < 1.4) { if (k.turbo < 0.5) ev.push({ t: 'pad' }); darTurbo(k, 1.0, 1.42); }
   }
   if (k.turbo <= 0) k.fuerza = 0;
 
@@ -198,7 +202,8 @@ export function mover(k, e, dt, pista) {
   k.contramano = alReves ? k.contramano + dt : 0;
   k.pend = o.pend; k.per = o.per; k.rumbo = Math.atan2(o.tx, o.tz);
   // para dibujar: el kart va de costado en el derrape
-  k.angVis = hacia(k.angVis, k.derrape ? -k.derrape * (0.36 + 0.16 * k.dir * k.derrape) : -k.dir * 0.07, dt * 2.6);
+  const va = k.derrape ? -k.derrape * (0.42 + 0.2 * k.dir * k.derrape) : -k.dir * 0.09;
+  k.angVis += (va - k.angVis) * (1 - Math.exp(-(k.derrape ? 9 : 6.5) * dt));
 }
 
 /** Choque entre dos karts: solo se mueve `a` (el otro lo mueve quien lo maneja). `b` = { x, y, z, vx, vz, peso, murga }. */
