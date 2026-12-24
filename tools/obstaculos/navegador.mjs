@@ -69,8 +69,10 @@ const z0 = await a.ver('__tropezon.j.z');
 await a.keyboard.down('KeyW'); ok(await a.corre(4000, `__tropezon.j.z < ${z0 - 5}`), 'con W corre para adelante');
 await a.keyboard.press('Space');
 ok(await a.corre(1500, '!__tropezon.j.piso && __tropezon.j.y > 0.3'), 'con espacio salta');
-await a.keyboard.press('KeyF');
-ok(await a.corre(1500, '__tropezon.j.modo === 1'), 'con F se zambulle');
+// si justo lo golpearon o tropezó, no se puede zambullir: se espera a que esté de pie
+await a.corre(3000, '__tropezon.j.modo === 0 && __tropezon.j.espera <= 0');
+const antesF = await a.ver('[__tropezon.j.modo, __tropezon.j.espera, __tropezon.fase]'); await a.keyboard.press('KeyF');
+ok(await a.corre(1500, '__tropezon.j.modo === 1'), `con F se zambulle (estaba ${antesF})`);
 await a.keyboard.up('KeyW'); await a.corre(500); await a.cuadros(1, '4-carrera');
 const id = await a.ver('__tropezon.yo'); await b.cuadros(3, '5-celular');
 const ve = await b.ver(`(() => { const v = __tropezon.gente.get(${id}).v; return [v.x, v.z]; })()`), esta = await a.ver('[__tropezon.j.x, __tropezon.j.z]');

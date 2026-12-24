@@ -138,7 +138,7 @@ body:not(.cargando) #carga { opacity: 0; visibility: hidden; }
 .final { position: absolute; right: 2.2rem; bottom: 2.2rem; width: 24rem; } .final h3 { margin: 0 0 .5rem; font-size: 2.2rem; } .final ul { list-style: none; margin: 0; padding: 0; font-size: 1.25rem; font-weight: 700; } .final li { display: flex; justify-content: space-between; gap: 1rem; padding: .2rem 0; } .final li.total { border-top: .2rem solid var(--tinta); margin-top: .3rem; font-size: 1.45rem; } .final p { margin: .7rem 0 0; font-size: 1.15rem; font-weight: 600; color: #444876; }
 
 /* ---- opciones ---- */
-.modal { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(20, 22, 70, .55); padding: 1rem; }
+.modal { position: fixed; inset: 0; z-index: 40; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; background: rgba(20, 22, 70, .55); padding: 1rem; }
 .modal .tarjeta { width: 40rem; max-width: 100%; max-height: 94vh; overflow: auto; display: flex; flex-direction: column; gap: 1.1rem; }
 .modal h2 { margin: 0; font-size: 2.8rem; text-transform: uppercase; }
 .modal .campo { display: grid; grid-template-columns: 1fr 1.2fr; align-items: center; font-size: 1.3rem; }
@@ -153,13 +153,22 @@ input[type=range] { width: 100%; accent-color: var(--rosa); height: 2rem; }
 #palanca i { position: absolute; left: 50%; top: 50%; width: 6rem; height: 6rem; margin: -3rem; border-radius: 50%; background: rgba(255, 255, 255, .9); }
 #tactil button { position: absolute; border-radius: 50%; font-family: Anton; font-size: 1.4rem; pointer-events: auto; touch-action: none; color: var(--tinta); border: .3rem solid var(--tinta); opacity: .9; }
 #tSaltar { right: 2.4rem; bottom: 2.4rem; width: 9.4rem; height: 9.4rem; background: var(--amarillo); } #tZambullir { right: 12.8rem; bottom: 2rem; width: 7.4rem; height: 7.4rem; background: var(--celeste); } #tAgarrar { right: 3.4rem; bottom: 13rem; width: 6.6rem; height: 6.6rem; background: #ff9db7; font-size: 1.2rem !important; }
-body.tactil #pausa { bottom: auto; top: 11rem; } body.tactil .hPuesto { bottom: 17.5rem; } body.tactil #chatJuego { display: none; }
+body.tactil #pausa { bottom: auto; top: 11rem; } body.tactil .hPuesto { bottom: 17.5rem; } body.tactil :is(#chatJuego, .ayuda, .teclas) { display: none; } body.tactil #avisos { right: 6.6rem; }
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
   .entrada { left: 1.4rem; right: 1.4rem; width: auto; top: auto; bottom: 1.6rem; transform: none; }
   .ayuda { display: none; } .logo b { font-size: 5.4rem; }
   .pantalla { padding: 1.4rem; } .arriba { left: 1.4rem; right: 1.4rem; } .fila { flex-wrap: wrap; } .fila > .boton { flex: 1; }
   .lado { left: 1.4rem; right: 1.4rem; width: auto; top: auto; bottom: 1.4rem; max-height: 62%; } .chat { display: none; }
+  .codigo { flex: 1 0 100%; } .hRonda b { font-size: 1.9rem; line-height: 1.1; max-width: 36vw; }
   :root { font-size: clamp(10px, 2.6vw, 15px); }
+}
+/* celular acostado: hay poco alto */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .entrada { left: 2.2rem; right: auto; width: 34rem; top: auto; bottom: 1.2rem; transform: none; gap: .8rem; } .lema { display: none; }
+  .logo span { font-size: 2rem; } .logo b { font-size: 3.8rem; } .boton.grande { font-size: 2.4rem; }
+  .lado { width: 27rem; right: auto; left: 2.2rem; top: 6.2rem; max-height: calc(100% - 7.4rem); }
+  .entrada .error:empty { display: none; } .modal .tarjeta { gap: .6rem; padding: 1.1rem 1.6rem 1.4rem; } .modal h2 { font-size: 2.2rem; } .chat .mensajes { height: 4.5rem; }
+  #resultados h2 { font-size: 3.6rem; } .ganador b { font-size: 4.2rem; }
 }
 @media (prefers-reduced-motion: reduce) { .hReloj.poco, #centro.salta, #avisos li { animation: none; } #cortina { transition-duration: .01s; } }
 /* el botón de cuenta y amigos es de otro archivo (cuenta/cuenta.css), pensado para fondos oscuros: acá el fondo es el cielo */
