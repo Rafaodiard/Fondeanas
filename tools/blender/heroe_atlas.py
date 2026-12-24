@@ -43,6 +43,25 @@ def _lscm(V, F):
     return U * esc
 
 
+def _parejo(V, F, U, veces=25):
+    # emparejar un parche ya aplanado: local-global ("lo más rígido posible"). El LSCM solo cuida los ángulos y a la nariz y a
+    # los ojos les dejaba la mitad de los texeles que a la mandíbula. Si se pliega algo, queda como estaba.
+    n = len(V); a, b, c = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]; e1 = b - a; l1 = np.linalg.norm(e1, axis=1) + 1e-12; X = e1 / l1[:, None]
+    N = np.cross(e1, c - a); ar = np.linalg.norm(N, axis=1) + 1e-14; Y = np.cross(N / ar[:, None], X); x2, y2 = ((c - a) * X).sum(1), ((c - a) * Y).sum(1)
+    P = np.stack([np.zeros(len(F), complex), l1 + 0j, x2 + 1j * y2], 1); z = U[:, 0] + 1j * U[:, 1]
+    E = [(0, 1, 2), (1, 2, 0), (2, 0, 1)]; I, J, W, D = [], [], [], []
+    for i, j, k in E:                                       # peso cotangente de cada lado (nunca negativo)
+        u, v = P[:, i] - P[:, k], P[:, j] - P[:, k]; W.append(np.maximum((u * v.conj()).real / ar, 0.05)); I.append(F[:, i]); J.append(F[:, j]); D.append(P[:, i] - P[:, j])
+    I, J, W, D = map(np.concatenate, (I, J, W, D)); m = len(F)
+    L = sp.coo_matrix((np.r_[W, W, -W, -W], (np.r_[I, J, I, J], np.r_[I, J, J, I])), shape=(n, n)).tocsc() + 1e-9 * sp.eye(n); r = spl.factorized(L.tocsc())
+    for _ in range(veces):
+        g = (W * (z[I] - z[J]) * D.conj()).reshape(3, m).sum(0); g = np.tile(g / (np.abs(g) + 1e-15), 3)       # giro que mejor calza en cada cara
+        t = W * D * g; q = np.zeros(n, complex); np.add.at(q, I, t); np.add.at(q, J, -t); z = r(q.real) + 1j * r(q.imag)
+    R = np.stack([z.real, z.imag], 1); e, f = R[F[:, 1]] - R[F[:, 0]], R[F[:, 2]] - R[F[:, 0]]; det = e[:, 0] * f[:, 1] - e[:, 1] * f[:, 0]
+    print('emparejada: caras dadas vuelta', int((det <= 0).sum()), 'escala', np.round(np.sqrt(np.percentile(np.maximum(det, 0) / ar, [3, 50, 97])), 2))
+    return R if (det <= 0).mean() <= 0.004 else U
+
+
 def _disco(F):
     # el parche tiene un solo borde (característica de Euler 1)
     e = np.unique(np.sort(F[:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2), axis=1), axis=0)
@@ -59,7 +78,7 @@ def _juntar(V, F, lab, uv0, entera=None):
         s = np.where(entera)[0]; u, inv = np.unique(F[s], return_inverse=True); f = inv.reshape(-1, 3); r = _lscm(V[u], f)
         print('isla de la cara', len(s), 'caras', 'NO se pudo' if r is None else 'ok')
         if r is not None:
-            k = lab.max() + 1; lab[s] = k; UV[k] = (s, r[f])
+            k = lab.max() + 1; lab[s] = k; r = _parejo(V[u], f, r); UV[k] = (s, r[f])
             # lo que quedó suelto de cada isla partida pasa a ser una isla aparte
             for j in np.unique(lab):
                 q = np.where(lab == j)[0]
@@ -119,8 +138,14 @@ def abrir_uv(ms):
             lab = sp.csgraph.connected_components(vecinos(idx.astype(int), len(vm)))[1][idx[:, 0].astype(int)]; lab = np.unique(lab, return_inverse=True)[1]
             ent = None
             if nom[p] == 'cara':
-                c = V[F].mean(1); ent = (c[:, 1] < -0.030) & (c[:, 2] > 1.612) & ((normales_cara(V, F)[:, 2] > -0.30) | (c[:, 2] > 1.645)) & (m['ORE'][u][F].max(1) < 0.5)
-                g = sp.csgraph.connected_components(vecinos(F[ent], len(V)))[1]; g = g[F[:, 0]]; ent &= g == np.bincount(g[ent]).argmax()
+                # lo más atrás que se pueda aplanar: si la costura queda delante de la oreja, se ve
+                c = V[F].mean(1); nz = normales_cara(V, F)[:, 2]
+                for y0 in (-0.004, -0.014, -0.022, -0.030, -0.038, -0.048):
+                    ent = (c[:, 1] < y0) & (c[:, 2] > 1.612) & ((nz > -0.30) | (c[:, 2] > 1.645)) & (m['ORE'][u][F].max(1) < 0.5)
+                    g = sp.csgraph.connected_components(vecinos(F[ent], len(V)))[1]; g = g[F[:, 0]]; ent &= g == np.bincount(g[ent]).argmax()
+                    w, iw = np.unique(F[ent], return_inverse=True)
+                    if _lscm(V[w], iw.reshape(-1, 3)) is not None:
+                        print('la cara llega hasta y =', y0); break
             lab, U = _juntar(V, F, lab, uv[idx].astype(float) * [at.width, at.height], ent)
             for i in np.unique(lab):
                 f = np.where(lab == i)[0]; ref.append((k, s[f], U[f] * e)); islas += 1
@@ -134,7 +159,7 @@ def abrir_uv(ms):
         at = xatlas.Atlas()
         for u, f in q:
             at.add_uv_mesh((u - u.min(0)).astype(np.float32), f.astype(np.uint32))
-        pa = xatlas.PackOptions(); pa.padding = 4; pa.bilinear = True; pa.rotate_charts = True; pa.resolution = LADO; pa.texels_per_unit = esc
+        pa = xatlas.PackOptions(); pa.padding = 6; pa.bilinear = True; pa.rotate_charts = True; pa.resolution = LADO; pa.texels_per_unit = esc
         at.generate(xatlas.ChartOptions(), pa)
         print('atlas', at.width, at.height, 'hojas', at.atlas_count, 'uso', round(float(at.utilization), 3), 'escala', round(esc))
         if at.atlas_count == 1 and at.width <= LADO and at.height <= LADO:
@@ -245,7 +270,9 @@ def relieve(n, P, c):
         k = (N[:, 1] < 0.35) & (z < 1.03) & (z > 0.90); d = (ax - 0.108) + (z - 1.0) * -0.55; d = ax - (0.100 + 0.62 * (1.025 - z)); s += raya(d, 0.0013) * k * (N[:, 1] < 0.2); h += 0.0022 * ss(0.0, -0.004, d) * k * ss(0.55, 0.3, N[:, 1]) * 0; hi += puntadas(d + 0.006, z) * k * (N[:, 1] < 0.2)
         s += raya(z - 0.300, 0.0015) * 0.7; h += 0.003 * campana(P * [0, 0, 1], (0, 0, 0.285), (1, 1, 0.012))
     elif n == 'bufanda':
-        h += 0.0065 * arrugas(P + np.c_[0 * x, 0 * x, 0.25 * x], (7, 7, 22), 41, 1.5) + 0.0025 * arrugas(P, (14, 14, 44), 42)
+        # pliegues largos que dan la vuelta al cuello, apenas inclinados
+        a = np.arctan2(x, -y); f = z + 0.020 * np.sin(a + 0.6) + 0.007 * np.sin(3 * a) + 0.35 * np.hypot(x, y)
+        g = surcos(f, 34, 0.2, 0.8); h += 0.0034 * g + 0.0010 * surcos(f + 0.004 * np.sin(5 * a), 71, 0.6, 0.9); s += 0.34 * ss(0.45, 0.05, g)
     elif n == 'guantes':
         h += 0.0016 * arrugas(P, (30, 30, 30), 51)
         for l, sg in (('L', 1), ('R', -1)):
@@ -289,16 +316,16 @@ def relieve(n, P, c):
     elif n.startswith(('pelo_', 'barba')) or n == 'rapado':
         a, b = c['S'][:, 0], c['S'][:, 1]
         if n == 'rapado':
-            h += 0.0008 * ruido(P, 900, 5)
+            h += 0.0
         else:
-            q = a + 0.010 * (ruido(P, 30, 7) - 0.5)
-            m = ss(0.06, 0.22, np.minimum(b, 1 - b)) if n in ('pelo_cola', 'pelo_trenza', 'pelo_jopo', 'pelo_corto') else 1.0        # cerca del polo las hebras se juntan
-            h += m * 0.0016 * surcos(q, 47, 0.2, 0.7)
-            s += m * (0.50 * (1 - surcos(q, 47, 0.2, 0.5)) + 0.16 * (1 - surcos(q, 101, 0.7, 0.6)))
+            # pocas vetas anchas a lo largo del mechón, que se abren en el medio y mueren en la raíz y la punta
+            m = ss(0.0, 0.25, b) * ss(1.0, 0.75, b); q = a + 0.05 * np.sin(b * 5 + a * 3)
+            h += m * 0.0011 * surcos(q, 9, 0.2, 0.8)
+            s += m * (0.30 * (1 - surcos(q, 9, 0.2, 0.55)) + 0.14 * (1 - surcos(q, 21, 0.7, 0.6)))
     return h, np.clip(s, 0, 1), np.clip(hi, 0, 1)
 
 
-RUGOSO = dict(cara=0.62, brazos=0.64, manos=0.62, brazo_alto=0.64, hombros=0.64, ojos=0.22, iris=0.16, brillo_ojos=0.2, cejas=0.75, pestanas=0.6, rapado=0.85, camiseta=0.88, mangas=0.88, dobladillos=0.88, bocamangas=0.88, sisas=0.88, panuelo=0.86, prenda_a=0.90, prenda_b=0.92, prenda_c=0.85, prenda_metal=0.35, placa_a=0.42, placa_b=0.36, punos=0.88, mangas_largas=0.88,
+RUGOSO = dict(cara=0.62, brazos=0.64, manos=0.62, brazo_alto=0.64, hombros=0.64, ojos=0.22, iris=0.34, brillo_ojos=0.2, cejas=0.75, pestanas=0.6, rapado=0.85, camiseta=0.88, mangas=0.88, dobladillos=0.88, bocamangas=0.88, sisas=0.88, panuelo=0.86, prenda_a=0.90, prenda_b=0.92, prenda_c=0.85, prenda_metal=0.35, placa_a=0.42, placa_b=0.36, punos=0.88, mangas_largas=0.88,
               chaleco=0.62, ribete=0.66, arnes=0.62, hebillas=0.34, bufanda=0.92, guantes=0.58, pantalon=0.86, cinturon=0.52, trabillas=0.86, hebilla_cinturon=0.30, bolsillos=0.74, radio=0.45, funda=0.55,
               correas_pierna=0.7, cargo=0.86, rodilleras=0.48, correas_rodilla=0.7, botas=0.52, suelas=0.88, cordones=0.8, antiparras=0.40, lentes=0.10, correa_antiparras=0.8, coletero=0.7, coletero_trenza=0.7)
 METAL = dict(placa_a=0.55, placa_b=0.75, prenda_metal=0.8, hebillas=1.0, hebilla_cinturon=1.0, lentes=0.35)
@@ -307,43 +334,64 @@ PIEL = np.array([224, 160, 122]) / 255.0      # piezas.js: COLOR_PIEL
 
 
 def pintar_piel(q, n, P, c, f):
-    # color natural de la piel. q: rostro, f: 'm' o 'f'
+    # color natural de la piel, en degradés suaves (nada de ruido: de cerca parecían manchas). q: rostro, f: 'm' o 'f'
     x, y, z = P[:, 0], P[:, 1], P[:, 2]; ax = np.abs(x); E = np.c_[ax, y, z]; N = c['N']
     C = np.tile(PIEL, (len(P), 1)); al = np.zeros(len(P))
-    rojo = np.array([1.035, 0.86, 0.82]); osc = np.array([0.80, 0.66, 0.62])
+    rojo = np.array([1.045, 0.85, 0.81]); osc = np.array([0.80, 0.66, 0.62]); luz = np.array([1.055, 1.085, 1.10])
     mez = lambda C, k, m: C * (1 + (np.asarray(m) - 1) * np.clip(k, 0, 1)[:, None])
-    C = mez(C, (ruido(P, 14, 1) - 0.5) * 0.35 + 0.1, rojo)
     if n != 'cara':
         if n == 'manos':
-            C = mez(C, 0.35 + 0.25 * ruido(P, 60, 3), rojo)
+            C = mez(C, np.full(len(P), 0.30), rojo)
             t = [np.linalg.norm(P - np.array(arm.data.bones[d + l].tail_local), axis=1) for l in ('.L', '.R') for d in ('Index3', 'Middle3', 'Ring3', 'Pinky3', 'Thumb3') if d + l in arm.data.bones]
             if t:
                 C = mez(C, ss(0.022, 0.008, np.min(t, 0)) * 0.6, rojo)
         else:
             # codo y músculo: apenas más oscuro abajo
-            C = mez(C, 0.30 * ss(0.2, -0.6, N[:, 2]), osc)
+            C = mez(C, 0.35 * ss(0.3, -0.7, N[:, 2]), osc)
         return C, al
-    lb = q['labios']; cx, cz = q['ojo']; w, up, lo = q['medio']
-    fr = ss(-0.08, -0.12, y)
-    # planos de la cara: frente clara, cuencas y abajo de la mandíbula más oscuros, cachetes y nariz rosados
-    C = mez(C, (0.60 if f == 'm' else 0.75) * campana(E, (0.052, -0.120, 1.694), (0.024, 0.05, 0.018)) + 0.55 * campana(P, q['punta'][0], (0.013, 0.02, 0.010)) + 0.6 * campana(E, (0.095, -0.03, 1.712), (0.02, 0.05, 0.035)), rojo)
-    C = mez(C, 0.60 * ss(-0.25, -0.75, N[:, 2]) * ss(1.70, 1.64, z) + 0.45 * ss(1.60, 1.56, z) + (0.35 if f == 'm' else 0.12) * campana(E, (0.072, -0.085, 1.665), (0.016, 0.05, 0.022)), osc)
-    d = np.hypot((ax - cx) / (w * 1.55), (z - cz) / (up * 2.0)); C = mez(C, fr * (0.42 * ss(1.25, 0.60, d) if f == 'm' else 0.30 * ss(1.2, 0.60, d) * ss(-0.003, 0.004, z - cz)), osc)
-    C = mez(C, fr * 0.42 * raya(z - (cz + up * 1.75 + 0.10 * (ax - cx) - 7.0 * (ax - cx) ** 2), 0.0013) * ss(1.25, 0.9, np.abs(ax - cx) / w), osc)      # pliegue del párpado
-    C = mez(C, fr * 0.45 * campana(E, (q['aleta'][0][0] * 1.0, q['aleta'][0][1], q['aleta'][0][2] - q['aleta'][1][2] * 1.1), (0.012, 0.03, 0.0035)), osc)     # abajo de la nariz
-    C = mez(C, fr * 0.95 * campana(E, (q['aleta'][0][0] * 0.62, q['aleta'][0][1] - 0.004, q['aleta'][0][2] - q['aleta'][1][2] * 0.92), (0.0042, 0.012, 0.0030)), osc * 0.62)
-    C = mez(C, fr * 0.30 * campana(P, (0, -0.15, lb[1] - lb[3] - 0.006), (0.016, 0.03, 0.0040)), osc)
-    C = mez(C, fr * 0.40 * campana(E, (0.0, -0.17, 1.726), (0.020, 0.05, 0.020)) * ss(0.004, 0.010, ax), osc)
+    lb = q['labios']; cx, cz = q['ojo']; w, up, lo = q['medio']; g = f == 'f'
+    fr = ss(-0.08, -0.12, y); ore = c['oreja'] > 0.5
+    (ay, az_), rz = q['aleta'][0][1:], q['aleta'][1][2]; ty, tz = q['punta'][0][1:]
+    # volumen grande: frente y pómulo claros, sienes, costado de la mandíbula y cuello más oscuros
+    C = mez(C, 0.55 * campana(P, (0, -0.15, 1.790), (0.045, 0.06, 0.022)), luz)
+    C = mez(C, (0.42 if g else 0.55) * campana(E, (0.050, -0.125, 1.704), (0.017, 0.05, 0.009)), luz)
+    C = mez(C, (0.16 if g else 0.24) * campana(E, (0.074, -0.075, 1.672), (0.016, 0.05, 0.022)), osc)
+    C = mez(C, 0.22 * campana(E, (0.080, -0.09, 1.765), (0.014, 0.05, 0.035)), osc)
+    # rubor: mejillas, punta de la nariz, orejas, mentón
+    C = mez(C, (0.70 if g else 0.42) * campana(E, (0.055, -0.120, 1.690), (0.022, 0.06, 0.017)), rojo)
+    C = mez(C, (0.50 if g else 0.55) * campana(P, (0, ty, tz), (0.016, 0.03, 0.010)), rojo)
+    C = mez(C, 0.25 * campana(P, (0, -0.14, 1.610), (0.018, 0.03, 0.012)), rojo)
+    C = mez(C, 0.75 * ore * ss(0.10, 0.08, ax) + 0.45 * ore, rojo)
+    # sombra pintada debajo del mentón y de la mandíbula, que se abre hacia el cuello
+    C = mez(C, 0.75 * ss(-0.15, -0.80, N[:, 2]) * ss(1.675, 1.625, z) + 0.60 * ss(1.625, 1.590, z) * ss(1.500, 1.590, z) * ss(-0.115, -0.085, y), osc)
+    # nariz: luz en el lomo y la punta, costados y base con sombra corta
+    lom = fr * ss(1.700, 1.712, z) * ss(1.758, 1.742, z)
+    C = mez(C, 0.60 * lom * campana(np.c_[x], (0,), (0.0040,)) + 0.85 * fr * campana(P, (0, ty - 0.010, tz + 0.0035), (0.0050, 0.012, 0.0038)), luz)
+    C = mez(C, (0.24 if g else 0.36) * fr * campana(np.c_[ax], (0.0125,), (0.0050,)) * ss(1.700, 1.715, z) * ss(1.762, 1.745, z), osc)
+    C = mez(C, 0.45 * fr * campana(E, (0, ty + 0.004, az_ - rz * 1.15), (0.013, 0.02, 0.0030)) * ss(0.1, -0.5, N[:, 2]) + 0.28 * fr * campana(E, (0, ay, az_ - rz * 2.0), (0.010, 0.03, 0.0035)), osc)
+    # orificios: chicos, y solo en la cara de abajo (de frente casi no se ven)
+    C = mez(C, 0.80 * fr * campana(E, (q['aleta'][0][0] * 0.62, ay - 0.003, az_ - rz * 0.95), (0.0030, 0.0070, 0.0024)) * ss(-0.60, -0.92, N[:, 2]), osc * 0.62)
+    # cuencas y párpados: sombra que baja de la ceja, pliegue marcado y borde rosado
+    t, sn, u = parpado_uv(q, x, z); ar, ab = ss(0.05, 0.45, sn), ss(0.0, 0.5, -sn)
+    C = mez(C, fr * (0.40 if g else 0.48) * ar * ss(1.9, 1.0, t) * ss(0.40, 0.55, t), osc)
+    C = mez(C, fr * 0.26 * campana(E, (0.012, -0.14, cz + 0.004), (0.0075, 0.05, 0.016)), osc)
+    C = mez(C, fr * 0.80 * ar * campana(np.c_[t], (0.50,), (0.075,)), osc * 0.86)
+    C = mez(C, fr * 0.45 * ar * campana(np.c_[t], (0.24,), (0.16,)), luz)
+    C = mez(C, fr * 0.35 * ab * ss(0.75, 0.10, t) + fr * 0.30 * ss(0.22, 0.0, t), rojo * 0.94)
+    if g:                                          # sombra de ojos, más fuerte hacia afuera
+        C = mez(C, fr * ar * ss(0.62, 0.35, t) * (0.40 + 0.45 * ss(-0.3, 0.9, u)), np.array([0.86, 0.60, 0.62]))
+    C = mez(C, fr * 0.35 * campana(P, (0, -0.15, lb[1] - lb[3] - 0.0055), (0.013, 0.03, 0.0038)), osc)              # bajo el labio
     # barba apenas insinuada en el varón (sin borde: se disuelve)
-    if f == 'm':
-        C = mez(C, 0.20 * ss(1.672, 1.640, z) * ss(1.585, 1.605, z) * ss(-0.03, -0.09, y) * (0.8 + 0.4 * ruido(P, 700, 9)), np.array([0.80, 0.80, 0.86]))
+    if not g:
+        C = mez(C, 0.24 * ss(1.668, 1.640, z) * ss(1.575, 1.600, z) * ss(-0.03, -0.10, y), np.array([0.84, 0.83, 0.88]))
+    # pelo al ras que se degrada en la piel alrededor del rapado: nuca, patillas y nacimiento de la frente
+    R = P - np.array([0, -0.047, 1.735]); lin = np.degrees(np.arcsin(np.clip(R[:, 2] / np.linalg.norm(R, axis=1), -1, 1))) - _linea(NACE_F if g else NACE_M)(np.arctan2(R[:, 0], -R[:, 1]))
+    C = mez(C, (1 - ore) * ((0.18 + (0.24 if g else 0.66) * ss(-0.09, -0.02, y)) * ss(-19.0, -0.5, lin) ** 1.6), np.array([0.40, 0.36, 0.36]))
     u, l, sl, zc = labios(q, x, z); u, l = u * fr, l * fr
-    tono = np.array([0.93, 0.74, 0.70]) if f == 'm' else np.array([0.94, 0.56, 0.56])
-    C = mez(C, u, tono * 0.90); C = mez(C, l, tono); C = mez(C, l * campana(np.c_[x, sl], (0, 0.45), (0.010, 0.22)) * 0.7, np.array([1.10, 1.16, 1.16]))
-    W_ = lb[0]; li = raya(z - zc, 0.0010) * ss(1.10, 0.98, ax / W_) * fr; com = campana(np.c_[ax, z - zc], (W_ * 1.03, 0), (0.0030, 0.0026)) * fr
-    C = mez(C, np.maximum(li * 0.95, com * 0.7), osc * 0.42)
-    if f == 'f':                                   # sombra de ojos suave
-        C = mez(C, fr * 0.50 * ss(0.0, 0.004, z - cz) * ss(1.15, 0.7, d), np.array([0.82, 0.60, 0.66]))
+    tono = np.array([0.95, 0.72, 0.69]) if not g else np.array([0.97, 0.60, 0.60])
+    C = mez(C, u, tono * 0.88); C = mez(C, l, tono); C = mez(C, l * campana(np.c_[x, sl], (0, 0.42), (lb[0] * 0.42, 0.24)) * (0.95 if g else 0.6), np.array([1.10, 1.28, 1.26]))
+    W_ = lb[0]; li = raya(z - zc, 0.0010) * ss(1.06, 0.92, ax / W_) * fr; com = campana(np.c_[ax, z - zc], (W_ * 1.02, 0), (0.0026, 0.0022)) * fr
+    C = mez(C, np.maximum(li * 0.92, com * 0.6), osc * 0.45)
     return C, np.maximum(u, l)
 
 
@@ -355,7 +403,7 @@ def pintar(datos, cual):
     # base tangente cualquiera para derivar el relieve
     ej = np.where(np.abs(N[:, 2:3]) < 0.9, [[0, 0, 1.0]], [[1.0, 0, 0]]); t1 = np.cross(ej, N); t1 /= np.linalg.norm(t1, axis=1)[:, None]; t2 = np.cross(N, t1)
     for p in np.unique(pz):
-        k = nom[p]; s = np.where(pz == p)[0]; X, c = P[s], {j: datos[j][s] for j in ('N', 'ao', 'cu', 'db', 'S')}
+        k = nom[p]; s = np.where(pz == p)[0]; X, c = P[s], {j: datos[j][s] for j in ('N', 'ao', 'cu', 'db', 'S', 'oreja')}
         e = 6e-4
         h, su, hi = relieve(k, X, c)
         if k == 'cara':
@@ -367,30 +415,34 @@ def pintar(datos, cual):
         r = RUGOSO.get(k, 0.58); M[s] = METAL.get(k, 0)
         ao = c['ao']; luz = 0.5 + 0.5 * c['N'][:, 2]
         if k in ('cara', 'brazos', 'brazo_alto', 'manos', 'hombros'):
-            col, lab = pintar_piel(q, k, X, c, cual)
+            col, lab = pintar_piel(q, k, X, dict(c, N=NN[s]) if k == 'cara' else c, cual)
             col = col * (1 + (np.array([0.86, 0.70, 0.66]) - 1) * (1 - ao)[:, None] * 0.75) * (0.97 + 0.05 * luz)[:, None]
-            C[s] = col; R[s] = r - 0.20 * lab + 0.05 * (ruido(X, 50, 2) - 0.5)
+            C[s] = col; R[s] = r - 0.22 * lab
         elif k == 'ojos':
-            cx, cz = q['ojo']; w, up, lo = q['medio']; b = ss(cz + up * 0.2, cz + up * 1.1, X[:, 2])
-            C[s] = np.array([0.95, 0.95, 0.965]) * (1 - 0.42 * b[:, None] * [1, 0.92, 0.85]) * (1 - 0.18 * ss(0.65, 1.0, np.abs(np.abs(X[:, 0]) - cx) / w)[:, None] * [0.3, 1, 1]); R[s] = r
+            # blanco cálido con la sombra del párpado arriba y los rabillos apenas rosados
+            cx, cz = q['ojo']; w, up, lo = q['medio']; b = ss(cz + up * 0.05, cz + up * 1.05, X[:, 2])[:, None]; e = ss(0.62, 1.02, np.abs(np.abs(X[:, 0]) - cx) / w)[:, None]
+            C[s] = np.array([0.965, 0.965, 0.975]) * (1 - 0.50 * b * [1, 0.92, 0.84]) * (1 - 0.30 * e * [0.35, 1, 1]); R[s] = r
         elif k == 'iris':
+            # oscuro arriba y con una medialuna encendida abajo, aro fuerte y pupila grande
             ix, iz, ir = q['iris']; dx, dz = (np.abs(X[:, 0]) - ix) / ir, (X[:, 2] - iz) / ir; ra = np.hypot(dx, dz); an = np.arctan2(dz, dx)
-            v = 0.62 - 0.30 * dz; v = v * (1 + 0.16 * (ruido(np.c_[np.cos(an), np.sin(an), ra * 0.2], 7, 3) - 0.5) * 2 * ss(0.4, 0.6, ra))
-            v = v * (1 - 0.72 * ss(0.80, 0.97, ra)) * (1 - 0.94 * ss(0.50, 0.44, ra)) * (1 - 0.40 * ss(0.35, 0.85, dz))
+            v = 0.60 - 0.34 * dz + 0.42 * campana(np.c_[ra, an], (0.70, -1.57), (0.20, 0.85))
+            v = v * (1 + 0.10 * np.sin(an * 23) * ss(0.45, 0.65, ra) * ss(0.92, 0.80, ra))
+            v = v * (1 - 0.74 * ss(0.80, 0.95, ra)) * (1 - 0.95 * ss(0.50, 0.43, ra)) * (1 - 0.45 * ss(0.30, 0.90, dz))
             C[s] = np.clip(v, 0.02, 1)[:, None]; R[s] = r
         elif k == 'brillo_ojos':
             C[s] = 1.0; R[s] = r
         elif k.startswith(('pelo_', 'barba')) or k in ('rapado', 'cejas', 'pestanas'):
             if k == 'rapado':
-                v = 0.66 + 0.22 * (ruido(X, 700, 1) - 0.5) + 0.05 * luz + 0.12 * ss(0.010, 0.0, c['db'])
+                v = 0.60 + 0.10 * luz + 0.42 * ss(0.026, 0.0, c['db']) + 0.03 * np.sin(np.arctan2(X[:, 0], -X[:, 1] - 0.047) * 120 + X[:, 2] * 260)
             elif k in ('cejas', 'pestanas'):
-                v = 0.70 + 0.10 * np.sin(X[:, 0] * 2400 + X[:, 2] * 1500) * (k == 'cejas') + 0.08 * luz
+                v = 0.70 + 0.05 * np.sin(np.abs(X[:, 0]) * 1500 + X[:, 2] * 1500) * (k == 'cejas') + 0.12 * luz * (k == 'cejas')
             else:
-                a, b = c['S'][:, 0], c['S'][:, 1]
-                v = 0.74 + 0.10 * luz - 0.20 * su + 0.13 * (ruido(np.c_[a * 40, b * 2, a * 0], 1, 4) - 0.5) * 2 + 0.07 * ss(0.5, 1.0, b)
+                # raíz oscura, lomo claro, bordes en sombra (separan un mechón del otro) y punta más clara
+                a, b, o, to = c['S'].T
+                v = 0.56 + 0.16 * ss(0.0, 0.40, b) + 0.12 * ss(0.55, 1.0, b) - 0.16 * ss(0.45, 1.0, o) + 0.09 * (to - 0.5) + 0.06 * luz - 0.16 * su
                 # franja de brillo pintada, típica del pelo estilizado
-                v += 0.09 * campana(np.c_[X[:, 2] + 0.012 * np.sin(a * 60)], (1.815,), (0.020,)) * ss(-0.1, 0.4, c['N'][:, 2] + 0.6)
-            C[s] = (v * (0.62 + 0.38 * ao))[:, None]; R[s] = r if k == 'rapado' else 0.50 + 0.18 * su
+                v += 0.13 * campana(np.c_[b, o], (0.42, 0.0), (0.13, 0.45))
+            C[s] = (v * (0.70 + 0.30 * ao))[:, None]; R[s] = r if k == 'rapado' else 0.50 + 0.18 * su
             if k.startswith(('pelo_', 'barba')):
                 C[s] *= 1 + (np.array([1.05, 1.0, 0.92]) - 1) * (v - 0.6)[:, None] * 1.5
         else:
@@ -417,8 +469,7 @@ def pintar(datos, cual):
 def _mezcla_normal(q, X, N):
     # normal de la escultura (labios, nariz, pliegues). Cerca de los párpados manda la malla.
     cx, cz = q['ojo']; w, up, lo = q['medio']
-    d = np.hypot((np.abs(X[:, 0]) - cx) / (w * 1.75), (X[:, 2] - cz) / (up * 2.4)); fr = X[:, 1] < -0.08
-    k = np.where(fr, ss(0.85, 1.10, d), 1.0) * ss(1.50, 1.53, X[:, 2])
+    fr = X[:, 1] < -0.08; k = np.where(fr, ss(0.95, 1.35, parpado_uv(q, X[:, 0], X[:, 2])[0]), 1.0) * ss(1.50, 1.53, X[:, 2])
     G = normal_escultura(q, X)
     G = np.where((G * N).sum(1)[:, None] > 0.3, G, N)
     v = N * (1 - k[:, None]) + G * k[:, None]
@@ -464,7 +515,7 @@ def normales_pieza(m, V):
     NE = np.zeros((len(m['T']), 3, 3)); nom = {v: k for k, v in PZ.items()}
     for p in np.unique(m['P']):
         s = m['P'] == p; n = nom[p]
-        NE[s] = normales_esquina(V, m['T'][s], 62.0 if n.startswith(('pelo_', 'barba')) else 180.0 if n in ('cara', 'brazos', 'brazo_alto', 'manos', 'camiseta', 'mangas', 'mangas_largas', 'hombros', 'pantalon', 'rapado', 'prenda_a') else 50.0)
+        NE[s] = normales_esquina(V, m['T'][s], 62.0 if n.startswith(('pelo_', 'barba')) else 180.0 if n in ('cara', 'brazos', 'brazo_alto', 'manos', 'camiseta', 'mangas', 'mangas_largas', 'hombros', 'pantalon', 'rapado', 'prenda_a', 'bufanda') else 50.0)
     return NE
 
 
