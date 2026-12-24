@@ -41,7 +41,7 @@ export const JUEGOS = [
     descripcion: 'Hasta 24 corredores largan a la vez y en cada ronda quedan afuera los últimos. Esquivá molinos, bochas y puertas falsas, y tocá primero el pochoclo de oro.',
     imagen: 'portada/img/obstaculos.jpg',
     ruta: '/juegos/obstaculos/',
-    etiquetas: ['3D', 'Online', 'Salas con código', 'Bots', '8 recorridos'],
+    etiquetas: ['3D', 'Online', 'Salas con código', 'Bots', '12 recorridos'],
     color: '#ff5c8a',
   },
   {

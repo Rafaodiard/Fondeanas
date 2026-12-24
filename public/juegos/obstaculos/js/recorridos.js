@@ -488,6 +488,32 @@ export const RECORRIDOS = {
       o.centro = [0, 0, 0, paso * 2]; o.vacio = -14; o.mira = { yaw: 0, pitch: 0.68 };
     },
   },
+  cola: {
+    nombre: 'La Cola del Zorro', tipo: 'aguante', tema: 'canon', dura: 80, dificil: 1,
+    pista: 'Robá una cola con E o clic derecho, y que no te la saquen. Pasan los que tengan una al final.',
+    armar(o) {
+      const { az } = o, L = 21, H = 2.4;
+      o.piso(0, 0, 0, L * 2, L * 2, { pat: 'damero', c2: 'piso2', h: 1.6, b: 0.3 });
+      // borde bajo con salidas al vacío en el medio de cada lado
+      for (const s of [-1, 1]) for (const q of [-1, 1]) { o.caja(s * (L + 0.1), 0.15, q * 13.2, 0.7, 1.1, 15.6, { c: 'borde', b: 0.25 }); o.caja(q * 13.2, 0.15, s * (L + 0.1), 15.6, 1.1, 0.7, { c: 'borde', b: 0.25 }); }
+      // la meseta del medio, con dos rampas y un poste de goma arriba; por los otros lados se trepa
+      o.piso(0, H, 0, 11, 11, { h: H, pat: 'girasol', c: 'acento2', c2: 'blanco', b: 0.3 });
+      const a = Math.atan2(H, 5.5), d = Math.hypot(H, 5.5);
+      for (const s of [-1, 1]) o.parte({ f: 'caja', p: [s * 2.6, H / 2 - 0.4 * Math.cos(a), s * (5.4 + 2.75) - s * 0.4 * Math.sin(a)], d: [4.4, 0.8, d + 0.3], r: [s * a, 0, 0], c: 'acento', pat: 'flechas', c2: 'blanco', b: 0.1 });
+      o.cuerpo({ p: [0, H, 0], partes: [goma()], goma: true });
+      // esquinas altas: se llega por la cama elástica o trepando
+      for (const s of [-1, 1]) {
+        o.piso(s * 15.5, 2.1, -s * 15.5, 8, 8, { h: 2.1, pat: 'rayas', c: 'pared', c2: 'acento', b: 0.3 });
+        o.cuerpo({ p: [s * 9.2, 0, -s * 15.5], cama: true, partes: [{ f: 'cilindro', p: [0, 0.15, 0], d: [1.6, 0.5], c: 'acento', pat: 'cama', c2: 'blanco', b: 0.15, trampolin: 13 }] });
+        o.poste(s * 14, 0, s * 14, 0.9, 1.5, { c: 'poste' });
+        o.cuerpo({ p: [s * 14, 0.82, s * 14], mov: { tipo: 'gira', eje: 'y', vel: s * 1.25, fase: az() * PI }, ruido: 'aspa', partes: [0, PI].map((k) => ({ f: 'capsula', p: [Math.cos(k) * 3.4, 0, Math.sin(k) * 3.4], d: [0.4, 5.4], r: [0, -k, PI / 2], c: 'peligro', pat: 'anillos', c2: 'blanco', golpe: 0.9 })) });
+        for (const q of [-1, 1]) o.cuerpo({ p: [s * 13 + az.entre(-1, 1), 0, q * 3.4 + az.entre(-0.8, 0.8)], partes: [goma()], goma: true });
+      }
+      for (let i = 0; i < 24; i++) { const g = (i / 24) * PI * 2, q = i % 2 ? 11.6 : 9.4; o.salidas.push([Math.cos(g) * q, 0, Math.sin(g) * q, Math.atan2(Math.cos(g), Math.sin(g))]); }
+      for (const [x, z] of [[0, 14], [0, -14], [-17, 8], [17, -8]]) o.puntos.push({ p: [x, 0, z], a: 2 });
+      o.centro = [0, 0, 0, L]; o.vacio = -12; o.cola = true;
+    },
+  },
   merienda: {
     nombre: 'La Merienda', tipo: 'aguante', tema: 'merienda', dura: 170, dificil: 2, final: true,
     pista: 'Las galletitas se rompen cuando las pisás. No caigas a la chocolatada.',
@@ -532,7 +558,7 @@ export function crearRecorrido(id, semilla = 1) {
   const R = {
     id, semilla, nombre: D.nombre, pista: D.pista, tipo: D.tipo, tema: D.tema, dura: D.dura, final: !!D.final, cuerpos: o.cuerpos, zonas: o.zonas, ruta: o.ruta, hasta, largo,
     puntos: o.puntos, salidas: o.salidas, meta: o.meta || null, corona: !!o.corona, centro: o.centro || null, deco: o.deco, caidas: o.caidas, pisa: o.pisa || 0, vacio: o.vacio ?? y - 9,
-    marea: o.marea || null, muros: o.muros || null, memo: o.memo || null, mira: o.mira || null,
+    marea: o.marea || null, muros: o.muros || null, memo: o.memo || null, mira: o.mira || null, cola: !!o.cola,
   };
   // filas de puertas: qué cuerpo es cada una
   R.filas = o.ruta.map((n, i) => (n[4] ? { nodo: i, z: n[4].zP, puertas: o.cuerpos.flatMap((c, k) => (c.puerta && Math.abs(c.p[2] - n[4].zP) < 0.1 ? [{ i: k, x: c.p[0], falsa: c.puerta.falsa }] : [])) } : null)).filter(Boolean);
