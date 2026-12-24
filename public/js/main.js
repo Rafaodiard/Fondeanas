@@ -5,7 +5,7 @@ import { loadAssets, cloneAsset, ASSETS } from './assets.js';
 import { alAlcance } from './lugarLoot.js';
 import { createChest, abrirCofre, cofrePirata, animarLoot, dibujarLucesLoot, luzLoot, modelosJuntos } from './loot.js';
 import { createCharacter, animateCharacter, createBus, createNameTag, createItemMesh, setHeld, weaponAction, stopWeaponAction, weaponShot, vestirPersonaje } from './models.js';
-import { avanzarAspecto } from './aspecto.js';
+import { avanzarAspecto, energizar } from './aspecto.js';
 import { iniciarMenu, sesion, ponerCuenta, avisoPavos, avanzoDesafio, abrirSobreSala, colorDelJugador, salaEnVitrina, fotoSkin } from './menu.js';
 import { clipBaile, EQUIPO_INICIAL } from './skins.js';
 import { crearRuleta } from './ruletaBailes.js';
@@ -1986,6 +1986,7 @@ function updateMe(dt) {
   if (me.dance && (hs > 0.5 || me.state !== 'ground' || mouseDown)) me.dance = false;
   // velocidad en los ejes del cuerpo: las piernas van para el lado que se camina
   const cy = Math.cos(me.mesh.rotation.y), sy = Math.sin(me.mesh.rotation.y);
+  energizar(me.mesh, me.kills, dt);
   animateCharacter(me.mesh, me.state, hs, dt, armado,
     { air: !me.onGround, vy: me.vel.y, vx: me.vel.x * cy - me.vel.z * sy, vz: -me.vel.x * sy - me.vel.z * cy, pitch: me.pitch, dance: clipBaile(me.dance), caida: me.caida, giro: me.giro, freno: me.freno, desliz: !!me.desliz, agachado: me.agachado, trepando: me.trepa ? me.trepa.t / me.trepa.dur : 0, trepaAlto: me.trepa ? me.trepa.a.y - me.trepa.de.y : 0,
       suelo, nada: nadando(), usando: me.use?.c, edita: !!cons.editando, abreCofre: !!abriendo, tirando: !!tira, derribado: !!me.caido, reviviendo: !!equipo.levantando });
@@ -2083,6 +2084,7 @@ function updateOthers(dt) {
     const k = o.k || 0;
     // en el aire: lo dice el jugador (k); los clientes viejos no lo mandan y se adivina por lo rápido que sube o baja
     const aire = o.k !== undefined ? !!(o.k & K_AIRE) : Math.abs(o.vy) > 1.6;
+    energizar(o.mesh, o.info?.kills, o.animDt);
     animateCharacter(o.mesh, o.state, o.speed, o.animDt, o.aiming, { air: !x.desliz && aire, vy: o.vy, vx: o.vx, vz: o.vz, pitch: o.pitch, dance: clipBaile(o.dance), agachado: !!(k & K_AGACHADO), suelo: d2 < 400 ? suelo : null,
       usando: k & K_USA ? o.enMano : null, edita: !!(k & K_EDITA), abreCofre: !!(k & K_COFRE), nada: !!(k & K_NADA), derribado: !!o.caido, reviviendo: equipo.ayudando(id), victoria: ganadores.has(id),
       trepando: k & K_TREPA ? (o.tTrepa = Math.min(1, (o.tTrepa || 0) + o.animDt / 0.45)) : (o.tTrepa = 0), ...x });

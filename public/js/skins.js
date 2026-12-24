@@ -127,14 +127,14 @@ const TRAJES = [
     acabado: { tipo: 'cromo', en: ['prenda', 'guantes', 'botas'] },
     acc: { yelmo: { Metal: '#bcc4d0', C: '#0b0b0e', B: '#d9a92c', A: '#d3222a' },
       espalda_espada: { Metal: '#dfe5ee', B: '#d9a92c', A: '#7a1620' } } } },
-  { id: 'ninja', nombre: 'Ninja Tormenta', rareza: 3, tag: 'humano', incluye: 'katana', desc: 'Se mueve con los relámpagos.', look: {
+  { id: 'ninja', nombre: 'Ninja Tormenta', rareza: 3, tag: 'humano', incluye: 'katana', desc: 'Se mueve con los relámpagos. Se enciende con cada eliminación.', look: {
     cuerpo: 'f', peinado: null, ocultar: ['chaleco', 'rodilleras', 'funda', 'cargo', 'bufanda'], mangas: 'sin',
     camisa: '#1b1f3a', ruedos: '#4cc9f0', pantalon: '#1b1f3a', bufanda: '#11131f', guantes: '#0d0f1a', botas: '#0d0f1a', suelas: '#0d0f1a', cordones: '#4cc9f0', cinturon: '#4cc9f0', metal: '#cfd8e3', ojos: '#4cc9f0', pelo: '#15151c', panuelo: '#11131f',
     brillo: { tipo: 'neon', color: '#4cc9f0', fuerza: 1.6, esc: 7, en: ['prenda', 'pantalon'] },
     ropa: { tunica: { A: '#1b1f3a', B: '#4cc9f0', C: '#4cc9f0' }, capucha: { A: '#1b1f3a', B: '#4cc9f0' } },
     acc: { mascara_ninja: { A: '#11131f', B: '#4cc9f0', Metal: '#cfd8e3' },
       hombro_ninja: { A: '#2a3166', B: '#4cc9f0', Metal: '#cfd8e3' }, muslo_kunai: { A: '#2a3166', B: '#4cc9f0', C: '#11131f', Metal: '#cfd8e3' }, antebrazo_ninja: { A: '#c8d4ea', B: '#4cc9f0', Metal: '#8fa0b8' } } } },
-  { id: 'rey', nombre: 'Rey del Salto', rareza: 4, tag: 'humano', incluye: 'capa_real', desc: 'Ganó tantas partidas que se coronó solo.', look: {
+  { id: 'rey', nombre: 'Rey del Salto', rareza: 4, tag: 'humano', incluye: 'capa_real', desc: 'Ganó tantas partidas que se coronó solo. Se enciende con cada eliminación.', look: {
     complexion: 'robusto', peinado: 'largo', pelo: '#8a5a2a', barba: '#8a5a2a', ocultar: ['tactico', 'cargo', 'guantes'], mangas: 'largas', manga: '#d4af37',
     pantalon: '#4a0d6b', camisa: '#4a0d6b', ruedos: '#d4af37', cinturon: '#b22222', botas: '#6b1420', suelas: '#d4af37', cordones: '#d4af37', metal: '#d4af37',
     ropa: { tunica: { A: '#5a1282', B: '#e6b83c', C: '#e6b83c' } },
@@ -142,7 +142,7 @@ const TRAJES = [
     brillo: { tipo: 'pulso', color: '#ffcf4a', fuerza: 0.35, en: ['manga'] },
     acc: { corona: { Metal: '#e2b53a', Luz: '#a8001c', D: '#1f5fe0', C: '#6a14a0' },
       pecho_real: { Metal: '#e2b53a', C: '#d0102c', D: '#1f5fe0' } } } },
-  { id: 'dj', nombre: 'DJ Holograma', rareza: 4, tag: 'humano', desc: 'La pista de baile es toda la isla.', look: {
+  { id: 'dj', nombre: 'DJ Holograma', rareza: 4, tag: 'humano', desc: 'La pista de baile es toda la isla. Se enciende con cada eliminación.', look: {
     cuerpo: 'f', peinado: 'cola', pelo: '#ff5fc8', ocultar: ['tactico', 'cargo'], mangas: 'cortas',
     camisa: '#1b1b26', ruedos: '#ff2fd0', pantalon: '#d8d8e8', guantes: '#15151b', botas: '#f4f4fa', suelas: '#ff2fd0', cordones: '#ff2fd0', cinturon: '#15151b', piel: '#a5673f', ojos: '#d06fd8', coletero: '#7df9ff',
     ropa: { campera: { A: '#e8e8f0', B: '#15151b', C: '#f4f4fa', Metal: '#ff2fd0' } },
@@ -198,12 +198,12 @@ const TRAJES = [
     patron: { tipo: 'pelaje', a: '#f2f6fa', b: '#c3d3e3', esc: 9, en: ['camisa', 'pantalon', 'piel'] },
     acc: { cab_yeti: { A: '#ffffff', B: '#8cc4ee', C: '#14202e', Ojo: '#ffffff' }, hombreras_piel: { A: '#f2f6fa', B: '#7fa6c9' },
       pecho_hielo: { A: '#8fdcff', B: '#fff6e4', C: '#7a5a3a' } } } },
-  { id: 'demonio', nombre: 'Demonio de Lava', rareza: 4, tag: 'monstruo', incluye: 'alas_demonio', desc: 'Sale de la Cantera Roja cuando hace calor.', look: {
+  { id: 'demonio', nombre: 'Demonio de Lava', rareza: 4, tag: 'monstruo', incluye: 'alas_demonio', desc: 'Sale de la Cantera Roja cuando hace calor. Se enciende con cada eliminación.', look: {
     complexion: 'robusto', peinado: null, ocultar: ['tactico', 'guantes', 'cargo', 'antiparras'], mangas: 'sin', piel: '#8a1a14', pelo: '#1a0a0a', ojos: '#ffb02e', cuero: '#111111', camisa: '#1a0a0a', pantalon: '#1a0a0a', metal: '#ff7a1a',
     brillo: { tipo: 'lava', color: '#ff7a1a', fuerza: 2.2, esc: 7, en: ['piel', 'camisa', 'pantalon', 'acc'] },
     acc: { cuernos_diablo: { A: '#1a1a1a' }, cola_diablo: { A: '#8a1a14' },
       hombro_demonio: { A: '#1a1a1a' } } } },
-  { id: 'espectro', nombre: 'Espectro Galáctico', rareza: 4, tag: 'monstruo', desc: 'Adentro tiene todo el universo.', look: {
+  { id: 'espectro', nombre: 'Espectro Galáctico', rareza: 4, tag: 'monstruo', desc: 'Adentro tiene todo el universo. Se enciende con cada eliminación.', look: {
     complexion: 'fino', peinado: 'corto', ocultar: ['tactico', 'cargo', 'cinturon', 'antiparras'], piel: '#5a4a8a', pelo: '#b28cff', ojos: '#ffffff', camisa: '#241a4a', pantalon: '#1a1438', guantes: '#241a4a', botas: '#1a1438', suelas: '#b28cff', cordones: '#b28cff',
     brillo: { tipo: 'galaxia', color: '#b28cff', fuerza: 1.5, esc: 3, en: TODO },
     acc: { halo: { Luz: '#c9a0ff' },
@@ -248,7 +248,7 @@ const TRAJES = [
     patron: { tipo: 'degrade', a: '#5d7d9a', b: '#eef2f5', esc: 1, en: ['camisa'] },
     acc: { cab_tiburon: { A: '#7fa6c8', B: '#f7fbff', D: '#d85a6a', Ojo: '#ffffff' },
       pecho_ancla: { A: '#e0c08a', Metal: '#e0a030' } } } },
-  { id: 'dragon', nombre: 'Dragón Solar', rareza: 4, tag: 'animal', incluye: 'alas_dragon', desc: 'Escamas que guardan el calor del sol.', look: {
+  { id: 'dragon', nombre: 'Dragón Solar', rareza: 4, tag: 'animal', incluye: 'alas_dragon', desc: 'Escamas que guardan el calor del sol. Se enciende con cada eliminación.', look: {
     complexion: 'robusto', ocultar: ['chaleco', 'bufanda', 'funda', 'cargo'], mangas: 'sin', piel: '#2e8b57', pantalon: '#3a2a1a', camisa: '#1d5c39', ruedos: '#f0d27a', cuero: '#3a2a1a', guantes: '#3a2a1a', rodilleras: '#f0d27a', cinturon: '#f0d27a', metal: '#ffb02e',
     patron: { tipo: 'escamas', a: '#2e8b57', b: '#1d5c39', esc: 18, en: ['piel', 'camisa', 'acc'] },
     brillo: { tipo: 'pulso', color: '#ffb02e', fuerza: 0.25, en: ['camisa'] },
@@ -270,13 +270,13 @@ const TRAJES = [
     patron: { tipo: 'rayas', a: '#7a4a2a', b: '#b5652b', esc: 18, en: ['chaleco'] },
     acc: { cab_tele: { A: '#fff3d6', B: '#5a4030', C: '#5c5f66', D: '#d08050', Metal: '#ffffff', Luz: '#ffffff', Vidrio: '#2a6a62' },
       pecho_tele: { A: '#d9c7a3', B: '#d9502e', C: '#2a211a', Luz: '#9effc9', Metal: '#b08a5a' } } } },
-  { id: 'mecha', nombre: 'Mecha Carmesí', rareza: 3, tag: 'robot', incluye: 'alas_mecha', desc: 'Prototipo de combate con alas de acero.', look: {
+  { id: 'mecha', nombre: 'Mecha Carmesí', rareza: 3, tag: 'robot', incluye: 'alas_mecha', desc: 'Prototipo de combate con alas de acero. Se enciende con cada eliminación.', look: {
     cuerpo: 'f', ocultar: ['tactico', 'cargo'], mangas: 'largas', manga: '#cfd8e3', piel: '#cfd8e3', pantalon: '#2a2f3a', camisa: '#2a2f3a', guantes: '#ff3b3b', rodilleras: '#ff3b3b', correas: '#2a2f3a', bolsillos: '#e8eef5', cinturon: '#ff3b3b', botas: '#e8eef5', suelas: '#ff3b3b', cordones: '#2a2f3a',
     ropa: { armadura: { A: '#e8eef5', B: '#ff3b3b' } },
     acabado: { tipo: 'cromo', en: ['piel', 'manga'] },
     brillo: { tipo: 'neon', color: '#ff3b3b', fuerza: 1.8, esc: 6, en: ['pantalon'] },
     acc: { cab_mecha: { A: '#f2f6fb', B: '#ff3b3b', C: '#23262d', Metal: '#aeb6c0', Luz: '#ff2414', Vidrio: '#200608' } } } },
-  { id: 'androide', nombre: 'Androide Áureo', rareza: 4, tag: 'robot', desc: 'De oro macizo y circuitos que laten.', look: {
+  { id: 'androide', nombre: 'Androide Áureo', rareza: 4, tag: 'robot', desc: 'De oro macizo y circuitos que laten. Se enciende con cada eliminación.', look: {
     ocultar: ['tactico', 'cargo'], mangas: 'largas', manga: '#d4af37', pantalon: '#d4af37', camisa: '#b8942a', cuero: '#b8942a', piel: '#d4af37', guantes: '#111111', suelas: '#111111', cordones: '#7df9ff',
     acabado: { tipo: 'oro', en: ['piel', 'camisa', 'pantalon', 'cuero'] },
     brillo: { tipo: 'neon', color: '#7df9ff', fuerza: 1.4, esc: 9, en: ['camisa', 'pantalon'] },

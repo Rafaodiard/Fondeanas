@@ -53,6 +53,29 @@ try {
     ok(r.n > 0 && r.malos.length === 0, `${tipo}: ${r.n} skins armadas${r.malos.length ? ' — ' + r.malos.slice(0, 6).join(' | ') : ''}`);
     if (CAPTURAS) { fs.mkdirSync(CAPTURAS, { recursive: true }); fs.writeFileSync(path.join(CAPTURAS, `skins-${tipo}.png`), Buffer.from(r.foto.split(',')[1], 'base64')); }
   }
+  // los trajes con brillo se encienden al eliminar y después se calman; los demás no cambian
+  const e = await page.evaluate(async () => {
+    const { energizar } = await import('/js/aspecto.js'), { SKIN } = await import('/js/skins.js');
+    SKINS.mostrar('personaje');
+    const malos = [];
+    let n = 0;
+    for (const c of SKINS.actuales) {
+      const id = c.userData.sk?.personaje, R = c.userData.reactivo;
+      if (!!SKIN[id]?.look?.brillo !== !!R) { malos.push(`${id}: reactivo ${!!R}`); continue; }
+      energizar(c, 0, 0.016);
+      if (!R) continue;
+      n++;
+      const v = [R.en.value];
+      energizar(c, 1, 0.016); v.push(R.en.value);
+      for (let i = 0; i < 60; i++) energizar(c, 1, 0.05);
+      v.push(R.en.value);
+      if (!(v[0] === 0 && v[1] > 1 && v[2] > 0 && v[2] < 0.5)) malos.push(`${id}: ${v.map((x) => x.toFixed(2))}`);
+      // la copia tiene que conservar los defines: sin SF_PIEZA se pierden los colores del traje
+      for (const [m, copia] of R.copias) if (JSON.stringify(m.defines) !== JSON.stringify(copia.defines)) malos.push(`${id}: la copia perdió los defines`);
+    }
+    return { n, malos };
+  });
+  ok(e.n > 0 && e.malos.length === 0, `${e.n} trajes se encienden al eliminar${e.malos.length ? ' — ' + e.malos.slice(0, 6).join(' | ') : ''}`);
   ok(errores.length === 0, `sin errores en la página${errores.length ? ': ' + [...new Set(errores)].slice(0, 4).join(' | ') : ''}`);
 } finally {
   await browser.close();
