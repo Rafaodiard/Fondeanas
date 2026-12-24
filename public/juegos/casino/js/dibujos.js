@@ -2,7 +2,7 @@
 import { h } from './util.js';
 import { palo, valor, letra } from './reglas/cartas.js';
 
-const PALOS = [
+export const PALOS = [
   '<path d="M16 2C11 9 3 13 3 20a6 6 0 0 0 11 3c0 3-1 5-3 7h10c-2-2-3-4-3-7a6 6 0 0 0 11-3C29 13 21 9 16 2z"/>',
   '<path d="M16 29C7 21 2 16 2 10a7 7 0 0 1 14-2 7 7 0 0 1 14 2c0 6-5 11-14 19z"/>',
   '<path d="M16 2a6.500 6.500 0 0 0-5 10.700A6.500 6.500 0 1 0 14 23c0 3-1 5-3 7h10c-2-2-3-4-3-7a6.500 6.500 0 1 0 3-10.300A6.500 6.500 0 0 0 16 2z"/>',

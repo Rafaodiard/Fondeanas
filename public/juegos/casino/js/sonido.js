@@ -1,7 +1,7 @@
 // Sonidos del casino, hechos por código (sin archivos). El audio arranca con el primer toque, como pide el navegador.
 import { guardado } from './util.js';
 
-let ctx = null, salida = null, ruido = null, prendido = guardado.leer('sonido', true);
+let ctx = null, salida = null, ruido = null, lejos = 1, prendido = guardado.leer('sonido', true);
 function arrancar() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -19,13 +19,13 @@ addEventListener('keydown', arrancar);
 function nota(f, t, dura, { tipo = 'triangle', v = 0.2, hasta = f } = {}) {
   const o = ctx.createOscillator(), g = ctx.createGain(), a = ctx.currentTime + t;
   o.type = tipo; o.frequency.setValueAtTime(f, a); if (hasta !== f) o.frequency.exponentialRampToValueAtTime(hasta, a + dura);
-  g.gain.setValueAtTime(0.0001, a); g.gain.exponentialRampToValueAtTime(v, a + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, a + dura);
+  g.gain.setValueAtTime(0.0001, a); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v * lejos), a + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, a + dura);
   o.connect(g).connect(salida); o.start(a); o.stop(a + dura + 0.02);
 }
 function soplo(t, dura, { f = 2000, q = 1, v = 0.2, tipo = 'bandpass' } = {}) {
   const b = ctx.createBufferSource(), k = ctx.createBiquadFilter(), g = ctx.createGain(), a = ctx.currentTime + t;
   b.buffer = ruido; k.type = tipo; k.frequency.value = f; k.Q.value = q;
-  g.gain.setValueAtTime(v, a); g.gain.exponentialRampToValueAtTime(0.0001, a + dura);
+  g.gain.setValueAtTime(Math.max(0.0002, v * lejos), a); g.gain.exponentialRampToValueAtTime(0.0001, a + dura);
   b.connect(k).connect(g).connect(salida); b.start(a, Math.random() * 0.5); b.stop(a + dura + 0.02);
 }
 const SONIDOS = {
@@ -54,7 +54,8 @@ const SONIDOS = {
   sube() { nota(500, 0, 0.09, { v: 0.09, hasta: 760 }); },
 };
 export const sonido = {
-  tocar(k) { if (!ctx || !prendido || ctx.state !== 'running') return; try { SONIDOS[k]?.(); } catch { /* sin audio se juega igual */ } },
+  /** v: volumen de 0 a 1, para lo que suena lejos. */
+  tocar(k, v = 1) { if (!ctx || !prendido || ctx.state !== 'running' || v <= 0.02) return; lejos = v; try { SONIDOS[k]?.(); } catch { /* sin audio se juega igual */ } },
   get prendido() { return prendido; },
   cambiar() { prendido = !prendido; guardado.poner('sonido', prendido); if (salida) salida.gain.value = prendido ? 0.5 : 0; return prendido; },
 };
