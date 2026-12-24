@@ -15,7 +15,7 @@ import { TIPOS, normalizar, motivoNoEncaja, sinApoyo, vidaDe, editValida, OBRA, 
 import { alcanza, aperturaPara, distanciaVano } from './public/js/puertas.js';
 import { MOV, danioCaida } from './public/js/movimiento.js';
 import { AUTO, nuevoAuto, aplicarRed, estadoRed, autoPublico, asientoLibre, rapidez, materialChoque, impacto, claveChoque } from './public/js/autos.js';
-import { repartirLoot, acomodarLoot, trayectoLoot, LOOT_RADIO, LOOT_ALTO } from './public/js/lugarLoot.js';
+import { repartirLoot, acomodarLoot, trayectoLoot, alAlcance, LOOT_RADIO, LOOT_ALTO } from './public/js/lugarLoot.js';
 import { totalValido, dificultadValida, cuantosBots, BOT_TOTALES } from './public/js/opcionesBots.js';
 import { planearPartida } from './public/js/zonaJuego.js';
 import { crearIslas } from './servidor/islas.js';
@@ -56,6 +56,8 @@ const JUGADORES_MAPA = Number(process.env.SF_JUGADORES_MAPA) || 0; // fija para 
 const BOTS_MAX = topeBots(BOT_TOTALES, process.env.SF_BOTS_MAX);
 const PRUEBAS = process.env.SF_PRUEBAS === '1'; // pruebas y capturas: deja mover al jugador de golpe a cualquier lado
 const PICKUP_RANGE = 3.2;
+// Sin una pared en el medio: los cofres y las armas no se agarran desde afuera de la casa ni desde el piso de abajo.
+const aMano = (room, player, at) => alAlcance(room.world, { x: player.pos[0], y: player.pos[1], z: player.pos[2] }, at);
 // Sólo para probar la construcción: SF_MATS=500 npm start arranca cada partida con 500 de cada material.
 const MATS_INICIALES = Math.max(0, Math.min(MAX_MATS, Number(process.env.SF_MATS) || 0));
 // Sólo para probar las armas: SF_ARMAS=1 npm start arranca con las 5 primeras armas de items.js (2: desde la segunda…; si
@@ -889,7 +891,7 @@ function handleGame(room, player, msg) {
     case 'pickup': {
       if (!player.alive || player.state !== 'ground') break;
       const it = room.items.get(msg.id);
-      if (!it || dist3(player.pos, [it.x, it.y, it.z]) > PICKUP_RANGE + 1) break;
+      if (!it || dist3(player.pos, [it.x, it.y, it.z]) > PICKUP_RANGE + 1 || !aMano(room, player, it)) break;
       // Inventario lleno: se cambia por lo que tenga en la mano. Con el pico en la mano no se cambia nada (antes
       // tiraba lo del primer lugar sin avisar).
       const slot = indice(msg.slot, SLOTS);
@@ -942,7 +944,7 @@ function handleGame(room, player, msg) {
     }
     case 'chestStart': {
       const c = elegir(room.chests, msg.idx);
-      if (!c || c.open || !player.alive || player.state !== 'ground' || dist3(player.pos, [c.x, c.y, c.z]) > PICKUP_RANGE + 1) break;
+      if (!c || c.open || !player.alive || player.state !== 'ground' || dist3(player.pos, [c.x, c.y, c.z]) > PICKUP_RANGE + 1 || !aMano(room, player, c)) break;
       player.abriendo = { idx: msg.idx, t: now };
       break;
     }
@@ -974,7 +976,7 @@ function handleGame(room, player, msg) {
       break;
     case 'chest': {
       const c = elegir(room.chests, msg.idx);
-      if (!c || c.open || !player.alive || player.state !== 'ground' || dist3(player.pos, [c.x, c.y, c.z]) > PICKUP_RANGE + 1) break;
+      if (!c || c.open || !player.alive || player.state !== 'ground' || dist3(player.pos, [c.x, c.y, c.z]) > PICKUP_RANGE + 1 || !aMano(room, player, c)) break;
       const a = player.abriendo, paso = a && a.idx === msg.idx ? now - a.t : -1;
       if (paso < CHEST_HOLD * 1000 - 250 || paso > CHEST_HOLD * 1000 + 5000) break;
       player.abriendo = null;

@@ -224,14 +224,27 @@ class Estelas {
 // ---------------------------------------------------------------------------
 // Pared de la tormenta: ruido 3D en coordenadas del mundo (sin costura), remolinos que suben, rayas verticales y
 // ondas; más opaca y brillante cuanto más cerca está la cámara, se apaga hacia arriba.
+// LEJOS: la parte que queda más allá de lo que dibuja la cámara (en las calidades bajas, 490 m) se pinta detrás de todo;
+// sin eso la pared se cortaba y quedaba un agujero de cielo limpio con forma de arco.
 const VERT_T = /* glsl */`
 varying vec3 vMundo;
+#ifdef LEJOS
+varying float vFondo;
+#endif
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   vMundo = w.xyz;
   gl_Position = projectionMatrix * viewMatrix * w;
+#ifdef LEJOS
+  vFondo = gl_Position.w;
+  gl_Position.z = gl_Position.w * 0.9999995;
+#endif
 }`;
 const FRAG_T = /* glsl */`
+#ifdef LEJOS
+uniform float uFar;
+varying float vFondo;
+#endif
 uniform float uT;
 uniform float uFlash;
 uniform vec3 uCam;
@@ -244,6 +257,9 @@ float ruido(vec3 x) {
              mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x), mix(h(i + vec3(0, 1, 1)), h(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 void main() {
+#ifdef LEJOS
+  if (vFondo <= uFar) discard;
+#endif
   vec3 p = vMundo;
   float n = ruido(p * 0.018 + vec3(0.0, -uT * 0.16, uT * 0.04)) * 0.65 + ruido(p * 0.05 + vec3(uT * 0.1, -uT * 0.5, 0.0)) * 0.35;
   float d = distance(p, uCam);
@@ -314,6 +330,12 @@ export function crearEfectos({ scene, camera, renderer, hud, sfx }) {
   pared.frustumCulled = false;
   pared.userData.keep = true;
   scene.add(pared);
+  const paredLejos = new THREE.Mesh(pared.geometry, new THREE.ShaderMaterial({
+    uniforms: { ...uniPared, uFar: { value: 1000 } }, defines: { LEJOS: 1 }, vertexShader: VERT_T, fragmentShader: FRAG_T, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  }));
+  Object.assign(paredLejos, { visible: false, renderOrder: 0.9, frustumCulled: false });
+  paredLejos.userData.keep = true;
+  scene.add(paredLejos);
 
   // ---------- Motas de la tormenta ----------
   const N_MOTAS = 420, CAJA = 46;
@@ -567,10 +589,10 @@ export function crearEfectos({ scene, camera, renderer, hud, sfx }) {
       fx.vida(100, false);
       elAviso.className = 'oculto'; elAnuncio.className = '';
       restaurarNiebla();
-      pared.visible = false; motas.visible = false;
+      pared.visible = paredLejos.visible = false; motas.visible = false;
       sfx.tormenta?.(0, 0);
     },
-    tormentaVisible(v) { pared.visible = v; },
+    tormentaVisible(v) { pared.visible = v; if (!v) paredLejos.visible = false; },
     anunciar,
     get k() { return T.k; },
     get ultimoGolpe() { return T.ultGolpe; },
@@ -666,7 +688,7 @@ export function crearEfectos({ scene, camera, renderer, hud, sfx }) {
   function tormenta(dt, ctx) {
     const s = ctx.tormenta, t = ctx.t;
     if (!s) {
-      pared.visible = false; motas.visible = false;
+      pared.visible = paredLejos.visible = false; motas.visible = false;
       if (T.k > 0 || base) { T.k = 0; T.lin = 0; bruma(0, 0); }
       elTormenta.style.opacity = '0';
       elAviso.className = 'oculto';
@@ -677,6 +699,9 @@ export function crearEfectos({ scene, camera, renderer, hud, sfx }) {
     pared.visible = true;
     pared.position.set(s.x, 400, s.z);
     pared.scale.set(Math.max(s.r, 0.1), 1, Math.max(s.r, 0.1));
+    // lo que la cámara no llega a dibujar (solo si hay: es otra pasada)
+    paredLejos.visible = Math.hypot(Math.hypot(camera.position.x - s.x, camera.position.z - s.z) + s.r, 750) > camera.far;
+    if (paredLejos.visible) { paredLejos.position.copy(pared.position); paredLejos.scale.copy(pared.scale); paredLejos.material.uniforms.uFar.value = camera.far; }
     uniPared.uT.value = (t / 1000) % 1000;
     uniPared.uCam.value.copy(camera.position);
 

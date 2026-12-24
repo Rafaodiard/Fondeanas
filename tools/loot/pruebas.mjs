@@ -44,7 +44,8 @@ function apoyado(world, it) {
   world.collide(q, LOOT_RADIO - 0.05, LOOT_ALTO);
   if (Math.hypot(q.x - it.x, q.z - it.z) > 0.03) return `metido en algo (empujón de ${Math.hypot(q.x - it.x, q.z - it.z).toFixed(2)} m)`;
   const g = pisoLoot(world, it.x, it.z, it.y + 0.05);
-  if (it.y >= 0 && Math.abs(g - it.y) > 0.03) return `flotando o hundido (piso ${g.toFixed(2)}, objeto ${it.y.toFixed(2)})`;
+  if (it.y > 0.005 && Math.abs(g - it.y) > 0.03) // en 0 está flotando en el agua: cayó del muelle
+    return `flotando o hundido (piso ${g.toFixed(2)}, objeto ${it.y.toFixed(2)})`;
   return null;
 }
 

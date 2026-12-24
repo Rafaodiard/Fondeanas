@@ -1102,20 +1102,22 @@ export function silo({ r = 3, h = 12, m = 'chapa', techo = 'chapa_roja' } = {}) 
     P.cyl(0, h + 0.1, 0, r + 0.2, 1.8, techo, { r2: 0.4, seg: 16 });
     P.solidCyl({ x: 0, z: 0, r: r * 0.8, y0: h + 0.1, y1: h + 0.9 });
   });
-  // escalera de caracol simplificada: escalones salientes alrededor (rampas cortas)
-  const steps = 12;
-  for (let k = 0; k < steps; k++) {
-    const y0 = 0.1 + (k / steps) * h, y1 = 0.1 + ((k + 1) / steps) * h;
-    const side = k % 4;
-    const o = r + 0.75;
-    if (side === 0) P.stairs(-1.5, o - 0.7, 1.5, o + 0.7, y0, y1, '+x', 'metal');
-    if (side === 1) P.stairs(o - 0.7, -1.5, o + 0.7, 1.5, y0, y1, '-z', 'metal');
-    if (side === 2) P.stairs(-1.5, -o - 0.7, 1.5, -o + 0.7, y0, y1, '-x', 'metal');
-    if (side === 3) P.stairs(-o - 0.7, -1.5, -o + 0.7, 1.5, y0, y1, '+z', 'metal');
-    // ménsulas: de la pared del silo al borde de cada tramo
-    const [ux, uz] = [[0, 1], [1, 0], [0, -1], [-1, 0]][side];
-    if (y0 > 3) P.grupo(() => { for (const u of [-1.1, 1.1]) { const yb = y0 + (y1 - y0) * (0.5 + (u / 3) * (side % 3 ? -1 : 1)) - 0.34; P.tube([ux * (r - 0.2) + uz * u, yb - 0.6, uz * (r - 0.2) + ux * u], [ux * (r + 1.35) + uz * u, yb, uz * (r + 1.35) + ux * u], 0.05, 'metal_osc', 4); } });
-  }
+  // Escalera alrededor: una vuelta entera, un tramo recto por lado con un descanso en cada esquina, hasta la tapa.
+  // a y b: borde de adentro y de afuera de la vuelta.
+  const a = r + 0.05, b = r + 1.45, sube = h / 4;
+  const TRAMOS = [[-a, a, a, b, '+x'], [a, -a, b, a, '-z'], [-a, -b, a, -a, '-x'], [-b, -a, -a, a, '+z']];
+  TRAMOS.forEach(([x0, z0, x1, z1, up], k) => P.stairs(x0, z0, x1, z1, 0.1 + k * sube, 0.1 + (k + 1) * sube, up, 'metal', { rail: 'amarillo_seg' }));
+  [[1, 1], [1, -1], [-1, -1], [-1, 1]].forEach(([sx, sz], k) => {
+    const y = 0.1 + (k + 1) * sube;
+    P.grupo(() => {
+      P.box(sx * a, y - 0.2, sz * a, sx * b, y, sz * b, 'metal');
+      P.cbox(sx * (b - 0.12), -0.5, sz * (b - 0.12), 0.16, y + 0.3, 0.16, 'metal_osc');
+      P.tube([sx * (b - 0.12), y - 1.3, sz * (b - 0.12)], [sx * a, y - 0.15, sz * a], 0.05, 'metal_osc', 5); // puntal
+    });
+    P.rail(sx * a, sz * (b - 0.05), sx * b, sz * (b - 0.05), y, 'amarillo_seg', 1);
+    P.rail(sx * (b - 0.05), sz * a, sx * (b - 0.05), sz * b, y, 'amarillo_seg', 1);
+  });
+  P.addLoot(-(r + 0.7), h + 0.1, r + 0.7);
   return P;
 }
 
@@ -1579,17 +1581,60 @@ export function fogon() {
   return P;
 }
 
-// Tractor.
+// Tractor (trompa hacia +Z): capó con parrilla y faros, cabina con asiento y volante, guardabarros y ruedas con tacos.
 export function tractor() {
   const P = new Plano();
+  // rueda acostada sobre X: goma con tacos, llanta y maza del lado de afuera
+  const rueda = (x, z, r, ancho, tacos) => {
+    const s = Math.sign(x), x0 = x - ancho / 2, x1 = x + ancho / 2;
+    P.tube([x0, r, z], [x1, r, z], r - 0.05, 'goma', 20);
+    for (let k = 0; k < tacos; k++) {
+      const t = (k / tacos) * Math.PI * 2, y = r + Math.cos(t) * (r - 0.06), zz = z + Math.sin(t) * (r - 0.06);
+      P.tube([x0 - 0.01, y, zz], [x1 + 0.01, y, zz], 0.055, 'goma', 4);
+    }
+    P.tube([x, r, z], [x + s * (ancho / 2 + 0.02), r, z], r * 0.58, 'crema', 16);
+    P.tube([x, r, z], [x + s * (ancho / 2 + 0.07), r, z], r * 0.2, 'metal_osc', 8);
+  };
   P.grupo(() => {
-    P.box(-0.7, 0.8, -1.6, 0.7, 1.7, 1.2, 'verde');
-    P.box(-0.75, 1.7, -1.6, 0.75, 3.0, -0.2, 'vidrio', false);
-    P.box(-0.8, 3.0, -1.7, 0.8, 3.15, -0.1, 'verde');
-    P.tube([-1.3, 0.85, -1.0], [1.3, 0.85, -1.0], 0.85, 'goma', 12);
-    P.tube([-1.0, 0.5, 1.0], [1.0, 0.5, 1.0], 0.5, 'goma', 10);
-    P.cyl(0.4, 1.7, 0.8, 0.08, 1.2, 'negro', { seg: 6 });
-    P.solid({ x0: -1.3, x1: 1.3, z0: -1.9, z1: 1.6, y0: 0, y1: 1.7 });
+    P.box(-0.34, 0.55, -1.5, 0.34, 0.95, 1.5, 'metal_osc', false); // chasis
+    P.box(-0.46, 0.95, -0.1, 0.46, 1.62, 1.62, 'naranja', false); // capó
+    P.box(-0.38, 1.62, -0.1, 0.38, 1.74, 1.5, 'naranja', false);
+    P.box(-0.47, 1.18, 0.0, 0.47, 1.26, 1.5, 'crema', false); // franja
+    P.box(-0.36, 1.0, 1.62, 0.36, 1.56, 1.67, 'negro', false); // parrilla
+    for (let k = 0; k < 4; k++) P.box(-0.34, 1.07 + k * 0.12, 1.67, 0.34, 1.11 + k * 0.12, 1.69, 'metal', false);
+    for (const x of [-0.3, 0.3]) P.tube([x, 1.42, 1.66], [x, 1.42, 1.74], 0.1, 'luz', 10); // faros
+    P.box(-0.4, 0.62, 1.5, 0.4, 0.9, 1.76, 'metal_osc', false); // paragolpes
+    // cabina: piso, tablero, parantes, vidrios y techo con alero
+    P.box(-0.62, 0.95, -1.5, 0.62, 1.1, -0.1, 'metal_osc', false);
+    P.box(-0.5, 1.1, -0.32, 0.5, 1.82, -0.1, 'naranja', false);
+    P.box(-0.56, 1.1, -1.49, 0.56, 1.6, -1.43, 'naranja', false);
+    for (const x of [-0.6, 0.6]) for (const z of [-1.46, -0.14]) P.cbox(x, 1.1, z, 0.08, 1.75, 0.08, 'negro', false);
+    for (const x of [-0.6, 0.6]) P.box(x - 0.015, 1.62, -1.42, x + 0.015, 2.85, -0.18, 'vidrio', false);
+    P.box(-0.56, 1.82, -0.155, 0.56, 2.85, -0.125, 'vidrio', false);
+    P.box(-0.56, 1.6, -1.475, 0.56, 2.85, -1.445, 'vidrio', false);
+    P.box(-0.74, 2.85, -1.64, 0.74, 2.97, 0.06, 'naranja', false);
+    P.box(-0.6, 2.97, -1.5, 0.6, 3.04, -0.08, 'crema', false);
+    P.box(-0.28, 1.1, -1.25, 0.28, 1.42, -0.78, 'cuero', false); // asiento
+    P.box(-0.28, 1.42, -1.33, 0.28, 1.95, -1.22, 'cuero', false);
+    P.tube([0, 1.75, -0.32], [0, 1.92, -0.52], 0.03, 'metal_osc', 5); // volante
+    P.tube([0, 1.9, -0.5], [0, 1.93, -0.535], 0.19, 'negro', 14);
+    P.cyl(0.3, 1.74, 0.75, 0.06, 0.95, 'metal_osc', { seg: 8 }); // escape
+    P.cyl(0.3, 2.69, 0.75, 0.085, 0.16, 'negro', { seg: 8 });
+    for (const s of [-1, 1]) {
+      // guardabarros en tres tablas y estribo
+      P.box(s * 0.62, 1.72, -1.42, s * 1.2, 1.8, -0.5, 'naranja', false);
+      P.slope(Math.min(s * 0.62, s * 1.2), -1.88, Math.max(s * 0.62, s * 1.2), -1.42, 1.32, 1.72, '+z', 0.08, 'naranja');
+      P.slope(Math.min(s * 0.62, s * 1.2), -0.5, Math.max(s * 0.62, s * 1.2), -0.08, 1.32, 1.72, '-z', 0.08, 'naranja');
+      P.box(s * 0.4, 0.5, 0.0, s * 0.8, 0.56, 0.42, 'metal', false);
+      rueda(s * 0.92, -0.95, 0.84, 0.46, 14);
+      rueda(s * 0.72, 1.12, 0.5, 0.3, 10);
+    }
+    P.tube([-0.7, 0.84, -0.95], [0.7, 0.84, -0.95], 0.1, 'metal_osc', 6); // ejes
+    P.tube([-0.6, 0.5, 1.12], [0.6, 0.5, 1.12], 0.07, 'metal_osc', 6);
+    P.solid({ x0: -1.18, x1: 1.18, z0: -1.85, z1: 0, y0: 0, y1: 1.78 });
+    P.solid({ x0: -0.88, x1: 0.88, z0: 0, z1: 1.74, y0: 0, y1: 1.0 });
+    P.solid({ x0: -0.46, x1: 0.46, z0: 0, z1: 1.7, y0: 1.0, y1: 1.74 });
+    P.solid({ x0: -0.72, x1: 0.72, z0: -1.62, z1: 0.04, y0: 1.78, y1: 3.02 });
   });
   return P;
 }
