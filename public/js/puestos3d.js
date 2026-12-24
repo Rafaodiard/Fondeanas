@@ -12,14 +12,17 @@ export function crearPuestos({ scene, camera, me, getWorld, fx, sfx }) {
   let lista = []; // una por puesto, en el orden de world.puestos: { p, o, g, giro }
 
   function vidriera(e) {
-    if (e.g) { scene.remove(e.g); e.g.userData.halo.material.dispose(); e.g = null; }
+    if (e.g) { scene.remove(e.g); e.g.userData.soltar(); e.g = null; }
     if (!e.o) return;
     const it = armaDe(e.o), g = new THREE.Group(), giro = createItemMesh(it, itemColor(it)).userData.spin;
-    giro.position.y = 0; giro.scale.setScalar(0.82);
-    const halo = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.06), aditivo(texturasLoot().radial, RARITIES[e.o.rarity].color, 0.85));
-    halo.position.z = -0.4;
-    g.add(halo, giro);
-    g.userData.halo = halo;
+    giro.position.y = 0; giro.scale.setScalar(1.05);
+    // fondo del color de la rareza, para que el arma (casi siempre oscura) se recorte
+    const fondo = new THREE.Mesh(new THREE.PlaneGeometry(1.72, 1.22), new THREE.MeshBasicMaterial({ color: RARITIES[e.o.rarity].color }));
+    fondo.position.z = -0.4;
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.2), aditivo(texturasLoot().radial, '#ffffff', 0.6));
+    halo.position.z = -0.385;
+    g.add(fondo, halo, giro);
+    g.userData.soltar = () => { for (const o of [fondo, halo]) { o.geometry.dispose(); o.material.dispose(); } };
     g.position.set(e.p.x, e.p.y + VIDRIERA.y, e.p.z);
     g.rotation.y = (e.p.r * Math.PI) / 2;
     g.translateZ(VIDRIERA.z);
@@ -41,7 +44,7 @@ export function crearPuestos({ scene, camera, me, getWorld, fx, sfx }) {
     const r = m.o ? e.o?.rarity ?? 2 : m.arma.rarity;
     if (m.o) { e.o = m.o; if (e.g) vidriera(e); }
     if (me.pos.distanceTo(at) > 90) return;
-    fx.recoger(at, RARITIES[r].color);
+    fx.recoger(at, RARITIES[r].color, r);
     fx.chispas(at, RARITIES[r].color, m.o ? 8 : 16);
     if (m.o) sfx.chest(at); else sfx.structBreak('metal', at);
   }

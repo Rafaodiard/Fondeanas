@@ -1547,7 +1547,7 @@ function updatePrompt() {
     if (!arma) hud.interaccion({ tecla, icono: 'mejora', color: '#ff9d3c', sub: 'Banco de mejoras', titulo: tope ? 'Esta arma ya no sube más' : 'Poné un arma en la mano' });
     else hud.interaccion({
       tecla, color: itemColor(arma), url: iconoDe(arma), rareza: arma.rarity,
-      sub: sinLugar ? 'Elegí qué arma dejar' : puede ? `${canje ? 'Mantené para canjear' : 'Mantené para mejorar'} · ${precio} materiales` : `Te faltan ${precio - tengo} materiales de ${precio}`,
+      sub: sinLugar ? `Elegí qué arma dejar · ${precio} materiales` : puede ? `${canje ? 'Mantené para canjear' : 'Mantené para mejorar'} · ${precio} materiales` : `Te faltan ${precio - tengo} materiales de ${precio}`,
       titulo: `${WEAPONS[arma.w].name} ${RARITIES[arma.rarity].name.toLowerCase()}`, datos: hud.comparar(arma),
     });
   } else if (interact.kind === 'auto') hud.interaccion({ tecla, icono: 'auto', titulo: interact.maneja ? 'Manejar' : 'Subir al auto' });

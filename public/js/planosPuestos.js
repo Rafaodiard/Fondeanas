@@ -2,39 +2,41 @@
 // rompen (NO_ROMPE en world.js). El arma que gira en la vidriera de la canjeadora la pone puestos3d.js, en VIDRIERA.
 import { Plano, PLANOS } from './planos.js';
 
-export const VIDRIERA = { y: 1.62, z: 0.12 }; // centro del hueco donde se muestra el arma
+export const VIDRIERA = { y: 2.0, z: 0.1 }; // centro del hueco donde se muestra el arma
 
 function canjeadora() {
   const P = new Plano();
   P.grupo(() => {
     P.box(-1.15, -0.5, -0.65, 1.15, 0.14, 0.72, 'hormigon2', false); // base, enterrada por si el piso baja
-    // cuerpo con el hueco de la vidriera: fondo, costados, zócalo y cabezal
-    P.box(-1.05, 0.14, -0.58, 1.05, 2.42, -0.34, 'chapa_azul', false);
-    for (const s of [-1, 1]) P.box(s * 1.05, 0.14, -0.34, s * 0.78, 2.42, 0.5, 'chapa_azul', false);
-    P.box(-0.78, 0.14, -0.34, 0.78, 1.05, 0.5, 'chapa_azul', false);
-    P.box(-0.78, 2.16, -0.34, 0.78, 2.42, 0.5, 'chapa_azul', false);
-    P.box(-0.78, 1.05, -0.34, 0.78, 2.16, -0.31, 'negro', false);
+    // cuerpo con el hueco de la vidriera (arriba de la cabeza del que compra): fondo, costados, zócalo y cabezal
+    P.box(-1.05, 0.14, -0.58, 1.05, 2.86, -0.34, 'chapa_azul', false);
+    for (const s of [-1, 1]) P.box(s * 1.05, 0.14, -0.34, s * 0.86, 2.86, 0.5, 'chapa_azul', false);
+    P.box(-0.86, 0.14, -0.34, 0.86, 1.4, 0.5, 'chapa_azul', false);
+    P.box(-0.86, 2.62, -0.34, 0.86, 2.86, 0.5, 'chapa_azul', false);
+    P.box(-0.86, 1.4, -0.34, 0.86, 2.62, -0.31, 'negro', false);
     // marco luminoso del hueco
-    for (const s of [-1, 1]) P.box(s * 0.78, 1.05, 0.5, s * 0.86, 2.16, 0.54, 'luz', false);
-    P.box(-0.86, 2.16, 0.5, 0.86, 2.23, 0.54, 'luz', false);
+    for (const s of [-1, 1]) P.box(s * 0.86, 1.4, 0.5, s * 0.94, 2.62, 0.54, 'luz', false);
+    P.box(-0.94, 2.62, 0.5, 0.94, 2.7, 0.54, 'luz', false);
     // mostrador y tres bocas, una por material
-    P.box(-0.92, 0.98, 0.5, 0.92, 1.06, 0.74, 'metal', false);
+    P.box(-0.96, 1.32, 0.5, 0.96, 1.4, 0.72, 'metal', false);
     ['madera2', 'piedra', 'metal'].forEach((m, k) => {
       const x = -0.6 + k * 0.6;
-      P.box(x - 0.24, 0.36, 0.5, x + 0.24, 0.86, 0.56, m, false);
-      P.box(x - 0.15, 0.56, 0.56, x + 0.15, 0.68, 0.575, 'negro', false);
+      P.box(x - 0.24, 0.5, 0.5, x + 0.24, 1.08, 0.56, m, false);
+      P.box(x - 0.15, 0.74, 0.56, x + 0.15, 0.86, 0.575, 'negro', false);
     });
-    // techito, luces y una veleta de engranaje para verla de lejos
-    P.box(-1.22, 2.42, -0.7, 1.22, 2.54, 0.8, 'amarillo_seg', false);
-    P.box(-1.0, 2.54, -0.25, 1.0, 3.08, 0.12, 'marco_osc', false);
-    for (const s of [-1, 1]) { P.cyl(s * 1.08, 2.54, 0.55, 0.07, 0.1, 'metal_osc', { seg: 6 }); P.sphere(s * 1.08, 2.74, 0.55, 0.13, 'luz', { seg: 6 }); }
-    P.cyl(0, 3.08, -0.06, 0.05, 1.5, 'metal_osc', { seg: 6 });
-    P.box(-0.42, 3.82, -0.1, 0.42, 4.02, -0.02, 'amarillo_seg', false); P.box(-0.1, 3.5, -0.11, 0.1, 4.34, -0.01, 'amarillo_seg', false);
-    P.sphere(0, 4.62, -0.06, 0.12, 'luz', { seg: 6 });
-    P.solid({ x0: -1.05, x1: 1.05, y0: 0, y1: 2.54, z0: -0.58, z1: 0.5 });
-    P.solid({ x0: -1.0, x1: 1.0, y0: 2.54, y1: 3.08, z0: -0.25, z1: 0.12 });
+    // techito, luces, cartel y dos flechas cruzadas para verla de lejos
+    P.box(-1.22, 2.86, -0.7, 1.22, 2.98, 0.8, 'amarillo_seg', false);
+    P.box(-1.0, 2.98, 0.36, 1.0, 3.52, 0.7, 'marco_osc', false);
+    for (const s of [-1, 1]) { P.cyl(s * 1.1, 2.98, 0.55, 0.07, 0.1, 'metal_osc', { seg: 6 }); P.sphere(s * 1.1, 3.18, 0.55, 0.12, 'luz', { seg: 6 }); }
+    P.cyl(0, 2.98, -0.06, 0.05, 1.84, 'metal_osc', { seg: 6 });
+    for (const [s, y] of [[1, 4.62], [-1, 4.18]]) {
+      P.box(-0.55 * s, y - 0.08, -0.12, 0.3 * s, y + 0.08, 0, 'amarillo_seg', false);
+      [0.24, 0.16, 0.08].forEach((h, k) => P.box((0.3 + k * 0.11) * s, y - h, -0.125, (0.41 + k * 0.11) * s, y + h, 0.005, 'amarillo_seg', false));
+    }
+    P.solid({ x0: -1.05, x1: 1.05, y0: 0, y1: 2.98, z0: -0.58, z1: 0.5 });
+    P.solid({ x0: -1.0, x1: 1.0, y0: 2.98, y1: 3.52, z0: 0.36, z1: 0.7 });
   });
-  P.signs = [{ x: 0, y: 3.03, z: 0.12, w: 1.86, h: 0.44, text: 'CANJE', face: 0, d: 0.005, una: true, g: P.ng, color: '#20304f', ink: '#ffd23f' }];
+  P.signs = [{ x: 0, y: 3.47, z: 0.7, w: 1.86, h: 0.44, text: 'CANJE', face: 0, d: 0.01, una: true, g: P.ng, color: '#20304f', ink: '#ffd23f' }];
   return P;
 }
 

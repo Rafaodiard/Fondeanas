@@ -29,5 +29,14 @@ Volver a [[Índice de memoria]] · los otros frentes del mismo pedido: [[Mejora 
 - Puertas (parte 1): las casas arrancan cerradas y se abren con E o corriendo, como en el género. Se abren para el lado contrario al del jugador y abiertas no frenan a nadie, para que no se enganchen al pasar. Las paredes construidas con hueco de puerta también llevan hoja. Ver [[Puertas]].
 - Trampas y trampolines (parte 2): van en las construcciones y mirando al suelo traen su piso, para que sirvan sin saber construir. Los pinchos avisan con un ruido antes de salir, así se puede escapar. El trampolín lo usa cualquiera, también un rival. Ver [[Trampas de pinchos y trampolines]].
 - Volver a la partida (parte 3): en equipos, el eliminado cae de nuevo a los 30 s mientras quede un compañero en pie, como en el modo recarga del género. Es para que en partidas de pocos nadie quede mirando mucho rato. Al final de la tormenta ya no se vuelve, así la partida termina. Los bots no vuelven porque se van a sacar. Ver [[Equipos y derribado]].
-- Fogata (parte 4, 2026-12-24): usa el mismo sistema que las trampas. Cura a cualquiera que esté al lado, también a los rivales, así que conviene ponerla a cubierto. Quedaron sin hacer, como ideas: máquinas expendedoras y mesa de mejoras de armas.
+- Fogata (parte 4, 2026-12-24): usa el mismo sistema que las trampas. Cura a cualquiera que esté al lado, también a los rivales, así que conviene ponerla a cubierto. Las máquinas y la mesa de mejoras que habían quedado como idea se hicieron después (abajo).
 - Primera partida más justa (2026-12-24, salió de la revisión del otro frente jugando partidas completas): los bots en Fácil y Normal le pegan bastante menos a quien recién cae o no tiene arma, y el nombre de los rivales ya no se ve sobre la cabeza, como en el género.
+
+**2026-12-24 · Rafael**
+
+"Ok, mejora por mil los 3 juegos." Quedó un thread para todo Fortnine.
+
+**2026-12-24 · Claude (tercera vuelta)**
+
+- Canjeadoras y bancos de mejoras: la idea de las máquinas y la mesa es del género; el diseño, los nombres, los precios y pagar con cualquier mezcla de materiales son propios. Los precios los eligió Claude y se cambian en `public/js/puestos.js`. Ver [[Canjeadoras y bancos de mejoras]].
+- Se pensó una antena para que vuelvan los compañeros eliminados y se dejó de lado: ya vuelven solos a los 30 s.

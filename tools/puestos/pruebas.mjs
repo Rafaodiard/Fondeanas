@@ -37,37 +37,53 @@ for (const p of w.puestos) {
 const srv = await levantar({ SF_ARMAS: '1', SF_MATS: '500', SF_JUGADORES_MAPA: '30' });
 try {
   const [c, d] = await partida(srv.PORT, 2, { x: 0, z: 20 });
-  const ofertas = c.partida.snap.puestos;
+  const ofertas = [...c.partida.snap.puestos], T = PUESTO.segundos;
   ok(ofertas.length === 18 && ofertas.every((o, i) => !!o === (w.puestos[i].tipo === 'canjeadora')), 'al empezar llegan las ofertas de cada canjeadora');
+  c.send({ t: 'puestoCancel' }); // cualquier cosa rara: no se cae
+  const foto = () => structuredClone(c.inv);
   const ir = async (q, p) => { q.send({ t: 'state', p: [p.fx, w.groundHeight(p.fx, p.fz, p.y + 1), p.fz], r: 0, s: 'ground' }); await espera(120); };
-  const usar = async (q, id, slot, seg) => { q.send({ t: 'puestoStart', id, slot }); await espera(seg * 1000); q.limpiar(); q.send({ t: 'puesto', id, slot }); await espera(150); };
-  // el banco: rifle de la mano
+  const usar = async (q, id, slot, seg) => { q.limpiar(); q.send({ t: 'puestoStart', id, slot }); await espera(seg * 1000); q.send({ t: 'puesto', id, slot }); await espera(150); for (const m of q.de('puesto')) if (m.o) ofertas[m.id] = m.o; };
   const iT = w.puestos.findIndex((p) => p.tipo === 'taller'), iC = w.puestos.findIndex((p) => p.tipo === 'canjeadora');
-  const S = c.inv.slots.findIndex((s) => s?.kind === 'weapon' && mejoraDe(s)), antes = structuredClone(c.inv);
-  await usar(c, iT, S, PUESTO.segundos.taller);
-  ok(!c.de('puesto').length && c.inv.slots[S].rarity === antes.slots[S].rarity, 'de lejos no se puede mejorar');
-  await ir(c, w.puestos[iT]);
-  await usar(c, iT, S, 0.4);
-  ok(!c.de('puesto').length, 'soltando antes de tiempo no mejora');
-  await usar(c, iT, S, PUESTO.segundos.taller);
-  const m = mejoraDe(antes.slots[S]);
-  ok(c.inv.slots[S].rarity === m.rarity && totalMats(c.inv.mats) === totalMats(antes.mats) - m.precio && m.precio === PRECIO_MEJORA[m.rarity], `mejora ${antes.slots[S].w} y cobra ${m.precio}`);
-  ok(!!d.de('puesto').find((x) => x.arma && x.por === c.id), 'los demás se enteran');
-  await usar(c, iT, 99, PUESTO.segundos.taller); await usar(c, 'x', S, 0.1); await usar(c, -1, S, 0.1);
-  ok(srv.vivo && c.inv.slots[S].rarity === m.rarity, 'con datos raros no pasa nada');
-  // la canjeadora
+
+  await usar(c, iC, -1, T.canjeadora);
+  ok(!c.de('puesto').length, 'de lejos no se puede canjear');
   await ir(c, w.puestos[iC]);
-  const of = c.partida.snap.puestos[iC], pre = structuredClone(c.inv), libre = pre.slots.indexOf(null), en = libre >= 0 ? libre : S;
-  await usar(c, iC, S, PUESTO.segundos.canjeadora);
-  const g = c.inv.slots[en], nueva = c.de('puesto')[0]?.o;
-  ok(g?.w === of.w && g.rarity === of.rarity && totalMats(c.inv.mats) === totalMats(pre.mats) - PRECIO_CANJE[of.rarity], `canjea ${of.w} por ${PRECIO_CANJE[of.rarity]}`);
-  ok(nueva && nueva.w !== of.w, 'y después ofrece otra arma');
-  if (libre < 0) ok(!!c.de('itemsAdd').flatMap((x) => x.items).find((it) => it.w === pre.slots[S].w), 'con todo ocupado, lo de la mano queda en el piso');
-  // gastar todo: al final no alcanza y no cobra
-  for (let k = 0; k < 12 && totalMats(c.inv.mats) >= 150; k++) { const t = totalMats(c.inv.mats); await usar(c, iC, S, PUESTO.segundos.canjeadora); if (totalMats(c.inv.mats) === t) break; }
-  const resto = totalMats(c.inv.mats);
-  await usar(c, iC, S, PUESTO.segundos.canjeadora);
-  ok(resto >= 0 && totalMats(c.inv.mats) <= resto && Object.values(c.inv.mats).every((n) => n >= 0), `nunca queda en menos de cero (sobraron ${resto})`);
+  await usar(c, iC, -1, 0.4);
+  ok(!c.de('puesto').length, 'soltando antes de tiempo tampoco');
+  let pre = foto(); // arranca con cinco armas
+  await usar(c, iC, -1, T.canjeadora);
+  ok(c.de('lleno').length === 1 && totalMats(c.inv.mats) === totalMats(pre.mats), 'con todo ocupado y el pico en la mano no cobra nada');
+  c.send({ t: 'drop', slot: 2 }); await espera(100);
+  pre = foto();
+  const of1 = ofertas[iC];
+  await usar(c, iC, -1, T.canjeadora);
+  const g = c.inv.slots[2];
+  ok(g?.w === of1.w && g.rarity === of1.rarity && totalMats(c.inv.mats) === totalMats(pre.mats) - PRECIO_CANJE[of1.rarity] && c.inv.ammo[WEAPONS[of1.w].ammo] > pre.ammo[WEAPONS[of1.w].ammo], `con un lugar libre da ${of1.w} con balas y cobra ${PRECIO_CANJE[of1.rarity]}`);
+  ok(ofertas[iC].w !== of1.w, 'después de cada canje ofrece otra arma');
+  pre = foto();
+  const of = ofertas[iC];
+  await usar(c, iC, 0, T.canjeadora);
+  ok(c.inv.slots[0].w === of.w && !!c.de('itemsAdd').flatMap((x) => x.items).find((it) => it.w === pre.slots[0].w), 'con un arma en la mano la cambia y la otra queda en el piso');
+
+  // el banco
+  let S = c.inv.slots.findIndex((s) => mejoraDe(s));
+  for (let k = 0; S < 0 && k < 9; k++) { const o = ofertas[iC]; if (totalMats(c.inv.mats) < PRECIO_CANJE[o.rarity]) break; await usar(c, iC, 1, T.canjeadora); S = c.inv.slots.findIndex((s) => mejoraDe(s)); } // tocaron dos legendarias
+  await usar(c, iT, S, T.taller);
+  ok(!c.de('puesto').length, 'de lejos no se puede mejorar');
+  await ir(c, w.puestos[iT]);
+  pre = foto(); d.limpiar();
+  const m = mejoraDe(pre.slots[S]);
+  await usar(c, iT, S, T.taller);
+  ok(c.inv.slots[S].rarity === m.rarity && totalMats(c.inv.mats) === totalMats(pre.mats) - m.precio && m.precio === PRECIO_MEJORA[m.rarity], `mejora ${pre.slots[S].w} y cobra ${m.precio}`);
+  ok(!!d.de('puesto').find((x) => x.arma && x.por === c.id), 'los demás se enteran');
+  pre = foto();
+  await usar(c, iT, 99, 0.1); await usar(c, 'x', S, 0.1); await usar(c, -1, S, 0.1); await usar(c, '__proto__', S, 0.1); await usar(c, null, S, 0.1);
+  ok(srv.vivo && totalMats(c.inv.mats) === totalMats(pre.mats), 'con datos raros no pasa nada');
+  // con otro jugador que no tiene con qué pagar
+  const pobre = d; await ir(pobre, w.puestos[iC]);
+  let veces = 0;
+  while (veces < 40) { const antes = totalMats(pobre.inv.mats), of = ofertas[iC]; await usar(pobre, iC, 0, T.canjeadora); veces++; if (antes < PRECIO_CANJE[of.rarity]) { ok(totalMats(pobre.inv.mats) === antes, `sin materiales suficientes (${antes} de ${PRECIO_CANJE[of.rarity]}) no canjea`); break; } }
+  ok(Object.values(pobre.inv.mats).every((n) => n >= 0), 'nunca queda en menos de cero');
   ok(srv.vivo, 'el servidor sigue andando');
 } finally { srv.cerrar(); }
 console.log(mal ? `${mal} FALLAS` : 'todo bien');

@@ -369,7 +369,6 @@ export const DETALLES = [
   ['escombros', {}, -67, -169, 0], ['conos', {}, -90, -253, 0], ['conos', {}, -55, -161, 0], ['excavadora', {}, -71, -163, 1],
   ['excavadora', {}, -85, -216.5, 0], ['montacargas', {}, -136.5, -249.5, 0],
   // Refugio Nevado
-  ['canjeadora', 146, -384, 0], ['taller', 170, -365, 0], // Observatorio Cumbre
   ['munecoNieve', {}, -246, -190, 0], ['munecoNieve', {}, -222, -230, 1], ['lenia', {}, -228, -228, 0], ['lenia', {}, -271.5, -196.5, 1],
   ['esquies', {}, -244, -210, 0], ['esquies', {}, -218, -196, 0], ['trineo', {}, -230, -209, 1], ['trineo', {}, -256, -238, 0],
   // Observatorio Cumbre
