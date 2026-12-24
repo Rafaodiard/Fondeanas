@@ -887,7 +887,7 @@ function setupMatch(snap) {
   ui.menu.classList.remove('sobre-sala');
   ui.hud.classList.remove('hidden');
   hud.reiniciar();
-  cons.cancelar();
+  cons.reiniciar();
   golpes.reiniciar();
   eliminaciones.reiniciar(); mirarDespues = null; ganadores.clear();
   Object.assign(me, {

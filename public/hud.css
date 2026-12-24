@@ -80,6 +80,8 @@ body { font-size: 16px; }
 #buildbar .pieza .k { top: -.7rem; left: 50%; transform: translateX(-50%); padding: 0 .5rem; border-radius: .4rem; background: rgba(8,14,38,.9); border: 1px solid rgba(255,255,255,.3); color: #fff; font: 800 max(11px, 1.1rem)/1.35 system-ui, sans-serif; }
 #buildbar .pieza .n, #buildbar .pmat { display: none; }
 #buildbar .pieza.active { transform: translateY(-.5rem); }
+#buildbar .pieza.forma::after { content: ''; position: absolute; right: .5rem; bottom: .5rem; width: .9rem; height: .9rem; border-radius: 50%; background: #ffd23f; box-shadow: 0 0 0 2px rgba(8,14,38,.9); }
+#buildhint .forma { color: #ffd23f; }
 #buildhint { gap: 1.2rem; font-size: max(11px, 1.3rem); background: var(--panel); padding: .5rem 1.1rem; border-radius: .6rem; }
 #buildhint b { font-size: inherit; }
 

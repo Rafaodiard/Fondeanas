@@ -6,7 +6,7 @@ import { World } from '../../public/js/world.js';
 import { makeStructMesh } from '../../public/js/construccion3d.js';
 import { GRID, structKey } from '../../public/js/items.js';
 import {
-  superficie, cajasPieza, editValida, resultadoEdicion, rayoEdicion, tieneApoyo, sinApoyo, normalizar, vidaDe, HP_INICIAL, OBRA, T3, ALTO_TECHO,
+  superficie, cajasPieza, editValida, orientarForma, formaVista, resultadoEdicion, rayoEdicion, tieneApoyo, sinApoyo, normalizar, vidaDe, HP_INICIAL, OBRA, T3, ALTO_TECHO,
   motivoNoEncaja, encaja, nivelGrilla, objetivoPieza, mismaGrilla, bordes,
 } from '../../public/js/construccion.js';
 
@@ -91,6 +91,25 @@ prueba('resultado de editar la rampa: la dirección sale del arrastre y el ancho
   // sin marcas no cambia
   assert.deepEqual(resultadoEdicion({ ...s, e: 2 }, 0, []), { e: 2, dir: 0 });
   assert.equal(resultadoEdicion(pieza('pared', 0, 0, 0), 511, []), null, 'pared sin nada: no vale');
+});
+
+prueba('forma elegida antes de poner la pieza: se ve igual mirando para cualquier lado', () => {
+  // dónde queda cada baldosa sacada para el que mira hacia d: derecha y adelante, en metros desde el centro
+  const F = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  for (let d = 0; d < 4; d++) {
+    const [fx, fz] = F[d], der = (x, z) => -fz * x + fx * z, ade = (x, z) => fx * x + fz * z;
+    const pared = orientarForma('pared', 0b001001, d); // puerta en la columna de la izquierda
+    const c = [0, 1, 2].find((k) => (pared >> k) & 1) - 1, eje = normalizar({ type: 'pared', i: 0, j: 0, dir: d }).dir;
+    assert.ok(der(eje === 0 ? c : 0, eje === 0 ? 0 : c) < 0, `puerta a la izquierda mirando a ${d}`);
+    assert.equal((pared >> 3) & 7, pared & 7, 'las dos filas de la puerta');
+    for (const type of ['piso', 'techo']) {
+      const k = Math.log2(orientarForma(type, 1, d)), x = (k % 2) - 0.5, z = Math.floor(k / 2) - 0.5; // adelante a la izquierda
+      assert.ok(der(x, z) < 0 && ade(x, z) > 0, `${type}: adelante a la izquierda mirando a ${d}`);
+    }
+    const l = Math.log2(orientarForma('rampa', 1, d)) - 1; // carril de la izquierda subiendo
+    assert.ok(der(d % 2 ? 0 : l, d % 2 ? l : 0) < 0, `rampa: carril izquierdo subiendo a ${d}`);
+    for (const type of ['pared', 'piso', 'rampa', 'techo']) for (let e = 0; e <= { pared: 511, piso: 15, rampa: 7, techo: 15 }[type]; e++) assert.equal(formaVista(type, orientarForma(type, e, d), d), e);
+  }
 });
 
 prueba('rayo de edición: da la baldosa que se mira', () => {

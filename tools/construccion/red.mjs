@@ -82,6 +82,16 @@ try {
   ok(await poner('techo', 0, 0, y0 + GRID), 'techo arriba del piso: lo acepta');
   ok(!(await poner('pared', 1, 0, y0 + GRID)), 'pared en el aire tocando solo una punta: la rechaza');
 
+  // con la forma ya elegida (e): entra editada, y una forma que no vale se rechaza
+  a.msgs.length = 0;
+  a.send({ t: 'build', type: 'pared', i: L.i + 1, j: L.j, y: y0, dir: 0, mat: 'madera', e: 0b010010 });
+  ok((await a.proximo((m) => m.t === 'structAdd', 500))?.s.e === 0b010010, 'pared ya editada con puerta: entra con la puerta');
+  for (const e of [511, -1, 1.5, '3', null, 4096]) {
+    a.msgs.length = 0;
+    a.send({ t: 'build', n: 50, type: 'pared', i: L.i + 2, j: L.j, y: y0, dir: 0, mat: 'madera', e });
+    ok((await a.proximo((m) => m.t === 'buildNo', 500))?.n === 50, `forma que no vale (${JSON.stringify(e)}): la rechaza`);
+  }
+
   // el cliente la muestra antes de la respuesta: el servidor avisa si no va, y no deja construir más rápido que el turbo
   a.msgs.length = 0;
   a.send({ t: 'build', n: 77, type: 'piso', i: L.i + 3, j: L.j + 3, y: y0 + GRID, dir: 0, mat: 'madera' });

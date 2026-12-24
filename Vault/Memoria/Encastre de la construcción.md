@@ -14,4 +14,4 @@ Volver a [[Índice de memoria]] · resultado en [[Construcción]] y [[construcci
 - La altura no es una grilla fija del mundo (la isla no está hecha a la medida): lo nuevo se alinea a la grilla de la construcción más cercana, y lo que la toca fuera de esa grilla se rechaza. Valida igual el cliente (vista previa roja con el motivo) y el servidor.
 - Se mantuvo el holograma azul (como el original) en vez de verde; rojo cuando no encaja.
 - Funciones para construir fluido: confirmar la edición al soltar F (de fábrica prendido; un toque corto deja la edición abierta), construir seguido manteniendo el clic (prendido, se puede apagar), volver a la pared al entrar a construir (apagado) y que una rampa o piso que aparece donde estás parado te suba arriba. Ya estaban: material automático, Q recuerda la última pieza, restablecer la edición con clic derecho, construir saltando.
-- No se hizo (queda para otro pedido): pre-edición (editar la pieza antes de ponerla).
+- La pre-edición (editar la pieza antes de ponerla) quedó afuera ese día y se hizo el 2026-12-24, ver [[Construcción]].

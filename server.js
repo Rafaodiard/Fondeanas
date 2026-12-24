@@ -1166,13 +1166,13 @@ function handleGame(room, player, msg) {
       // el cliente ya la muestra puesta: si no va, buildNo (con el número de pedido) para que la saque
       const no = () => { if (!player.bot) send(player.ws, { t: 'buildNo', n: Number.isInteger(msg.n) ? msg.n : 0 }); };
       if (!player.alive || ['bus', 'falling', 'glider', 'auto'].includes(player.state) || room.phase !== 'playing') { no(); break; }
-      const { type, i, j, y, dir, mat } = msg;
+      const { type, i, j, y, dir, mat, e = 0 } = msg; // e: la forma, si se la editó antes de ponerla
       if (!TIPOS.includes(type) || !Object.hasOwn(MATERIALS, mat)) { no(); break; }
-      if (![i, j, y * 2, dir].every(Number.isInteger) || dir < 0 || dir > 3) { no(); break; }
+      if (![i, j, y * 2, dir].every(Number.isInteger) || dir < 0 || dir > 3 || !editValida(type, e)) { no(); break; }
       if (player.mats[mat] < BUILD_COST || !gastar(player.obra, now, 1100 / TURBO_MS, 12)) { no(); break; }
       const cx = i * GRID + GRID / 2, cz = j * GRID + GRID / 2;
       if (Math.hypot(cx - player.pos[0], cz - player.pos[2]) > GRID * 3 || Math.abs(y - player.pos[1]) > GRID * 2.5) { no(); break; }
-      const s = normalizar({ type, i, j, y, dir, mat, e: 0 });
+      const s = normalizar({ type, i, j, y, dir, mat, e });
       s.key = structKey(s);
       // grilla de encastre (construccion.js): lugar libre, misma grilla que lo que toca y apoyada en el piso,
       // en el mapa o en el borde de otra construcción. Lo mismo que pinta de verde la vista previa.

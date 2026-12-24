@@ -28,6 +28,7 @@ Pedido en [[Encastre de la construcción]].
 - Rampa: 3 carriles a lo ancho (carril sacado) y la dirección `dir` en la que sube. Al editar se arrastra en la dirección nueva; lo marcado define el ancho (`resultadoEdicion`).
 - Techo 2×2: esquina levantada a la altura de la punta (las 4 = techo plano alto). Los bordes con las dos esquinas arriba frenan de costado.
 - `editValida`: no se puede sacar todo (salvo en el techo). Solo se editan las piezas propias (`s.owner`) y sin trampa ([[Trampas de pinchos y trampolines]]).
+- **Antes de ponerla** (2026-12-24): en modo construcción, F sin una pieza propia en la mira edita la vista previa. La forma se guarda por tipo como la ve el jugador y `orientarForma(type, e, d)` la pasa a los bits del mundo (`formaVista` hace lo inverso), así una puerta a la izquierda sigue a la izquierda mirando para cualquier lado; en la rampa, la dirección arrastrada queda como vueltas de R. Clic derecho editando la vuelve entera y cada partida arranca sin formas. Viaja en `build` como `e`.
 - Lo que se pisa sale de `superficie(s, x, z)` y lo que frena la cabeza desde abajo de `DEBAJO` (pisos, rampas y techos hacen de techo). [[world.js]] los usa en `groundHeight`, `techoConstruido`, `moveBody` y `collide`.
 
 ## En el juego
@@ -42,10 +43,10 @@ Pedido en [[Encastre de la construcción]].
 
 ## Servidor ([[server.js]])
 
-- `case 'build'`: tipo, material, materiales suficientes, distancia (3 celdas en horizontal y 2,5 en altura), estado (no en el bus, cayendo ni planeando) ritmo (un poco más que el turbo) y `motivoNoEncaja` (libre, misma grilla y apoyo). Si no va, contesta `buildNo` con el número de pedido `n`. Guarda `born`, `dano` y `owner` y manda `structAdd`.
+- `case 'build'`: tipo, forma (`e`, con `editValida`; sin `e` va entera), material, materiales suficientes, distancia (3 celdas en horizontal y 2,5 en altura), estado (no en el bus, cayendo ni planeando) ritmo (un poco más que el turbo) y `motivoNoEncaja` (libre, misma grilla y apoyo). Si no va, contesta `buildNo` con el número de pedido `n`. Guarda `born`, `dano` y `owner` y manda `structAdd`.
 - `case 'edit'`: dueño, distancia (`ALCANCE_EDICION` + 2) y edición válida; manda `structEdit` con `e` y `dir`.
 - Daño: disparos, pico (con punto débil, ver [[Daño visible y punto débil]]) y explosiones (`damageStruct`) → `structHp` con la vida actual y el daño acumulado (`dano`, para las grietas), o `structDel` con la pieza y `caidas` (las que se cayeron). Lo que rompe una explosión se avisa todo junto (`avisarRotas`). Cuando se rompe una pieza del mapa, también `structDel` con `key: null` y `caidas`.
 - `structPublic` manda `tr` (la trampa o el trampolín, si tiene), `e`, `owner`, `hp`, `max`, `dano`, `obra` y `crece` (segundos que le faltan para levantarse).
 - `SF_MATS=500 npm start` arranca cada partida con 500 de cada material (para probar).
 
-Pruebas: [[Pruebas de construcción]] (también `tools/construccion/red.mjs`, contra el servidor, y `tools/construccion/juego.mjs`, en el navegador).
+Pruebas: [[Pruebas de construcción]] (también `tools/construccion/red.mjs`, contra el servidor, y `tools/construccion/juego.mjs` y `forma.mjs`, en el navegador).
