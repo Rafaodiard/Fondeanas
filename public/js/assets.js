@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
-import { cdnListo, sinCdn } from '../juegos/comun/cdn.js';
+import { cdnListo, traerModelo } from '../juegos/comun/cdn.js';
 
 export const ASSETS = {};
 export const ANIMS = {};
@@ -56,7 +56,7 @@ export async function loadAssets(onProgress, { mitad = false } = {}) {
   let done = 0;
   await cdnListo; // si se llega a jsDelivr, los modelos salen de ahí
   // si uno no llegó, se pide de nuevo al servidor del juego
-  const traer = (name) => loader.loadAsync(`models/${name}.glb`).catch(() => { sinCdn(); return loader.loadAsync(`models/${name}.glb?local`); });
+  const traer = (name) => traerModelo(loader, `models/${name}.glb`);
   await Promise.all(FILES.map(async (name) => {
     try {
       const gltf = await traer(name);

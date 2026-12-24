@@ -1,0 +1,44 @@
+# Kartazo
+
+Volver a [[Inicio]] · [[Portada de juegos]] · salas: [[Salas de los juegos]] · cuenta: [[Cuenta única y amigos]] · pedido: [[Carreras de karts (pedido)]]
+
+Carreras de karts en `/juegos/karts/` (id `karts`, desde el 2026-12-23). Hasta 12 corredores entre personas y rivales de la compu.
+
+## Archivos
+
+En `public/juegos/karts/js/`. Estos los usa también el servidor:
+
+- `pista.js` y `pistas/*.js` (lista en `pistas.js`): cada pista es una curva con ancho, peralte, bordes, atajos y marcas (`F`: puente, túnel, hueco, rampa). `ubicar(x, z)` dice en qué metro y a qué distancia del centro está algo; de ahí salen el piso, las paredes y el avance.
+- `fisica.js`: el kart (motor, agarre, derrape con turbo de tres niveles, salto y truco, rebufo, choques, trompo, caída y vuelta a la pista). Paso fijo de 1/60.
+- `piloto.js`: cómo manejan los rivales y las tres dificultades.
+- `poderes.js`: los diez poderes, qué toca según el puesto, cómo se mueven los tiros y las posiciones en binario (21 bytes por kart).
+- `catalogo.js`: los ocho pilotos y los seis karts con sus características.
+
+Solo en el navegador:
+
+- `main.js`: menú, sala, carrera, resultados y opciones. `carrera.js`: la carrera (kart propio, los demás extrapolados, cámara, poderes). `garaje.js`: la escena del menú, la sala y el podio. `hud.js`, `entrada.js` (teclado, joystick y táctil), `fotos.js` (retratos sacados de los modelos).
+- `mundo.js`, `temas.js`, `texturas.js`, `luz.js`: dibujo de la pista, el terreno, el cielo y el decorado. La sombra se calcula una sola vez.
+- `kart3d.js` y `modelos.js`: cada kart con su piloto es una sola malla con 10 huesos y tres versiones según la distancia (`aliviar` junta vértices por celda).
+- `efectos.js` (humo, chispas, huellas, sombras, tiros), `sonido.js` (motores, efectos y música por código), `calidad.js` (niveles y resolución que se ajusta sola).
+
+En `servidor/juegos/karts.js`: fases, poderes, rivales, orden de llegada, copa y pavos. `kartsBots.js` tiene los nombres de los rivales.
+
+## Fases
+
+`sala` → `cargando` (hasta 25 s) → `carrera` (paneo y largada en `larga`) → `resultados` → la siguiente de la copa o `sala`. Desde que llega la primera persona se espera 40 s a las demás.
+
+## Mensajes propios
+
+- Cliente: `elegir {piloto, kart}`, `voto {pista}`, `listo {si}`, `opciones {op}`, `empezar`, `seguir`, `cargue {n}`, `caja {i}`, `usar {atras}`, `pego {con, de, id, burbuja}`, `llegue {tiempo}` y su posición en binario 15 veces por segundo.
+- Servidor: `carrera`, `largada {larga}`, `caja`, `poder`, `uso`, `fin`, `golpe`, `llego`, `resultados` y las posiciones de todos en un solo binario.
+- A quien se le corta la conexión o se va, el servidor le sigue manejando el kart.
+
+## Modelos
+
+`public/juegos/karts/modelos/*.glb`, hechos por script con `tools/blender/karts/` y comprimidos con `tools/karts/comprimir.mjs`. Para mirarlos: `/juegos/karts/visor.html` y `/juegos/karts/pista.html?p=<pista>`.
+
+## Pruebas
+
+`tools/karts/`: `vueltas.mjs`, `pruebas.mjs` y `juego.mjs`. La página deja `window.KZ` para las pruebas; `SF_PRUEBAS=1` acorta las esperas del servidor. En la largada con 12 karts, `juego.mjs` controla las llamadas de dibujo y los triángulos de cada calidad (2026-12-23: 94 llamadas y unos 400 mil triángulos en Mínima, 710 mil en Alta).
+
+Ningún sonido fue escuchado por una persona al 2026-12-23: están afinados por números.

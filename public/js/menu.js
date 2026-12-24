@@ -823,7 +823,9 @@ function avisar(texto, extra = '') {
   avisoT = setTimeout(() => a.classList.remove('ver'), 4500);
 }
 // mensaje del servidor { t: 'pavos', ganados, detalle, cuenta }
+// Devuelve lo ganado con el nivel de antes y el de ahora, para la pantalla final de la partida (hud.js).
 export function avisoPavos(m) {
+  const antes = cuenta && nivelDe(cuenta.stats);
   if (m.cuenta) ponerCuenta(m.cuenta);
   const d = m.detalle || {};
   const partes = [];
@@ -832,6 +834,7 @@ export function avisoPavos(m) {
   if (d.victoria) partes.push(`victoria +${d.victoria}`);
   if (m.tope) partes.push('llegaste al máximo de hoy, mañana seguís sumando');
   avisar(`+${fmt(m.ganados)} pavos`, partes.join(' · '));
+  return m.cuenta ? { ganados: m.ganados, detalle: d, tope: !!m.tope, antes: antes || nivelDe(m.cuenta.stats), ahora: nivelDe(m.cuenta.stats) } : null;
 }
 
 // el color del jugador en la sala (para el chaleco del Recluta)

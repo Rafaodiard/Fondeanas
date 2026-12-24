@@ -21,6 +21,13 @@ El 2026-12-23 se simularon 50 personas (sin bots) en 4 salas de 13, 13, 12 y 12 
 - **Datos**: es lo que se acaba primero. Cada persona que juega gasta unos 8 MB por hora. Si se pasan los 5 GB sin tarjeta cargada, Render suspende el servicio hasta el mes siguiente.
 - Si la red bloquea jsDelivr, la primera visita de cada persona sale toda de Render (unos 11 MB, una sola vez por navegador y versión).
 
+## Gran Tropezón (la carrera de obstáculos)
+
+Medido el mismo día con 50 personas sin bots y los mismos límites (`node tools/carga/carrera.mjs --cpu 0.1 --mem 512`): 3,5 % de CPU de un tope de 10, 140 MB, 100 ms entre posiciones y ningún corte.
+
+- En 3 salas de 17 salen 0,43 GB por hora, casi lo mismo que en Fortnine. Con 48 en 2 salas llenas de 24 son 0,59 GB por hora: los 5 GB dan para unas 8 horas en vez de 13, porque todos reciben a todos.
+- La primera visita pesa 10,3 MB, de los que 0,6 salen de Render si anda jsDelivr. Los modelos son los mismos de Fortnine: quien ya entró a uno no los baja de nuevo.
+
 ## Qué haría falta para jugar más
 
 - Hasta unas 13 h por mes de 50 personas a la vez: nada.
