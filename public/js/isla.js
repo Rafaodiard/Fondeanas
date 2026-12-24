@@ -382,3 +382,18 @@ export const DETALLES = [
   ['nopal', { s: 1.4 }, 450, 28.5, 0], ['nopal', { s: 1.2 }, 330, 40, 0], ['munecoNieve', {}, -299, -249, 0], ['mesitas', { m: 'lona_verde' }, 163, 73, 0],
   ['redes', {}, 111, 434.5, 0],
 ];
+
+// Puestos que se usan (puestos.js): la canjeadora, que da un arma a cambio de materiales, y el banco de mejoras. Uno de
+// cada uno por pueblo, sobre piso plano, al costado de una calle y mirándola: [nombre, x, z, giro]. Palafitos no tiene
+// (es todo agua y pasarelas).
+export const PUESTOS = [
+  ['canjeadora', -7, 35, 1], ['taller', 7, 5, 0], // Altoplaza
+  ['canjeadora', -365, -25, 0], ['taller', -386, -6, 3], // Villa Cardo
+  ['canjeadora', -34, 408, 0], ['taller', -63, 420, 2], // Puerto Bruma
+  ['canjeadora', 294, -165, 0], ['taller', 285, -192, 3], // Granja Los Álamos
+  ['canjeadora', 370, 117, 0], ['taller', 381, 143, 2], // Médanos
+  ['canjeadora', 169, 333, 0], ['taller', 198, 333, 0], // Parque Remolino
+  ['canjeadora', -97, -160, 0], ['taller', -90, -257, 3], // Cantera Roja
+  ['canjeadora', -231, -205, 0], ['taller', -259, -204, 0], // Refugio Nevado
+  ['canjeadora', 146, -384, 0], ['taller', 170, -365, 0], // Observatorio Cumbre
+];

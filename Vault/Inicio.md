@@ -78,6 +78,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[granadas.js]] | `public/js/granadas.js` | El arco para apuntar y las granadas en pantalla |
 | [[granadas.js (servidor)]] | `servidor/granadas.js` | Tirar, explotar y empujar (solo servidor) |
 | [[suministros.js]] | `public/js/suministros.js`, `suministros3d.js`, `servidor/suministros.js` | Cajas que caen en globo |
+| [[puestos.js]] | `public/js/puestos.js`, `planosPuestos.js`, `puestos3d.js`, `servidor/puestos.js` | Canjeadoras y bancos de mejoras de los pueblos |
 | [[equipos.js]] | `public/js/equipos.js` | Solos, dúos y escuadrones, y las reglas del derribado (compartido) |
 | [[equipos.js (servidor)]] | `servidor/equipos.js` | Compañeros, derribar, levantar y puestos por equipo (solo servidor) |
 | [[equipoJuego.js]] | `public/js/equipoJuego.js` | Compañeros en pantalla, cartel de derribado y levantar |
@@ -124,7 +125,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 
 ## Sistemas del juego
 
-- [[Muchos jugadores a la vez]] · [[Mapa de la isla]] · [[Mapa según los jugadores]] · [[Mapa y marcas]] · [[Estructuras rompibles]] · [[Daño visible y punto débil]] · [[Salas y partidas]] · [[Equipos y derribado]] · [[Bus, caída y paracaídas]] · [[Red y cortes de conexión]] · [[Moverse a pie]] · [[Deslizarse]] · [[Tormenta]] · [[Loot y rarezas]] · [[Armas y disparo]] · [[Granadas]] · [[Suministros]] · [[Construcción]] · [[Puertas]] · [[Trampas de pinchos y trampolines]] · [[Autos]] · [[Bots]] · [[Pico y recursos]] · [[Curación y escudo]] · [[Configuración y controles]] · [[Jugar online]] · [[Cuentas, tienda y skins (sistema)]] · [[Cuenta única y amigos]] · [[Tienda pirata]] · [[Rendimiento]] · [[Bailes]]
+- [[Muchos jugadores a la vez]] · [[Mapa de la isla]] · [[Mapa según los jugadores]] · [[Mapa y marcas]] · [[Estructuras rompibles]] · [[Daño visible y punto débil]] · [[Salas y partidas]] · [[Equipos y derribado]] · [[Bus, caída y paracaídas]] · [[Red y cortes de conexión]] · [[Moverse a pie]] · [[Deslizarse]] · [[Tormenta]] · [[Loot y rarezas]] · [[Armas y disparo]] · [[Granadas]] · [[Suministros]] · [[Canjeadoras y bancos de mejoras]] · [[Construcción]] · [[Puertas]] · [[Trampas de pinchos y trampolines]] · [[Autos]] · [[Bots]] · [[Pico y recursos]] · [[Curación y escudo]] · [[Configuración y controles]] · [[Jugar online]] · [[Cuentas, tienda y skins (sistema)]] · [[Cuenta única y amigos]] · [[Tienda pirata]] · [[Rendimiento]] · [[Bailes]]
 
 ## Arte y herramientas
 
@@ -148,6 +149,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 - `tools/red/interpolar.mjs`, `servidor.mjs`, `juego.mjs` y `otra_partida.mjs`: pruebas de la red, los cortes y dos partidas seguidas (ver [[Red y cortes de conexión]]).
 - `tools/movimiento/pruebas.mjs`, `servidor.mjs` y `juego.mjs`: pruebas de moverse a pie y del daño por caída (ver [[movimiento.js]]).
 - `tools/granadas/pruebas.mjs` y `navegador.mjs`: pruebas de las granadas, los suministros y las explosiones (ver [[Granadas]]).
+- `tools/puestos/pruebas.mjs`: pruebas de las canjeadoras y los bancos de mejoras (ver [[Canjeadoras y bancos de mejoras]]).
 - `tools/equipos/pruebas.mjs`, `navegador.mjs`, `volver.mjs` y `volver_navegador.mjs`: pruebas de los equipos, el derribado, levantar y volver a la partida (ver [[Equipos y derribado]]).
 - `tools/puertas/pruebas.mjs` y `navegador.mjs`: pruebas de las puertas (ver [[Puertas]]).
 - `tools/pinchos/pruebas.mjs`, `navegador.mjs` y `juego.mjs` (con los controles contra trampas prendidos): pruebas de las trampas y los trampolines (ver [[Trampas de pinchos y trampolines]]).

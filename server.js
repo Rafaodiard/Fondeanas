@@ -33,6 +33,7 @@ import * as granadas from './servidor/granadas.js';
 import * as pinchos from './servidor/pinchos.js';
 import * as suministros from './servidor/suministros.js';
 import * as equipos from './servidor/equipos.js';
+import * as puestos from './servidor/puestos.js';
 import { crearCdn } from './servidor/cdn.js';
 import * as reparto from './servidor/reparto.js';
 import { MODOS, VUELTA } from './public/js/equipos.js';
@@ -323,6 +324,7 @@ function matchSnapshot(room, para = null) {
     cofresMovidos: room.chests.flatMap((c, i) => (c.movido ? [[i, c.y]] : [])),
     autos: room.autos.map(autoPublico),
     suministros: room.suministros.map(suministros.publico),
+    puestos: puestos.publico(room), // qué ofrece cada canjeadora
     marcas: [...room.players.values()].filter((p) => p.alive && p.marca && (!para || veMarca(room, para, p))).map((p) => [p.id, p.marca]), // marcas del mapa
   };
 }
@@ -444,6 +446,7 @@ function startMatch(room) {
   room.granadas = [];
   room.trampas = new Set(); // construcciones con trampa o trampolín (servidor/pinchos.js)
   suministros.iniciar(room);
+  puestos.iniciar(room);
   room.partida++;
   room.personasInicio = personas(room).length;
   agregarBots(room);
@@ -966,6 +969,9 @@ function handleGame(room, player, msg) {
       desafio(player, 'suministro');
       break;
     }
+    // Canjeadoras y bancos de mejoras (servidor/puestos.js): se mantiene la tecla, como en los cofres.
+    case 'puestoStart': puestos.empezar(room, player, msg.id, indice(msg.slot, SLOTS), now); break;
+    case 'puesto': puestos.terminar(room, player, msg.id, indice(msg.slot, SLOTS), now, CTX); break;
     // Levantar a un compañero derribado: se mantiene la tecla y el servidor cuenta el tiempo (servidor/equipos.js).
     case 'trampa': pinchos.colocar(room, player, msg, now, CTX); break;
     case 'rebote': pinchos.rebotar(room, player, msg.key, now, CTX); break;
@@ -1414,12 +1420,14 @@ function construir(room, player, s) {
   return s;
 }
 
-// Lo que necesitan de acá granadas.js, suministros.js y pinchos.js.
+// Lo que necesitan de acá granadas.js, suministros.js, pinchos.js y puestos.js.
 const CTX = {
   broadcast: (room, m) => broadcast(room, m),
   explode: (...a) => explode(...a),
   enviar: (p, m) => send(p.ws, m),
-  inventario: (p) => send(p.ws, invMsg(p)),
+  inventario: (p, mas = null) => send(p.ws, mas ? { ...invMsg(p), ...mas } : invMsg(p)),
+  agregar: (...a) => addToInventory(...a),
+  soltar: (room, items, pos) => spawnAround(room, items, ...pos),
   morir: (room, p) => killPlayer(room, p, null, p.caido.causa),
   construir: (...a) => construir(...a),
   reaparecer: (...a) => reaparecer(...a),

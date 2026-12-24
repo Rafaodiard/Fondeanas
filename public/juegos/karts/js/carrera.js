@@ -11,7 +11,7 @@ import { angDif } from './pista.js';
 import { combinar } from './catalogo.js';
 import { chocarKarts, darTurbo, golpear, mover, nuevoKart, prestaciones, ubicarKart } from './fisica.js';
 import { manejar, nuevaMente } from './piloto.js';
-import { BYTES, CAJA_VUELVE, DURA, M, PODERES, RADIO_CAJA, RULETA, escribir, horaEntera, leer, marcasDe, moverTiro, tocaCharco, tocaTiro } from './poderes.js';
+import { BYTES, CAJA_VUELVE, DURA, M, PODERES, RADIO_CAJA, RULETA, derrapeDe, escribir, horaEntera, leer, marcasDe, moverTiro, planeaDe, tocaCharco, tocaTiro } from './poderes.js';
 import { Motores, musica, sfx } from './sonido.js';
 
 const PASO = 1 / 60, ENVIO = 1000 / 15;
@@ -169,7 +169,7 @@ export class Carrera {
   sucesos() {
     const k = this.mio.k;
     for (const ev of k.eventos) {
-      if (ev.t === 'salto') { sfx.salto(); this.mio.estira = 0.16; } else if (ev.t === 'nivel') sfx.nivel(ev.nivel); else if (ev.t === 'turbo') { sfx.turbo(ev.nivel); this.empuje = Math.max(this.empuje || 0, 0.5 + ev.nivel * 0.2); this.colorTurbo = COLOR_NIVEL[ev.nivel]; this.entrada.vibrar(140, 0.4); } else if (ev.t === 'pad') { sfx.turbo(2); this.empuje = 1; this.colorTurbo = null; } else if (ev.t === 'truco') { sfx.truco(); this.mio.salto = 0.55; this.fx.estrellas(k.x, k.y + 1, k.z); } else if (ev.t === 'aterriza') { sfx.aterriza(ev.fuerza); this.mio.aplasta = Math.min(0.3, 0.1 + ev.fuerza * 0.25); this.hundeV = -(1.5 + ev.fuerza * 6); this.sacude = Math.max(this.sacude, ev.fuerza * 0.3); this.fx.polvo(k.x, k.y, k.z, COLOR_PISO[k.piso] || '#dfe4ec', 8); } else if (ev.t === 'choque') { sfx.choque(ev.fuerza); this.sacude = Math.max(this.sacude, ev.fuerza * 0.7); this.entrada.vibrar(120, ev.fuerza); const l = Math.sign(k.d); this.fx.choque(k.x - Math.cos(k.rumbo) * l, k.y + 0.5, k.z + Math.sin(k.rumbo) * l, ev.fuerza); } else if (ev.t === 'cae') { sfx.cae(); this.hud.alfajores(k.alfajores); } else if (ev.t === 'vuelve') this.camAng = null;
+      if (ev.t === 'salto') { sfx.salto(); this.mio.estira = 0.16; } else if (ev.t === 'nivel') sfx.nivel(ev.nivel); else if (ev.t === 'turbo') { sfx.turbo(ev.nivel); this.empuje = Math.max(this.empuje || 0, 0.5 + ev.nivel * 0.2); this.colorTurbo = COLOR_NIVEL[ev.nivel]; this.entrada.vibrar(140, 0.4); } else if (ev.t === 'pad') { sfx.turbo(2); this.empuje = 1; this.colorTurbo = null; } else if (ev.t === 'truco') { sfx.truco(); this.mio.salto = 0.55; this.fx.estrellas(k.x, k.y + 1, k.z); } else if (ev.t === 'aterriza') { sfx.aterriza(ev.fuerza); this.mio.aplasta = Math.min(0.3, 0.1 + ev.fuerza * 0.25); this.hundeV = -(1.5 + ev.fuerza * 6); this.sacude = Math.max(this.sacude, ev.fuerza * 0.3); this.fx.polvo(k.x, k.y, k.z, COLOR_PISO[k.piso] || '#dfe4ec', 8); } else if (ev.t === 'choque') { sfx.choque(ev.fuerza); this.sacude = Math.max(this.sacude, ev.fuerza * 0.7); this.entrada.vibrar(120, ev.fuerza); const l = Math.sign(k.d); this.fx.choque(k.x - Math.cos(k.rumbo) * l, k.y + 0.5, k.z + Math.sin(k.rumbo) * l, ev.fuerza); } else if (ev.t === 'cae') { sfx.cae(); this.hud.alfajores(k.alfajores); } else if (ev.t === 'vuelve') this.camAng = null; else if (ev.t === 'planea') { sfx.planea(); this.empuje = 1; this.entrada.vibrar(160, 0.5); }
     }
     k.eventos.length = 0;
   }
@@ -235,7 +235,7 @@ export class Carrera {
       if (r.salto > 0) { r.salto = Math.max(0, r.salto - dt); r.giroVis = (1 - r.salto / 0.55) * Math.PI * 2; }
       const da = angDif(r.ang + (r.angVis || 0), r.rumboPista ?? r.ang), pd = r.pend || 0, pe = r.per || 0, q = suave(12, dt);
       r.cab = lerp(r.cab, suelo ? -(pd * Math.cos(da) - pe * Math.sin(da)) : 0, q); r.lad = lerp(r.lad || 0, suelo ? -(pe * Math.cos(da) + pd * Math.sin(da)) : 0, q);
-      const der = m & M.DER_I ? -1 : m & M.DER_D ? 1 : 0; const rv = Math.min(1, Math.abs(r.v) / 10), hh = Math.min(dt, 0.033);
+      const der = derrapeDe(m), planea = planeaDe(m), rv = Math.min(1, Math.abs(r.v) / 10), hh = Math.min(dt, 0.033);
       // amortiguadores: la carrocería se inclina con un resorte en las curvas, se clava al frenar, se sienta al acelerar y tiembla afuera de la calle
       r.ladeoV = (r.ladeoV || 0) + (((der * 0.15 + (r.dir || 0) * 0.05) * rv - r.ladeo) * 150 - (r.ladeoV || 0) * 14) * hh; r.ladeo = Math.max(-0.3, Math.min(0.3, r.ladeo + r.ladeoV * hh));
       const ac = dt > 0 ? (r.v - (r.vAntes ?? r.v)) / dt : 0; r.vAntes = r.v; r.cabV = (r.cabV || 0) + ((Math.max(-0.09, Math.min(0.09, golpe ? 0 : -ac * 0.0028)) - (r.cabeceo || 0)) * 120 - (r.cabV || 0) * 13) * hh; r.cabeceo = Math.max(-0.16, Math.min(0.16, (r.cabeceo || 0) + r.cabV * hh));
@@ -248,12 +248,18 @@ export class Carrera {
       // el bondi tapa al kart
       if (bondi && !r.bondi) { r.bondi = new THREE.Mesh(this.fx.modelos.bondi, this.modBondi); r.bondi.scale.setScalar(0.1); K.raiz.add(r.bondi); this.fx.papelitos(r.x, r.y + 1, r.z, 20); } else if (!bondi && r.bondi) { r.bondi.removeFromParent(); r.bondi = null; this.fx.papelitos(r.x, r.y + 1, r.z, 20); }
       if (r.bondi) { r.bondi.scale.setScalar(Math.min(0.82, r.bondi.scale.x + dt * 4)); r.bondi.rotation.set(r.cab, 0, r.lad + Math.sin(this.t * 14) * 0.012); }
+      // barrilete del planeo: se abre de golpe arriba del piloto y se bambolea
+      r.vela = Math.max(0, Math.min(1, (r.vela || 0) + dt * (planea ? 5 : -6)));
+      if (r.vela > 0) {
+        if (!r.barrilete) { r.barrilete = new THREE.Mesh(this.fx.modelos.barrilete, this.fx.mPod); K.cuerpo.add(r.barrilete); }
+        const s = r.vela * (1 + 0.35 * Math.sin(r.vela * Math.PI)); r.barrilete.visible = true; r.barrilete.scale.set(3.1 * s, 3.1 * s, 3.1 * s); r.barrilete.position.set(0, 1.5 + s * 1.5, 0.35); r.barrilete.rotation.set(1.32 + Math.sin(this.t * 5 + r.i) * 0.05, 0, -(r.dir || 0) * 0.3 + Math.sin(this.t * 3.4 + r.i) * 0.07);
+      } else if (r.barrilete) r.barrilete.visible = false;
       const t = this.t; if (m & M.MURGA) K.destello(0.35 + 0.35 * Math.sin(t * 9), 0.35 + 0.35 * Math.sin(t * 9 + 2.1), 0.35 + 0.35 * Math.sin(t * 9 + 4.2)); else if (m & M.LENTO) K.destello(0.12, 0.05, 0); else K.destello(0, 0, 0);
       const parpadea = m & M.INMUNE && !(m & M.LLEGO) && Math.sin(t * 32) > 0.45; K.cuerpo.visible = !r.bondi && !parpadea && !caido; if (r.cartel) { r.cartel.visible = lejos < 48 && lejos > 5.5 && !caido; r.cartel.material.opacity = Math.min(1, (48 - lejos) / 12); const e = Math.max(0.45, Math.min(2, lejos / 15)); r.cartel.scale.set(3.1 * e, 0.68 * e, 1); r.cartel.position.y = (r.bondi ? 3.5 : 2.3) + e * 0.25; }
       if (caido) { this.fx.esconder(r.i); continue; }
       K.raiz.updateMatrixWorld(true);
       const nivel = (m & M.NIVEL1 ? 1 : 0) + (m & M.NIVEL2 ? 2 : 0), ru = r.rumboPista ?? 0; // normal del piso aproximada
-      this.fx.kart(r.i, { K, x: r.x, y: r.y, z: r.z, yPiso: r.piso ?? r.y, rumbo: r.ang + (r.angVis || 0), v: r.v, suelo, turbo: !!(m & M.TURBO) || bondi, nitro: propio && this.nitro > 0, colorTurbo: propio ? this.colorTurbo : null, nivel, derrape: der, patina: golpe && suelo, burbuja: m & M.BURBUJA, murga: m & M.MURGA, rebufo: propio && k.rebufo > 0 && k.turbo <= 0, blando: r.blando, colorPiso: COLOR_PISO[propio ? k.piso : this.pista.def.afuera] || '#dfe4ec', lejos, propio, grande: bondi,
+      this.fx.kart(r.i, { K, x: r.x, y: r.y, z: r.z, yPiso: r.piso ?? r.y, rumbo: r.ang + (r.angVis || 0), v: r.v, suelo, turbo: !!(m & M.TURBO) || bondi, nitro: propio && this.nitro > 0, colorTurbo: propio ? this.colorTurbo : null, nivel, derrape: der, patina: golpe && suelo, burbuja: m & M.BURBUJA, murga: m & M.MURGA, planea, rebufo: propio && k.rebufo > 0 && k.turbo <= 0, blando: r.blando, colorPiso: COLOR_PISO[propio ? k.piso : this.pista.def.afuera] || '#dfe4ec', lejos, propio, grande: bondi,
         nx: Math.sin(ru) * pd - Math.cos(ru) * pe, nz: Math.cos(ru) * pd + Math.sin(ru) * pe }, dt);
     }
   }
@@ -268,11 +274,12 @@ export class Carrera {
       const u = Math.min(1, Math.max(0, 1 - (falta - 3.6) / 3.8)), s = u * u * (3 - 2 * u), a = pista.eje.punto(pista.sLargada + lerp(150, 16, s), lerp(-14, 5, s)); cam.position.set(a.x, a.y + lerp(24, 3.2, s), a.z); const b = pista.eje.punto(pista.sLargada - 12, 0); cam.lookAt(b.x, b.y + 1.5, b.z); cam.fov = lerp(52, 60, s); cam.updateProjectionMatrix(); this.camAng = null; return;
     }
     if (this.camAng === null) { this.camAng = r.ang; this.lado = 0; ya = true; }
-    const cae = this.mio === r && k.caido > 0, der = r.marcas & M.DER_I ? -1 : r.marcas & M.DER_D ? 1 : 0, rap = Math.min(1.5, Math.abs(r.v) / 29), golpeado = r.marcas & (M.TROMPO | M.VUELA), aire = !(r.marcas & M.SUELO);
+    const cae = this.mio === r && k.caido > 0, der = derrapeDe(r.marcas), planea = planeaDe(r.marcas), rap = Math.min(1.5, Math.abs(r.v) / 29), golpeado = r.marcas & (M.TROMPO | M.VUELA), aire = !(r.marcas & M.SUELO);
     // en el derrape la cámara llega tarde al giro: se ve el costado del kart y se siente que la cola se va
     this.camAng += angDif(r.ang + (r.angVis || 0) * (der ? 0.1 : 0.45), this.camAng) * (ya ? 1 : suave(golpeado ? 2 : der ? 5.2 : 7.5, dt));
     let a = this.camAng, dist = 5.5 + rap * 0.35, alto = 2.75 - rap * 0.35, mirar = 7.5;
     if (r.bondi || r.marcas & M.BONDI) { dist = 8.5; alto = 4.1; }
+    if (planea) { dist += 1.9; alto += 0.5; mirar = 10; }
     if (e.mira && !this.llegue && this.mio) { a += Math.PI; mirar = 8; }
     if (this.llegue && r === this.mio) { a += Math.PI * Math.min(1, T * 0.7) * 0.85 + T * 0.18; dist = 6.2; alto = 2.1; mirar = 0.5; }
     // empujón: cuando arranca un turbo el kart se despega de la cámara y el campo de visión se abre de golpe
