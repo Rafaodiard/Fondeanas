@@ -437,6 +437,7 @@ Como en los battle royale del género:
   - Piso (2×2): lo marcado se saca y se cae por el hueco.
   - Rampa (3×3, vista desde arriba): se arrastra en la dirección en que tiene que subir, y si marcás solo una o dos columnas queda una rampa angosta.
   - Techo (2×2): las esquinas marcadas se levantan (una esquina, medio techo inclinado, o las cuatro para un techo plano alto).
+- **Editar antes de poner** (F en modo construcción, sin una pieza tuya en la mira): se edita la pieza transparente, con la misma grilla, y después cada clic la pone ya con esa forma. La forma queda guardada por tipo de pieza (un punto amarillo en la barra lo avisa) y se ve igual mires para donde mires: una puerta a la izquierda sigue a la izquierda. F y clic derecho la vuelve entera; en cada partida se arranca con piezas enteras.
 - **Material automático:** si se te termina el material elegido, pasa solo al siguiente que alcance para una pieza. Con clic derecho en modo construcción se cambia a mano.
 - Las piezas nuevas no se pueden poner cayendo ni planeando. Los pisos, rampas y techos de construcción hacen de techo: saltando abajo no se atraviesan.
 
@@ -446,6 +447,7 @@ Las pruebas de la construcción (choques con las piezas editadas, que lo que se 
 node tools/construccion/pruebas.mjs
 node tools/construccion/red.mjs
 node tools/construccion/juego.mjs      # la pieza aparece al instante y el servidor la confirma o la saca (Playwright)
+node tools/construccion/forma.mjs      # editar la pieza antes de ponerla (Playwright)
 CAPTURAS=capturas node tools/construccion/capturas.mjs   # fotos del encastre en el juego (Playwright)
 ```
 
@@ -468,7 +470,7 @@ Estas son las teclas de fábrica. **Todas se pueden cambiar** desde **⚙ Config
 | 1 a 6 o rueda | Pico y slots |
 | Z / X / C / V | Construir pared / piso / rampa / techo |
 | Q | Entrar y salir del modo construcción |
-| F | Editar la construcción que mirás / confirmar la edición |
+| F | Editar la construcción que mirás, o la transparente antes de ponerla / confirmar la edición |
 | G | Tirar el objeto que tenés en la mano |
 | B | Bailar: mantener abre la ruleta de bailes, un toque repite el último, otra vez lo corta |
 | M | Abrir y cerrar el mapa (con el mapa abierto: clic marca, clic derecho saca la marca, rueda acerca, arrastrar mueve) |
@@ -721,6 +723,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 ![Combate](docs/combate.png)
 ![Piezas de construcción en madera, piedra y metal, editadas](docs/construccion.png)
 ![Editando una pared: la grilla de 3×3](docs/construccion_edicion.png)
+![Una pared editada antes de ponerla: sale ya con la puerta](docs/construccion_forma.jpg)
 ![La puerta hecha y la barra de piezas arriba del inventario](docs/construccion_puerta.png)
 ![Grilla de encastre: la rampa que sube hasta el borde del piso de arriba encaja (azul)](docs/encastre_encaja.png)
 ![Un piso sin nada que lo sostenga: rojo, con el motivo en la ayuda](docs/encastre_no_encaja.png)

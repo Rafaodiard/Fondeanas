@@ -416,6 +416,25 @@ export function rayoEdicion(s, o, d) {
 // Cantidad de baldosas de la grilla de edición.
 export const BALDOSAS = { pared: 9, piso: 4, rampa: 9, techo: 4 };
 
+// Forma elegida antes de poner la pieza: se guarda como la ve el jugador (una puerta a la izquierda sigue a la izquierda
+// mire para donde mire) y se pasa a los bits del mundo según d, la dirección en la que mira (en la rampa, en la que sube).
+export function orientarForma(type, e, d) {
+  if (!e) return 0;
+  let r = 0;
+  if (type === 'pared') { // de frente a +Z o a -X la grilla se ve espejada
+    if (d < 2) return e;
+    for (let k = 0; k < 9; k++) if (bit(e, k)) r |= 1 << (Math.floor(k / 3) * 3 + 2 - (k % 3));
+    return r;
+  }
+  if (type === 'rampa') return d < 2 ? e : (bit(e, 0) << 2) | (bit(e, 1) << 1) | bit(e, 2);
+  for (let k = 0; k < 4; k++) if (bit(e, k)) r |= 1 << CUARTOS[d][k];
+  return r;
+}
+// Al revés: de los bits del mundo a como la ve el jugador.
+export const formaVista = (type, e, d) => orientarForma(type, e, type === 'piso' || type === 'techo' ? (4 - d) % 4 : d);
+// Cuarto del mundo (cz*2+cx) de cada cuarto visto mirando hacia d: 0 y 1 los de adelante, 2 y 3 los de atrás.
+const CUARTOS = [[0, 1, 2, 3], [1, 3, 0, 2], [3, 2, 1, 0], [2, 0, 3, 1]];
+
 // Marcas iniciales al entrar a editar (lo que ya estaba sacado o levantado).
 export function marcasIniciales(s) {
   if (s.type === 'rampa') return 0;

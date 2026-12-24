@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { MATERIALS, MAT_ORDER, BUILD_COST } from './items.js';
 import {
   TIPOS, NOMBRES, objetivoPieza, motivoNoEncaja, MOTIVOS, superficie, rayoEdicion, marcasIniciales, resultadoEdicion, ALCANCE_EDICION, cajaPieza,
-  OBRA, HP_INICIAL, TURBO_MS,
+  OBRA, HP_INICIAL, TURBO_MS, direccionDe, orientarForma, formaVista,
 } from './construccion.js';
 import { makeStructMesh, pintarFantasma, grillaEdicion, pintarGrilla, liberarGrilla, liberar } from './construccion3d.js';
 import { registrarAccion, registrarOpcion, opcion, teclaDe } from './controles.js';
@@ -33,11 +33,13 @@ const ICONOS = {
 export function crearConstruccion({ scene, camera, me, getWorld, getMyId, sendMsg, ui, sfx, feed, alPoner }) {
   let ultima = 'pared'; // pieza que vuelve a elegir Q
   let giro = 0; // vueltas extra de la rampa (R)
+  let formas = {}; // tipo -> forma elegida antes de poner la pieza, como la ve el jugador (orientarForma)
+  let esperaSoltar = false; // el clic que marcaba baldosas no pone la pieza al confirmar la forma
   let fantasma = null, fantasmaKey = '', objetivoActual = null, ultimaColocada = '', tColocada = 0, motivo = null, clicSuelto = true, avisoNo = false;
   // Piezas puestas en la pantalla que el servidor todavía no confirmó: n (número de pedido) -> { s, t }.
   const enViaje = new Map();
   let nPieza = 0, clic = false;
-  let edit = null; // { s, grilla, marcas, camino, pinta, hover, valida }
+  let edit = null; // { s, grilla, marcas, camino, pinta, hover, valida, previa (d: todavía no está puesta) }
   const _o = new THREE.Vector3(), _d = new THREE.Vector3();
 
   const puede = () => me.state === 'ground';
@@ -101,14 +103,18 @@ export function crearConstruccion({ scene, camera, me, getWorld, getMyId, sendMs
 
   // ---------- A dónde va la pieza ----------
   // La grilla de encastre y las reglas (qué pieza va en qué borde) están en construccion.js, las mismas que valida el servidor.
-  const objetivo = (world, tipo) => objetivoPieza(world, me, tipo, giro);
+  function objetivo(world, tipo) {
+    const t = objetivoPieza(world, me, tipo, giro);
+    t.e = orientarForma(tipo, formas[tipo] || 0, tipo === 'rampa' ? t.dir : direccionDe(me.yaw));
+    return t;
+  }
 
   function limpiarFantasma() { if (fantasma) { scene.remove(fantasma); liberar(fantasma); fantasma = null; fantasmaKey = ''; } objetivoActual = null; }
 
   function actualizarFantasma(world, mouseDown) {
     if (!me.build || !puede()) { limpiarFantasma(); ponerMotivo(null); return; }
     const t = objetivo(world, me.build);
-    const k = `${t.key}:${t.dir}:${t.mat}`;
+    const k = `${t.key}:${t.dir}:${t.mat}:${t.e}`;
     if (k !== fantasmaKey) {
       limpiarFantasma();
       fantasma = makeStructMesh(t, true);
@@ -116,6 +122,7 @@ export function crearConstruccion({ scene, camera, me, getWorld, getMyId, sendMs
       fantasmaKey = k;
     }
     objetivoActual = t;
+    if (esperaSoltar) { if (mouseDown) mouseDown = false; else esperaSoltar = false; }
     // verde = encaja en la grilla (en el borde de otra pieza o en el piso) y alcanza el material; rojo = no
     const libre = !world.structs.has(t.key);
     const alcanza = (me.mats[me.mat] || 0) >= BUILD_COST;
@@ -139,9 +146,9 @@ export function crearConstruccion({ scene, camera, me, getWorld, getMyId, sendMs
   // La pieza aparece y ya se pisa sin esperar al servidor, que después la confirma (structAdd) o la rechaza (buildNo).
   function poner(world, t) {
     const n = ++nPieza;
-    sendMsg({ t: 'build', n, type: t.type, i: t.i, j: t.j, y: t.y, dir: t.dir, mat: t.mat });
+    sendMsg({ t: 'build', n, type: t.type, i: t.i, j: t.j, y: t.y, dir: t.dir, mat: t.mat, e: t.e });
     const max = MATERIALS[t.mat].hp;
-    const s = { key: t.key, type: t.type, i: t.i, j: t.j, y: t.y, dir: t.dir, mat: t.mat, e: 0, owner: getMyId(), hp: Math.ceil(max * HP_INICIAL), max, dano: 0, obra: OBRA[t.mat], crece: OBRA[t.mat] };
+    const s = { key: t.key, type: t.type, i: t.i, j: t.j, y: t.y, dir: t.dir, mat: t.mat, e: t.e, owner: getMyId(), hp: Math.ceil(max * HP_INICIAL), max, dano: 0, obra: OBRA[t.mat], crece: OBRA[t.mat] };
     world.addStruct(s);
     enViaje.set(n, { s, t: performance.now() });
     me.mats[t.mat] -= BUILD_COST;
@@ -209,12 +216,14 @@ export function crearConstruccion({ scene, camera, me, getWorld, getMyId, sendMs
       const h = rayoEdicion(s, o, d);
       if (h && h.dist < tope && (!mejor || h.dist < mejor.dist)) mejor = { ...h, s };
     }
-    if (!mejor) return;
-    const s = mejor.s;
+    // sin una pieza propia en la mira, en modo construcción se edita la que está por ponerse
+    const previa = !mejor && me.build && objetivoActual && !world.structs.has(objetivoActual.key) ? { d: direccionDe(me.yaw) } : null;
+    if (!mejor && !previa) return;
+    const s = previa ? objetivoActual : mejor.s;
     const grilla = grillaEdicion(s);
     scene.add(grilla);
     if (s.mesh) s.mesh.visible = false;
-    edit = { s, grilla, marcas: marcasIniciales(s), camino: [], pinta: null, hover: -1, valida: true, desde: performance.now() };
+    edit = { s, grilla, marcas: marcasIniciales(s), camino: [], pinta: null, hover: -1, valida: true, desde: performance.now(), previa };
     limpiarFantasma();
     sfx.click();
     me.onBuildChange?.();
@@ -230,6 +239,14 @@ export function crearConstruccion({ scene, camera, me, getWorld, getMyId, sendMs
   }
   function aplicarEdicion(e, dir) {
     const s = edit.s;
+    if (edit.previa) {
+      const rampa = s.type === 'rampa', cambio = e !== s.e || dir !== s.dir;
+      formas[s.type] = formaVista(s.type, e, rampa ? dir : edit.previa.d);
+      if (rampa && dir !== s.dir) giro = (dir - edit.previa.d + 4) % 4;
+      esperaSoltar = true;
+      if (cambio) sfx.click();
+      return;
+    }
     if (e !== (s.e || 0) || dir !== s.dir) {
       sendMsg({ t: 'edit', key: s.key, e, dir });
       s.ediciones = (s.ediciones || 0) + 1;
@@ -251,11 +268,12 @@ export function crearConstruccion({ scene, camera, me, getWorld, getMyId, sendMs
   }
   function restablecerEdicion() {
     if (!edit) return;
+    if (edit.previa) giro = 0;
     aplicarEdicion(0, edit.s.dir);
     terminarEdicion();
   }
   function actualizarEdicion(world, mouseDown) {
-    const s = world.structs.get(edit.s.key);
+    const s = edit.previa ? edit.s : world.structs.get(edit.s.key);
     if (!s || s !== edit.s || !puede()) { terminarEdicion(); return; }
     const b = cajaPieza(s);
     if (Math.hypot((b.x0 + b.x1) / 2 - me.pos.x, (b.z0 + b.z1) / 2 - me.pos.z) > ALCANCE_EDICION + 2) { terminarEdicion(); return; }
@@ -294,7 +312,7 @@ export function crearConstruccion({ scene, camera, me, getWorld, getMyId, sendMs
   // ---------- HUD: barra de piezas arriba del inventario y ayuda solo de construcción ----------
   function hud() {
     if (!ui.buildbar) return;
-    const piezas = TIPOS.map((t) => `<div class="pieza ${me.build === t && !edit ? 'active' : ''}" data-t="${t}">${ICONOS[t]}<span class="k">${teclaDe(ACCION_PIEZA[t]) || ''}</span><span class="n">${NOMBRES[t]}</span></div>`).join('');
+    const piezas = TIPOS.map((t) => `<div class="pieza ${me.build === t && (!edit || edit.previa) ? 'active' : ''} ${formas[t] ? 'forma' : ''}" data-t="${t}">${ICONOS[t]}<span class="k">${teclaDe(ACCION_PIEZA[t]) || ''}</span><span class="n">${NOMBRES[t]}</span></div>`).join('');
     const mat = `<div class="pmat" style="--c:${MATERIALS[me.mat].color}"><i></i><b>${me.mats[me.mat] || 0}</b><span>${MATERIALS[me.mat].name}</span></div>`;
     ui.buildbar.innerHTML = piezas + mat;
     ui.buildbar.classList.toggle('on', !!(me.build || edit));
@@ -305,7 +323,7 @@ export function crearConstruccion({ scene, camera, me, getWorld, getMyId, sendMs
       const que = { pared: 'Marcá las partes a sacar', piso: 'Marcá las partes a sacar', rampa: 'Arrastrá hacia donde sube', techo: 'Marcá las esquinas a levantar' }[edit.s.type];
       ayuda = `<span>${que}</span><span>${k('editar')} Confirmar</span><span>${k('cambiarMaterial')} Restablecer</span>`;
     } else if (me.build) {
-      ayuda = (motivo ? `<span class="no">${MOTIVOS[motivo]}</span>` : '') + `<span>${k('editar')} Editar</span>${me.build === 'rampa' ? `<span>${k('girar')} Girar</span>` : ''}<span>${k('cambiarMaterial')} Material</span><span>${k('modoConstruccion')} Salir</span>`;
+      ayuda = (motivo ? `<span class="no">${MOTIVOS[motivo]}</span>` : '') + (formas[me.build] ? '<span class="forma">Forma editada</span>' : '') + `<span>${k('editar')} Editar</span>${me.build === 'rampa' ? `<span>${k('girar')} Girar</span>` : ''}<span>${k('cambiarMaterial')} Material</span><span>${k('modoConstruccion')} Salir</span>`;
     }
     ui.buildhint.innerHTML = ayuda;
     ui.buildhint.classList.toggle('hidden', !ayuda);
@@ -325,7 +343,11 @@ export function crearConstruccion({ scene, camera, me, getWorld, getMyId, sendMs
 
   function cancelar() { enViaje.clear(); clic = false; terminarEdicion(); if (me.build) { me.build = null; limpiarFantasma(); } }
 
+  // Partida nueva: piezas enteras y rampa derecha.
+  function reiniciar() { cancelar(); formas = {}; giro = 0; esperaSoltar = false; }
+
   return {
+    reiniciar,
     clic: () => { clic = true; }, confirmar, rechazar: sacarDeViaje, descontarEnViaje, alEditar,
     accion, update, hud, contexto, cancelar, salir, autoMaterial, alAgregar, alCambiarVida,
     get editando() { return !!edit; },
