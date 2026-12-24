@@ -6,6 +6,9 @@ export const TOTALES = [0, 8, 12, 16, 20, 24];       // hasta cuántos corredore
 export const DIFICULTAD = { facil: 'Fácil', normal: 'Normal', dificil: 'Difícil' };
 export const TIEMPOS = { VUELO: 7000, LARGADA: 3200, CARGA: 14000, PAUSA: 3200, RESULTADOS: 7000, PODIO: 12000, ARRANCA: 12000 };
 export const ESTADOS_HZ = 12;
+// La Cola del Zorro: desde qué distancia se roba (el servidor da un poco más, por la demora), cuánto dura a salvo el que recién
+// la consiguió, y cuánto más lento corre
+export const COLA = { LEJOS: 2.1, MARGEN: 1.2, SALVO: 1.5, LENTO: 0.88 };
 
 /** Cuántos clasifican en cada ronda según cuántos arrancan. [15, 9, 5, 1] */
 export function planRondas(n) {

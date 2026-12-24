@@ -42,7 +42,7 @@ El segundo juego de la portada, en `/juegos/obstaculos/`. Hasta 24 corredores la
 ![Gran Tropezón: cuatro momentos de una partida](docs/obstaculos.jpg)
 
 - **Rondas:** 2, 3 o 4 según cuántos arrancan (con 24 pasan 15, 10, 6 y gana 1). Antes de cada una la cámara muestra el recorrido; después, los que quedan afuera caen por una trampa, y al final hay podio.
-- **Once recorridos.** Carreras: *Valle de los Molinos*, *La Puerta Equivocada*, *La Pochoclera*, *Cuesta de las Bochas*, *Noche de Neón* y la final *La Cumbre*, donde gana el primero que toca el pochoclo de oro. De aguantar: *La Calesita* y *La Merienda* (galletitas que se rompen al pisarlas), que también puede ser final, *El Memotest* (memorizar los dibujos del piso y pararse en el que piden) y *Paredón y Después* (paredes que empujan: hay que encontrar el hueco o saltar la parte baja). En *La Marea Dulce* se trepa mientras sube el caramelo, y al que lo toca lo deja afuera. Entre la primera ronda y la final siempre hay una que no es de correr. Cambian un poco en cada partida.
+- **Doce recorridos.** Carreras: *Valle de los Molinos*, *La Puerta Equivocada*, *La Pochoclera*, *Cuesta de las Bochas*, *Noche de Neón* y la final *La Cumbre*, donde gana el primero que toca el pochoclo de oro. De aguantar: *La Calesita* y *La Merienda* (galletitas que se rompen al pisarlas), que también puede ser final, *El Memotest* (memorizar los dibujos del piso y pararse en el que piden), *Paredón y Después* (paredes que empujan: hay que encontrar el hueco o saltar la parte baja) y *La Cola del Zorro* (hay menos colas que corredores: se roban agarrando y pasan los que terminan con una). En *La Marea Dulce* se trepa mientras sube el caramelo, y al que lo toca lo deja afuera. Entre la primera ronda y la final siempre hay una que no es de correr. Cambian un poco en cada partida.
 - **Controles:** WASD o flechas para correr, Espacio salta, Shift, F o clic se zambulle, E o clic derecho agarra a otro, 1 a 8 gestos, Enter chat. También anda con joystick y en el celular, parado o acostado.
 - **Movimiento:** si un salto queda corto, el corredor se agarra del borde y trepa; zambullirse cuesta abajo o en hielo lo hace resbalar de panza (llega a 12 m/s, corriendo son 7,6) y saltando se sale; dos que se chocan se pasan la velocidad, y una zambullida empuja al otro.
 - **Bots:** Fácil, Normal o Difícil cambia cuánto piensan cada paso y cuánto corren: los menos hábiles van hasta un 16 % más lento.
@@ -53,7 +53,7 @@ El segundo juego de la portada, en `/juegos/obstaculos/`. Hasta 24 corredores la
 ```bash
 node tools/obstaculos/movimiento.mjs  # hasta dónde salta, trepa, resbala y empuja (menos de 1 s)
 node tools/obstaculos/bots.mjs        # corren bots solos por cada recorrido: se puede terminar y cuánto tardan (acepta recorrido, semillas, bots y dificultad)
-node tools/obstaculos/rondas.mjs      # Memotest, Paredón y La Marea Dulce: reglas y una partida (~40 s)
+node tools/obstaculos/rondas.mjs      # Memotest, Paredón, La Cola del Zorro y La Marea Dulce (~1 min)
 node tools/obstaculos/servidor.mjs    # una partida entera contra el servidor de verdad (~1 min)
 node tools/obstaculos/navegador.mjs   # dos personas en el navegador, de la sala al podio (~1 min; CAPTURAS=carpeta)
 node tools/obstaculos/captura.mjs     # rehace la imagen de la portada

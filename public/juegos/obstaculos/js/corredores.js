@@ -15,7 +15,7 @@ import { leerModelos } from './mundo.js';
 import { traerModelo } from '/juegos/comun/cdn.js';
 
 const CLIPS = ['animaciones_caida', 'animaciones_bailes', 'animaciones_movimiento', 'animaciones_acciones'];
-const ARCHIVOS = ['personaje', 'cuerpos', 'ropa', 'skins', ...CLIPS];
+const ARCHIVOS = ['personaje', 'cuerpos', 'ropa', 'skins', 'cabezas', 'accesorios', ...CLIPS];   // sin cabezas ni accesorios hay trajes que quedan sin cabeza
 /** Gestos: lo que se elige con los números. [nombre, clip, es baile] */
 export const GESTOS = [['Saludo', 'Saludo'], ['Festejo', 'Victoria'], ['Palmas', 'Palmas', 1], ['Cumbia', 'Cumbia', 1], ['Robot', 'Robot', 1], ['Twist', 'Twist', 1], ['Disco', 'Disco', 1], ['Paso básico', 'Baile', 1]];
 
