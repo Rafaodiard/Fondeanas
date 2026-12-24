@@ -180,7 +180,7 @@ Se entra una sola vez, en la portada o en cualquier juego, y el usuario, los pav
 
 - **Amigos:** se agregan por nombre de usuario y el otro tiene que aceptar. En el panel *Amigos* se ve quién está conectado y en qué juego; **Unirme** entra a su sala e **Invitar** le manda un cartel.
 - **Pavos en los demás juegos:** 20 por jugar, 12 por cada persona que queda atrás y 2 por cada bot (hasta 10 de cada uno), y 100 por ganar (25 si eran solo bots). Hay un tope de 1.500 por día entre todos esos juegos. Se cambia en `PREMIOS_JUEGO`, en `public/js/tienda.js`.
-- **Código:** `public/cuenta/` (sesión, botón y panel) y `servidor/amigos.js`. Pruebas: `node tools/cuentas/amigos.mjs`, `node tools/cuentas/navegador.mjs` y `node tools/cuentas/juegos.mjs` (con dos cuentas en Gran Tropezón).
+- **Código:** `public/cuenta/` (sesión, botón y panel) y `servidor/amigos.js`. Pruebas: `node tools/cuentas/amigos.mjs`, `node tools/cuentas/navegador.mjs` y `node tools/cuentas/juegos.mjs` (con dos cuentas en Gran Tropezón y en Kartazo).
 
 ## Cuentas, tienda y skins
 
