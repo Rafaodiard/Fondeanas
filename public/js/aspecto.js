@@ -523,6 +523,12 @@ function materialPrenda(o, traje, colores) {
   return materialSkin(o.material, { deq: deqDe(o), ref: 0.72, piezas: T, ...ef });
 }
 
+// la luz de un accesorio también se multiplica por el color de cada vértice (COLOR_0), como el color de la ranura
+function luzPorVertice(m) {
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb;'); };
+  m.customProgramCacheKey = () => 'sf-luz-vertice';
+}
+
 // material de un accesorio / mochila / pico de skins.glb: color por nombre de material + efectos en el material A
 function materialAcc(base, clave, colores = {}, efectos = {}) {
   return cache(`acc:${clave}:${base.name}`, () => {
@@ -531,7 +537,7 @@ function materialAcc(base, clave, colores = {}, efectos = {}) {
     const enA = n === 'A' && (efectos.patron || efectos.brillo || efectos.acabado);
     const m = enA ? materialSkin(base, { ref: 0.8, patron: efectos.patron, brillo: efectos.brillo, acabado: efectos.acabado }) : base.clone();
     if (color) m.color.set(color);
-    if (n === 'Luz') { m.emissive = new THREE.Color(color || base.color); m.emissiveIntensity = 2.2; m.toneMapped = true; }
+    if (n === 'Luz') { m.emissive = new THREE.Color(color || base.color); m.emissiveIntensity = 2.2; m.toneMapped = true; if (m.vertexColors) luzPorVertice(m); }
     if (n === 'Vidrio') { m.roughness = 0.08; m.metalness = 0.6; m.envMapIntensity = 1.2; }
     if (n === 'Metal') { m.metalness = 0.95; m.roughness = Math.min(m.roughness, 0.35); }
     if (n === 'Ojo' && !color) m.color.set('#f4f4f0');
@@ -559,9 +565,9 @@ function inversaDe(hueso) {
   return inversas[hueso];
 }
 
-// copia un nodo de skins.glb con los materiales de la skin
+// copia un nodo de cabezas.glb o skins.glb con los materiales de la skin
 function clonarNodo(nombre, clave, colores, efectos) {
-  const src = ASSETS.skins?.getObjectByName(nombre);
+  const src = ASSETS.cabezas?.getObjectByName(nombre) || ASSETS.skins?.getObjectByName(nombre);   // las cabezas enteras, en su archivo
   if (!src) return null;
   const obj = src.clone(true);
   obj.traverse((o) => {
