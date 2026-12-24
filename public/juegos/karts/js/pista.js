@@ -50,7 +50,7 @@ class Corredor {
   constructor(def, puntos, cerrado, id) {
     this.id = id; this.cerrado = cerrado; this.blando = !!def.blando; // blando: frena como la banquina (atajo que pide un turbo)
     // puntos: [x, z, y, ancho]. 1) muestreo fino  2) cortes a distancia pareja
-    const P = puntos.map((p) => [p[0], p[1], p[2] ?? 0, p[3] ?? def.ancho ?? 13]);
+    const esc = def.escala ?? 1, P = puntos.map((p) => [p[0], p[1], (p[2] ?? 0) * esc, p[3] ?? def.ancho ?? 13]); // escala: cuánto se exageran las alturas
     const n = P.length, tramos = cerrado ? n : n - 1, fino = [];
     const en = (i) => {
       if (cerrado) return P[(i + n * 2) % n];
@@ -259,6 +259,7 @@ export class Pista {
   }
   /** Altura del piso en ese lugar, con las rampas. -Infinity en los huecos y fuera de los bordes abiertos. */
   piso(o) {
+    o.planeo = 0;
     if (o.f & F.HUECO) return -Infinity;
     if (o.abierto && o.lim > RADIO_KART) return -Infinity;
     let h = 0;
@@ -269,8 +270,15 @@ export class Pista {
       if (ds < 0 || ds > r.largo || Math.abs(o.d - r.d) > r.ancho / 2) continue;
       const t = ds / r.largo;
       h = Math.max(h, r.alto * t * t * (1.6 - 0.6 * t)); // arranca suave, para no frenar en seco
+      if (r.planeo) o.planeo = r.planeo; // al salir de esta rampa se abre el barrilete y se planea
     }
     return o.y + h;
+  }
+  /** Dónde se vuelve después de caerse: si era un hueco, del otro lado (si no, no habría envión para saltarlo). */
+  dondeVuelve(cor, s) {
+    const c = this.corredores[cor]; let hueco = false;
+    for (let q = 0; q < 85; q += c.paso) { const h = c.f[c.corte(s + q)] & F.HUECO; if (h) hueco = true; else if (hueco) return s + q + 5; else if (q > 35) break; }
+    return s;
   }
   /** Lugar de largada n (0 = primero). Dos filas en zigzag detrás de la meta. */
   grilla(n) { return this.eje.punto(this.sLargada - 6 - n * 3.4, (n % 2 ? 1 : -1) * Math.min(3.4, this.eje.w[0] * 0.5)); }
