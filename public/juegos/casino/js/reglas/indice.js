@@ -22,5 +22,12 @@ import rueda from './rueda.js';
 import globo from './globo.js';
 import baldosas from './baldosas.js';
 import mayormenor from './mayormenor.js';
+import vaca from './vaca.js';
+import gallina from './gallina.js';
+import pulpo from './pulpo.js';
+import tarot from './tarot.js';
+import parca from './parca.js';
+import constelacion from './constelacion.js';
 
-export const REGLAS = { ruleta, blackjack, tragamonedas, poker, dados, bacara, carpinchos, lluvia, rueda, globo, baldosas, mayormenor };
+export const REGLAS = { ruleta, blackjack, tragamonedas, poker, dados, bacara, carpinchos, lluvia, rueda, globo, baldosas, mayormenor,
+  vaca, gallina, pulpo, tarot, parca, constelacion };

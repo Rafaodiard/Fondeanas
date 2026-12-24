@@ -16,6 +16,8 @@ export const PISOS = [
   { n: 1, noche: 1, nombre: 'Salón Clásico', lema: 'Los de siempre: ruleta, cartas y dados.' },
   { n: 2, noche: 2, nombre: 'La Kermés', lema: 'Juegos de feria: carpinchos, clavos y una rueda gigante.' },
   { n: 3, noche: 4, nombre: 'Sala de los Nervios', lema: 'Acá siempre se puede seguir un poco más. Ese es el problema.' },
+  { n: 4, noche: 6, nombre: 'El Zoológico', lema: 'Los animales no hacen caso. Por eso se apuesta.' },
+  { n: 5, noche: 8, nombre: 'La Terraza', lema: 'Bajo las estrellas juega gente que no se ve en los otros pisos.' },
 ];
 export const JUEGOS = [
   { id: 'ruleta', piso: 1, nombre: 'Ruleta', lema: 'Un número, un color o una docena.' },
@@ -30,6 +32,12 @@ export const JUEGOS = [
   { id: 'globo', piso: 3, nombre: 'El globo', lema: 'Cobrá antes de que explote.' },
   { id: 'baldosas', piso: 3, nombre: 'Baldosas flojas', lema: 'Cada paso paga más, hasta que pisás mal.' },
   { id: 'mayormenor', piso: 3, nombre: 'Mayor o menor', lema: '¿La próxima carta es más alta o más baja?' },
+  { id: 'vaca', piso: 4, nombre: 'La vaca loca', lema: 'Pasea, pasea, y en algún pastito…' },
+  { id: 'gallina', piso: 4, nombre: 'La gallina en la ruta', lema: 'Diez carriles. Nadie te obliga a cruzarlos todos.' },
+  { id: 'pulpo', piso: 4, nombre: 'El pulpo', lema: 'Piedra, papel o tijera contra ocho brazos.' },
+  { id: 'tarot', piso: 5, nombre: 'Cartas del destino', lema: 'Tres cartas que multiplican todo, o lo borran.' },
+  { id: 'parca', piso: 5, nombre: 'Los dados de la Parca', lema: 'Ella elige primero. Pensá bien la respuesta.' },
+  { id: 'constelacion', piso: 5, nombre: 'Constelaciones', lema: 'Elegí cinco estrellas y mirá cuáles se encienden.' },
 ];
 export const juegoDe = (id) => JUEGOS.find((j) => j.id === id) || null;
 

@@ -247,7 +247,7 @@ red.en('plata', (m) => {
     if (m.neto) novedad(h('b', { style: { '--c': j.color } }, j.nombre), ` ${m.neto > 0 ? 'ganó' : 'perdió'} ${plata(Math.abs(m.neto))} en ${juegoDe(m.juego).nombre}`);
   }
   contarPlata(); verHud(); mesa?.actualizar(); guardar();
-  if (E.plata >= E.objetivo && !avisoObjetivo) { avisoObjetivo = true; sonido.tocar('objetivo'); avisar(sala.jugadores.length > 1 ? '¡Llegaron al objetivo! Pueden volver a casa o arriesgar un poco más.' : '¡Llegaste al objetivo! Podés volver a casa o arriesgar un poco más.', 5000); }
+  if (E.plata >= E.objetivo && !avisoObjetivo) { avisoObjetivo = true; sonido.tocar('objetivo'); avisar(sala.jugadores.length > 1 ? '¡Llegaron al objetivo! Pueden volver a casa o arriesgar un poco más.' : '¡Llegaste al objetivo! Podés volver a casa o arriesgar un poco más.', 3600); }
 });
 red.en('voto', (m) => { if (!E) return; Object.assign(E, { votos: m.ids, hasta: m.hasta, yendo: m.yendo }); verHud(); if (m.ids.length && !m.ids.includes(yo) && E.fase === 'casino') avisar(m.hasta ? 'La mayoría quiere volver a casa: se van en 20 segundos.' : `${persona(m.ids.at(-1))?.nombre} quiere volver a casa.`); });
 red.en('ronda', (m) => mesa?.recibir(m));

@@ -70,6 +70,44 @@ export function crearMesa({ juego, red, estado, alGanar, alOcupar }) {
       return o;
     },
 
+    /** Para apostar en varios lugares a la vez (ruleta, vaca): `lugares` es un Map id → botón. Tocar pone una ficha y el botón
+     *  derecho la saca. alJugar({ id: monto }) devuelve true si se jugó. Devuelve { ver, alTocar(id), alSacar(id) }. */
+    fichasSueltas({ boton, lugares, alJugar }) {
+      let fichas = {}, repetir = null, valor = 0, trabada = false;
+      const total = () => Object.values(fichas).reduce((a, b) => a + b, 0);
+      const elegir = h('div.fichas.elige'), cuanto = h('output.monto', { 'aria-label': 'Apuesta' }), jugar = h('button.principal', { type: 'button', onclick: empezar }, boton);
+      const borrar = h('button.chico', { type: 'button', onclick: () => { fichas = {}; ver(); } }, 'Borrar');
+      const otra = h('button.chico', { type: 'button', onclick: () => { fichas = { ...repetir }; sonido.tocar('ficha'); if (total() > mesa.maximo) { fichas = {}; mesa.decir('No alcanza la plata para repetir esa apuesta.', 'pierde'); } ver(); } }, 'Repetir');
+      function ver() {
+        if (!trabada && total() > mesa.maximo) fichas = {};
+        const l = fichasPara(mesa.plata);
+        if (!l.includes(valor)) valor = l[0];
+        elegir.replaceChildren(...l.map((n) => h('button.bficha', { type: 'button', 'aria-pressed': String(n === valor), 'aria-label': `Usar fichas de ${plata(n)}`, disabled: trabada, onclick: () => { valor = n; ver(); } }, ficha(n))));
+        for (const [id, b] of lugares) { b.querySelector('.puesta')?.remove(); if (fichas[id]) b.append(ficha(fichas[id], '.puesta')); b.disabled = trabada; }
+        cuanto.textContent = plata(total());
+        jugar.disabled = trabada || !total(); borrar.disabled = trabada || !total(); otra.disabled = trabada || !repetir;
+      }
+      async function empezar() {
+        const puestas = { ...fichas };
+        trabada = true; ver();
+        if (await alJugar(puestas)) repetir = puestas;
+        fichas = {}; trabada = false; ver();
+      }
+      mesa.alPlata = () => { if (!trabada) ver(); };
+      pie.append(h('div.barra', {}, h('div.apuesta', {}, h('span', {}, 'Apuesta'), cuanto), elegir, h('div.ajustes', {}, borrar, otra), jugar));
+      return {
+        ver,
+        alTocar(id) {
+          if (trabada) return;
+          const n = Math.min(valor, mesa.maximo - total());
+          if (n <= 0) { mesa.decir('No queda plata para poner más fichas.', 'pierde'); return; }
+          fichas[id] = (fichas[id] || 0) + n;
+          sonido.tocar('ficha'); mesa.decir(''); ver();
+        },
+        alSacar(id) { if (!trabada && fichas[id]) { delete fichas[id]; ver(); } },
+      };
+    },
+
     /** La barra de apuesta de una sola cantidad. Devuelve { el, trabar(si), monto }. */
     barra({ boton = 'Jugar', alJugar, extra = null }) {
       const cuanto = h('output.monto', { 'aria-label': 'Apuesta' });

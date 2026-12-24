@@ -6,6 +6,8 @@
 import { valor } from '../../public/juegos/casino/js/reglas/cartas.js';
 import { CRECE } from '../../public/juegos/casino/js/reglas/globo.js';
 import { chance } from '../../public/juegos/casino/js/reglas/mayormenor.js';
+import { DADOS, gana } from '../../public/juegos/casino/js/reglas/parca.js';
+import { CARTAS } from '../../public/juegos/casino/js/reglas/tarot.js';
 
 const lado = (l) => () => ({ monto: 100, lado: l });
 export const ESTRATEGIAS = {
@@ -34,4 +36,12 @@ export const ESTRATEGIAS = {
   globo: Object.fromEntries([1.3, 2, 10].map((x) => [`cobra en ${x}`, { n: 500000, sigue: () => ['cobrar'], ahora: () => Math.log(x) / CRECE + 0.01 }])),
   baldosas: { '3 pasos, 3 flojas': { op: lado(3), sigue: (v) => (v.pisadas.length < 3 ? ['pisar', { i: v.pisadas.length * 7 }] : ['cobrar']) }, '2 pasos, 10 flojas': { op: lado(10), sigue: (v) => (v.pisadas.length < 2 ? ['pisar', { i: v.pisadas.length * 7 }] : ['cobrar']) } },
   mayormenor: { 'dos aciertos': { sigue: (v) => { const c = v.cartas.at(-1); return [v.aciertos >= 2 ? 'cobrar' : chance(c, 'mayor') >= chance(c, 'menor') ? 'mayor' : 'menor']; } } },
+  vaca: { 'un pastito': { op: () => ({ fichas: { 14: 100 } }), n: 1500000 } },
+  gallina: Object.fromEntries([2, 6, 10].map((n) => [`${n} carriles`, { n: 500000, sigue: (v) => [v.n < n ? 'cruzar' : 'cobrar'] }])),
+  pulpo: { 'una mano': { sigue: (v) => [v.n ? 'cobrar' : 'papel'] }, 'cuatro manos': { n: 600000, sigue: (v) => [v.n >= 4 ? 'cobrar' : 'piedra'] } },
+  tarot: { 'una carta': { sigue: (v) => (v.vueltas.length ? ['cobrar'] : ['vuelta', { i: 4 }]) }, 'siempre las tres': { n: 600000, rango: [55, 90], sigue: (v) => ['vuelta', { i: v.vueltas.length }] },
+    // sigue mientras lo que queda boca abajo, en promedio, convenga
+    pensando: { n: 600000, rango: [92, 104], sigue(v) { const q = CARTAS.filter((_, i) => !v.vueltas.some(([, c]) => c === i)), m = q.reduce((s, c) => s + c.x, 0) / q.length; return v.vueltas.length && m <= 1 ? ['cobrar'] : ['vuelta', { i: v.vueltas.length }]; } } },
+  parca: { bien: { sigue: (v) => ['elegir', { i: DADOS.map((_, i) => i).filter((i) => i !== v.suyo).sort((a, b) => gana(b, v.suyo) - gana(a, v.suyo))[0] }] }, 'cualquiera': { rango: [55, 90], sigue: (v) => ['elegir', { i: (v.suyo + 2) % 4 }] } },
+  constelacion: { cinco: { op: () => ({ monto: 100, lado: [1, 5, 9, 22, 30] }), n: 1500000 } },
 };

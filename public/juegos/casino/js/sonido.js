@@ -45,6 +45,11 @@ const SONIDOS = {
   trote() { soplo(0, 0.04, { f: 260, q: 2, v: 0.28 }); },
   largada() { nota(392, 0, 0.12, { tipo: 'square', v: 0.05 }); nota(523, 0.13, 0.12, { tipo: 'square', v: 0.05 }); nota(784, 0.26, 0.3, { tipo: 'square', v: 0.05 }); },
   clavo() { nota(1200 + Math.random() * 900, 0, 0.05, { v: 0.07 }); },
+  mu() { nota(150, 0, 0.9, { tipo: 'sawtooth', v: 0.1, hasta: 105 }); nota(302, 0.03, 0.8, { v: 0.05, hasta: 212 }); },
+  plop() { nota(420, 0, 0.12, { tipo: 'sine', v: 0.25, hasta: 110 }); },
+  coco() { nota(900, 0, 0.05, { tipo: 'square', v: 0.04, hasta: 700 }); nota(1000, 0.08, 0.09, { tipo: 'square', v: 0.045, hasta: 620 }); },
+  bocina() { nota(392, 0, 0.45, { tipo: 'square', v: 0.07 }); nota(494, 0, 0.45, { tipo: 'square', v: 0.07 }); },
+  campana() { [220, 441, 607].forEach((f, i) => nota(f, 0, 1.6 - i * 0.4, { tipo: 'sine', v: 0.14 / (i + 1) })); },
   piedra() { soplo(0, 0.06, { f: 700, q: 2, v: 0.3 }); nota(620, 0.02, 0.1, { v: 0.08, hasta: 800 }); },
   sube() { nota(500, 0, 0.09, { v: 0.09, hasta: 760 }); },
 };
