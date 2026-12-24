@@ -19,6 +19,8 @@ export const MOV = {
   PENDIENTE: 0.68,                                         // normal.y mínima para que sea piso (47°)
   PEGA: 4.2,                                               // velocidad hacia abajo que lo mantiene pegado a las bajadas
   MIEL: 0.45,
+  TREPA: 0.34, TREPA_MIN: 0.32, TREPA_MAX: 1.6,            // s que tarda en subirse a un borde, y desde y hasta qué alto (m) llega
+  RESBALA_MIN: 5, RESBALA_MAX: 17,                         // m/s: zambullirse cuesta abajo o en hielo sigue de panza mientras va rápido
 };
 const ESFERAS = [0.42, 0.85, 1.28];                        // altura de las tres esferas que hacen de cápsula
 const CELDA = 6;
@@ -208,16 +210,16 @@ function anotar(M, c, s) {
 }
 
 // ---------- corredor ----------
-export const PIE = 0, ZAMBULLIDA = 1, GOLPEADO = 2, LEVANTA = 3, APLASTADO = 4;
+export const PIE = 0, ZAMBULLIDA = 1, GOLPEADO = 2, LEVANTA = 3, APLASTADO = 4, TREPA = 5;
 export function crearCorredor(x = 0, y = 0, z = 0, rumbo = 0) {
   return {
     x, y, z, vx: 0, vy: 0, vz: 0, rumbo, modo: PIE, tModo: 0, piso: false, suelo: -1, sueloIdx: -1, tAire: 0, tSalto: 9, tZamb: 9, subiendo: false,
     inmune: 0, espera: 0, freno: 1, hielo: false, miel: false, ev: [], giraX: 0, giraZ: 1,
-    svx: 0, svy: 0, svz: 0, cx: 0, cz: 0,
+    svx: 0, svy: 0, svz: 0, cx: 0, cz: 0, nsx: 0, nsy: 1, nsz: 0, trH: 0, trX: 0, trZ: 0, trS: 0, resbala: false,
   };
 }
 export function reaparecer(j, x, y, z, rumbo = 0) {
-  Object.assign(j, { x, y, z, vx: 0, vy: 0, vz: 0, rumbo, modo: PIE, tModo: 0, piso: false, suelo: -1, tAire: 0, tSalto: 9, tZamb: 9, subiendo: false, inmune: 1, espera: 0 });
+  Object.assign(j, { x, y, z, vx: 0, vy: 0, vz: 0, rumbo, modo: PIE, tModo: 0, piso: false, suelo: -1, tAire: 0, tSalto: 9, tZamb: 9, subiendo: false, inmune: 1, espera: 0, resbala: false });
 }
 export function golpear(j, vx, vy, vz) {
   j.modo = GOLPEADO; j.tModo = 0; j.piso = false; j.subiendo = false;
@@ -285,6 +287,24 @@ function velocidadEn(c, s) {
   if (k) { const R = c.R; ux += R[0] * k[0] + R[2] * k[1]; uy += R[3] * k[0] + R[5] * k[1]; uz += R[6] * k[0] + R[8] * k[1]; }
 }
 
+/**
+ * Dos corredores que se tocan: se separan y se pasan la velocidad, así el que viene lanzado empuja al que está quieto y el
+ * que se zambulle contra otro lo hace saltar. Cada uno calcula solo lo suyo. (ox, oy, oz) y (ovx, ovz): lugar y velocidad del otro.
+ */
+export function empujar(j, ox, oy, oz, ovx, ovz, oModo = PIE) {
+  const x = j.x - ox, z = j.z - oz, d = Math.hypot(x, z);
+  if (d > 0.84 || Math.abs(j.y - oy) > 1.3 || j.modo === TREPA || j.modo === APLASTADO) return 0;
+  const ax = d > 0.01 ? x / d : 1, az = d > 0.01 ? z / d : 0, f = (0.84 - d) * 0.24;
+  j.x += ax * f; j.z += az * f;
+  const v = (ovx - j.vx) * ax + (ovz - j.vz) * az;            // a qué velocidad se vienen encima
+  if (v < 2.4 || j.modo === GOLPEADO) return 0;
+  const fuerte = oModo === ZAMBULLIDA && v > 5, k = Math.min(9, v * (fuerte ? 0.95 : 0.55));
+  j.vx += ax * k; j.vz += az * k;
+  if (fuerte && j.inmune <= 0) { j.vy = Math.max(j.vy, 3.4); j.piso = false; j.cx = j.cz = 0; j.saltado = true; j.inmune = 0.4; }
+  j.ev.push('choca', Math.min(1, v / 11));
+  return v;
+}
+
 const _cerca = [];
 export function cercanas(M, x, z) {
   _cerca.length = 0;
@@ -302,10 +322,29 @@ export function mover(M, j, ent, t, dt) {
   j.tZamb = ent.zambulle ? 0 : j.tZamb + dt;
   j.tAire = j.piso ? 0 : j.tAire + dt;
 
+  // subiéndose a un borde: va derecho a su lugar, sin chocar con nada
+  if (j.modo === TREPA) {
+    const s = M.partes[j.trS], c = M.cuerpos[s.c], k0 = Math.min(1, (j.tModo - dt) / MOV.TREPA), k1 = Math.min(1, j.tModo / MOV.TREPA);
+    const sube = (k) => suave(Math.min(1, k / 0.72)), va = (k) => suave(Math.max(0, (k - 0.45) / 0.55));
+    ponerCuerpo(M, s.c, t); tx = j.x; ty = j.y; tz = j.z; velocidadEn(c, s);
+    j.y += j.trH * (sube(k1) - sube(k0)) + uy * dt; j.x += j.trX * (va(k1) - va(k0)) + ux * dt; j.z += j.trZ * (va(k1) - va(k0)) + uz * dt;
+    j.vx = ux + j.trX * 3; j.vz = uz + j.trZ * 3; j.vy = uy; j.cx = ux; j.cz = uz;
+    if (k1 >= 1 || !c.hay) { j.modo = PIE; j.tModo = 0; j.vy = 0; j.tAire = 0; j.saltado = false; }
+    return j;
+  }
   // cambios de modo
   if (j.modo === APLASTADO) { if (j.tModo > 1.1) { j.modo = LEVANTA; j.tModo = 0; j.inmune = MOV.INMUNE; } else { j.vx = j.vz = 0; } }
   if (j.modo === GOLPEADO && ((j.piso && j.tModo > MOV.GOLPE_MIN && Math.hypot(j.vx - j.svx, j.vz - j.svz) < 3.4) || j.tModo > MOV.GOLPE_MAX)) { j.modo = LEVANTA; j.tModo = 0; j.inmune = MOV.INMUNE + MOV.LEVANTA; }
-  if (j.modo === ZAMBULLIDA && j.piso && j.tModo > MOV.ZAMB_MIN) { j.modo = LEVANTA; j.tModo = 0.14; j.espera = MOV.ZAMB_ESPERA; }
+  const venia = j.resbala; j.resbala = false;
+  if (j.modo === ZAMBULLIDA && j.piso) {
+    // de panza cuesta abajo o en el hielo: el peso lo sigue llevando, y saltando se sale
+    const vx = j.vx - j.svx, vz = j.vz - j.svz, v = Math.hypot(vx, vz), baja = j.nsy < 0.985 && vx * j.nsx + vz * j.nsz > 0;
+    if ((baja || j.hielo) && v > MOV.RESBALA_MIN) {
+      j.resbala = true;
+      if (j.tSalto < MOV.MEMORIA) { j.modo = PIE; j.tModo = 0; j.saltado = false; j.resbala = false; } else if (!venia) j.ev.push('resbala');
+    }
+  }
+  if (j.modo === ZAMBULLIDA && j.piso && !j.resbala && j.tModo > MOV.ZAMB_MIN) { j.modo = LEVANTA; j.tModo = 0.14; j.espera = MOV.ZAMB_ESPERA; }
   if (j.modo === LEVANTA && j.tModo > MOV.LEVANTA) { j.modo = PIE; j.tModo = 0; }
 
   const mando = j.modo === PIE ? 1 : j.modo === LEVANTA ? 0.35 : 0;
@@ -328,6 +367,11 @@ export function mover(M, j, ent, t, dt) {
     if (!j.piso && va > MOV.VEL && rx * qx + rz * qz > 0) a *= 0.35;
     const m = Math.min(1, (a * dt) / (d || 1));
     rx += dx * m; rz += dz * m;
+  } else if (j.resbala) {
+    // el peso cuesta abajo, un poco de roce, y se dobla de a poco para donde se apunta
+    rx += j.nsx * j.nsy * MOV.G * 1.05 * dt; rz += j.nsz * j.nsy * MOV.G * 1.05 * dt;
+    const v = Math.hypot(rx, rz), q = Math.min(MOV.RESBALA_MAX, Math.max(0, v - (j.hielo ? 1.2 : 3.2) * dt));
+    if (v > 0.1) { const lx = -rz / v, lz = rx / v, g = (ent.x * lx + ent.z * lz) * k * 1.5 * dt; rx = (rx / v + lx * g) * q; rz = (rz / v + lz * g) * q; j.rumbo = Math.atan2(-rx, -rz); }
   } else if (j.piso) {
     const v = Math.hypot(rx, rz), a = (j.modo === ZAMBULLIDA ? MOV.ZAMB_ROCE : 13) * (j.hielo ? 0.12 : 1), m = v > 0 ? Math.max(0, v - a * dt) / v : 0;
     rx *= m; rz *= m;
@@ -422,13 +466,14 @@ export function mover(M, j, ent, t, dt) {
           j.y += prof / ny;
           const caia = j.vy - uy;
           if (!piso && !antes && caia < -3) j.ev.push('piso', Math.min(1, -caia / 20));
-          piso = true; j.suelo = s.c; j.sueloIdx = s.idx;
+          piso = true; j.nsx = nx; j.nsy = ny; j.nsz = nz; j.suelo = s.c; j.sueloIdx = s.idx;
           j.svx = ux; j.svy = uy; j.svz = uz;
           if (v.hielo) j.hielo = true;
           if (v.miel) j.miel = true;
           if (c.cae !== undefined && !M.caidas.has(s.c)) j.ev.push('pisa', s.c);
           if (j.vy < uy) j.vy = uy;
         } else {
+          if (!antes && !piso && Math.abs(ny) < 0.35 && j.vy < 4.5 && (j.modo === PIE || j.modo === ZAMBULLIDA) && c.cae === undefined && !c.puerta && !v.golpe && !v.aplasta && trepar(M, j, ent, s, t)) return j;
           j.x += nx * prof; j.y += ny * prof; j.z += nz * prof;
           if (choca > 0) { j.vx += nx * choca; j.vy += ny * choca; j.vz += nz * choca; }
           if (ny < -0.5) { arriba = Math.min(arriba, uy); j.subiendo = false; }
@@ -443,6 +488,21 @@ export function mover(M, j, ent, t, dt) {
   if (piso) { j.saltado = false; j.subiendo = false; j.cx = j.svx; j.cz = j.svz; } else if (antes && vyAntes < 0) { j.vy = Math.max(j.vy, j.svy); j.cx = j.svx; j.cz = j.svz; j.svx = j.svy = j.svz = 0; } // se cayó de un borde: arranca sin velocidad hacia abajo
   if (abajo && arriba < -0.5) j.y = Math.max(j.y - 0.05, M.vacio);
   return j;
+}
+
+// ¿Se puede agarrar del borde de lo que está tocando? Tiene que ir para ese lado y haber piso arriba, a su alcance
+function trepar(M, j, ent, s, t) {
+  const h = Math.hypot(nx, nz), ax = -nx / h, az = -nz / h, quiere = j.modo === ZAMBULLIDA ? j.vx * ax + j.vz * az > -1 : ent.x * ax + ent.z * az > 0.35;
+  if (!quiere) return false;
+  const x = j.x + ax * 0.85, z = j.z + az * 0.85, top = pisoDebajo(M, x, j.y + MOV.TREPA_MAX + 0.35, z, t, MOV.TREPA_MAX + 0.35), sube = top - j.y;
+  if (!(sube > MOV.TREPA_MIN && sube < MOV.TREPA_MAX)) return false;
+  const px = nx, py = ny, pz = nz, pr = prof, libre = !choca(M, x, top + 1, z, 0.36, t);
+  nx = px; ny = py; nz = pz; prof = pr;
+  if (!libre) return false;
+  j.modo = TREPA; j.tModo = 0; j.trH = sube + 0.02; j.trX = ax * 0.85; j.trZ = az * 0.85; j.trS = s.idx; j.vx = j.vy = j.vz = 0; j.piso = false; j.subiendo = false;
+  j.rumbo = Math.atan2(-ax, -az);
+  j.ev.push('trepa');
+  return true;
 }
 
 /** Lo que hay debajo de un punto: altura del piso (o -Infinity). Para la sombra, los bots y dónde reaparecer. */
