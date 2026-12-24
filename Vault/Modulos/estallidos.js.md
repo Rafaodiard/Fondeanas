@@ -4,7 +4,7 @@ Volver a [[Inicio]] · motor en [[particulas.js]] · lo junta [[efectos.js]] en 
 
 Archivo: `public/js/estallidos.js` (solo cliente, 2026-12-23). Catálogo de efectos sueltos de Fortnine: qué partículas tira cada cosa que pasa. Se miran uno por uno en [[efectos.html]].
 
-- `E`: la tabla de estilos (humo, fuego, chispa, astilla, vidrio…). `cant(n)` achica la cantidad en *Efectos visuales: Bajos*.
+- `E`: la tabla de estilos (humo, fuego, chispa, astilla, vidrio…). Se exporta: [[Kartazo]] usa los mismos. `cant(n)` achica la cantidad en *Efectos visuales: Bajos*.
 - Las explosiones van por capas con centésimas de diferencia: destello de 2 o 3 cuadros, onda, fuego que frena, chispas, humo y mancha en el piso.
 
 | Función | Cuándo (casi todas desde [[main.js]]) | Qué se ve |
