@@ -8,6 +8,7 @@ import { Solidos, STEP } from './colision.js';
 import { superficie, DEBAJO } from './construccion.js';
 import { SEA_LEVEL } from './world.js';
 import { GRID } from './items.js';
+import { tapado } from './lanzables.js';
 
 export const LOOT_RADIO = 0.4;  // medio ancho del objeto (un arma girando mide casi un metro)
 export const LOOT_ALTO = 0.95;  // hasta dónde llega el objeto sobre su piso (centro a 0,5 + vaivén + medio modelo)
@@ -160,4 +161,15 @@ export function acomodarLoot(world, it, rad = LOOT_RADIO, desde = it.y) {
   world.collide(p, rad, LOOT_ALTO);
   p.y = enAgua(pisoLoot(world, p.x, p.z, p.y + 0.05), desde);
   return { x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2) };
+}
+
+// ¿Alguien parado en `pos` llega con la mano a lo que está apoyado en `at` (cofre, arma del piso, suministro)? No, si en el
+// medio hay una pared, un vidrio, una puerta cerrada, un piso o una construcción. Se prueba desde los ojos y desde el pecho
+// hasta la tapa y el medio: un mueble bajo o el borde de un escalón no molestan. Lo usan el cliente (para no ofrecerlo) y
+// el servidor (para no darlo).
+export function alAlcance(world, pos, at) {
+  for (const h of [1.5, 0.95]) for (const k of [0.75, 0.4]) {
+    if (!tapado(world, { x: pos.x, y: pos.y + h, z: pos.z }, { x: at.x, y: at.y + k, z: at.z }, true)) return true;
+  }
+  return false;
 }

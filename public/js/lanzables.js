@@ -125,12 +125,12 @@ export function cruce(world, a, b, R = 0, vidrio = true, circulos = world.circle
 const cercanos = (world, p, m) => world.circles.filter((c) => Math.abs(c.x - p.x) < m && Math.abs(c.z - p.z) < m);
 
 /** ¿Hay algo macizo entre a y b? Lo usan las explosiones: una pared cubre, un vidrio no. */
-export function tapado(world, a, b) {
+export function tapado(world, a, b, vidrio = false) {
   const L = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), n = Math.max(1, Math.ceil(L / 0.3)), circulos = cercanos(world, a, L + 7);
   let p = a;
   for (let i = 1; i <= n; i++) {
     const k = i / n, q = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k };
-    if (cruce(world, p, q, 0, false, circulos)) return true;
+    if (cruce(world, p, q, 0, vidrio, circulos)) return true;
     p = q;
   }
   return false;

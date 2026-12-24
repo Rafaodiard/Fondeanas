@@ -269,7 +269,7 @@ Una isla fija de 1200 × 1200 m, la misma en todas las partidas, con todas las e
 | **Altoplaza** (centro) | Ciudad con edificios de varios pisos, locales con toldo, plaza con fuente y veredas |
 | **Villa Cardo** (oeste) | Barrio de casas con jardín, cercas y cobertizos |
 | **Puerto Bruma** (sur) | Malecón, galpones, contenedores, grúa, muelles, botes y faro |
-| **Granja Los Álamos** (este) | Granero con altillo, silos, molino, tanque de agua y campos sembrados |
+| **Granja Los Álamos** (este) | Granero con altillo, silos a los que se sube por la escalera, tractor, molino, tanque de agua y campos sembrados |
 | **Médanos** (este, desierto) | Casas de adobe con terraza y mercado |
 | **Parque Remolino** (sureste) | Rueda de la fortuna, calesita, montaña rusa y kioscos |
 | **Palafitos** (suroeste) | Casas sobre pilotes en la ciénaga, unidas por pasarelas |
@@ -311,6 +311,7 @@ Para recorrer la isla sin jugar, con el servidor levantado abrí http://localhos
 
 ## Mecánicas
 
+- **Nada se agarra a través de una pared.** Los cofres y las armas del piso solo se ofrecen (y el servidor solo los da) si no hay una pared, un vidrio, una puerta cerrada o un piso en el medio. Prueba: `node tools/loot/alcance.mjs`.
 - **Bus volador.** El bus es un colectivo de línea retro de dos tonos con ala alta sobre el techo, dos motores con hélices que giran, cola en cruz, portaequipajes con valijas, cartel de destino iluminado, baliza que destella y reflejos en el cromo y los vidrios.
 - **Caída libre con control.** Yendo adelante con la mirada al horizonte se **planea**: cae lento (24 m/s) y llega lejos (unos 200 m desde el bus). Mirando abajo se va en **picada**: cae rápido (72 m/s) pero casi no avanza. En el medio se mezcla de a poco, y al doblar el cuerpo se ladea hacia la curva.
 - **Paracaídas.** Se abre y se cierra con la tecla de saltar mientras estés a más de **80 m** del piso (o del agua). Si bajás de esa altura se abre solo y ya no se puede cerrar. Abierto avanza más rápido con adelante (21 m/s), frena con atrás (y cae más despacio) y se mueve de costado con A/D; tirar de un freno baja ese lado de la vela y el cuerpo se inclina. Sale arrugado y se infla al abrirse, y al tocar el piso el personaje amortigua con las rodillas.
