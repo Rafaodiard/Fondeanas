@@ -95,6 +95,8 @@ El juego de casino de la portada, en `/juegos/casino/`. Cada noche se va al casi
 - **Noches:** se arranca con $1.000 y un objetivo de $1.150, que sube cada noche (y siempre pide ganar al menos un 10 % sobre lo que llevás). Al llegar podés volver a casa o seguir arriesgando; si bajás del objetivo, hay que volver a alcanzarlo. Desde la segunda noche hay un *juego de la noche* que paga un 10 % más.
 - **Pisos:** con el correr de las noches se abren pisos. Cada uno tiene los juegos de los anteriores y suma los suyos.
 - **Piso 1, Salón Clásico:** ruleta, blackjack, tragamonedas, video póker, dados y punto y banca, con las reglas y los pagos de siempre.
+- **Piso 2, La Kermés (noche 2):** carrera de carpinchos, lluvia de fichas y rueda de la fortuna.
+- **Piso 3, Sala de los Nervios (noche 4):** el globo (cobrar antes de que explote), baldosas flojas y mayor o menor.
 - **De a varios:** cada uno juega en la mesa que quiere y se ve quién ganó o perdió. Para volver a casa tienen que querer todos; si quiere la mayoría, los demás tienen 20 segundos para terminar. Quien arma la sala puede poner un tope por apuesta (toda la plata, la mitad o un cuarto).
 - **Seguir después:** la partida queda guardada en el navegador y en el menú aparece **Seguir**.
 - **Cómo funciona:** los sorteos y la plata los lleva el servidor (`servidor/juegos/casino.js`, con el azar de `crypto`); el navegador solo recibe lo que se puede ver. No usa 3D ni modelos: anda en cualquier compu y en el celular.

@@ -4,6 +4,8 @@
 //   ahora(r)               la hora que ve el juego en esa acción (los que dependen del tiempo)
 //   rango                  [mínimo, máximo] de lo que puede devolver en promedio, en %
 import { valor } from '../../public/juegos/casino/js/reglas/cartas.js';
+import { CRECE } from '../../public/juegos/casino/js/reglas/globo.js';
+import { chance } from '../../public/juegos/casino/js/reglas/mayormenor.js';
 
 const lado = (l) => () => ({ monto: 100, lado: l });
 export const ESTRATEGIAS = {
@@ -26,4 +28,10 @@ export const ESTRATEGIAS = {
   } } },
   dados: { pase: { op: lado('pase'), sigue: () => ['tirar'] }, nopase: { op: lado('nopase'), sigue: () => ['tirar'] } },
   bacara: { punto: { op: lado('punto') }, banca: { op: lado('banca') }, empate: { op: lado('empate'), rango: [83, 103] } },
+  carpinchos: { favorito: { op: lado(0) }, sorpresa: { op: lado(5), n: 1000000 } },
+  lluvia: { tranquila: { op: lado('tranquila') }, arriesgada: { op: lado('arriesgada'), n: 1500000 } },
+  rueda: { sol: { op: lado(0) }, corona: { op: lado(4), n: 1000000 } },
+  globo: Object.fromEntries([1.3, 2, 10].map((x) => [`cobra en ${x}`, { n: 500000, sigue: () => ['cobrar'], ahora: () => Math.log(x) / CRECE + 0.01 }])),
+  baldosas: { '3 pasos, 3 flojas': { op: lado(3), sigue: (v) => (v.pisadas.length < 3 ? ['pisar', { i: v.pisadas.length * 7 }] : ['cobrar']) }, '2 pasos, 10 flojas': { op: lado(10), sigue: (v) => (v.pisadas.length < 2 ? ['pisar', { i: v.pisadas.length * 7 }] : ['cobrar']) } },
+  mayormenor: { 'dos aciertos': { sigue: (v) => { const c = v.cartas.at(-1); return [v.aciertos >= 2 ? 'cobrar' : chance(c, 'mayor') >= chance(c, 'menor') ? 'mayor' : 'menor']; } } },
 };

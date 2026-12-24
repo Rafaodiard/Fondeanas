@@ -42,6 +42,10 @@ const SONIDOS = {
   derrota() { [330, 294, 262, 196].forEach((f, i) => nota(f, i * 0.26, 0.5, { tipo: 'sawtooth', v: 0.06 })); },
   explota() { soplo(0, 0.7, { f: 300, q: 0.4, v: 0.6, tipo: 'lowpass' }); nota(120, 0, 0.5, { v: 0.3, hasta: 35 }); },
   dormir() { [523, 440, 349, 262].forEach((f, i) => nota(f, i * 0.35, 0.9, { tipo: 'sine', v: 0.1 })); },
+  trote() { soplo(0, 0.04, { f: 260, q: 2, v: 0.28 }); },
+  largada() { nota(392, 0, 0.12, { tipo: 'square', v: 0.05 }); nota(523, 0.13, 0.12, { tipo: 'square', v: 0.05 }); nota(784, 0.26, 0.3, { tipo: 'square', v: 0.05 }); },
+  clavo() { nota(1200 + Math.random() * 900, 0, 0.05, { v: 0.07 }); },
+  piedra() { soplo(0, 0.06, { f: 700, q: 2, v: 0.3 }); nota(620, 0.02, 0.1, { v: 0.08, hasta: 800 }); },
   sube() { nota(500, 0, 0.09, { v: 0.09, hasta: 760 }); },
 };
 export const sonido = {
