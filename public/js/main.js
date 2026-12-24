@@ -32,7 +32,8 @@ import { tamanoMapa } from './zonaJuego.js';
 import { abrirConfig, cerrarConfig, abierto as configAbierta } from './configuracion.js';
 import { crearConstruccion } from './construir.js';
 import { cajaPieza, piezaLarga } from './construccion.js';
-import { crearManejo } from './manejar.js';
+import { crearManejo, ESCAPES } from './manejar.js';
+import { AUTO, puntoMundo, avance, derecha } from './autos.js';
 import { crearGolpes, objetivoDe, aMensaje } from './golpes.js';
 import { crearMapa } from './mapaHud.js';
 import { crearEfectos } from './efectos.js';
@@ -156,7 +157,11 @@ cargarDistribucion();
 
 // Efectos visuales (efectos.js): partículas, estelas de balas, fogonazos, sacudida, daño direccional y la tormenta
 // (pared animada, bruma violeta, viñeta que late con el daño, motas, relámpagos, sonido y aviso).
-const fx = crearEfectos({ scene, camera, renderer, hud: ui.hud, sfx });
+const fx = crearEfectos({
+  scene, camera, renderer, hud: ui.hud, sfx,
+  suelo: (x, z, y) => (world ? Math.max(world.groundHeight(x, z, y), SWIM_Y) : 0),
+  superficie: (x, y, z) => (world ? (y <= SWIM_Y + 0.05 ? 'Agua' : superficieEn(world, x, y, z)) : 'Pasto'),
+});
 // Calidad gráfica (calidad.js): niveles, ajuste automático según los FPS y recorte de lo que no se ve.
 calidad = crearCalidad({ renderer, scene, camera, sun, fx, nubes, opcion, equipo: placa });
 resize();
@@ -177,7 +182,6 @@ const me = {
 };
 let bus = null;
 let mouseDown = false, mouseClicked = false, locked = false, rmbDown = false;
-const effects = [];
 let interact = null;
 const punteria = crearPunteria({ me }); // dispersión, retroceso, cadencia y cambio de arma (punteria.js)
 // Balas y cohetes que viajan (proyectiles.js): los propios avisan al servidor dónde pegaron.
@@ -185,7 +189,7 @@ const proyectiles = crearProyectiles({
   scene, camera, fx, sfx, castRay: (...a) => castRay(...a),
   alPegar: (b, res, dir) => {
     const at = b.p.toArray().map((c) => +c.toFixed(2));
-    if (!b.def.rocket && !res.pid) { fx.impacto(b.p, res.n, colorSuperficie(res)); sfx.impacto(claseImpacto(res), b.p); }
+    if (!b.def.rocket && !res.pid) { impactoFx(b.p, res); sfx.impacto(claseImpacto(res), b.p); }
     if (!b.mio) return;
     const h = res.pid ? { pid: res.pid, nh: res.head ? 1 : 0 } : res.key ? { key: res.key } : res.auto !== undefined ? { auto: res.auto } : res.pz !== undefined ? { pz: res.pz } : res.sum !== undefined ? { sum: res.sum } : null;
     sendMsg({ t: 'impacto', n: b.n, at, h });
@@ -213,7 +217,7 @@ const hud = crearHud({
   teclaDe: (id) => teclaDe(id), anunciar: (titulo, sub) => fx.anunciar(titulo, sub, 'tormenta'),
 });
 const addDmgNum = (pos, dmg, color, clase = '', clave = '') => hud.danio(pos, dmg, { color, clase, clave });
-const golpes = crearGolpes({ scene, camera, me, getWorld: () => world, ui, sfx, cons, rayo: (o, d, r, n) => castRay(o, d, r, n), mirar: mirarPico, addDmgNum, sparks });
+const golpes = crearGolpes({ scene, camera, me, getWorld: () => world, ui, sfx, cons, rayo: (o, d, r, n) => castRay(o, d, r, n), mirar: mirarPico, addDmgNum, critico: (at, n) => fx.critico(at, n) });
 // Autos (manejar.js): manejo, autos de los demás, subir y bajar, pose sentado y su HUD.
 const autos = crearManejo({
   scene, camera, me, getWorld: () => world, getMyId: () => myId, sendMsg, ui, sfx, others,
@@ -570,14 +574,14 @@ function handle(m) {
       if (m.roto) sfx.escudoRoto(v3arr(m.pos));
       sfx.hit(m.head, m.shield);
       addDmgNum(new THREE.Vector3(m.pos[0], m.pos[1] + 2.2, m.pos[2]), m.dmg, m.head ? '#ffd23f' : m.shield ? '#6ec6ff' : '#ffffff', '', `p${m.id}`);
-      fx.golpeJugador(new THREE.Vector3(m.pos[0], m.pos[1] + (m.head ? 1.9 : 1.2), m.pos[2]), m.shield, m.head);
+      fx.golpeJugador(new THREE.Vector3(m.pos[0], m.pos[1] + (m.head ? 1.9 : 1.2), m.pos[2]), m.shield, m.head, m.roto);
       break;
     case 'inv': onInventory(m); break;
     case 'itemsAdd': for (const it of m.items) addItem(it); break;
     case 'itemsDel': for (const id of m.ids) removeItem(id); break;
-    case 'chestOpen': world.openChest(m.idx, true); if (world.chestSpots[m.idx]) sfx.chest(world.chestSpots[m.idx]); break;
-    case 'resHit': world.shakeResource(m.res, m.idx); sonarRecurso(m, false); break;
-    case 'resGone': sonarRecurso(m, true); world.destroyResource(m.res, m.idx); golpes.alRomper({ tipo: m.res, id: m.idx }); break;
+    case 'chestOpen': world.openChest(m.idx, true); if (world.chestSpots[m.idx]) { const c = world.chestSpots[m.idx]; sfx.chest(c); if (Math.hypot(c.x - camera.position.x, c.z - camera.position.z) < 60) fx.cofre(c); } break;
+    case 'resHit': world.shakeResource(m.res, m.idx); sonarRecurso(m, false); recursoFx(m.res, m.idx, false); break;
+    case 'resGone': sonarRecurso(m, true); recursoFx(m.res, m.idx, true); world.destroyResource(m.res, m.idx); golpes.alRomper({ tipo: m.res, id: m.idx }); break;
     case 'structAdd':
       if (m.c) m.s = piezaLarga(m.c);
       if (cons.confirmar(m.s)) break; // es mía y ya estaba puesta
@@ -616,8 +620,7 @@ function handle(m) {
         const c = new THREE.Vector3(s.i * GRID + 2, s.y + 2, s.j * GRID + 2);
         if (c.distanceTo(camera.position) < 120) {
           const caja = [c.x - 2, s.y, c.z - 2, c.x + 2, s.y + GRID, c.z + 2];
-          escombros(caja, MATERIALS[s.mat].color);
-          fx.romper(caja, MATERIALS[s.mat].color);
+          fx.romper(caja, MATERIALS[s.mat].color, s.mat);
         }
         if (!suena || c.distanceTo(me.pos) < suena.d) suena = { d: c.distanceTo(me.pos), mat: s.mat, pos: c };
         golpes.alRomper({ tipo: 'key', id: key });
@@ -635,7 +638,7 @@ function handle(m) {
         golpes.alRomper({ tipo: 'pz', id });
         if (!p) continue;
         const a = p.aabb;
-        if (Math.hypot((a[0] + a[3]) / 2 - camera.position.x, (a[2] + a[5]) / 2 - camera.position.z) < 120) { escombros(a, p.color); fx.romper(a, p.color); }
+        if (Math.hypot((a[0] + a[3]) / 2 - camera.position.x, (a[2] + a[5]) / 2 - camera.position.z) < 120) fx.romper(a, p.color, p.clase);
         const pos = { x: (a[0] + a[3]) / 2, y: (a[1] + a[4]) / 2, z: (a[2] + a[5]) / 2 }, d = me.pos.distanceTo(pos);
         if (!suena || d < suena.d) suena = { d, mat: p.clase, pos };
       }
@@ -674,7 +677,7 @@ function onInventory(m) {
   if (m.hp + m.shield < prevHp - 0.5) {
     ui.damage.classList.add('show'); clearTimeout(danioT); danioT = setTimeout(() => ui.damage.classList.remove('show'), 120);
     if (m.caido && prevHp - m.hp <= DERRIBADO.sangra) ui.damage.classList.remove('show'); // lo que pierde solo en el piso
-    else if (!m.storm) { musicaFondo.pelea(); if (me.shield > 0 && m.shield <= 0) sfx.escudoRoto(); sfx.hurt(m.shield < me.shield && m.hp >= me.hp); }
+    else if (!m.storm) { musicaFondo.pelea(); if (me.shield > 0 && m.shield <= 0) { sfx.escudoRoto(); if (me.mesh) fx.escudoPropio(me.pos); } sfx.hurt(m.shield < me.shield && m.hp >= me.hp); }
   }
   if (m.storm) fx.danioTormenta(performance.now()); // el pulso violeta y el zumbido van una vez por segundo
   else if (m.from && m.hp + m.shield < prevHp) { const o = others.get(m.from); if (o) fx.danioDesde(o.mesh.position, me.pos); }
@@ -781,7 +784,7 @@ function addItem(it) {
 function removeItem(id) {
   const e = items.get(id);
   if (!e) return;
-  if (me.mesh && e.mesh.position.distanceTo(me.pos) < 5) fx.recoger(e.mesh.position, itemColor(e.it)); // lo juntó alguien acá cerca
+  if (me.mesh && e.mesh.position.distanceTo(me.pos) < 5) fx.recoger(e.mesh.position, itemColor(e.it), e.it.kind === 'weapon' ? e.it.rarity : 0); // lo juntó alguien acá cerca
   scene.remove(e.mesh);
   items.delete(id);
 }
@@ -1069,11 +1072,13 @@ function onMatchEnd(m) {
 }
 
 // El que ganó, ya sin controles: baja al piso si estaba en el aire y festeja.
+let tPapel = 0;
 function festejar(dt) {
   if (!ganadores.has(myId) || !me.mesh || me.auto) return;
   me.pos.y = Math.max(me.pos.y - dt * 14, world.groundHeight(me.pos.x, me.pos.z, me.pos.y), SWIM_Y);
   me.mesh.position.copy(me.pos);
   me.mesh.visible = true;
+  if ((tPapel -= dt) <= 0) { tPapel = 0.75; fx.festejo(me.pos); }
   animateCharacter(me.mesh, 'ground', 0, dt, false, { victoria: true });
   const g = me.giroFin * Math.min(1, dt * 2.5);
   me.yaw += g; me.giroFin -= g;
@@ -1622,7 +1627,7 @@ function castRay(origin, dir, range, near, conmigo = false) {
     const tp = h.object.userData.triPz;
     if (tp) {
       const pz = tp[h.faceIndex], p = pz >= 0 ? world.piezas[pz] : null;
-      best = p && !p.fija && !p.rota ? { dist: h.distance, pz, n: normalDe(h, dir) } : { dist: h.distance };
+      best = p && !p.fija && !p.rota ? { dist: h.distance, pz, n: normalDe(h, dir) } : { dist: h.distance, n: normalDe(h, dir), fija: p };
       break;
     }
     const hv = h.object.userData.harvest;
@@ -1640,7 +1645,7 @@ function castRay(origin, dir, range, near, conmigo = false) {
   }
   // hojas de las puertas de la isla (las de las construcciones son parte de su malla): el tiro daña la pared que las sostiene
   const pu = world.puertas.rayo(origin, dir, near, best.dist, false, DE_LA_ISLA);
-  if (pu) best = { dist: pu.dist, n: new THREE.Vector3(...pu.n), ...(pu.d.pz >= 0 && !world.piezas[pu.d.pz].fija ? { pz: pu.d.pz } : {}) };
+  if (pu) best = { dist: pu.dist, hoja: true, n: new THREE.Vector3(...pu.n), ...(pu.d.pz >= 0 && !world.piezas[pu.d.pz].fija ? { pz: pu.d.pz } : {}) };
   const tt = world.rayTerrain(origin, dir, best.dist);
   if (tt < best.dist) best = { dist: tt };
   const ra = autos.rayo(origin, dir, near, best.dist);
@@ -1772,14 +1777,16 @@ function trySwing() {
     const n = res.n || camDir.clone().negate();
     sendMsg({ t: 'swing', ...aMensaje(obj), at: at.toArray().map((v) => +v.toFixed(2)), n: n.toArray().map((v) => +v.toFixed(3)) });
     golpes.golpePico(obj, at, n);
-    if (obj.tipo === 'pz') { const p = world.piezas[res.pz]; sfx.pickaxe(p.clase); sparks(at, p.color || '#dddddd'); return; }
+    if (obj.tipo === 'pz') { const p = world.piezas[res.pz]; sfx.pickaxe(p.clase); fx.pico(at, res.n, p.color || '#dddddd', p.clase); return; }
     if (obj.tipo === 'key') sfx.pickaxe(world.structs.get(res.key)?.mat);
     else { sfx.pickaxe(res.res); world.shakeResource(res.res, res.idx); }
   } else if (res.pid) { sendMsg({ t: 'swing', pid: res.pid }); sfx.picoCarne(); }
   else if (res.auto !== undefined) { sendMsg({ t: 'swing', auto: res.auto }); sfx.pickaxe('metal'); }
   else if (res.res) { sendMsg({ t: 'swing', res: res.res, idx: res.idx }); sfx.pickaxe(res.res); }
   else { sfx.paso(superficieEn(world, at.x, at.y, at.z), { fuerza: 2 }); sendMsg({ t: 'swing' }); }
-  sparks(at, res.res === 'tree' ? '#c58b4c' : '#dddddd');
+  if (res.pid) fx.chispas(at, '#ffffff', 6);
+  else if (obj || res.auto !== undefined || res.res) { fx.pico(at, res.n, res.res === 'tree' ? '#c58b4c' : colorSuperficie(res), claseImpacto(res)); if (res.res) recursoFx(res.res, res.idx, false); }
+  else impactoFx(at, res);
 }
 
 // Lo que se mira con el pico o construyendo (para mostrar su vida).
@@ -1834,7 +1841,7 @@ function tryShoot(it, def, sigue = false) {
         tally.set(k, e);
       }
       fx.estela(muzzle, end, it.w);
-      if (!res.pid && res.dist < def.range - 0.5) { fx.impacto(end, res.n, colorSuperficie(res)); if (i === 0) sfx.impacto(claseImpacto(res), end); }
+      if (!res.pid && res.dist < def.range - 0.5) { impactoFx(end, res); if (i === 0) sfx.impacto(claseImpacto(res), end); }
     }
     for (const e of tally.values()) { const o = objetivoDe(e); if (o) { golpes.mostrar(o); break; } }
     sendMsg({ t: 'shoot', n: nTiro, slot: me.sel, from: cm(muzzle), to: cm(mainEnd), hits: [...tally.values()] });
@@ -1885,32 +1892,46 @@ function explosionFx(at, color = '#ff9a3c', scale = 1) {
   if (scale >= 1) sfx.boom(at.distanceTo(me.pos), at);
 }
 
-// Escombros de algo que se rompe (pieza del mapa o construcción): pedazos de su color que saltan y caen.
-// a = caja [x0, y0, z0, x1, y1, z1]
-const escombroGeo = new THREE.BoxGeometry(1, 1, 1), escombroMats = new Map();
-function escombros(a, color) {
-  const vol = (a[3] - a[0]) * (a[4] - a[1]) * (a[5] - a[2]);
-  const n = Math.max(4, Math.min(opcion('efectos') === 'bajos' ? 8 : 18, Math.round(vol * 2)));
-  if (!escombroMats.has(color)) escombroMats.set(color, new THREE.MeshLambertMaterial({ color: color || '#aaaaaa' }));
-  const mat = escombroMats.get(color);
-  for (let i = 0; i < n; i++) {
-    const s = new THREE.Mesh(escombroGeo, mat);
-    s.scale.set(0.15 + Math.random() * 0.35, 0.1 + Math.random() * 0.25, 0.15 + Math.random() * 0.35);
-    s.position.set(a[0] + Math.random() * (a[3] - a[0]), a[1] + Math.random() * (a[4] - a[1]), a[2] + Math.random() * (a[5] - a[2]));
-    s.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
-    scene.add(s);
-    const life = 0.9 + Math.random() * 0.5;
-    effects.push({ obj: s, life, total: life, vel: new THREE.Vector3((Math.random() - 0.5) * 5, Math.random() * 4, (Math.random() - 0.5) * 5) });
+// Impacto de bala con las partículas de lo que se golpeó. Deja el agujero solo en lo que no se mueve.
+function impactoFx(at, res) {
+  const piso = !res.fija && res.key === undefined && res.pz === undefined && !res.res && res.auto === undefined && res.sum === undefined;
+  if (piso) { const s = at.y <= SWIM_Y + 0.05 ? 'Agua' : superficieEn(world, at.x, at.y, at.z); fx.impacto(at, res.n, COLOR_PISO[s] || '#b9a98a', s === 'Madera' ? 'madera' : s === 'Metal' ? 'metal' : s); return; }
+  if (res.fija) { fx.impacto(at, res.n, res.fija.color || '#b8b0a2', res.fija.clase, true); return; }
+  fx.impacto(at, res.n, colorSuperficie(res), claseImpacto(res), !res.hoja && (!!res.key || res.pz !== undefined));
+}
+const COLOR_PISO = { Pasto: '#8a6f4a', Arena: '#dcc48e', Nieve: '#e8f1fa', Piedra: '#a5a097' };
+// Árbol o roca golpeado o roto, si está cerca.
+function recursoFx(tipo, idx, roto) {
+  const r = (tipo === 'tree' ? world.trees : world.rocks)[idx];
+  if (!r || Math.hypot(r.x - camera.position.x, r.z - camera.position.z) > (roto ? 110 : 45)) return;
+  if (tipo === 'tree') fx.arbol(r, roto); else if (roto) fx.roca(r);
+}
+// Lo que largan los autos cercanos: humo de las ruedas al derrapar o quemar, tierra afuera del asfalto, fuego del turbo y
+// humo del motor cuando están golpeados.
+let tAutoFx = 0;
+function autosFx(dt) {
+  if ((tAutoFx += dt) < 0.035) return;
+  tAutoFx = 0;
+  for (const { a } of autos.autos) {
+    const d = Math.hypot(a.x - camera.position.x, a.z - camera.position.z);
+    if (d > 110) continue;
+    const grave = a.rota ? 1 : 1 - a.hp / AUTO.VIDA;
+    if (grave > 0.55 && Math.random() < (a.rota ? 0.3 : 0.6)) { const [x, y, z] = puntoMundo(a, 0, 0.95, -1.5); fx.motor(x, y, z, (grave - 0.55) / 0.45); }
+    if (a.rota || d > 70) continue;
+    const v = Math.abs(avance(a)), [rx, rz] = derecha(a), lat = Math.abs(a.vx * rx + a.vz * rz), quema = a.suelo && lat > 3.5;
+    if (a.suelo && (quema || v > 9)) for (const l of [-1, 1]) if (quema || Math.random() < 0.4) { const [x, y, z] = puntoMundo(a, l * AUTO.TROCHA, 0.05, AUTO.EJE_T); fx.rueda(x, y, z, a.vx, a.vz, quema); }
+    if (a.turbando) for (const l of ESCAPES) { const [x, y, z] = puntoMundo(a, ...l); fx.turbo(x, y, z, a.vx, a.vz); }
   }
 }
-function sparks(at, color, n = 6) { fx.chispas(at, color, n); }
-
-function updateEffects(dt) {
-  for (let i = effects.length - 1; i >= 0; i--) {
-    const e = effects[i];
-    e.life -= dt;
-    if (e.vel) { e.vel.y -= 15 * dt; e.obj.position.addScaledVector(e.vel, dt); }
-    if (e.life <= 0) { scene.remove(e.obj); effects.splice(i, 1); }
+// Fogatas prendidas: llamas que se sueltan, brasas y humo.
+let tFogata = 0;
+function fogatasFx(dt) {
+  if ((tFogata += dt) < 0.07) return;
+  tFogata = 0;
+  for (const v of trampas3d.vivas.values()) {
+    if (v.s.tr?.c !== 'fogata' || !v.m.parent) continue;
+    v.m.getWorldPosition(_v);
+    if (_v.distanceTo(camera.position) < 55) fx.fogata(_v.x, _v.y, _v.z);
   }
 }
 
@@ -2321,11 +2342,13 @@ function frame() {
   actualizarBailes();
   if (me.state !== 'ground' && tira) { tira = null; granadas.apuntar(null); }
   if (world) { proyectiles.update(dt); granadas.update(dt); suministros.update(dt); puestos.update(dt); trampas3d.update(); }
-  updateEffects(dt);
+  if (world) { autosFx(dt); fogatasFx(dt); }
   const jugando = ['falling', 'glider', 'ground', 'auto'].includes(me.state);
   const hs = Math.hypot(me.vel.x, me.vel.z);
   fx.update(dt, {
     t, tormenta: tormentaAhora, estado: me.state, jugador: jugando ? me.pos : null, vida: me.caido ? Math.min(20, me.hp) : me.hp, vivo: jugando || me.state === 'bus',
+    desliza: !!me.desliz, vel: me.state === 'falling' || me.state === 'glider' ? me.vel : null,
+    nada: me.state === 'ground' && hs > 1.5 && (world?.groundHeight(me.pos.x, me.pos.z, me.pos.y) ?? 0) < SWIM_Y,
     corriendo: me.state === 'ground' && me.onGround && (hs > 8 || !!me.desliz) && (world?.groundHeight(me.pos.x, me.pos.z, me.pos.y) ?? 0) > SWIM_Y,
   });
   updateCamera(dt, t);

@@ -163,13 +163,13 @@ export class Carrera {
   usarPoder(e) {
     const p = this.poder, k = this.mio.k; if (!p || this.t < p.listo || k.golpe > 0 || k.caido > 0 || k.bloqueado || this.llegue) return;
     const atras = e.freno > 0 || e.mira; this.red.mandar({ t: 'usar', atras });
-    if (p.id.startsWith('nitro')) { darTurbo(k, DURA.nitro, 1.42); this.nitro = DURA.nitro; sfx.turbo(3); this.entrada.vibrar(200, 0.6); } else if (p.id === 'burbuja') { k.burbuja = DURA.burbuja; sfx.burbuja(); } else if (p.id === 'bombo') { k.murga = DURA.bombo; sfx.elegir(); this.fx.papelitos(k.x, k.y + 1, k.z, 40); } else if (p.id === 'bondi') { k.bondi = DURA.bondi; sfx.bocina(); } else if (p.id === 'dulce') sfx.plop(); else if (p.id === 'espuma') sfx.espuma(); else sfx.tira();
+    if (p.id.startsWith('nitro')) { darTurbo(k, DURA.nitro, 1.45); this.empuje = 1.15; this.nitro = DURA.nitro; sfx.turbo(3); this.entrada.vibrar(200, 0.6); } else if (p.id === 'burbuja') { k.burbuja = DURA.burbuja; sfx.burbuja(); } else if (p.id === 'bombo') { k.murga = DURA.bombo; sfx.elegir(); this.fx.papelitos(k.x, k.y + 1, k.z, 40); } else if (p.id === 'bondi') { k.bondi = DURA.bondi; sfx.bocina(); } else if (p.id === 'dulce') sfx.plop(); else if (p.id === 'espuma') sfx.espuma(); else sfx.tira();
     if (--p.n <= 0) this.poder = null; this.hud.poder(this.poder);
   }
   sucesos() {
     const k = this.mio.k;
     for (const ev of k.eventos) {
-      if (ev.t === 'salto') sfx.salto(); else if (ev.t === 'nivel') sfx.nivel(ev.nivel); else if (ev.t === 'turbo') { sfx.turbo(ev.nivel); this.colorTurbo = COLOR_NIVEL[ev.nivel]; this.entrada.vibrar(140, 0.4); } else if (ev.t === 'pad') { sfx.turbo(2); this.colorTurbo = null; } else if (ev.t === 'truco') { sfx.truco(); this.mio.salto = 0.55; this.fx.estrellas(k.x, k.y + 1, k.z); } else if (ev.t === 'aterriza') { sfx.aterriza(ev.fuerza); this.mio.aplasta = Math.min(0.3, 0.1 + ev.fuerza * 0.25); this.sacude = Math.max(this.sacude, ev.fuerza * 0.45); this.fx.polvo(k.x, k.y, k.z, COLOR_PISO[k.piso] || '#dfe4ec', 8); } else if (ev.t === 'choque') { sfx.choque(ev.fuerza); this.sacude = Math.max(this.sacude, ev.fuerza * 0.7); this.entrada.vibrar(120, ev.fuerza); const l = Math.sign(k.d); this.fx.estallar(k.x - Math.cos(k.rumbo) * l, k.y + 0.5, k.z + Math.sin(k.rumbo) * l, 8, { color: '#ffe9a0', suma: 1, g: 9, vida: 0.35, tam: 0.22 }, 6, 4); } else if (ev.t === 'cae') { sfx.cae(); this.hud.alfajores(k.alfajores); } else if (ev.t === 'vuelve') this.camAng = null;
+      if (ev.t === 'salto') { sfx.salto(); this.mio.estira = 0.16; } else if (ev.t === 'nivel') sfx.nivel(ev.nivel); else if (ev.t === 'turbo') { sfx.turbo(ev.nivel); this.empuje = Math.max(this.empuje || 0, 0.5 + ev.nivel * 0.2); this.colorTurbo = COLOR_NIVEL[ev.nivel]; this.entrada.vibrar(140, 0.4); } else if (ev.t === 'pad') { sfx.turbo(2); this.empuje = 1; this.colorTurbo = null; } else if (ev.t === 'truco') { sfx.truco(); this.mio.salto = 0.55; this.fx.estrellas(k.x, k.y + 1, k.z); } else if (ev.t === 'aterriza') { sfx.aterriza(ev.fuerza); this.mio.aplasta = Math.min(0.3, 0.1 + ev.fuerza * 0.25); this.hundeV = -(1.5 + ev.fuerza * 6); this.sacude = Math.max(this.sacude, ev.fuerza * 0.3); this.fx.polvo(k.x, k.y, k.z, COLOR_PISO[k.piso] || '#dfe4ec', 8); } else if (ev.t === 'choque') { sfx.choque(ev.fuerza); this.sacude = Math.max(this.sacude, ev.fuerza * 0.7); this.entrada.vibrar(120, ev.fuerza); const l = Math.sign(k.d); this.fx.estallar(k.x - Math.cos(k.rumbo) * l, k.y + 0.5, k.z + Math.sin(k.rumbo) * l, 8, { color: '#ffe9a0', suma: 1, g: 9, vida: 0.35, tam: 0.22 }, 6, 4); } else if (ev.t === 'cae') { sfx.cae(); this.hud.alfajores(k.alfajores); } else if (ev.t === 'vuelve') this.camAng = null;
     }
     k.eventos.length = 0;
   }
@@ -235,9 +235,13 @@ export class Carrera {
       if (r.salto > 0) { r.salto = Math.max(0, r.salto - dt); r.giroVis = (1 - r.salto / 0.55) * Math.PI * 2; }
       const da = angDif(r.ang + (r.angVis || 0), r.rumboPista ?? r.ang), pd = r.pend || 0, pe = r.per || 0, q = suave(12, dt);
       r.cab = lerp(r.cab, suelo ? -(pd * Math.cos(da) - pe * Math.sin(da)) : 0, q); r.lad = lerp(r.lad || 0, suelo ? -(pe * Math.cos(da) + pd * Math.sin(da)) : 0, q);
-      const der = m & M.DER_I ? -1 : m & M.DER_D ? 1 : 0; r.ladeo = lerp(r.ladeo, (der * 0.10 + (r.dir || 0) * 0.035) * Math.min(1, Math.abs(r.v) / 10), suave(8, dt));
-      r.aplasta = Math.max(0, (r.aplasta || 0) - dt * 1.4); const ap = 1 - r.aplasta;
-      K.cuerpo.rotation.set(r.cab - (m & M.TURBO ? 0.045 : 0) + (r.volteo || 0), r.giroVis, r.lad + r.ladeo, 'YXZ'); K.cuerpo.scale.set(1 + r.aplasta * 0.4, ap, 1 + r.aplasta * 0.4); K.cuerpo.position.y = 0;
+      const der = m & M.DER_I ? -1 : m & M.DER_D ? 1 : 0; const rv = Math.min(1, Math.abs(r.v) / 10), hh = Math.min(dt, 0.033);
+      // amortiguadores: la carrocería se inclina con un resorte en las curvas, se clava al frenar, se sienta al acelerar y tiembla afuera de la calle
+      r.ladeoV = (r.ladeoV || 0) + (((der * 0.15 + (r.dir || 0) * 0.05) * rv - r.ladeo) * 150 - (r.ladeoV || 0) * 14) * hh; r.ladeo = Math.max(-0.3, Math.min(0.3, r.ladeo + r.ladeoV * hh));
+      const ac = dt > 0 ? (r.v - (r.vAntes ?? r.v)) / dt : 0; r.vAntes = r.v; r.cabV = (r.cabV || 0) + ((Math.max(-0.09, Math.min(0.09, golpe ? 0 : -ac * 0.0028)) - (r.cabeceo || 0)) * 120 - (r.cabV || 0) * 13) * hh; r.cabeceo = Math.max(-0.16, Math.min(0.16, (r.cabeceo || 0) + r.cabV * hh));
+      const bache = suelo ? (r.blando ? 0.045 : 0.007) * rv : 0, tb = this.t * 38 + r.i * 5; r.estira = Math.max(0, (r.estira || 0) - dt * 0.7);
+      r.aplasta = Math.max(0, (r.aplasta || 0) - dt * 1.4); const ap = 1 - r.aplasta + r.estira;
+      K.cuerpo.rotation.set(r.cab - (m & M.TURBO ? 0.05 : 0) + r.cabeceo + Math.sin(tb) * bache * 0.5 + (r.volteo || 0), r.giroVis, r.lad + r.ladeo + Math.sin(tb * 0.73 + 1) * bache * 0.6, 'YXZ'); const an = 1 + r.aplasta * 0.4 - r.estira * 0.4; K.cuerpo.scale.set(an, ap, an); K.cuerpo.position.y = Math.abs(Math.sin(tb * 0.6)) * bache * 0.8;
       const achica = m & M.CAIDO ? 0.85 : 1; K.raiz.scale.setScalar(achica);
       const dl = this.calidad.detalle; if (lejos < dl) cerca++; K.detalle(propio || (lejos < dl && cerca <= this.calidad.enteros) ? 0 : lejos < dl * 2.6 + 8 ? 1 : 2);
       if (propio || lejos < 90) K.posar(dt, { v: r.v, dir: r.dir || 0, aire: !suelo, golpe: golpe ? 1 : 0, turbo: !!(m & M.TURBO), festejo: !!(m & M.LLEGO) && (this.llegaron.get(r.id)?.lugar || 9) <= 3 || r.salto > 0, mira: propio && this.e2?.mira ? 1.2 : 0 });
@@ -263,24 +267,34 @@ export class Carrera {
     if (falta > 3.6) { // paneo de presentación: baja por la recta hasta la largada
       const u = Math.min(1, Math.max(0, 1 - (falta - 3.6) / 3.8)), s = u * u * (3 - 2 * u), a = pista.eje.punto(pista.sLargada + lerp(150, 16, s), lerp(-14, 5, s)); cam.position.set(a.x, a.y + lerp(24, 3.2, s), a.z); const b = pista.eje.punto(pista.sLargada - 12, 0); cam.lookAt(b.x, b.y + 1.5, b.z); cam.fov = lerp(52, 60, s); cam.updateProjectionMatrix(); this.camAng = null; return;
     }
-    let ang = r.ang + (r.angVis || 0) * 0.45; if (this.camAng === null) { this.camAng = r.ang; ya = true; }
-    const cae = this.mio === r && k.caido > 0;
-    this.camAng += angDif(ang, this.camAng) * (ya ? 1 : suave(r.marcas & (M.TROMPO | M.VUELA) ? 2 : 7.5, dt));
-    let a = this.camAng, dist = 5.7, alto = 2.75, mirar = 7.5;
+    if (this.camAng === null) { this.camAng = r.ang; this.lado = 0; ya = true; }
+    const cae = this.mio === r && k.caido > 0, der = r.marcas & M.DER_I ? -1 : r.marcas & M.DER_D ? 1 : 0, rap = Math.min(1.5, Math.abs(r.v) / 29), golpeado = r.marcas & (M.TROMPO | M.VUELA), aire = !(r.marcas & M.SUELO);
+    // en el derrape la cámara llega tarde al giro: se ve el costado del kart y se siente que la cola se va
+    this.camAng += angDif(r.ang + (r.angVis || 0) * (der ? 0.1 : 0.45), this.camAng) * (ya ? 1 : suave(golpeado ? 2 : der ? 5.2 : 7.5, dt));
+    let a = this.camAng, dist = 5.5 + rap * 0.35, alto = 2.75 - rap * 0.35, mirar = 7.5;
     if (r.bondi || r.marcas & M.BONDI) { dist = 8.5; alto = 4.1; }
     if (e.mira && !this.llegue && this.mio) { a += Math.PI; mirar = 8; }
     if (this.llegue && r === this.mio) { a += Math.PI * Math.min(1, T * 0.7) * 0.85 + T * 0.18; dist = 6.2; alto = 2.1; mirar = 0.5; }
-    dist += turbo ? 0.9 : 0; this.dist = ya ? dist : lerp(this.dist, dist, suave(4, dt)); this.altoC = ya ? alto : lerp(this.altoC, alto, suave(5, dt));
-    this.yc = ya || this.yc === undefined ? r.y : cae ? this.yc : lerp(this.yc, r.y, suave(r.marcas & M.SUELO ? 14 : 7, dt));
-    const sn = Math.sin(a), cs = Math.cos(a), pend = Math.max(-0.35, Math.min(0.35, r.pend || 0)) * Math.cos(angDif(a, r.rumboPista ?? a));
+    // empujón: cuando arranca un turbo el kart se despega de la cámara y el campo de visión se abre de golpe
+    if (turbo && !this.conTurbo) this.empuje = 1; this.conTurbo = !!turbo; this.empuje = Math.max(0, (this.empuje || 0) - dt * 1.5);
+    const emp = this.empuje ** 1.5;
+    dist += turbo ? 0.5 : 0; this.dist = ya ? dist : lerp(this.dist, dist, suave(4, dt)); this.altoC = ya ? alto : lerp(this.altoC, alto, suave(5, dt));
+    this.yc = ya || this.yc === undefined ? r.y : cae ? this.yc : lerp(this.yc, r.y, suave(aire ? 7 : 14, dt));
+    // se corre hacia adentro de la curva para que se vea lo que viene
+    this.lado = ya ? 0 : lerp(this.lado || 0, this.llegue || golpeado || e.mira ? 0 : der ? der * 1.5 + (r.dir || 0) * 0.5 : (r.dir || 0) * 0.55 * rap, suave(3.6, dt));
+    const sn = Math.sin(a), cs = Math.cos(a), pend = Math.max(-0.35, Math.min(0.35, r.pend || 0)) * Math.cos(angDif(a, r.rumboPista ?? a)), lejos = this.dist + emp * 1.5;
     this.pe = ya ? pend : lerp(this.pe || 0, pend, suave(4, dt));
-    v1.set(r.x - sn * this.dist, this.yc + this.altoC - this.pe * this.dist * 0.75, r.z - cs * this.dist);
+    v1.set(r.x - sn * lejos - cs * this.lado * 0.25, this.yc + this.altoC - this.pe * lejos * 0.75, r.z - cs * lejos + sn * this.lado * 0.25);
     // que no se meta en el terreno
     const h = this.mundo.altura(v1.x, v1.z) + 0.9; if (v1.y < h && !cae && this.mundo.lejos(v1.x, v1.z) > 0) v1.y = h;
-    if (this.sacude > 0) { this.sacude = Math.max(0, this.sacude - dt * 2.4); const f = this.sacude ** 2 * 0.45; v1.x += Math.sin(this.t * 61) * f; v1.y += Math.sin(this.t * 73 + 1) * f; v1.z += Math.sin(this.t * 67 + 2) * f; }
-    cam.position.copy(v1); v2.set(r.x + sn * mirar, this.yc + (this.llegue ? 1.1 : 1.0) + this.pe * mirar * 0.8, r.z + cs * mirar); cam.lookAt(v2);
-    const rap = Math.min(1.5, Math.abs(r.v) / 28); this.fov = ya ? 66 : lerp(this.fov, (this.llegue ? 56 : 64 + rap * 7 + (turbo ? 9 : 0)), suave(5, dt)); if (cam.aspect < 1) cam.fov = Math.min(100, this.fov * 1.25); else cam.fov = this.fov; cam.updateProjectionMatrix();
-    cam.rotateZ((this.mio === r ? -(r.dir || 0) * 0.012 : 0)); cam.updateMatrixWorld();
+    // resorte de la caída: la cámara se hunde y vuelve
+    this.hundeV = (this.hundeV || 0) + (-(this.hunde || 0) * 170 - (this.hundeV || 0) * 17) * Math.min(dt, 0.03); this.hunde = (this.hunde || 0) + this.hundeV * Math.min(dt, 0.03); v1.y = Math.max(v1.y + this.hunde, h - 0.4);
+    const propio = this.mio === r && !this.llegue, tiembla = propio && !aire ? (r.blando ? 0.03 : 0) * rap + (turbo ? 0.016 : 0) + Math.max(0, rap - 0.85) * 0.012 : 0;
+    this.sacude = Math.max(0, this.sacude - dt * 2.4); const f = this.sacude ** 2 * 0.45 + tiembla;
+    if (f > 0) { v1.x += Math.sin(this.t * 61) * f; v1.y += Math.sin(this.t * 73 + 1) * f; v1.z += Math.sin(this.t * 67 + 2) * f; }
+    cam.position.copy(v1); v2.set(r.x + sn * mirar - cs * this.lado, this.yc + (this.llegue ? 1.1 : 1.0) + this.pe * mirar * 0.8 + this.hunde * 0.5, r.z + cs * mirar + sn * this.lado); cam.lookAt(v2);
+    const fov = this.llegue ? 56 : 62 + rap * 11 + (turbo ? 8 : 0); this.fov = ya ? 66 : lerp(this.fov, fov, suave(fov > this.fov ? 7 : 3, dt)); const fv = this.fov + emp * 9; cam.fov = cam.aspect < 1 ? Math.min(104, fv * 1.25) : Math.min(98, fv); cam.updateProjectionMatrix();
+    this.rolC = ya ? 0 : lerp(this.rolC || 0, propio && !golpeado ? -(der * 0.045 + (r.dir || 0) * 0.02 * rap) : 0, suave(5, dt)); cam.rotateZ(this.rolC); cam.updateMatrixWorld();
   }
   ruido() {
     const base = 28, l = [], m = this.mio;

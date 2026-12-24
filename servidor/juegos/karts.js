@@ -171,7 +171,7 @@ function usar(sala, j, atras, ahora) {
   const c = sala.datos.carrera, dd = j.datos, k = dd.k, p = dd.poder, auto = conduce(j);
   if (--dd.usos <= 0) dd.poder = null;
   const msg = { t: 'uso', id: j.id, p, n: dd.usos };
-  if (p.startsWith('nitro')) { if (auto) darTurbo(k, DURA.nitro, 1.42); } else if (p === 'burbuja') { dd.burbujaHasta = ahora + DURA.burbuja * 1000; if (auto) k.burbuja = DURA.burbuja; } else if (p === 'bombo') { if (auto) k.murga = DURA.bombo; } else if (p === 'bondi') { if (auto) k.bondi = DURA.bondi; } else if (p === 'espuma') {
+  if (p.startsWith('nitro')) { if (auto) darTurbo(k, DURA.nitro, 1.45); } else if (p === 'burbuja') { dd.burbujaHasta = ahora + DURA.burbuja * 1000; if (auto) k.burbuja = DURA.burbuja; } else if (p === 'bombo') { if (auto) k.murga = DURA.bombo; } else if (p === 'bondi') { if (auto) k.bondi = DURA.bondi; } else if (p === 'espuma') {
     msg.a = c.corredores.filter((o) => o.datos.lugar < dd.lugar && !o.datos.llego).map((o) => o.id);
     for (const o of c.corredores) if (conduce(o) && msg.a.includes(o.id) && !(o.datos.k.murga > 0)) { o.datos.k.espuma = DURA.espuma; o.datos.k.lento = Math.max(o.datos.k.lento, 1.6); }
   } else if (p === 'dulce') {

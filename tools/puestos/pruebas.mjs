@@ -1,7 +1,7 @@
 // Pruebas de la canjeadora y el banco de mejoras (servidor de verdad): dónde están, precios, tiempos y que no se pueda hacer
 // trampa. Uso: node tools/puestos/pruebas.mjs
 import { World } from '../../public/js/world.js';
-import { ISLAND_SIZE } from '../../public/js/zonaJuego.js';
+const ISLAND_SIZE = 1200;
 import { WEAPONS } from '../../public/js/items.js';
 import { PRECIO_CANJE, PRECIO_MEJORA, PUESTO, cobrar, distanciaPuesto, mejoraDe, nuevaOferta, totalMats } from '../../public/js/puestos.js';
 import { levantar, partida, espera } from '../util_servidor.mjs';
@@ -22,7 +22,7 @@ const ok = (c, t) => { console.log(`${c ? 'ok ' : 'MAL'} ${t}`); if (!c) mal++; 
 
 // ---------- En el mapa ----------
 const w = new World(0, ISLAND_SIZE);
-ok(w.puestos.length === 16, `hay ${w.puestos.length} puestos en la isla entera`);
+ok(w.puestos.length === 18, `hay ${w.puestos.length} puestos en la isla entera`);
 for (const p of w.puestos) {
   const nom = `${p.tipo} (${p.x}, ${p.z})`, q = { x: p.fx, y: w.groundHeight(p.fx, p.fz, p.y + 1), z: p.fz }, a = { ...q };
   w.collide(q, 0.45, 1.8);
@@ -38,7 +38,7 @@ const srv = await levantar({ SF_ARMAS: '1', SF_MATS: '500', SF_JUGADORES_MAPA: '
 try {
   const [c, d] = await partida(srv.PORT, 2, { x: 0, z: 20 });
   const ofertas = c.partida.snap.puestos;
-  ok(ofertas.length === 16 && ofertas.every((o, i) => !!o === (w.puestos[i].tipo === 'canjeadora')), 'al empezar llegan las ofertas de cada canjeadora');
+  ok(ofertas.length === 18 && ofertas.every((o, i) => !!o === (w.puestos[i].tipo === 'canjeadora')), 'al empezar llegan las ofertas de cada canjeadora');
   const ir = async (q, p) => { q.send({ t: 'state', p: [p.fx, w.groundHeight(p.fx, p.fz, p.y + 1), p.fz], r: 0, s: 'ground' }); await espera(120); };
   const usar = async (q, id, slot, seg) => { q.send({ t: 'puestoStart', id, slot }); await espera(seg * 1000); q.limpiar(); q.send({ t: 'puesto', id, slot }); await espera(150); };
   // el banco: rifle de la mano

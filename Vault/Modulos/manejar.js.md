@@ -13,6 +13,7 @@ Archivo: `public/js/manejar.js`. Los autos en el cliente. [[main.js]] lo crea co
 - `cercano()` / `subir(i)`: el auto al alcance para el cartel de interactuar y el pedido de subir.
 - `accion(a)`: `bajarAuto`, `cambiarAsiento`, `bocina`.
 - `rayo(o, d, near, max)`: disparos y pico contra los autos (para `castRay`).
+- `ESCAPES`: los dos caños de escape, exportados para el fuego del turbo (`autosFx` de [[main.js]]).
 - `hud()`, `minimapa(ctx, toM, escala)`, sonidos del motor y del derrape.
 - La cámara del auto está en `updateCamera` de [[main.js]]; `movioMouse()` avisa para que no vuelva sola atrás del auto mientras se mira.
 

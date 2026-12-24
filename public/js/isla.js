@@ -394,7 +394,7 @@ export const PUESTOS = [
   ['canjeadora', 294, -165, 0], ['taller', 285, -192, 3], // Granja Los Álamos
   ['canjeadora', 370, 117, 0], ['taller', 381, 143, 2], // Médanos
   ['canjeadora', 169, 333, 0], ['taller', 198, 333, 0], // Parque Remolino
-  ['canjeadora', -94, -203, 2], ['taller', -97, -160, 0], // Cantera Roja
+  ['canjeadora', -97, -160, 0], ['taller', -90, -257, 3], // Cantera Roja
   ['canjeadora', -231, -205, 0], ['taller', -259, -204, 0], // Refugio Nevado
   ['canjeadora', 146, -384, 0], ['taller', 170, -365, 0], // Observatorio Cumbre
 ];

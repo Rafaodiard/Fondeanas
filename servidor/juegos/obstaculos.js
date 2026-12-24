@@ -8,7 +8,7 @@
 //   y su posición en binario (reglas.js). Del servidor: ronda, larga, llega, cae, puerta, pisa, agarrado, finRonda, podio,
 //   gesto y las posiciones de todos en un mensaje binario por sala, 12 por segundo.
 import { crearSalas } from './salas.js';
-import { crearMundo, crearCorredor, mover, reaparecer, golpear, ponerCuerpo, PIE, GOLPEADO, APLASTADO } from '../../public/juegos/obstaculos/js/fisica.js';
+import { crearMundo, crearCorredor, mover, reaparecer, empujar, golpear, ponerCuerpo, PIE, GOLPEADO, APLASTADO } from '../../public/juegos/obstaculos/js/fisica.js';
 import { crearRecorrido, RECORRIDOS, avance, fondo } from '../../public/juegos/obstaculos/js/recorridos.js';
 import { ID, MAX, TOTALES, TIEMPOS, ESTADOS_HZ, LARGO, AGARRA, FESTEJA, planRondas, elegirRecorridos, escribir, leer, aMundo, estadoDe } from '../../public/juegos/obstaculos/js/reglas.js';
 import { crearCerebro, nuevaRonda, pensar, DIFICULTADES } from './obstaculosBots.js';
@@ -188,12 +188,12 @@ export function crear(contexto) {
       else if (q.ev[k] === 'pisa' && D.R.pisa) pisar(sala, q.ev[k + 1]);
     }
     d.p = [q.x, q.y, q.z]; d.hay = true;
-    // se empujan entre bots, así no van todos encimados
+    // se chocan con los demás y se pasan la velocidad
     for (const o of sala.jugadores.values()) {
       if (o === j || !o.datos.vivo || !o.datos.hay || o.datos.llego || o.datos.cayo) continue;
-      const p = o.datos.p, x = q.x - p[0], z = q.z - p[2], r = Math.hypot(x, z);
-      if (r > 0.85 || Math.abs(q.y - p[1]) > 1.4) continue;
-      const f = (0.85 - r) * 0.25; q.x += (r > 0.01 ? x / r : 1) * f; q.z += (r > 0.01 ? z / r : 0) * f;
+      const p = o.datos.p, e = o.datos.red, w = o.datos.j;
+      if (Math.abs(q.x - p[0]) > 1 || Math.abs(q.z - p[2]) > 1) continue;
+      if (w) empujar(q, p[0], p[1], p[2], w.vx, w.vz, w.modo); else if (e) empujar(q, p[0], p[1], p[2], -Math.sin(e.rumbo) * e.vel, -Math.cos(e.rumbo) * e.vel, e.marcas & 7);
     }
     seguir(sala, j, q.piso);
     if (q.y < fondo(D.R, b.tramo) && D.R.tipo === 'carrera' && !d.llego) {
