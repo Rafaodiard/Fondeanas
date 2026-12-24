@@ -1,6 +1,6 @@
 // ¿Se pueden terminar los recorridos? Corren bots solos (sin red ni navegador) por cada uno, con varias semillas.
 //   node tools/obstaculos/bots.mjs [recorrido] [semillas] [bots] [facil|normal|dificil]
-import { crearMundo, crearCorredor, mover, reaparecer } from '../../public/juegos/obstaculos/js/fisica.js';
+import { crearMundo, crearCorredor, mover, empujar, reaparecer } from '../../public/juegos/obstaculos/js/fisica.js';
 import { crearRecorrido, RECORRIDOS, fondo, mareaEn } from '../../public/juegos/obstaculos/js/recorridos.js';
 import { crearCerebro, pensar } from '../../servidor/juegos/obstaculosBots.js';
 
@@ -20,6 +20,7 @@ export function correr(id, semilla, n, { hz = 30, dificultad = 'normal', dura = 
       pensar(M, R, q.b, q.j, t, dt, ent);
       ent.lento = q.b.paso;
       mover(M, q.j, ent, t, dt);
+      for (const o of bots) if (o !== q && !o.fin) empujar(q.j, o.j.x, o.j.y, o.j.z, o.j.vx, o.j.vz, o.j.modo);
       for (let k = 0; k < q.j.ev.length; k++) { const e = q.j.ev[k]; if (e === 'golpe' || e === 'aplasta') { q.golpes++; } if (e === 'pisa' && R.pisa) { const c = q.j.ev[k + 1]; if (!M.caidas.has(c)) M.caidas.set(c, t + R.pisa); } }
       if (R.puntos[q.punto + 1] && q.j.z < R.puntos[q.punto + 1].p[2] && q.j.piso) q.punto++;
       if (R.marea && q.j.y < mareaEn(R, t)) { q.fin = t; q.fuera = true; continue; }

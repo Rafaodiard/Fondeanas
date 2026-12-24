@@ -513,10 +513,10 @@ function hudCarrera(t) {
   const queda = R.dura - Math.max(0, t); hud.poner('hReloj', hud.reloj(queda)); $('hReloj').classList.toggle('poco', queda < 15 && !cerrada); if (!cerrada) sonido.apurar(queda < 25 || (R.tipo === 'carrera' && !ronda.final && ronda.clasifican - llegadas <= 2 && ronda.clasifican > 3));
   // El Memotest: qué hay que buscar y cuánto falta
   if (R.memo && t > -1) {
-    const m = memoEn(R, Math.max(0, t)), clave = m ? `${m.turno.i}${m.etapa}` : '';
+    const m = memoEn(R, Math.max(0, t)), clave = m ? `${m.turno.i}${m.etapa}${cai || cerrada}` : '';
     if (clave !== pedido) {
-      pedido = clave; const e = $('pedido'); hud.ver('pedido', !!m && !cerrada && m.etapa !== 'cae');
-      if (m) { const busca = m.etapa === 'busca'; e.classList.toggle('busca', busca); e.firstElementChild.replaceChildren(...(busca ? [dibujo(m.turno.pide)] : [])); $('pedidoTxt').textContent = busca ? `¡Al dibujo ${DIBUJOS[m.turno.pide]}!`.replace('dibujo ', '') : m.etapa === 'mira' ? 'Memorizá los dibujos' : 'Se taparon…'; sonido.tocar(busca ? 'ya' : m.etapa === 'cae' ? 'prensa' : 'punto', { vol: busca ? 0.7 : 0.6 }); }
+      pedido = clave; const e = $('pedido'); hud.ver('pedido', !!m && !cerrada && !cai && m.etapa !== 'cae');
+      if (m) { const busca = m.etapa === 'busca'; e.classList.toggle('busca', busca); e.firstElementChild.replaceChildren(...(busca ? [dibujo(m.turno.pide)] : [])); $('pedidoTxt').textContent = busca ? `¡${DIBUJOS[m.turno.pide][0].toUpperCase()}${DIBUJOS[m.turno.pide].slice(1)}!` : m.etapa === 'mira' ? 'Memorizá los dibujos' : 'Se taparon…'; if (!cai && !cerrada) sonido.tocar(busca ? 'ya' : m.etapa === 'cae' ? 'prensa' : 'punto', { vol: busca ? 0.7 : 0.6 }); }
     }
     if (m && !$('pedido').hidden) { $('pedidoBarra').style.transform = `scaleX(${Math.max(0, m.falta / (m.etapa === 'busca' ? m.turno.cae - m.turno.pregunta : m.etapa === 'mira' ? m.turno.tapa - m.turno.desde : 1.3)).toFixed(3)})`; }
   }

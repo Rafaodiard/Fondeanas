@@ -517,7 +517,7 @@ export function memoEn(R, t) {
   }
   return null;
 }
-export const DIBUJOS = ['estrella', 'corazón', 'rayo', 'luna', 'gota', 'pochoclo', 'flor', 'corona'];
+export const DIBUJOS = ['a la estrella', 'al corazón', 'al rayo', 'a la luna', 'a la gota', 'al pochoclo', 'a la flor', 'a la corona'];
 
 export function crearRecorrido(id, semilla = 1) {
   const D = RECORRIDOS[id];

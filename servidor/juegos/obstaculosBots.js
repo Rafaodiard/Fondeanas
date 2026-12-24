@@ -1,4 +1,4 @@
-// Los bots de Gran Tropezón. No tienen reglas por obstáculo: cada tanto prueban en su cabeza qué pasaría en el próximo
+// Los bots de Gran Tropezón. Salvo en el Memotest y en Paredón, no tienen reglas por obstáculo: cada tanto prueban en su cabeza qué pasaría en el próximo
 // segundo si siguen derecho, esquivan, frenan o saltan (con la misma física que las personas, public/juegos/obstaculos/js/
 // fisica.js) y eligen lo que más avanza sin caerse. La habilidad (0 a 1) les cambia los reflejos,
 // cuánto se equivocan y un poco la velocidad (paso).
@@ -79,7 +79,7 @@ function pasarMuro(R, b, j, t) {
   if (!m || falta > 1.6 + b.hab * 2.6) { b.salta = 0; const x = b.mx || 0; return Math.hypot(x - j.x, 1.5 - j.z) > 1.2 ? ir(b, Math.atan2(x - j.x, -(1.5 - j.z)), 0.5) : ir(b, 0, 0); }
   if (b.muro !== m.cuerpo) {
     b.muro = m.cuerpo; let mejor = Infinity;
-    for (const [x, v] of m.pasos) { const c = Math.abs(x - j.x) + v * 1.4 + Math.random() * (1 - b.hab) * 7; if (c < mejor) { mejor = c; b.mx = x; b.mbajo = v === 1; } }
+    for (const [x, v] of m.pasos) { const c = Math.abs(x - j.x) + v * 1.4 + Math.random() * (4 + (1 - b.hab) * 5); if (c < mejor) { mejor = c; b.mx = x; b.mbajo = v === 1; } }
   }
   const dx = b.mx - j.x, z = 2 + b.carril * 1.5, zm = -9 + m.vel * (t - m.llega), d = j.z - zm - 1.17;
   if (b.mbajo && Math.abs(dx) < 1.1 && d < (m.vel + 6) * (0.16 + Math.random() * 0.1)) { b.salta = 0.001; return ir(b, Math.atan2(dx * 0.3, 1)); }
@@ -93,10 +93,11 @@ function buscarBaldosa(M, R, b, j, t) {
   if (m.etapa === 'busca' && b.turno !== u.i) {
     b.turno = u.i; b.duda = m.falta - 0.35 - (1 - b.hab) * 0.9 - Math.random() * 0.5;
     const buenas = u.dibujos.flatMap((d, k) => (d === u.pide ? [k] : [])), sabe = Math.random() < 0.6 + b.hab * 0.42 - u.i * 0.025;
-    b.va = sabe ? buenas.sort((p, q) => Math.hypot(lugar(p)[0] - j.x, lugar(p)[2] - j.z) - Math.hypot(lugar(q)[0] - j.x, lugar(q)[2] - j.z))[0] : Math.floor(Math.random() * u.dibujos.length);
-    b.ox = Math.random() * 3 - 1.5; b.oz = Math.random() * 3 - 1.5;
+    const lejos = new Map(buenas.map((k) => [k, Math.hypot(lugar(k)[0] - j.x, lugar(k)[2] - j.z) + Math.random() * 6]));   // no van todos a la misma
+    b.va = sabe ? buenas.sort((p, q) => lejos.get(p) - lejos.get(q))[0] : Math.floor(Math.random() * u.dibujos.length);
+    b.ox = Math.random() * 2.4 - 1.2; b.oz = Math.random() * 2.4 - 1.2;
   }
-  let x = b.carril * 3.4, z = b.ox || 0;
+  let x = b.carril * 7, z = (b.ox || b.carril) * 4;
   if (b.turno === u.i) { if (m.etapa === 'busca' && m.falta > b.duda) return ir(b, 0, 0); const p = lugar(b.va); x = p[0] + b.ox; z = p[2] + b.oz; } else if (m.etapa === 'cae') return ir(b, 0, 0);
   const d = Math.hypot(x - j.x, z - j.z);
   ir(b, Math.atan2(x - j.x, -(z - j.z)), d < 0.4 ? 0 : b.turno === u.i ? 1 : 0.45);
