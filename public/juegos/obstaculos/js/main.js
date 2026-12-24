@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { crearRed } from '/juegos/comun/red.js';
 import { sesion } from '/cuenta/sesion.js';
 import { montarCuenta } from '/cuenta/panel.js';
-import { crearMundo, crearCorredor, mover, reaparecer, ponerCuerpo, pisoDebajo, choca, PIE, ZAMBULLIDA, GOLPEADO, APLASTADO, MOV } from './fisica.js';
+import { crearMundo, crearCorredor, mover, reaparecer, ponerCuerpo, pisoDebajo, choca, PIE, ZAMBULLIDA, GOLPEADO, APLASTADO, TREPA, empujar, MOV } from './fisica.js';
 import { crearRecorrido, RECORRIDOS, avance, fondo } from './recorridos.js';
 import { ID, TOTALES, DIFICULTAD, TIEMPOS, LARGO, AIRE, AGARRA, FESTEJA, escribir, leer, aMundo, estadoDe } from './reglas.js';
 import { crearMundoVisual } from './mundo.js';
@@ -51,7 +51,7 @@ let R = null, M = null, t0 = 0, ronda = null;            // t0: hora del servido
 let j = null, tFis = 0, tramo = 0, punto = 0, corro = false, llegue = false, cai = false, antesFis = null;
 let lentoHasta = 0, tiraDe = null, ultimoEnvio = 0, ultimoAgarre = 0, mirando = null, cuenta = 99, cerrada = false, final = null, tFase = 0, ganados = null, orden = [], tCae = 0, llegadas = 0, ultimoPaso = 0;
 const gente = new Map();                                 // id → { v: Corredor, hist: [], vivo, llego, cayo, nombre, color }
-const camEst = { yaw: 0, pitch: 0.3, x: 0, y: 0, z: 0, libre: 0, dist: 7.2, golpe: 0 };
+const camEst = { yaw: 0, pitch: 0.3, x: 0, y: 0, z: 0, libre: 0, dist: 7.2, golpe: 0, fov: 0 };
 const ahoraT = () => (t0 ? (red.ahora() - t0) / 1000 : -99);
 const jugador = (id) => sala?.jugadores.find((q) => q.id === id);
 
@@ -260,12 +260,8 @@ function pasoFisico(t) {
   const ahora = performance.now();
   ent.lento = ahora < lentoHasta ? 0.5 : agarrando ? 0.72 : 1;
   mover(M, j, ent, t, DT);
-  // los demás ocupan lugar: se empujan suave
-  for (const g of gente.values()) {
-    if (g.id === yo || !g.v.visible || !g.vivo || g.llego) continue;
-    const x = j.x - g.v.x, z = j.z - g.v.z, d = Math.hypot(x, z);
-    if (d < 0.82 && Math.abs(j.y - g.v.y) < 1.3) { const f = (0.82 - d) * 0.22; j.x += (d > 0.01 ? x / d : 1) * f; j.z += (d > 0.01 ? z / d : 0) * f; }
-  }
+  // los demás ocupan lugar: se chocan y se pasan la velocidad
+  for (const g of gente.values()) if (g.id !== yo && g.v.visible && g.vivo && !g.llego) empujar(j, g.v.x, g.v.y, g.v.z, g.v.vx || 0, g.v.vz || 0, g.v.modo);
   if (ahora < lentoHasta && tiraDe) { const x = tiraDe.x - j.x, z = tiraDe.z - j.z, d = Math.hypot(x, z) || 1; if (d > 0.9) { j.vx += (x / d) * 9 * DT; j.vz += (z / d) * 9 * DT; } }
   eventos(t);
   // hasta dónde llegó, puntos y caídas
@@ -295,6 +291,9 @@ function eventos() {
     case 'piso': { const f = l[k + 1]; sonido.tocar('piso', { vol: 0.4 + f }); v.estira = -0.6 - f; W.polvo(j.x, j.y, j.z, f * 0.6); break; }
     case 'golpe': { const f = l[k + 1]; sonido.tocar('golpe', { vol: 0.6 + f * 0.5 }); W.chispas(j.x, j.y + 1, j.z); v.gx = j.giraX; v.gz = j.giraZ; v.tumbo = 0; camEst.golpe = 0.5 + f * 0.5; break; }
     case 'rebote': sonido.tocar('rebote'); W.golpear(l[k + 1]); v.estira = -1; camEst.golpe = 0.25; break;
+    case 'trepa': sonido.tocar('agarra', { vol: 0.8 }); break;
+    case 'resbala': sonido.tocar('zambulle', { vol: 0.5, vel: 0.7 }); break;
+    case 'choca': { const f = l[k + 1]; sonido.tocar('tope', { vol: 0.35 + f * 0.7 }); v.estira = -0.4 * f; camEst.golpe = Math.max(camEst.golpe, f * 0.35); break; }
     case 'trampolin': sonido.tocar('trampolin'); W.golpear(l[k + 1]); v.estira = 1.6; break;
     case 'aplasta': sonido.tocar('aplasta'); W.polvo(j.x, j.y, j.z, 1); camEst.golpe = 0.8; break;
     case 'puerta': romperPuerta(l[k + 1]); red.mandar({ t: 'puerta', i: l[k + 1] }); break;
@@ -355,6 +354,7 @@ function losDemas(t, dt) {
     if (cerca && modo === APLASTADO && g.modoAntes !== APLASTADO) sonido.tocar('aplasta', { pos, max: 45 });
     if (cerca && aire && !g.aireAntes && vy > 3) { sonido.tocar('salto', { pos, vol: 0.45, max: 18 }); v.estira = 1; } if (!aire && g.aireAntes) v.estira = -0.8;
     g.modoAntes = modo; g.aireAntes = aire;
+    if (b !== a && !salto) { v.vx = (B[0] - A[0]) / Math.max(0.03, b.t - a.t); v.vz = (B[2] - A[2]) / Math.max(0.03, b.t - a.t); } else v.vx = v.vz = 0;
     v.poner(x, y, z, a.rumbo + dr * f); v.modo = modo; v.aire = aire; v.vy += (vy - v.vy) * Math.min(1, dt * 14); v.vel = a.vel + (b.vel - a.vel) * f;
     v.pose = g.llego && !aire && v.vel < 0.6 ? 'Victoria' : null; v.visible = true;
   }
@@ -384,6 +384,9 @@ function camaraDe(v, dt, { piso = true } = {}) {
   let d = 7.4; for (let k = 1; k <= 9; k++) { const q = (k / 9) * 7.4; if (choca(M, e.x + dx * q, y0 + dy * q, e.z + dz * q, 0.32, t)) { d = Math.max(1.4, q - 0.9); break; } }
   e.dist += (d - e.dist) * (d < e.dist ? Math.min(1, dt * 18) : Math.min(1, dt * 3.5));
   e.golpe = Math.max(0, e.golpe - dt * 2.6); const g = e.golpe * e.golpe * 0.35, r = performance.now() / 1000;
+  // más rápido, más campo de visión: se siente la velocidad al resbalar, volar o zambullirse
+  const rapido = Math.max(0, Math.min(1, ((v === gente.get(yo)?.v && j ? Math.hypot(j.vx, j.vz) : v.vel) - 7.8) / 8)); e.fov += (rapido * 13 + e.golpe * 4 - e.fov) * Math.min(1, dt * 6);
+  const fov = (camara.aspect < 1 ? 78 : 62) + e.fov; if (Math.abs(camara.fov - fov) > 0.05) { camara.fov = fov; camara.updateProjectionMatrix(); }
   camara.position.set(e.x + dx * e.dist + Math.sin(r * 61) * g, y0 + dy * e.dist + Math.sin(r * 73) * g, e.z + dz * e.dist); camara.lookAt(e.x - dx * 2.5, y0 + 0.35 - dy * 1.2, e.z - dz * 2.5);
 }
 const vivosParaVer = () => [...gente.values()].filter((g) => g.id !== yo && g.vivo && !g.cayo && !g.llego && g.hist.length);

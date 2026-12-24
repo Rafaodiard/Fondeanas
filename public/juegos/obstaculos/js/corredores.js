@@ -10,7 +10,7 @@ import { setRigEnv, rigSaltear } from '/js/rig.js';
 import { prepararSkins, avanzarAspecto } from '/js/aspecto.js';
 import { actualizarDetalle, preparado, DETALLE } from '/js/detalle.js';
 import { EQUIPO_INICIAL } from '/js/skins.js';
-import { PIE, ZAMBULLIDA, GOLPEADO, LEVANTA, APLASTADO } from './fisica.js';
+import { PIE, ZAMBULLIDA, GOLPEADO, LEVANTA, APLASTADO, TREPA, MOV } from './fisica.js';
 import { leerModelos } from './mundo.js';
 import { traerModelo } from '/juegos/comun/cdn.js';
 
@@ -39,6 +39,7 @@ export async function cargarTodo(avanza) {
 }
 export function prepararPersonajes(renderer) { setRigEnv(renderer, 0.6); prepararSkins(renderer); }
 
+const PANZA = 0.72;                                   // m que baja el cuerpo acostado para apoyar la panza
 const _v = new THREE.Vector3(), _eje = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
 export class Corredor {
@@ -52,7 +53,7 @@ export class Corredor {
     this.c.position.y = -0.9; this.t.add(this.c);
     // sin la prueba de recorte por malla: el grupo entero se prende o se apaga (ver dibujar)
     escena.add(this.g);
-    Object.assign(this, { x: 0, y: 0, z: 0, rumbo: 0, vel: 0, vy: 0, modo: PIE, aire: false, antes: PIE, tumbo: 0, gira: 0, gx: 0, gz: 1, aplasta: 0, estira: 0, gesto: null, tGesto: 0, atraso: 0, salteo: 0, visible: true });
+    Object.assign(this, { x: 0, y: 0, z: 0, rumbo: 0, vel: 0, vy: 0, modo: PIE, aire: false, antes: PIE, tumbo: 0, gira: 0, gx: 0, gz: 1, aplasta: 0, estira: 0, tTrepa: 0, panza: 0, gesto: null, tGesto: 0, atraso: 0, salteo: 0, visible: true });
   }
   poner(x, y, z, rumbo) { this.x = x; this.y = y; this.z = z; this.rumbo = rumbo; }
   hacerGesto(k) { const g = GESTOS[k]; if (!g) return; this.gesto = g; this.tGesto = 0; }
@@ -62,6 +63,7 @@ export class Corredor {
     g.position.set(this.x, this.y, this.z); g.rotation.y = this.rumbo;
     if (this.modo !== this.antes) {
       if (this.modo === APLASTADO) this.aplasta = 1;
+      if (this.modo === TREPA) this.tTrepa = 0;
       this.antes = this.modo;
     }
     // el que vuela por un golpe da vueltas; al levantarse vuelve derecho
@@ -69,6 +71,10 @@ export class Corredor {
       const f = Math.PI * 2, r = this.tumbo - Math.round(this.tumbo / f) * f; this.tumbo = r * Math.exp(-12 * dt); this.gira = Math.abs(this.tumbo) < 0.01 ? 0 : 1;
     }
     if (this.gira) { _eje.set(-this.gz, 0, this.gx).applyAxisAngle(UP, -this.rumbo); t.quaternion.setFromAxisAngle(_eje.lengthSq() > 0.1 ? _eje.normalize() : _eje.set(1, 0, 0), -this.tumbo); } else t.quaternion.identity();
+    // la zambullida que toca el piso termina de panza, acostada sobre la pendiente
+    const tirado = this.modo === ZAMBULLIDA && !this.aire;
+    this.panza += ((tirado ? 1 : 0) - this.panza) * Math.min(1, dt * 14);
+    c.position.y = -0.9 - PANZA * this.panza; c.rotation.x = this.panza > 0.01 ? Math.max(-0.7, Math.min(0.5, Math.atan2(this.vy, Math.max(3, this.vel)))) * this.panza : 0;
     // aplastado, y el estirón de goma al saltar y al caer
     if (this.modo !== APLASTADO) this.aplasta = Math.max(0, this.aplasta - dt * 4);
     this.estira += -this.estira * Math.min(1, dt * 9);
@@ -80,7 +86,7 @@ export class Corredor {
     this.salteo = 0;
     const d = this.atraso; this.atraso = 0;
     const x = {}; let estado = 'ground', vel = this.vel;
-    if (this.modo === ZAMBULLIDA) { estado = 'falling'; x.caida = 0.25; } else if (this.modo === GOLPEADO) { estado = 'falling'; x.caida = -0.6; } else if (this.modo === LEVANTA || this.modo === APLASTADO) vel = 0;
+    if (this.modo === TREPA) { this.tTrepa += d; x.trepando = Math.min(1, 0.05 + this.tTrepa / MOV.TREPA); x.trepaAlto = 1.2; vel = 0; } else if (this.modo === ZAMBULLIDA) { estado = 'falling'; x.caida = 0.25; } else if (this.modo === GOLPEADO) { estado = 'falling'; x.caida = -0.6; } else if (this.modo === LEVANTA || this.modo === APLASTADO) vel = 0;
     else if (this.aire) { x.air = true; x.vy = this.vy; }
     if (this.gesto) {
       this.tGesto += d;
@@ -88,8 +94,6 @@ export class Corredor {
       else if (this.gesto[2]) x.dance = this.gesto[1]; else if (this.gesto[1] === 'Victoria') x.victoria = true; else x.pose = this.gesto[1];
     } else if (this.pose && estado === 'ground' && !this.aire) { if (this.pose === 'Victoria') x.victoria = true; else x.pose = this.pose; }
     animateCharacter(c, estado, vel, d, false, x);
-    // zambullida: la panza al piso, brazos adelante
-    c.rotation.x = 0;
   }
   sacar() {
     this.g.removeFromParent();
