@@ -19,6 +19,7 @@ El 2026-12-23 se simularon 50 personas (sin bots) en 4 salas de 13, 13, 12 y 12 
 - La memoria sube un poco porque cada sala ahora juega en su propia isla chica y se guarda armada desde el lobby.
 - **Procesador**: 75 jugadores andan bien (8,8 %). Con 100 está en el tope (9,8 %): el peor momento es de medio segundo sin posiciones, sin cortes.
 - **Datos**: es lo que se acaba primero. Cada persona que juega gasta unos 8 MB por hora. Si se pasan los 5 GB sin tarjeta cargada, Render suspende el servicio hasta el mes siguiente.
+- jsDelivr se comprobó contra el sitio real el 2026-12-24: los modelos llegan idénticos y con permiso para usarlos desde otra página. Falta verlo desde Render y desde la escuela.
 - Si la red bloquea jsDelivr, la primera visita de cada persona sale toda de Render (unos 11 MB, una sola vez por navegador y versión).
 
 ## Gran Tropezón (la carrera de obstáculos)
@@ -27,6 +28,18 @@ Medido el mismo día con 50 personas sin bots y los mismos límites (`node tools
 
 - En 3 salas de 17 salen 0,43 GB por hora, casi lo mismo que en Fortnine. Con 48 en 2 salas llenas de 24 son 0,59 GB por hora: los 5 GB dan para unas 8 horas en vez de 13, porque todos reciben a todos.
 - La primera visita pesa 10,3 MB, de los que 0,6 salen de Render si anda jsDelivr. Los modelos son los mismos de Fortnine: quien ya entró a uno no los baja de nuevo.
+
+## Kartazo (los karts)
+
+Medido el 2026-12-24 con 50 personas y los mismos límites (`node tools/carga/carrera.mjs --karts --cpu 0.1 --mem 512`):
+
+| | CPU (tope 10 %) | Datos por hora | Peor hueco entre posiciones |
+|---|---|---|---|
+| 5 salas de 10, solo personas | 3,8 % | 0,59 GB | 0,12 s |
+| 12 salas con rivales de la compu hasta 8 | 7,2 % | 0,44 GB | 0,2 s |
+| 25 salas de 2 con rivales hasta 8 (150 rivales) | 9,1 % | 0,32 GB | 0,5 s |
+
+Sin cortes en ninguno. Lo que carga el procesador son los rivales de la compu: el último caso está cerca del tope. Con 0,59 GB por hora, los 5 GB dan para unas 8 horas.
 
 ## Qué haría falta para jugar más
 
