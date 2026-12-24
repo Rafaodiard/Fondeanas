@@ -877,6 +877,7 @@ function handleGame(room, player, msg) {
       if (player.tState) player.velEst = Math.min(30, Math.hypot(p[0] - player.pos[0], p[2] - player.pos[2]) / Math.max(0.03, (now - player.tState) / 1000));
       player.tState = now;
       player.pos = p;
+      if (estado === 'ground' && player.state !== 'ground' && player.state !== 'auto') player.tPiso = now; // recién cae: los bots le pegan menos un rato
       player.state = estado;
       if (!player.bot) caida(room, player, numero(msg.k, 0, 255));
       if (!player.alive) break;

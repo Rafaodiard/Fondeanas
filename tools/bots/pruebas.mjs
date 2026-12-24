@@ -3,7 +3,7 @@
 // Para una partida entera con el servidor y bots peleando: node tools/bots/partida.mjs
 import { World } from '../../public/js/world.js';
 import { Navegacion } from '../../servidor/navegacion.js';
-import { nuevoBot, prepararBots, actualizarBots } from '../../servidor/bots.js';
+import { nuevoBot, prepararBots, actualizarBots, piedad } from '../../servidor/bots.js';
 import { cuantosBots, totalValido, dificultadValida } from '../../public/js/opcionesBots.js';
 
 let fallas = 0;
@@ -127,6 +127,13 @@ ok(totalValido(12) && !totalValido(13) && dificultadValida('dificil') && !dificu
   const pasos = (desde, hasta) => { vistos.length = 0; for (let t = desde; t < hasta; t += 50) { ctx.now = now + t; actualizarBots(room, ctx); p.bot.piensaEn = Infinity; } return vistos.map((m) => m.k & 1); };
   const durante = pasos(50, 900), despues = pasos(1100, 2000);
   ok(durante.length && durante.every((b) => b === 1) && despues.length && despues.every((b) => b === 0), `mientras se cura los demás lo ven tomando o vendándose, y al terminar no (${durante.length} y ${despues.length} avisos)`);
+}
+// 6) a una persona recién caída o sin arma le pegan menos (en Difícil y entre bots, no)
+{
+  const now = 1e6, arma = [{ kind: 'weapon' }], q = (o) => ({ slots: arma, tPiso: now - 500000, ...o });
+  ok(piedad('normal', q(), now) === 1 && piedad('normal', q({ slots: [null] }), now) === 0.5, 'con arma y hace rato en el piso, puntería completa; sin arma, la mitad');
+  ok(piedad('normal', q({ tPiso: now, slots: [null] }), now) < 0.2 && piedad('facil', q({ tPiso: now }), now) < 0.4, 'recién caído, mucho menos');
+  ok(piedad('dificil', q({ tPiso: now, slots: [null] }), now) === 1 && piedad('normal', q({ tPiso: now, bot: {} }), now) === 1, 'en Difícil y entre bots no cambia');
 }
 function dist(a, b) { return Math.hypot(a.x - b.x, a.z - b.z); }
 
