@@ -10,6 +10,7 @@ import { PISTAS, pistaDe } from '../../public/juegos/karts/js/pistas.js';
 import { PILOTOS, KARTS, combinar } from '../../public/juegos/karts/js/catalogo.js';
 import { CILINDRADAS, chocarKarts, darTurbo, golpear, mover, nuevoKart, prestaciones, ubicarKart } from '../../public/juegos/karts/js/fisica.js';
 import { DIFICULTADES, manejar, nuevaMente, pensar } from '../../public/juegos/karts/js/piloto.js';
+import { porEsquivar, tocarMoviles } from '../../public/juegos/karts/js/moviles.js';
 import { BYTES, CAJA_VUELVE, DURA, M, PODERES, RADIO_CAJA, RULETA, RADIO_CHARCO, escribir, leer, moverTiro, nuevoTiro, sortear, tocaCharco, tocaTiro } from '../../public/juegos/karts/js/poderes.js';
 
 const MAX = 12, HZ = 15, PASO_MS = 1000 / HZ;
@@ -136,7 +137,9 @@ function conducir(sala, c, j, pista, h, n, persona, puesto, todos, ahora) {
     ritmo = Math.max(0.88, Math.min(1.16, 1 + (lugar - k.avance) * 0.0025));
   }
   pensar(k, m, pista, h * n, todos, { poder: !!dd.poder || !c.poderes, cajaLista: (i) => c.cajas[i] < ahora, empuje: !!dd.poder?.startsWith('nitro') });
-  for (let i = 0; i < n; i++) { k.marcas = undefined; mover(k, manejar(k, m, pista, h, ritmo, c.charcos), h, pista); }
+  const esquivar = porEsquivar(k, pista, ahora, c.charcos.slice());
+  for (let i = 0; i < n; i++) { k.marcas = undefined; mover(k, manejar(k, m, pista, h, ritmo, esquivar), h, pista); }
+  if (tocarMoviles(k, pista, ahora)?.efecto === 'trompo' && !dd.llego) pegarle(sala, j, 1, 0, 'obstaculo');
   k.eventos.length = 0;
   for (const cc of ['burbuja', 'espuma']) if (k[cc] > 0) k[cc] = Math.max(0, k[cc] - h * n);
   k.alfajores = Math.min(10, k.alfajores + h * n * 0.09);
@@ -307,7 +310,7 @@ function mensaje(sala, j, m) {
     case 'pego': { // le pegó algo a su kart (lo decide su navegador, que es lo que ve)
       if (ahora - (dd.ultimoGolpe || 0) < 700) return;
       dd.ultimoGolpe = ahora;
-      const con = ['bombucha', 'barrilete', 'dulce', 'bombo'].includes(m.con) ? m.con : 'bombucha', de = c.corredores.find((o) => o.id === m.de);
+      const con = ['bombucha', 'barrilete', 'dulce', 'bombo', 'obstaculo'].includes(m.con) ? m.con : 'bombucha', de = c.corredores.find((o) => o.id === m.de);
       if (Number.isInteger(m.id)) { c.tiros = c.tiros.filter((p) => p.id !== m.id); c.charcos = c.charcos.filter((p) => p.id !== m.id); sala.todos({ t: 'fin', id: m.id }, j.id); }
       const burbuja = !!m.burbuja && dd.burbujaHasta > ahora; if (burbuja) dd.burbujaHasta = 0;
       return sala.todos({ t: 'golpe', id: j.id, de: de?.id ?? 0, con, ...(burbuja ? { burbuja } : {}) }, j.id);

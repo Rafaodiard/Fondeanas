@@ -5,6 +5,7 @@ import { levantar, espera } from '../util_servidor.mjs';
 import { pistaDe, PISTAS } from '../../public/juegos/karts/js/pistas.js';
 import { golpear, mover, nuevoKart, prestaciones, ubicarKart } from '../../public/juegos/karts/js/fisica.js';
 import { manejar, nuevaMente, pensar } from '../../public/juegos/karts/js/piloto.js';
+import { lugarMovil, porEsquivar, tocarMoviles } from '../../public/juegos/karts/js/moviles.js';
 import { combinar } from '../../public/juegos/karts/js/catalogo.js';
 import { BYTES, LISTA, M, escribir, horaEntera, leer, marcasDe, moverTiro, nuevoTiro, sortear } from '../../public/juegos/karts/js/poderes.js';
 
@@ -53,6 +54,24 @@ for (const d of PISTAS) {
   const k = nuevoKart(prestaciones(combinar('zorro', 'clasico'))); ubicarKart(k, p, p.eje.punto(r.s - 4)); k.bloqueado = false; k.sBien = r.s; k.corBien = 0; k.caido = 0.1; k.yFondo = k.y; const antes = k.avance; for (let i = 0; i < 60; i++) mover(k, { acel: 0, freno: 0, dir: 0, salto: false }, 1 / 60, p);
   ok(bien.every(Boolean) && k.suelo && !k.caido && k.avance > antes + 25, `${d.id}: se cruza a cualquier velocidad y quien se cae vuelve del otro lado`);
 }
+
+console.log('Obstáculos que se mueven');
+let conT = 0, sinT = 0;
+for (const d of PISTAS) {
+  const p = pistaDe(d.id), q = {}, W = {}; let salio = 0, tapa = 0;
+  for (const m of p.moviles) {
+    if (m.modo !== 'cae') for (let ms = 0; ms < m.T * 1000; ms += 50) { lugarMovil(m, p.eje, ms, q); p.eje.ubicar(q.x, q.z, null, W); if (W.d < -W.w - W.mi || W.d > W.w + W.md || Math.abs(W.y + q.pisa - q.y) > 0.6) salio++; }
+    for (const c of [...p.cajas, ...p.turbos, ...p.rampas]) if (c.c === p.eje && Math.abs(c.s - m.s) < 8) tapa++;
+  }
+  ok(p.moviles.length >= 5 && !salio && !tapa, `${d.id}: ${p.moviles.length} obstáculos, van por la calle y no tapan cajas ni rampas`);
+  const vuelta = (esquiva) => { // un kart de la compu, cuarenta vueltas: cuántas veces lo tocan
+    let toques = 0, T = 0; const k = nuevoKart(prestaciones(combinar('zorro', 'clasico'))), m = nuevaMente('dificil', 'zorro'); k.bloqueado = false; ubicarKart(k, p, p.grilla(0));
+    for (let i = 0; k.avance < p.largo * 40 && i < 60 * 2400; i++) { T += 1000 / 60; mover(k, manejar(k, m, p, 1 / 60, 1, esquiva && i % 4 === 0 ? (m.esq = porEsquivar(k, p, T, [])) : m.esq), 1 / 60, p); if (!(m.libre > T) && tocarMoviles(k, p, T)) { toques++; m.libre = T + 1000; } }
+    return { toques, dio: k.avance >= p.largo * 40 };
+  }, con = vuelta(true), sin = vuelta(false); conT += con.toques; sinT += sin.toques; ok(con.dio && con.toques <= 80, `${d.id}: con obstáculos se da las vueltas igual (${(con.toques / 40).toFixed(1)} toques por vuelta)`);
+}
+ok(conT < sinT, `los rivales esquivan: ${conT} toques en 160 vueltas; sin mirar, ${sinT}`);
+{ const p = pistaDe('costanera'), m = p.moviles[0], q = lugarMovil(m, p.eje, 9000, {}), k = nuevoKart(prestaciones(combinar('zorro', 'clasico'))); ubicarKart(k, p, { x: q.x - q.tx * 2.2, y: q.y - q.pisa, z: q.z - q.tz * 2.2, ang: q.ang === undefined ? 0 : Math.atan2(q.tx, q.tz) }); k.v = 28; k.y = q.y; ok(tocarMoviles(k, p, 9000) === m && k.v < 10, `la pelota rebota al que se la lleva por delante (queda a ${k.v.toFixed(0)} m/s)`); k.murga = 2; k.v = 28; tocarMoviles(k, p, 9000); ok(k.v === 28, 'con murga se la pasa por encima'); }
 
 console.log('Rivales');
 {

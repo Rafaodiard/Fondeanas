@@ -18,7 +18,7 @@ export const CARACTER = {
 const COMUN = { pelea: 0.5, atajo: 0.4, fineza: 0.7 };
 export const nuevaMente = (dif, piloto) => ({ dif, car: CARACTER[piloto] || COMUN, corrido: (Math.random() - 0.5) * 5, meta: 0, cambia: 0, trabado: 0, atras: 0, quiereDerrape: 0, usa: 0, talento: 0.98 + Math.random() * 0.04, carril: null, lado: null, rama: 0, vioRama: 0, tReb: 0, lugar: Math.random() });
 
-const P = {}, Q = {};
+const P = {}, Q = {}, H = {};
 const entre = (v, a, b) => Math.max(a, Math.min(b, v));
 /** Metros desde `a` hasta `b` yendo para adelante por el corredor (negativo = quedó atrás). */
 const falta = (c, a, b) => { let d = b - a; if (c.cerrado) { if (d > c.largo / 2) d -= c.largo; else if (d < -c.largo / 2) d += c.largo; } return d; };
@@ -78,11 +78,15 @@ export function manejar(k, m, pista, dt, ritmo = 1, esquivar = []) {
   if (m.lado === null || m.lado === undefined) m.lado = quiere;
   m.lado += entre(quiere - m.lado, -7 * dt, 7 * dt);
   let lado = entre(m.lado, -w, w);
-  for (const h of esquivar) {
-    const ax = h.x - k.x, az = h.z - k.z, ad = ax * Math.sin(k.ang) + az * Math.cos(k.ang);
-    if (ad < 0 || ad > 26 || ax * ax + az * az > 700) continue;
-    const hd = (h.x - P.x) * -P.tz + (h.z - P.z) * P.tx;
-    if (Math.abs(hd - lado) < h.r + 1.4) lado = entre(hd > 0 ? hd - h.r - 1.8 : hd + h.r + 1.8, -w, w);
+  if (esquivar.length) { // el lugar libre más cercano a donde quería ir, mirando todos los estorbos juntos
+    const T = [];
+    for (const h of esquivar) {
+      const ax = h.x - k.x, az = h.z - k.z, ad = ax * Math.sin(k.ang) + az * Math.cos(k.ang);
+      if (ad < -1 || ad > 34 || ax * ax + az * az > 1300) continue;
+      cor.ubicar(h.x, h.z, cor === c ? c.corte(k.s + ad) : null, H, 6); T.push(H.d - h.r - 1.7, H.d + h.r + 1.7);
+    }
+    const libre = (x) => { for (let i = 0; i < T.length; i += 2) if (x > T[i] + 0.01 && x < T[i + 1] - 0.01) return false; return true; };
+    if (!libre(lado)) { let mejor = null; for (const x of T) if (Math.abs(x) < w + 1.2 && libre(x) && (mejor === null || Math.abs(x - lado) < Math.abs(mejor - lado))) mejor = x; if (mejor !== null) lado = mejor; }
   }
   cor.punto(s, lado, Q);
   const dx = Q.x - k.x, dz = Q.z - k.z, err = angDif(Math.atan2(dx, dz), k.ang); // > 0 hay que ir a la izquierda
