@@ -144,11 +144,11 @@ const TRAJES = [
     ocultar: ['chaleco', 'rodilleras', 'funda', 'cargo'], mangas: 'largas', manga: '#2a1a3a', camisa: '#2a1a3a', ruedos: '#e8730c', pantalon: '#2a1a3a', bufanda: '#3a6b1f', piel: '#4a7a2a', guantes: '#3a6b1f', botas: '#2a1a3a', suelas: '#e8730c', cordones: '#e8730c', cinturon: '#3a6b1f',
     ropa: { tunica: { A: '#e8730c', B: '#3a6b1f', C: '#3a6b1f' } },
     patron: { tipo: 'rayas', a: '#e8730c', b: '#c95c06', esc: 14, en: ['prenda'] },
-    acc: { cab_calabaza: { A: '#e8730c', B: '#3a6b1f', Luz: '#ffcc33' } } } },
+    acc: { cab_calabaza: { A: '#ffa02e', B: '#6fae3a', C: '#ffd98a', Luz: '#ffe27a' } } } },
   { id: 'momia', nombre: 'Momia de Médanos', rareza: 2, tag: 'monstruo', desc: 'Tres mil años esperando el bus.', look: {
     complexion: 'fino', ocultar: ['tactico', 'cargo', 'cinturon'], piel: '#d8c9a3', camisa: '#d8c9a3', pantalon: '#d8c9a3', cuero: '#d8c9a3', suelas: '#8a7a55', cordones: '#a8956b',
     patron: { tipo: 'vendas', a: '#d8c9a3', b: '#a8956b', esc: 22, en: TODO },
-    acc: { cab_momia: { A: '#d8c9a3', C: '#1a1208', Luz: '#7dff6a' } } } },
+    acc: { cab_momia: { A: '#fff0cc', C: '#7a6442', Ojo: '#fff6dc', Luz: '#9dff7a' } } } },
   { id: 'vampiro', nombre: 'Conde Medianoche', rareza: 2, tag: 'monstruo', incluye: 'capa_noche', desc: 'Solo juega partidas de noche.', look: {
     complexion: 'fino', peinado: 'largo', pelo: '#0f0f14', ocultar: ['tactico', 'cargo', 'guantes', 'antiparras'],
     piel: '#d9d4e3', ojos: '#c0142a', cuero: '#111111', pantalon: '#15151b', camisa: '#efe9f2', cinturon: '#111111', metal: '#d4af37',
@@ -174,7 +174,7 @@ const TRAJES = [
   { id: 'yeti', nombre: 'Yeti Glaciar', rareza: 3, tag: 'monstruo', desc: 'El Refugio Nevado es su casa.', look: {
     complexion: 'robusto', ocultar: ['chaleco', 'rodilleras', 'funda', 'cargo', 'cinturon'], piel: '#f2f6fa', camisa: '#f2f6fa', pantalon: '#e1e8f0', bufanda: '#4f9ad6', guantes: '#7fa6c9', botas: '#7fa6c9', suelas: '#3a5a78', cordones: '#f2f6fa',
     patron: { tipo: 'pelaje', a: '#f2f6fa', b: '#c3d3e3', esc: 9, en: ['camisa', 'pantalon', 'piel'] },
-    acc: { cab_yeti: { A: '#f2f6fa', B: '#7fa6c9', C: '#1a2a3a', Ojo: '#ffffff', D: '#9ad1ff' }, hombreras_piel: { A: '#f2f6fa', B: '#7fa6c9' } } } },
+    acc: { cab_yeti: { A: '#ffffff', B: '#8cc4ee', C: '#14202e', Ojo: '#ffffff' }, hombreras_piel: { A: '#f2f6fa', B: '#7fa6c9' } } } },
   { id: 'demonio', nombre: 'Demonio de Lava', rareza: 4, tag: 'monstruo', incluye: 'alas_demonio', desc: 'Sale de la Cantera Roja cuando hace calor.', look: {
     complexion: 'robusto', peinado: null, ocultar: ['tactico', 'guantes', 'cargo', 'antiparras'], mangas: 'sin', piel: '#8a1a14', pelo: '#1a0a0a', ojos: '#ffb02e', cuero: '#111111', camisa: '#1a0a0a', pantalon: '#1a0a0a', metal: '#ff7a1a',
     brillo: { tipo: 'lava', color: '#ff7a1a', fuerza: 2.2, esc: 7, en: ['piel', 'camisa', 'pantalon', 'acc'] },
@@ -203,7 +203,7 @@ const TRAJES = [
     cuerpo: 'f', ocultar: ['tactico', 'guantes', 'cargo'], piel: '#4caf50', pantalon: '#2e7d32', botas: '#ffd23f', suelas: '#e0a800', cordones: '#fff3b0',
     ropa: { buzo: { A: '#ffd23f', B: '#f3b400', C: '#fffbe6', Metal: '#dfe4ea' } },
     patron: { tipo: 'manchas', a: '#4caf50', b: '#2e7d32', esc: 12, en: ['piel'] },
-    acc: { cab_rana: { A: '#4caf50', B: '#e7f5c9', C: '#111111', Ojo: '#ffffff', D: '#2e7d32' } } } },
+    acc: { cab_rana: { A: '#7fe06a', B: '#fbffdc', C: '#16301a', D: '#3f9a44', Pinta: '#ff7f96', Ojo: '#ffffff' } } } },
   { id: 'zorro', nombre: 'Zorro Nocturno', rareza: 2, tag: 'animal', desc: 'Lootea los cofres antes que vos.', look: {
     complexion: 'fino', ocultar: ['tactico'], piel: '#e8711c', pantalon: '#3d3a30', guantes: '#1b2026', botas: '#2b231c', cordones: '#e8711c',
     ropa: { buzo: { A: '#2b4a3a', B: '#1b2b24', C: '#e8711c', Metal: '#cfd8e3' } },
@@ -211,7 +211,7 @@ const TRAJES = [
   { id: 'pinguino', nombre: 'Pingüino de Penacho', rareza: 2, tag: 'animal', desc: 'Elegante hasta en la tormenta.', look: {
     complexion: 'robusto', ocultar: ['tactico', 'cargo'], piel: '#1a1a1f', pantalon: '#1a1a1f', camisa: '#fafafa', bufanda: '#d62828', guantes: '#1a1a1f', botas: '#ffb02e', suelas: '#c97d10', cordones: '#1a1a1f', cinturon: '#d62828',
     ropa: { tapado: { A: '#22222a', B: '#101014', Metal: '#ffd23f' } },
-    acc: { cab_pinguino: { A: '#1a1a1a', B: '#fafafa', C: '#111111', D: '#ffb02e', Ojo: '#ffffff' } } } },
+    acc: { cab_pinguino: { A: '#4a4f70', B: '#ffffff', C: '#120c10', D: '#ffd84a', Pinta: '#ff7a2e', Ojo: '#ffffff' } } } },
   { id: 'tiburon', nombre: 'Tiburón de Bruma', rareza: 3, tag: 'animal', incluye: 'aleta', desc: 'Nada por el río hasta tu pueblo.', look: {
     complexion: 'robusto', ocultar: ['tactico', 'cargo', 'guantes'], mangas: 'sin', piel: '#5d7d9a', pantalon: '#2a3f55', camisa: '#eef2f5', ruedos: '#ff7b00', cinturon: '#ff7b00', botas: '#22303f', suelas: '#ff7b00', cordones: '#ff7b00',
     patron: { tipo: 'degrade', a: '#5d7d9a', b: '#eef2f5', esc: 1, en: ['camisa'] },

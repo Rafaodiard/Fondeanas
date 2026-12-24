@@ -863,3 +863,207 @@ def _calavera():
     # brasa rosa en el fondo de cada cuenca
     for s in (-1, 1): ms.append(torno([(0.0125, 0, '#5a0a35'), (0.0085, 0.0030, '#e8207a'), (0.004, 0.0050, '#ff5fb0'), (0, 0.0055, '#ffffff')], 10, m='Luz', c=(s * 0.0440, -0.094, 1.7815), eje=(s * 0.08, -1, 0.0), filo=80)); ms[-1].ao = 0
     return ms
+
+
+def poli(p, pts):
+    # distancia con signo al polígono [(x, z)] mirado de frente
+    P = np.asarray(pts, F); x = np.stack([p[:, 0], p[:, 2]], 1); d = np.full(len(x), 1e9, F); s = np.ones(len(x), F)
+    for i in range(len(P)):
+        a, b = P[i], P[i - 1]; e = b - a; w = x - a; k = np.clip((w @ e) / (e @ e), 0, 1); q = w - k[:, None] * e; d = np.minimum(d, (q * q).sum(1))
+        c = np.stack([x[:, 1] >= a[1], x[:, 1] < b[1], e[0] * w[:, 1] > e[1] * w[:, 0]]); s = np.where(c.all(0) | (~c).all(0), -s, s)
+    return s * np.sqrt(d)
+
+
+# ===========================================================================================================
+@cabeza('rana', bajar=0.014, escala=1.06, A='#7fe06a', B='#fbffdc', C='#16301a', D='#3f9a44', Pinta='#ff7f96', Ojo='#ffffff')
+def _rana():
+    EO, RO = (0.075, -0.062, 1.862), 0.043; MIRA = (0.30, -1, 0.05)
+    def cara(p):
+        q = sim(p)
+        d = suma(0.05, elip(p, (0, -0.015, 1.782), (0.134, 0.122, 0.074)), elip(p, (0, -0.070, 1.790), (0.092, 0.078, 0.046)))
+        d = suma(0.035, d, elip(p, (0, -0.040, 1.722), (0.112, 0.098, 0.056)))                                         # papada
+        d = suma(0.030, d, elip(q, (0.098, -0.052, 1.752), (0.040, 0.046, 0.032)))                                    # cachetes
+        d = suma(0.026, d, elip(q, (0.074, -0.042, 1.852), 0.050)); d = suma(0.03, d, cuello_pelo(p, 0.056, 0.082, 1.70, -0.012))
+        d = resta(0.008, d, elip(q, EO, RO * 1.02)); return suma(0.004, d, parpados(q, EO, RO, MIRA, 40, -34, -8, g=0.0068))
+    ZB = lambda x: 1.7430 - 0.012 * suave(0.0, 0.05, x) + 0.040 * suave(0.060, 0.125, x)
+    XB = np.linspace(0, 0.122, 9); BO = sobre(cara, [(x, -math.sqrt(max(0.0, 1 - (x / 0.142) ** 2)) * 0.140 - 0.004, ZB(x)) for x in XB])
+    boca = lambda p: cinta(sim(p), BO, [0.0046, 0.0050, 0.0052, 0.0054, 0.0054, 0.0052, 0.0050, 0.0044, 0.0026])
+    hoyo = lambda p: elip(sim(p), (0.017, -0.146, 1.806), (0.0048, 0.009, 0.0036), rot(0, 24, 0))
+    piel = lambda p: resta(0.003, resta(0.007, cara(p), boca(p)), hoyo(p))
+    zb = np.array([b[2] for b in BO]); panza = lambda p: np.maximum(p[:, 2] - np.interp(np.abs(p[:, 0]), BO[:, 0], zb) - 0.0, p[:, 1] - 0.012 + 0.45 * (p[:, 2] - 1.70))
+    PE = [sobre(cara, [c])[0] for c in ((0.0, -0.070, 1.845), (0.030, -0.030, 1.850), (0.104, 0.030, 1.822), (0.070, 0.070, 1.830), (0.022, 0.045, 1.850), (0.112, 0.060, 1.775), (0.050, 0.100, 1.785), (0.0, 0.105, 1.810), (0.135, -0.005, 1.790))]
+    def manchas(p):
+        q = sim(p); d = None
+        for c, r in zip(PE, (0.016, 0.012, 0.021, 0.017, 0.015, 0.018, 0.020, 0.013, 0.012)): e = elip(q, c, r) + 0.002 * ruido(q, 160); d = e if d is None else np.minimum(d, e)
+        return d
+    zs = Piel(piel); zs.cortar(panza, 1).cortar(manchas, 2, (0,)).cortar(lambda p: np.minimum(boca(p) - 0.0012, hoyo(p) - 0.0008), 3, (0, 1, 2))
+    def verde(V, N):
+        c = mezcla('#4fb84e', '#7fe06a', suave(0.0, 0.9, N[:, 2])); c = mezcla(c, '#368f42', 0.7 * suave(0.02, 0.12, V[:, 1])); c = mezcla(c, '#2a6b34', 0.75 * (1 - suave(0.0, 0.014, np.abs(elip(sim(V), EO, RO)))))
+        return mezcla(c, '#ff9c7a', 0.55 * (1 - suave(0.3, 1.0, lar((sim(V) - np.array([0.108, -0.082, 1.775])) / np.array([0.026, 0.05, 0.016])))))
+    peso = lambda P: 1 + 1.4 * (1 - suave(0.004, 0.02, np.abs(elip(sim(P.astype(F)), EO, RO * 1.2)))) + 1.0 * (1 - suave(0.0, 0.01, boca(P.astype(F)))) + 1.0 * (np.abs(manchas(P.astype(F))) < 0.003) - 0.3 * (P[:, 1] > 0.03)
+    ms = zs.mallas({0: ('A', verde), 1: ('B', lambda V, N: mezcla('#fbffdc', '#bfdc8a', suave(1.74, 1.64, V[:, 2]))), 2: ('D', lambda V, N: mezcla('#2f8a3e', '#3f9a44', suave(0, 0.8, N[:, 2]))), 3: ('C', '#16301a')}, 1900, peso)
+    ms += [x for o in ojo(EO, RO, (0.20, -1, 0.05), ('#d9720a', '#ffe04a'), pupila=0.60, tam=0.80, borde='#2a1a08', seg=18, brillo=0.28) for x in par(o)]
+    # la lengua asoma de costado
+    b = BO[3]; ms.append(tubo([b + np.array([0, 0.012, 0.001]), b + np.array([0.001, -0.006, -0.002]), b + np.array([0.003, -0.012, -0.014]), b + np.array([0.004, -0.010, -0.027])], [0.013, 0.0145, 0.0140, 0.0070], 8, ['#c84a62', '#ff7f96', '#ff7f96', '#ff7f96'], 'Pinta', ach=0.36, arriba=(0, -0.3, 1)))
+    def gesto(V):
+        k = suave(0.06, 0.115, V[:, 0]) * (1 - suave(0.0, 0.03, np.abs(V[:, 2] - 1.770))) * (V[:, 1] < 0.0); V = V.copy(); V[:, 2] += 0.007 * k; return V
+    return torcer(ms, gesto)
+
+
+# ===========================================================================================================
+@cabeza('pinguino', bajar=0.022, escala=1.07, A='#4a4f70', B='#ffffff', C='#120c10', D='#ffd84a', Pinta='#ff7a2e', Ojo='#ffffff')
+def _pinguino():
+    EO, RO = (0.053, -0.092, 1.812), 0.031; MIRA = (0.30, -1, 0.0)
+    pico = lambda p: np.maximum(suma(0.004, cinta(p, [(0, -0.085, 1.790), (0, -0.140, 1.789), (0, -0.174, 1.778), (0, -0.192, 1.758)], [0.036, 0.0225, 0.0140, 0.0035], ((1, 0, 0), 0.85)), cono(p, (0, -0.090, 1.768), (0, -0.165, 1.760), 0.027, 0.0075, ((0, 0, 1), 0.8))), p[:, 1] + 0.084)
+    def cara(p):
+        q = sim(p); d = suma(0.05, elip(p, (0, -0.008, 1.808), (0.111, 0.110, 0.104)), elip(q, (0.040, -0.050, 1.752), (0.062, 0.062, 0.052)))
+        d = suma(0.05, d, cono(p, (0, 0.012, 1.50), (0, 0.0, 1.730), 0.066, 0.090))
+        d = suma(0.018, d, cinta(q, [(0.018, -0.112, 1.846), (0.054, -0.104, 1.856), (0.092, -0.062, 1.852)], [0.009, 0.0125, 0.007]))
+        d = resta(0.008, d, elip(q, EO, RO * 1.02)); return suma(0.004, d, parpados(q, EO, RO, MIRA, 20, -40, 4, g=0.0056))
+    BO = sobre(pico, [(0, -0.176, 1.7620), (0.010, -0.160, 1.7705), (0.018, -0.130, 1.7760), (0.026, -0.105, 1.7770), (0.031, -0.092, 1.7800)])
+    boca = lambda p: cinta(sim(p), BO, [0.0024, 0.0034, 0.0036, 0.0034, 0.0024]); hoyo = lambda p: elip(sim(p), (0.0135, -0.142, 1.800), (0.004, 0.009, 0.003))
+    piel = lambda p: resta(0.003, resta(0.004, suma(0.006, cara(p), pico(p)), boca(p)), hoyo(p))
+    def blanco(p):
+        q = sim(p); a = elip(q, (0.044, -0.085, 1.792), (0.056, 0.070, 0.068), rot(0, -14, 0)); b = np.maximum(elip(p, (0, -0.075, 1.690), (0.072, 0.070, 0.115)), p[:, 2] - 1.78); return np.maximum(suma(0.02, a, b), p[:, 1] + 0.012)
+    oreja_ = lambda p: elip(sim(p), (0.112, -0.022, 1.752), (0.030, 0.028, 0.036), rot(0, -20, 0))
+    zs = Piel(piel); zs.cortar(blanco, 1).cortar(oreja_, 4, (0,)).cortar(lambda p: pico(p) - 0.0022, 2, (0, 1)).cortar(lambda p: np.minimum(boca(p), hoyo(p)) - 0.0008, 3, (0, 1, 2))
+    def negro(V, N):
+        c = mezcla('#1c1d2a', '#4a4f70', 0.85 * suave(0.35, 1.0, N[:, 2]) + 0.25 * suave(0.6, 1.0, np.abs(N[:, 0]))); return mezcla(c, '#101018', suave(1.70, 1.60, V[:, 2]))
+    def nieve(V, N):
+        c = mezcla('#ffffff', '#c9d3e8', suave(1.74, 1.66, V[:, 2]) * 0.7); return mezcla(c, '#5a5f78', 0.75 * (1 - suave(0.0, 0.010, np.abs(elip(sim(V), EO, RO)))))
+    peso = lambda P: 1 + 1.4 * (1 - suave(0.004, 0.02, np.abs(elip(sim(P.astype(F)), EO, RO * 1.2)))) + 0.8 * (1 - suave(0.0, 0.01, boca(P.astype(F)))) - 0.3 * (P[:, 1] > 0.02)
+    ms = zs.mallas({0: ('A', negro), 1: ('B', nieve), 2: ('Pinta', lambda V, N: mezcla(mezcla('#ff7a2e', '#c23a12', suave(-0.15, -0.09, V[:, 1]) * 0.7), '#ff7a2e', 0.5 * suave(0.3, 0.95, N[:, 2]))), 3: ('C', '#3a0f0a'), 4: ('D', lambda V, N: mezcla('#ffd84a', '#ff9a1e', suave(1.76, 1.73, V[:, 2])))}, 1500, peso)
+    ms += [x for o in ojo(EO, RO, (0.22, -1, 0.0), ('#a81c14', '#ff6a3a'), pupila=0.50, tam=0.74, borde='#1d0a08', seg=16) for x in par(o)]
+    # penacho: cejas de plumas doradas que caen hacia atrás, y copete negro
+    am = [(0.026, -0.114, 1.858, (0.50, 0.35, 0.75), 0.100, 0.0170, (0.03, 0.03, -0.015)), (0.040, -0.108, 1.862, (0.65, 0.45, 0.62), 0.125, 0.0185, (0.03, 0.045, -0.030)), (0.054, -0.100, 1.864, (0.75, 0.55, 0.45), 0.140, 0.0195, (0.02, 0.06, -0.050)),
+          (0.068, -0.088, 1.862, (0.80, 0.65, 0.22), 0.145, 0.0195, (0.015, 0.06, -0.065)), (0.080, -0.074, 1.857, (0.80, 0.75, 0.0), 0.140, 0.0185, (0.01, 0.05, -0.070)), (0.090, -0.060, 1.850, (0.75, 0.8, -0.25), 0.120, 0.0170, (0.0, 0.04, -0.060))]
+    ms += [x for o in peinar(piel, am, ('#ff9a1e', '#ffe36a'), 'D', 0.32, 3, 0.004, 0.55) for x in par(o)]
+    ne = ('#14141e', '#3c4060')
+    ms += peinar(piel, [(0.0, -0.085, 1.900, (0.05, 0.5, 1), 0.070, 0.024, (0.0, 0.02, 0)), (-0.026, -0.070, 1.902, (-0.4, 0.7, 1), 0.062, 0.022, (0, 0.02, 0)), (0.026, -0.070, 1.902, (0.4, 0.7, 1), 0.062, 0.022, (0, 0.02, 0)), (0.0, -0.035, 1.912, (0, 1, 0.9), 0.075, 0.026, (0, 0.02, -0.01)),
+                       (-0.032, -0.020, 1.905, (-0.4, 1, 0.6), 0.062, 0.024), (0.032, -0.020, 1.905, (0.4, 1, 0.6), 0.062, 0.024), (0.0, 0.025, 1.905, (0, 1, 0.3), 0.072, 0.028, (0, 0, -0.012))], ne, sep=0.55)
+    return ms
+
+
+# ===========================================================================================================
+@cabeza('yeti', bajar=0.026, escala=1.08, A='#ffffff', B='#8cc4ee', C='#14202e', D='#6fd0ff', Ojo='#ffffff')
+def _yeti():
+    EO, RO = (0.050, -0.106, 1.806), 0.029; MIRA = (0.22, -1, 0.0)
+    nariz = lambda p: suma(0.012, elip(sim(p), (0.013, -0.150, 1.774), (0.0175, 0.016, 0.0125)), elip(p, (0, -0.150, 1.782), (0.016, 0.014, 0.014)))
+    def cuerpo(p):
+        q = sim(p); d = suma(0.05, elip(p, (0, 0.000, 1.812), (0.126, 0.118, 0.112)), elip(p, (0, -0.030, 1.735), (0.112, 0.092, 0.062)))
+        d = suma(0.030, d, elip(p, (0, -0.092, 1.742), (0.064, 0.050, 0.038))); d = suma(0.014, d, elip(p, (0, -0.112, 1.714), (0.052, 0.040, 0.0190)))          # hocico y mandíbula salida
+        d = suma(0.020, d, cinta(q, [(0.0, -0.126, 1.832), (0.046, -0.128, 1.848), (0.092, -0.086, 1.846)], [0.014, 0.0185, 0.011])); d = suma(0.020, d, elip(q, (0.068, -0.090, 1.766), (0.028, 0.026, 0.020)))
+        d = suma(0.03, d, cuello_pelo(p, 0.058, 0.088, 1.69, -0.010)); d = resta(0.008, d, elip(q, EO, RO * 1.02))
+        return suma(0.004, d, parpados(q, EO, RO, MIRA, 16, -38, 14, g=0.0058))
+    ZM = lambda x, y: 1.7285 + 0.012 * suave(0.030, 0.056, x); AL = lambda x, y: 0.0060 + 0.0070 * (1 - suave(0.028, 0.052, x)); boca = lambda p: np.maximum(tajo(p, cuerpo, ZM, AL, -0.080, 0.013), np.abs(p[:, 0]) - 0.056)
+    piel = lambda p: suma(0.005, resta(0.005, cuerpo(p), boca(p)), nariz(p))
+    rostro = lambda p: np.maximum(suma(0.03, elip(sim(p), (0.040, -0.110, 1.800), (0.058, 0.080, 0.046)), elip(p, (0, -0.120, 1.742), (0.074, 0.080, 0.046))), p[:, 1] + 0.04)
+    zs = Piel(piel); zs.cortar(rostro, 1).cortar(lambda p: np.maximum(boca(p) - 0.0014, cuerpo(p) + 0.0028), 2, (0, 1)).cortar(lambda p: nariz(p) - 0.0012, 3, (0, 1))
+    def azul(V, N):
+        c = mezcla('#8cc4ee', '#4f86bd', suave(1.76, 1.70, V[:, 2]) * 0.7 + 0.3 * suave(1.82, 1.85, V[:, 2])); c = mezcla(c, '#2c568c', 0.8 * (1 - suave(0.0, 0.016, np.abs(elip(sim(V), EO, RO))))); return mezcla(c, '#ff9db0', 0.40 * (1 - suave(0.3, 1.0, lar((sim(V) - np.array([0.076, -0.108, 1.768])) / np.array([0.022, 0.05, 0.014])))))
+    nieve = lambda V, N: mezcla('#ffffff', '#a9c6e4', 0.35 * suave(0.2, -0.8, N[:, 2]) + 0.45 * suave(0.0, 0.10, V[:, 1]))
+    peso = lambda P: 1 + 1.6 * (1 - suave(0.004, 0.02, np.abs(elip(sim(P.astype(F)), EO, RO * 1.2)))) + 0.9 * (1 - suave(0.0, 0.01, boca(P.astype(F)))) - 0.6 * (rostro(P.astype(F)) > 0.01)
+    ms = zs.mallas({0: ('A', nieve), 1: ('B', azul), 2: ('C', '#1c1a2e'), 3: ('C', lambda V, N: mezcla('#14202e', '#4a627e', suave(0.2, 0.95, N[:, 2])))}, 1150, peso)
+    ms += [x for o in ojo(EO, RO, (0.16, -1, 0.0), ('#1a5fae', '#7fe0ff'), pupila=0.46, tam=0.72, borde='#0a1c30', seg=15) for x in par(o)]
+    for s in (-1, 1):                                                  # colmillos de abajo para arriba, y los de arriba chicos
+        for a, z, la, r in ((30, 1.7185, 0.034, 0.0098), (11, 1.7180, 0.012, 0.0068)): (b, d), = encia(cuerpo, z, [a * s], (0, -0.075), 0.006); ms.append(diente(b, b + np.array([s * 0.003 * (la > 0.02), 0, la]) + d * 0.005, r, 6, ach=0.8))
+    # cuernitos con anillos
+    P = spline([(0.070, 0.0, 1.888), (0.104, -0.006, 1.925), (0.122, -0.022, 1.962), (0.116, -0.040, 1.995)], 9); K = len(P)
+    ms += par(tubo(P, [max(0.0205 * (1 - i / (K - 1)) ** 0.75, 0.0015) * (1.08 if i % 2 == 0 else 0.94) for i in range(K)], 7, [mezcla('#3a6a9a', '#dff4ff', suave(0.1, 0.9, i / (K - 1))) * (1 if i % 2 == 0 else 0.85) for i in range(K)], 'A'))
+    # pelambre: del contorno de la cara hacia afuera, copete, cejas, barba y melena
+    cl, os_ = ('#bcd6f0', '#ffffff'), ('#8fb2d6', '#f2f8ff'); lado = []
+    for x, y, z, d, la, an in ((0.040, -0.108, 1.872, (0.5, -0.1, 1), 0.075, 0.032), (0.080, -0.082, 1.862, (0.9, 0.0, 0.7), 0.075, 0.034), (0.106, -0.062, 1.830, (1, 0.2, 0.15), 0.075, 0.036), (0.112, -0.060, 1.792, (1, 0.25, -0.35), 0.080, 0.038), (0.106, -0.060, 1.752, (0.9, 0.25, -0.75), 0.080, 0.038), (0.090, -0.062, 1.716, (0.6, 0.1, -1), 0.080, 0.038),
+                               (0.120, -0.010, 1.850, (0.8, 0.7, 0.1), 0.085, 0.042), (0.126, -0.005, 1.795, (0.8, 0.7, -0.4), 0.090, 0.044), (0.114, 0.0, 1.740, (0.6, 0.6, -0.9), 0.090, 0.044), (0.092, 0.065, 1.860, (0.5, 0.9, -0.1), 0.090, 0.046), (0.095, 0.070, 1.795, (0.4, 0.9, -0.6), 0.095, 0.048), (0.075, 0.075, 1.740, (0.3, 0.7, -0.9), 0.095, 0.048),
+                               (0.036, 0.100, 1.850, (0.15, 1, -0.2), 0.090, 0.046), (0.036, 0.108, 1.790, (0.15, 0.9, -0.7), 0.100, 0.048), (0.032, 0.090, 1.730, (0.1, 0.6, -1), 0.095, 0.048), (0.050, -0.030, 1.915, (0.4, 0.5, 1), 0.080, 0.038), (0.044, 0.030, 1.915, (0.4, 1, 0.6), 0.085, 0.042)):
+        lado.append((x, y, z, d, la, an))
+    ms += [x for o in peinar(piel, lado, cl, grosor=0.30, n=2, sep=0.32) for x in par(o)]
+    ms += peinar(piel, [(0.0, -0.112, 1.878, (0.2, -0.2, 1), 0.085, 0.034, (0.02, -0.045, -0.01)), (-0.024, -0.100, 1.890, (-0.4, 0, 1), 0.080, 0.032, (-0.01, -0.03, 0)), (0.026, -0.095, 1.892, (0.6, 0, 1), 0.075, 0.032, (0.02, -0.02, 0)), (0.0, -0.060, 1.918, (0, 0.5, 1), 0.085, 0.038), (0.0, 0.010, 1.925, (0, 1, 0.7), 0.090, 0.044)], cl, sep=0.8, n=3)
+    ms += [x for o in peinar(piel, [(0.020, -0.146, 1.846, (0.9, 0.0, 0.35), 0.036, 0.0130), (0.046, -0.144, 1.852, (1, 0.1, 0.35), 0.042, 0.0140), (0.074, -0.122, 1.852, (1, 0.35, 0.15), 0.040, 0.0125)], os_, sep=0.35, n=2) for x in par(o)]
+    ms += peinar(piel, [(x, y, 1.700, (x * 6, -0.15, -1), la, 0.032) for x, y, la in ((-0.050, -0.110, 0.055), (-0.026, -0.128, 0.065), (0.0, -0.132, 0.075), (0.026, -0.128, 0.065), (0.050, -0.110, 0.055))], cl, sep=0.25, n=3)
+    for m in ms:                                                       # la nieve no se ensucia con la oclusión
+        if m.m == 'A': m.ao = 0.35
+    return ms
+
+
+# ===========================================================================================================
+@cabeza('calabaza', bajar=0.018, escala=1.04, A='#ffa02e', B='#6fae3a', C='#ffd98a', Luz='#ffe27a')
+def _calabaza():
+    O = np.array([0, -0.010, 1.798], F)
+    def cuerpo(p):
+        q = p - O; a = np.arctan2(q[:, 0], -q[:, 1]); r = np.hypot(q[:, 0], q[:, 1]); s = np.abs(np.cos(a * 5)) ** 0.55                     # gajos
+        k = 1 - 0.105 * (1 - s); k = k * (1 - 0.0 * r); w = np.stack([q[:, 0] / k, q[:, 1] / k, q[:, 2] + 0.030 * np.exp(-(r / 0.050) ** 2) * np.sign(q[:, 2])], 1); return elip(w.astype(F), (0, 0, 0), (0.152, 0.144, 0.112)) * 0.85
+    OJ = [(0.018, 1.806), (0.034, 1.798), (0.066, 1.800), (0.094, 1.812), (0.088, 1.842), (0.076, 1.864)]; NA = [(0.0, 1.794), (0.014, 1.772), (0.0, 1.777), (-0.014, 1.772)]
+    BO = [(-0.110, 1.784), (-0.088, 1.762), (-0.068, 1.757), (-0.062, 1.769), (-0.044, 1.767), (-0.040, 1.752), (0.012, 1.750), (0.016, 1.764), (0.036, 1.765), (0.040, 1.753), (0.066, 1.757), (0.090, 1.768), (0.116, 1.796),
+          (0.104, 1.760), (0.082, 1.735), (0.062, 1.725), (0.056, 1.738), (0.036, 1.734), (0.032, 1.719), (0.0, 1.716), (-0.020, 1.718), (-0.024, 1.732), (-0.042, 1.734), (-0.048, 1.720), (-0.074, 1.731), (-0.096, 1.750)]
+    forma = lambda p: np.maximum(np.minimum(np.minimum(poli(sim(p), OJ), poli(p, NA)), poli(p, BO)), p[:, 1] + 0.02) - 0.0015
+    HON = 0.020; hueco = lambda p: np.maximum(forma(p), -(cuerpo(p) + HON)); piel = lambda p: resta(0.0025, cuerpo(p), hueco(p))
+    zs = Piel(piel, simetrica=False, paso=0.0034)
+    zs.cortar(lambda p: forma(p) - 0.0008, 1, pegar=0.4).cortar(lambda p: np.maximum(forma(p) + 0.0004, cuerpo(p) + HON - 0.0030), 2, (1,))
+    def nar(V, N):
+        q = V - O; s = np.abs(np.cos(np.arctan2(q[:, 0], -q[:, 1]) * 5)) ** 0.55; c = mezcla('#c9520c', '#ffa02e', suave(0.15, 0.95, s)); c = mezcla(c, '#a83c0a', 0.7 * suave(1.76, 1.69, V[:, 2])); c = mezcla(c, '#7d8a2a', 0.6 * suave(0.045, 0.020, np.hypot(q[:, 0], q[:, 1])) * (q[:, 2] > 0)); return mezcla(c, '#ffb84a', 0.35 * suave(0.5, 0.95, N[:, 2]))
+    peso = lambda P: 1 + 2.5 * (np.abs(forma(P.astype(F))) < 0.003) - 0.45 * (P[:, 1] > 0.03)
+    ms = zs.mallas({0: ('A', nar), 1: ('C', lambda V, N: mezcla('#ffd98a', '#ff9a2e', suave(-0.003, -0.018, cuerpo(V.astype(F))))), 2: ('Luz', lambda V, N: mezcla('#ff9a18', '#d84400', suave(1.79, 1.86, V[:, 2]) * 0.6 + 0.7 * suave(1.750, 1.715, V[:, 2])))}, 2250, peso, pc=0.35)
+    for m in ms:
+        if m.m != 'A': m.ao = 0.0 if m.m == 'Luz' else 0.3
+    # cabo retorcido, hoja y zarcillo
+    P = spline([(0, -0.010, 1.875), (0.004, -0.006, 1.920), (0.016, 0.004, 1.950), (0.044, 0.014, 1.966)], 9); V, C, T = [], [], []; sg = 10
+    for i, p in enumerate(P):
+        t = i / (len(P) - 1); r = 0.036 * (1 - t) ** 2.2 + 0.0165 + 0.003 * (t > 0.95); d = P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]; B = base_de(d, (0, 1, 0))
+        for k in range(sg): a = 2 * math.pi * k / sg + t * 0.9; rr = r * (1.0 if k % 2 else 0.74); V.append(p + B @ np.array([math.cos(a) * rr, math.sin(a) * rr, 0])); C.append(mezcla('#4a8a2a' if k % 2 else '#2c5a1a', '#8fae4a', 0.6 * t))
+    for i in range(len(P) - 1):
+        for k in range(sg): a, b = i * sg + k, i * sg + (k + 1) % sg; T += [(a, b, b + sg), (a, b + sg, a + sg)]
+    n = len(V); V.append(P[-1] + (P[-1] - P[-2]) * 0.1); C.append(hx('#d9c98a')); T += [(n, n - sg + (k + 1) % sg, n - sg + k) for k in range(sg)]
+    o = Malla(V, T, None, np.clip(np.array(C), 0, 1), 'B'); f = np.cross(o.V[o.T[:, 1]] - o.V[o.T[:, 0]], o.V[o.T[:, 2]] - o.V[o.T[:, 0]]); c = o.V[o.T].mean(1); near = P[np.argmin(np.linalg.norm(c[:, None] - P[None], axis=2), axis=1)]
+    if (f * (c - near)).sum(1).sum() < 0: o.T = o.T[:, ::-1]; o.N = normales(o.V, o.T)
+    ms.append(o)
+    for b, d, la, an, cu in (((-0.012, -0.024, 1.902), (-0.9, -0.35, 0.25), 0.105, 0.040, (-0.01, -0.01, -0.045)), ((0.010, 0.012, 1.900), (0.5, 0.9, 0.30), 0.090, 0.036, (0, 0.01, -0.040))):
+        ms.append(mechon(b, d, la, an, (0, 0, 1), ('#2f6a1c', '#6fae3a'), 0.16, cu, 4, 'B', raiz=0.35))
+    z = [np.array([0.040 + 0.013 * math.cos(t * 4.4) * (1 - 0.25 * t) + 0.012 * t, -0.040 - 0.016 * t * 1.6, 1.912 - 0.006 * t + 0.012 * math.sin(t * 4.4) * (1 - 0.25 * t)]) for t in np.linspace(0, 3.0, 15)]
+    ms.append(tubo([(0.012, -0.020, 1.905)] + z, 0.0030, 4, '#5f9a34', 'B', tapas=False))
+    # cuello: enredadera trenzada
+    ms.append(tubo([(0, 0.010, 1.52), (0, 0.004, 1.60), (0, 0, 1.71)], [0.056, 0.050, 0.060], 12, ['#2c5a1a', '#3f7a24', '#2c5a1a'], 'B', tapas=False))
+    for k in range(3): ms.append(tubo([(math.cos(t * 2.6 + k * 2.09) * 0.054, 0.005 + math.sin(t * 2.6 + k * 2.09) * 0.054, 1.545 + 0.055 * t) for t in np.linspace(0, 3, 10)], 0.0125, 5, '#5f9a34', 'B', tapas=False))
+    return ms
+
+
+# ===========================================================================================================
+@cabeza('momia', bajar=0.018, escala=1.06, A='#fff0cc', B='#a8956b', C='#7a6442', Ojo='#fff6dc', Luz='#9dff7a')
+def _momia():
+    EO, RO = (0.046, -0.098, 1.800), 0.029
+    def craneo(p):
+        q = sim(p); d = suma(0.05, elip(p, (0, -0.002, 1.815), (0.104, 0.116, 0.104)), cono(p, (0, -0.045, 1.765), (0, -0.070, 1.695), 0.076, 0.046))
+        d = suma(0.020, d, cinta(p, [(0, -0.114, 1.808), (0, -0.134, 1.768)], [0.010, 0.0145])); d = suma(0.020, d, cinta(q, [(0.012, -0.118, 1.838), (0.050, -0.108, 1.842), (0.084, -0.068, 1.832)], [0.009, 0.013, 0.008]))
+        d = suma(0.016, d, elip(q, (0.056, -0.082, 1.756), (0.026, 0.024, 0.016))); d = suma(0.04, d, cono(p, (0, 0.012, 1.50), (0, 0.004, 1.74), 0.052, 0.060)); return resta(0.012, d, elip(q, (0.046, -0.120, 1.799), (0.032, 0.030, 0.021)))
+    zs = Piel(lambda p: craneo(p) + 0.0045, paso=0.0042)
+    ms = zs.mallas({0: ('C', lambda V, N: mezcla('#7a6442', '#140d08', np.maximum((1 - suave(0.030, 0.050, lar(V - np.array([0.046, -0.105, 1.800])))), (1 - suave(0.040, 0.060, lar(V - np.array([0.006, -0.105, 1.728])))))))}, 420)
+    O = np.array([0, -0.004, 0.0])
+    def venda(h, tx, ty, w, alto=0.0045, a0=-180, a1=180, tono=0.0, n=18, giro=0.0, abre=0.0):
+        # tira alrededor de la cabeza a la altura h, inclinada tx (hacia un costado) y ty (hacia adelante); a0..a1: grados desde el frente
+        cer = a1 - a0 >= 360; A = np.radians(np.linspace(a0, a1, n, endpoint=not cer)); D = np.stack([np.sin(A), -np.cos(A), np.zeros(n)], 1); m = 1 + abre * np.cos(A); filas = []; G = lambda p: np.minimum(craneo(p), 1e3)
+        for k, (u, al) in enumerate(((-0.5, -0.004), (-0.5, alto), (0.0, alto * 0.75), (0.5, alto * 0.45), (0.5, -0.004))):
+            R_ = []
+            for i in range(n):
+                z = h + tx * D[i, 0] + ty * -D[i, 1] + u * w * m[i]; o = np.array([O[0], O[1], z]); R_.append(o + D[i] * (rayo(craneo, o, [D[i]], 0.0, 0.2)[0] + al + 0.0010 * math.sin(i * 2.3 + h * 200)))
+            filas.append(R_)
+        V = np.array([q for f in filas for q in f]); C = np.concatenate([np.tile(mezcla('#8a744c', '#fff0cc', np.array([c]))[0], (n, 1)) for c in (0.15, 0.55 - tono, 1.0 - tono, 0.62 - tono, 0.1)]); T = []
+        for f in range(4):
+            for i in range(n if cer else n - 1): a, b = f * n + i, f * n + (i + 1) % n; T += [(a, b, b + n), (a, b + n, a + n)]
+        ma = Malla(V, T, None, np.clip(C, 0, 1), 'A'); s = np.cross(ma.V[ma.T[:, 1]] - ma.V[ma.T[:, 0]], ma.V[ma.T[:, 2]] - ma.V[ma.T[:, 0]]); c = ma.V[ma.T].mean(1); c[:, 2] = 0
+        if (s * c).sum() < 0: ma.T = ma.T[:, ::-1]
+        return planos(ma, 48)
+    # del cuello al casquete; a la altura del ojo izquierdo queda la ventana
+    for q in ((1.592, -0.008, 0.0, 0.044, 0.0045), (1.624, 0.010, 0.0, 0.044, 0.0055), (1.656, -0.006, 0.004, 0.044, 0.0045), (1.692, 0.010, -0.008, 0.042, 0.0065), (1.752, 0.008, 0.004, 0.036, 0.0050), (1.776, -0.008, -0.002, 0.032, 0.0075, -180, 180, 0.10)): ms.append(venda(*q))
+    ms.append(venda(1.722, -0.010, -0.004, 0.040, 0.0040, 34, 322, 0.08, 16))                                        # deja ver un tajo de boca
+    ms += [venda(1.806, 0.004, 0.0, 0.044, 0.0045, 58, 322, 0.05, 16), venda(1.838, 0.012, 0.004, 0.038, 0.0065), venda(1.864, -0.012, 0.0, 0.036, 0.0055, tono=0.08), venda(1.886, 0.010, 0.004, 0.034, 0.0060), venda(1.904, -0.006, 0.0, 0.026, 0.0045, tono=0.1, n=14)]
+    ms.append(tubo([(0, 0.0, 1.900), (0, 0.0, 1.924)], [0.060, 0.030], 10, ['#d9c08a', '#fff0cc'], 'A'))
+    # la vincha cruzada, que tapa el ojo derecho a medias
+    B = [venda(1.822, 0.040, 0.000, 0.030, 0.0165, -120, 95, 0.0, 16)]; ms += B
+    ms += ojo(EO, RO, (0.12, -1, 0.0), ('#1f9a2a', '#7dff6a'), pupila=0.36, tam=0.80, borde='#0c3a10', seg=16, ranura='Luz', blanco='#1c5a22', brillo=0.24)
+    ms += ojo((-0.046, -0.094, 1.796), 0.024, (-0.12, -1, 0.0), ('#125a1a', '#3fae3a'), pupila=0.36, tam=0.80, borde='#0c3a10', seg=10, ranura='Luz', blanco='#123a16', brillo=0)
+    for m in ms[-4:]: m.ao = 0
+    for x, la in ((-0.016, 0.011), (-0.004, 0.012), (0.009, 0.010)): (b, d), = encia(craneo, 1.7300, [math.degrees(math.atan2(x, 0.06))], (0, -0.06), 0.001); ms.append(diente(b, b + np.array([0, 0, -la]), 0.0062, 5, ('#a8925a', '#fff6dc'), ach=0.6))
+    # puntas sueltas: una flamea atrás, otra cuelga del cachete
+    def tira(pts, w, c=('#b89c66', '#fff0cc')):
+        P = spline(pts, 8); n = len(P); return tubo(P, [w * (1 if i < n - 1 else 0.75) for i in range(n)], 6, [mezcla(c[0], c[1], i / (n - 1)) for i in range(n)], 'A', ach=0.13, arriba=(1, 0, 0.25))
+    ms.append(tira([(-0.080, 0.070, 1.850), (-0.092, 0.120, 1.840), (-0.075, 0.175, 1.790), (-0.098, 0.215, 1.750), (-0.085, 0.240, 1.690)], 0.0150)); ms.append(tira([(0.082, 0.050, 1.700), (0.104, 0.075, 1.660), (0.100, 0.095, 1.600), (0.118, 0.110, 1.545)], 0.0130))
+    return ms
