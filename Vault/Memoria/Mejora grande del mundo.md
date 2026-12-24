@@ -12,3 +12,7 @@ Cómo se hizo en el frente del mundo (Claude, mismo día):
 - Dirección de arte propia: tarde clara con sol cálido, sombras azuladas, nubes gordas de panza plana y roca en capas. Todo sale de código o de modelos hechos para el juego.
 - Lo que se suma tiene que costar casi nada en Mínima y Muy baja ([[Compus flojas]]).
 - Se mergea en PRs chicos, sin regenerar el grafo ([[Graphify de la PC de Rafael]]).
+
+**2026-12-24 · Claude (a partir de "Ok, mejora por mil los 3 juegos", de Rafael)**
+
+- Los campos de la granja eran bloques verdes lisos: ahora son trigo, lechuga y maíz, planta por planta. Son las mismas llamadas de dibujo; en Mínima, la granja pasa de unos 265 mil a 305 mil triángulos.

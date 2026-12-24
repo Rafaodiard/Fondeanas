@@ -367,6 +367,7 @@ export function crearHud({ camera, me, nameOf, infoDe, foto, teclaDe, anunciar }
     claveC = clave;
     poner(cT, titulo); poner(cS, sub); poner(cK, tecla);
     cK.classList.toggle('hidden', !tecla);
+    cS.parentNode.classList.toggle('hidden', !sub && !tecla); // sin texto quedaba el globito vacío
     centro.className = `${abajo ? 'abajo' : ''}${titulo || sub ? '' : ' hidden'}`;
   }
 

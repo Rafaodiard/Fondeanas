@@ -43,7 +43,9 @@ Se mueven a 20 Hz (`BOT_MS`, un `setInterval` aparte del tick) y mandan su estad
 
 En Fácil y Normal, a una persona le pegan menos apenas cae: la puntería y los tiros a la cabeza arrancan en el 35 % y llegan al total a los 75 s de tocar el piso, y son la mitad mientras no tenga un arma (`piedad`, 2026-12-24). Vale también al volver a la partida ([[Equipos y derribado]]).
 
-Los números exactos están en `DIFICULTAD` de [[bots.js]].
+Entre bots manda el ritmo de la partida (`ritmo`, 2026-12-24): si los que quedan son menos de los que tocarían por lo avanzada que está la [[Tormenta]], la puntería de un bot contra otro baja hasta el 8 % y vuelve al total cuando se empareja. A las personas no les cambia nada.
+
+Los números exactos están en `DIFICULTAD`, `PIEDAD` y `RITMO` de [[bots.js]].
 
 ## Fin de la partida
 
