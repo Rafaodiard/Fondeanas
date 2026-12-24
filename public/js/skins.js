@@ -170,7 +170,7 @@ const TRAJES = [
     complexion: 'robusto', ocultar: ['tactico', 'guantes'], piel: '#6b5a4a', camisa: '#3d3f47', ruedos: '#2c2e35', pantalon: '#3a4a66', cuero: '#3a2f26',
     ropa: { campera: { A: '#9c2f2a', B: '#efe3c4', C: '#efe3c4', Metal: '#c8ccd2' } },
     patron: { tipo: 'pelaje', a: '#6b5a4a', b: '#3f342a', esc: 10, en: ['piel'] },
-    acc: { cab_lobo: { A: '#6b5a4a', B: '#c9b8a0', C: '#111111', Ojo: '#ffcc33' }, cola_lobo: { A: '#6b5a4a' } } } },
+    acc: { cab_lobo: { A: '#94806c', B: '#f0e4cf', C: '#2a2024', D: '#a8323c', Ojo: '#ffffff' }, cola_lobo: { A: '#6b5a4a' } } } },
   { id: 'yeti', nombre: 'Yeti Glaciar', rareza: 3, tag: 'monstruo', desc: 'El Refugio Nevado es su casa.', look: {
     complexion: 'robusto', ocultar: ['chaleco', 'rodilleras', 'funda', 'cargo', 'cinturon'], piel: '#f2f6fa', camisa: '#f2f6fa', pantalon: '#e1e8f0', bufanda: '#4f9ad6', guantes: '#7fa6c9', botas: '#7fa6c9', suelas: '#3a5a78', cordones: '#f2f6fa',
     patron: { tipo: 'pelaje', a: '#f2f6fa', b: '#c3d3e3', esc: 9, en: ['camisa', 'pantalon', 'piel'] },
@@ -188,17 +188,17 @@ const TRAJES = [
   { id: 'gallo', nombre: 'Gallo Bravo', rareza: 0, tag: 'animal', desc: 'Kikirikí y a saltar.', look: {
     ocultar: ['tactico', 'guantes'], piel: '#ffb02e', brazos: '#fafafa', camisa: '#fafafa', ruedos: '#d62828', pantalon: '#3a5a8a', bufanda: '#d62828', botas: '#d98a1a', suelas: '#8a4a10', cordones: '#fafafa', cinturon: '#d62828',
     ropa: { campera: { A: '#d62828', B: '#fff3d6', C: '#fff3d6', Metal: '#ffd23f' } },
-    acc: { cab_gallo: { A: '#fafafa', B: '#d62828', C: '#111111', D: '#ffb02e', Ojo: '#ffffff' } } } },
+    acc: { cab_gallo: { A: '#ffffff', B: '#ff3a34', C: '#1c1412', D: '#ffb62e', Ojo: '#ffffff' } } } },
   { id: 'oso', nombre: 'Oso Mamerto', rareza: 1, tag: 'animal', desc: 'Abraza fuerte. Pega más fuerte.', look: {
     complexion: 'robusto', ocultar: ['tactico', 'guantes'], piel: '#7a4a2a', pantalon: '#3a5a8a', botas: '#5a361e', cordones: '#ffd23f',
     ropa: { buzo: { A: '#d62828', B: '#ffd23f', C: '#fff6ea', Metal: '#ffd23f' } },
     patron: { tipo: 'pelaje', a: '#7a4a2a', b: '#5a361e', esc: 10, en: ['piel'] },
-    acc: { cab_oso: { A: '#7a4a2a', B: '#c9a27a', C: '#111111', Ojo: '#ffffff' } } } },
+    acc: { cab_oso: { A: '#a8683a', B: '#f2d3a6', C: '#2a1a18', D: '#e8707a', Ojo: '#ffffff' } } } },
   { id: 'gato', nombre: 'Gata Callejera', rareza: 1, tag: 'animal', desc: 'Siete vidas, una sola partida.', look: {
     cuerpo: 'f', ocultar: ['chaleco', 'rodilleras', 'funda', 'guantes', 'cargo'], mangas: 'sin', piel: '#8a8a8a', camisa: '#d62828', ruedos: '#f2f2f2', pantalon: '#2a2a30', bufanda: '#ffd23f', botas: '#f2f2f2', suelas: '#d62828', cordones: '#d62828', cinturon: '#f2f2f2',
     ropa: { recto: { A: '#2a2a30', B: '#d62828' } },
     patron: { tipo: 'rayas', a: '#8a8a8a', b: '#4a4a4a', esc: 14, en: ['piel'] },
-    acc: { cab_gato: { A: '#8a8a8a', B: '#f2c6c6', C: '#111111', Ojo: '#b6ff4a' }, cola_gato: { A: '#8a8a8a' } } } },
+    acc: { cab_gato: { A: '#a9abb4', B: '#f6b3b3', C: '#2a2628', D: '#ffffff', Ojo: '#ffffff' }, cola_gato: { A: '#8a8a8a' } } } },
   { id: 'rana', nombre: 'Rana Charquito', rareza: 1, tag: 'animal', desc: 'Salta más alto que nadie (mentira, igual que todos).', look: {
     cuerpo: 'f', ocultar: ['tactico', 'guantes', 'cargo'], piel: '#4caf50', pantalon: '#2e7d32', botas: '#ffd23f', suelas: '#e0a800', cordones: '#fff3b0',
     ropa: { buzo: { A: '#ffd23f', B: '#f3b400', C: '#fffbe6', Metal: '#dfe4ea' } },
@@ -220,7 +220,7 @@ const TRAJES = [
     complexion: 'robusto', ocultar: ['chaleco', 'bufanda', 'funda', 'cargo'], mangas: 'sin', piel: '#2e8b57', pantalon: '#3a2a1a', camisa: '#1d5c39', ruedos: '#f0d27a', cuero: '#3a2a1a', guantes: '#3a2a1a', rodilleras: '#f0d27a', cinturon: '#f0d27a', metal: '#ffb02e',
     patron: { tipo: 'escamas', a: '#2e8b57', b: '#1d5c39', esc: 18, en: ['piel', 'camisa', 'acc'] },
     brillo: { tipo: 'pulso', color: '#ffb02e', fuerza: 0.25, en: ['camisa'] },
-    acc: { cab_dragon: { A: '#2e8b57', B: '#f0d27a', C: '#111111', D: '#f0e6d2', Luz: '#ffb02e', Ojo: '#ffffff' },
+    acc: { cab_dragon: { A: '#46b877', B: '#ffd978', D: '#fff0d0', Ojo: '#ffffff' },
       cola_dragon: { A: '#2e8b57', B: '#f0d27a' } } } },
 
   // ---- robots ----
