@@ -120,7 +120,7 @@ export function crearCaminar({ canvas, camara, opciones, alTocar, alUsar, alLeva
       if (asiento) {
         mezcla = Math.min(1, mezcla + dt / 0.45); const e = mezcla * mezcla * (3 - 2 * mezcla);
         camara.position.lerpVectors(P0, P1, e); camara.quaternion.slerpQuaternions(Q0, Q1, e); lente(base() + (asiento.fov - base()) * e);
-        if (!q.tactil) { E.set(puntero.y * 0.1 * e, -puntero.x * 0.14 * e, 0); mira.copy(puntero); camara.quaternion.multiply(q._q ||= new THREE.Quaternion()); q._q.setFromEuler(E); }
+        if (!q.tactil) { E.set(puntero.y * 0.035 * e, -puntero.x * 0.05 * e, 0); mira.copy(puntero); camara.quaternion.multiply(q._q ||= new THREE.Quaternion()); q._q.setFromEuler(E); }
       } else {
         E.set(q.pitch, q.yaw, 0); camara.quaternion.setFromEuler(E); camara.position.copy(ojo); let f = base();
         if (volviendo > 0) { volviendo = Math.max(0, volviendo - dt / 0.35); const e = volviendo * volviendo * (3 - 2 * volviendo); camara.position.lerp(P0, e); camara.quaternion.slerp(Q0, e); f += (fovAntes - f) * e; } lente(f);
