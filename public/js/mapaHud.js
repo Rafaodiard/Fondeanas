@@ -220,6 +220,18 @@ function iconoSuministro(ctx, x, y, s) {
   ctx.fillStyle = '#ff8a1f'; ctx.fillRect(-s * 0.16, -s * 0.1, s * 0.32, s * 0.85);
   ctx.restore();
 }
+// canjeadora (cartel azul con dos flechas) o banco de mejoras (naranja, una flecha para arriba)
+function iconoPuesto(ctx, x, y, s, taller) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.lineWidth = Math.max(1, s * 0.2); ctx.strokeStyle = '#0b1a33'; ctx.fillStyle = taller ? '#ff8a2c' : '#2f7fd6';
+  ctx.beginPath(); ctx.roundRect(-s * 0.8, -s * 0.8, s * 1.6, s * 1.6, s * 0.35); ctx.stroke(); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath();
+  if (taller) { ctx.moveTo(0, -s * 0.55); ctx.lineTo(s * 0.5, 0); ctx.lineTo(s * 0.18, 0); ctx.lineTo(s * 0.18, s * 0.55); ctx.lineTo(-s * 0.18, s * 0.55); ctx.lineTo(-s * 0.18, 0); ctx.lineTo(-s * 0.5, 0); }
+  else for (const q of [1, -1]) { ctx.moveTo(-s * 0.55 * q, -s * 0.28 * q); ctx.lineTo(-s * 0.1 * q, -s * 0.62 * q); ctx.lineTo(-s * 0.1 * q, -s * 0.4 * q); ctx.lineTo(s * 0.5 * q, -s * 0.4 * q); ctx.lineTo(s * 0.5 * q, -s * 0.16 * q); ctx.lineTo(-s * 0.1 * q, -s * 0.16 * q); ctx.lineTo(-s * 0.1 * q, s * 0.06 * q); ctx.closePath(); }
+  ctx.fill();
+  ctx.restore();
+}
 // borde de la tormenta: todo lo de afuera del círculo, teñido de violeta
 function tormenta(ctx, s, k, conOjo) {
   if (!s) return;
@@ -517,6 +529,7 @@ export function crearMapa(opts) {
       if (bus?.visible && me.state !== 'bus') iconoBus(ctx, bus.position.x * k, bus.position.z * k, (grande ? 8 : 6) * dpr(), giroBus());
     }
     autos?.minimapa?.(ctx, (v) => v * k, k);
+    for (const p of world.puestos) iconoPuesto(ctx, p.x * k, p.z * k, (grande ? 7.5 : 6) * dpr(), p.tipo === 'taller');
     for (const s of opts.suministros?.() || []) if (!s.ab) iconoSuministro(ctx, s.x * k, s.z * k, (grande ? 9 : 7) * dpr());
     // compañeros de equipo: una flecha de su color (derribado, una cruz roja)
     for (const c of opts.equipo?.() || []) {

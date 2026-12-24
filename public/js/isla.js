@@ -369,6 +369,7 @@ export const DETALLES = [
   ['escombros', {}, -67, -169, 0], ['conos', {}, -90, -253, 0], ['conos', {}, -55, -161, 0], ['excavadora', {}, -71, -163, 1],
   ['excavadora', {}, -85, -216.5, 0], ['montacargas', {}, -136.5, -249.5, 0],
   // Refugio Nevado
+  ['canjeadora', 146, -384, 0], ['taller', 170, -365, 0], // Observatorio Cumbre
   ['munecoNieve', {}, -246, -190, 0], ['munecoNieve', {}, -222, -230, 1], ['lenia', {}, -228, -228, 0], ['lenia', {}, -271.5, -196.5, 1],
   ['esquies', {}, -244, -210, 0], ['esquies', {}, -218, -196, 0], ['trineo', {}, -230, -209, 1], ['trineo', {}, -256, -238, 0],
   // Observatorio Cumbre
@@ -381,4 +382,19 @@ export const DETALLES = [
   ['espantapajaros', {}, 330, -320, 0], ['girasoles', { w: 16, d: 8 }, 340.5, -308, 0], ['carro', { carga: 'heno' }, 318, -305, 0], ['troncoCaido', {}, -224.5, 221.5, 0],
   ['nopal', { s: 1.4 }, 450, 28.5, 0], ['nopal', { s: 1.2 }, 330, 40, 0], ['munecoNieve', {}, -299, -249, 0], ['mesitas', { m: 'lona_verde' }, 163, 73, 0],
   ['redes', {}, 111, 434.5, 0],
+];
+
+// Puestos que se usan (puestos.js): la canjeadora, que da un arma a cambio de materiales, y el banco de mejoras. Uno de
+// cada uno por pueblo, sobre piso plano, al costado de una calle y mirándola: [nombre, x, z, giro]. Palafitos no tiene
+// (es todo agua y pasarelas).
+export const PUESTOS = [
+  ['canjeadora', -7, 35, 1], ['taller', 7, 5, 0], // Altoplaza
+  ['canjeadora', -365, -25, 0], ['taller', -386, -6, 3], // Villa Cardo
+  ['canjeadora', -34, 408, 0], ['taller', -63, 420, 2], // Puerto Bruma
+  ['canjeadora', 294, -165, 0], ['taller', 285, -192, 3], // Granja Los Álamos
+  ['canjeadora', 370, 117, 0], ['taller', 381, 143, 2], // Médanos
+  ['canjeadora', 169, 333, 0], ['taller', 198, 333, 0], // Parque Remolino
+  ['canjeadora', -94, -203, 2], ['taller', -97, -160, 0], // Cantera Roja
+  ['canjeadora', -231, -205, 0], ['taller', -259, -204, 0], // Refugio Nevado
+  ['canjeadora', 146, -384, 0], ['taller', 170, -365, 0], // Observatorio Cumbre
 ];

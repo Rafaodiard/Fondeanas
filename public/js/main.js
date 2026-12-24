@@ -42,6 +42,8 @@ import { TRAMPOLIN, enZona, objetivoTrampa } from './pinchos.js';
 import { crearTrampas3d } from './pinchos3d.js';
 import { crearEliminaciones } from './eliminacion.js';
 import { crearSuministros } from './suministros3d.js';
+import { crearPuestos } from './puestos3d.js';
+import { PUESTO, PRECIO_CANJE, armaDe, mejoraDe, totalMats } from './puestos.js';
 import { crearEquipo } from './equipoJuego.js';
 import { DERRIBADO, MODOS, mismoEquipo, modoDe } from './equipos.js';
 import { crearProyectiles } from './proyectiles.js';
@@ -196,6 +198,8 @@ const trampas3d = crearTrampas3d({ scene, getWorld: () => world });
 // Granadas (granadas.js) y suministros que caen en globo (suministros3d.js).
 const granadas = crearGranadas({ scene, camera, me, getWorld: () => world, sfx, sendMsg: (m) => sendMsg(m) });
 const suministros = crearSuministros({ scene, camera, me, getWorld: () => world, now: () => now(), fx, sfx, anunciar: (a, b) => fx.anunciar(a, b, 'suministro') });
+// Canjeadoras y bancos de mejoras de los pueblos.
+const puestos = crearPuestos({ scene, camera, me, getWorld: () => world, fx, sfx });
 // Eliminados (eliminacion.js): caen, y un dron se los lleva deshechos en puntitos.
 const eliminaciones = crearEliminaciones({ scene, fx });
 let mirarDespues = null;  // { t, id }: eliminado, la cámara se queda un rato con vos antes de pasar a otro
@@ -547,6 +551,7 @@ function handle(m) {
       empujar(me, m.v); me.dance = false;
       break;
     case 'suministro': suministros.llega(m); break;
+    case 'puesto': puestos.llega(m); if (m.arma && m.por === myId) mejoreArma(m.arma); break;
     // equipos: derribado, levantar y la vida de los compañeros (equipoJuego.js)
     case 'derribo': onDerribo(m); break;
     case 'levantado':
@@ -902,6 +907,7 @@ function setupMatch(snap) {
   world.usado = true;
   autos.iniciar(snap?.autos);
   suministros.reiniciar(snap?.suministros);
+  puestos.reiniciar(snap?.puestos);
   mapa.reiniciar(snap?.marcas);
   equipo.reiniciar();
   bus.visible = true;
@@ -1399,6 +1405,8 @@ function findInteract() {
   });
   const caja = suministros.cercano();
   if (caja && !cofrePedido(`s${caja.id}`) && caja.d - 1 < bd) { bd = caja.d - 1; best = { kind: 'suministro', id: caja.id }; }
+  const puesto = puestos.cercano();
+  if (puesto && !cofrePedido(`p${puesto.id}`) && puesto.d - 0.6 < bd) { bd = puesto.d - 0.6; best = { kind: 'puesto', ...puesto, ...tratoPuesto(puesto) }; }
   const puerta = puertaCerca();
   if (puerta && puerta.v < bd) { bd = puerta.v; best = puerta; }
   // autos: lo que está al lado gana (un arma tirada al lado del auto se agarra primero)
@@ -1413,6 +1421,7 @@ function doInteract() {
   if (interact.kind === 'levantar') { if (me.use) cancelUse(); if (me.reloadSlot >= 0) { me.reloading = 0; me.reloadSlot = -1; stopWeaponAction(me.mesh); } mouseDown = false; equipo.empezar(interact.id); return; }
   if (interact.kind === 'item') sendMsg({ t: 'pickup', id: interact.id, slot: me.sel });
   else if (interact.kind === 'auto') autos.subir(interact.i);
+  else if (interact.kind === 'puesto') { if (interact.puede) empezarPuesto(interact); else sfx.noEncaja(); }
   else empezarCofre(interact);
 }
 
@@ -1464,7 +1473,7 @@ function embestirPuertas() {
 // Cofres: se abren manteniendo la tecla de interactuar CHEST_HOLD segundos, con una barra que se llena.
 // Soltar la tecla, alejarse, dejar de estar en el piso o que otro lo abra primero lo cancela.
 // Los suministros (suministros3d.js) se abren igual, pero tardan más.
-let abriendo = null;   // { idx | sum, dura, desde, t }: t = segundos mantenidos (con el reloj real: con pocos FPS tarda lo mismo)
+let abriendo = null;   // { idx | sum | puesto, dura, desde, t }: t = segundos mantenidos (con el reloj real: con pocos FPS tarda lo mismo)
 let pedido = null;     // { idx, hasta }: ya se mandó abrir y se espera el chestOpen (no se vuelve a ofrecer)
 const cofrePedido = (idx) => pedido && pedido.idx === idx && performance.now() < pedido.hasta;
 function empezarCofre({ idx, id }) {
@@ -1472,6 +1481,27 @@ function empezarCofre({ idx, id }) {
   abriendo = { idx, sum: id, dura, desde: performance.now(), t: 0 };
   sfx.cofreForcejeo(dura);
   sendMsg(id ? { t: 'sumStart', id } : { t: 'chestStart', idx });
+}
+// Puestos (puestos3d.js): qué se puede hacer en este con lo que tengo. arma: lo que me llevo; puede: alcanzan los materiales.
+function tratoPuesto({ tipo, oferta }) {
+  if (tipo === 'canjeadora') {
+    const precio = PRECIO_CANJE[oferta.rarity], lugar = me.slots.includes(null) || me.sel >= 0;
+    return { arma: armaDe(oferta), precio, puede: lugar && totalMats(me.mats) >= precio, sinLugar: !lugar };
+  }
+  const it = me.sel >= 0 ? me.slots[me.sel] : null, m = mejoraDe(it);
+  return m ? { arma: { ...it, rarity: m.rarity }, precio: m.precio, puede: totalMats(me.mats) >= m.precio } : { arma: null, puede: false, tope: it?.kind === 'weapon' };
+}
+function empezarPuesto({ id, tipo }) {
+  const dura = PUESTO.segundos[tipo];
+  if (me.use) cancelUse();
+  mouseDown = false;
+  abriendo = { puesto: { id, tipo, slot: me.sel }, dura, desde: performance.now(), t: 0 };
+  sfx.cofreForcejeo(dura);
+  sendMsg({ t: 'puestoStart', id, slot: me.sel });
+}
+function mejoreArma(arma) {
+  sfx.premio(Math.min(4, arma.rarity)); sfx.cofreSuelta();
+  hud.aviso(`${WEAPONS[arma.w].name}: ahora es ${RARITIES[arma.rarity].name.toLowerCase()}`, RARITIES[arma.rarity].color);
 }
 function cancelarCofre() {
   if (!abriendo) return;
@@ -1481,6 +1511,7 @@ function cancelarCofre() {
 }
 function sigueCerca() {
   if (abriendo.sum) return suministros.cercano()?.id === abriendo.sum;
+  if (abriendo.puesto) return puestos.cercano()?.id === abriendo.puesto.id && me.sel === abriendo.puesto.slot;
   const c = world.chestSpots[abriendo.idx];
   return c && Math.hypot(c.x - me.pos.x, c.z - me.pos.z) < PICKUP_RANGE && Math.abs(c.y - me.pos.y) < 2.5 && !world.chestMeshes[abriendo.idx].userData.open && llego(`c${abriendo.idx}`, c);
 }
@@ -1489,15 +1520,16 @@ function updateCofre() {
   if (!activa('interactuar') || me.state !== 'ground' || !sigueCerca()) { cancelarCofre(); return; }
   abriendo.t = (performance.now() - abriendo.desde) / 1000;
   if (abriendo.t >= abriendo.dura) {
-    const { sum, idx } = abriendo;
-    sendMsg(sum ? { t: 'sum', id: sum } : { t: 'chest', idx });
-    pedido = { idx: sum ? `s${sum}` : idx, hasta: performance.now() + 1500 };
+    const { sum, idx, puesto } = abriendo;
+    sendMsg(puesto ? { t: 'puesto', id: puesto.id, slot: puesto.slot } : sum ? { t: 'sum', id: sum } : { t: 'chest', idx });
+    pedido = { idx: puesto ? `p${puesto.id}` : sum ? `s${sum}` : idx, hasta: performance.now() + 1500 };
     abriendo = null;
   }
 }
 function updatePrompt() {
   const tecla = teclaDe('interactuar');
   if (equipo.levantando) { hud.interaccion({ tecla, icono: 'vida', color: '#ffe14d', titulo: `Levantando a ${nameOf(equipo.levantando)}…`, carga: equipo.avance(equipo.levantando) }); return; }
+  if (abriendo?.puesto) { const canje = abriendo.puesto.tipo === 'canjeadora'; hud.interaccion({ tecla, icono: canje ? 'canje' : 'mejora', color: canje ? '#ffd23f' : '#ff9d3c', titulo: canje ? 'Canjeando…' : 'Mejorando el arma…', carga: abriendo.t / abriendo.dura }); return; }
   if (abriendo) { hud.interaccion({ tecla, icono: 'cofre', color: '#ffd23f', titulo: abriendo.sum ? 'Abriendo suministro…' : 'Abriendo cofre…', carga: abriendo.t / abriendo.dura }); return; }
   interact = findInteract();
   if (!interact) hud.interaccion(null);
@@ -1505,7 +1537,15 @@ function updatePrompt() {
   else if (interact.kind === 'chest') hud.interaccion({ tecla, icono: 'cofre', color: '#ffd23f', titulo: 'Mantené para abrir el cofre' });
   else if (interact.kind === 'puerta') hud.interaccion({ tecla, icono: 'puerta', titulo: interact.d.a ? 'Cerrar puerta' : 'Abrir puerta' });
   else if (interact.kind === 'suministro') hud.interaccion({ tecla, icono: 'cofre', color: '#5fc4ff', titulo: 'Mantené para abrir el suministro' });
-  else if (interact.kind === 'auto') hud.interaccion({ tecla, icono: 'auto', titulo: interact.maneja ? 'Manejar' : 'Subir al auto' });
+  else if (interact.kind === 'puesto') {
+    const { tipo, arma, precio, puede, sinLugar, tope } = interact, canje = tipo === 'canjeadora', tengo = totalMats(me.mats);
+    if (!arma) hud.interaccion({ tecla, icono: 'mejora', color: '#ff9d3c', sub: 'Banco de mejoras', titulo: tope ? 'Esta arma ya no sube más' : 'Poné un arma en la mano' });
+    else hud.interaccion({
+      tecla, color: itemColor(arma), url: iconoDe(arma), rareza: arma.rarity,
+      sub: sinLugar ? 'Elegí qué arma dejar' : puede ? `${canje ? 'Mantené para canjear' : 'Mantené para mejorar'} · ${precio} materiales` : `Te faltan ${precio - tengo} materiales de ${precio}`,
+      titulo: `${WEAPONS[arma.w].name} ${RARITIES[arma.rarity].name.toLowerCase()}`, datos: hud.comparar(arma),
+    });
+  } else if (interact.kind === 'auto') hud.interaccion({ tecla, icono: 'auto', titulo: interact.maneja ? 'Manejar' : 'Subir al auto' });
   else {
     const it = interact.it, arma = it.kind === 'weapon';
     hud.interaccion({
@@ -2280,7 +2320,7 @@ function frame() {
   }
   actualizarBailes();
   if (me.state !== 'ground' && tira) { tira = null; granadas.apuntar(null); }
-  if (world) { proyectiles.update(dt); granadas.update(dt); suministros.update(dt); trampas3d.update(); }
+  if (world) { proyectiles.update(dt); granadas.update(dt); suministros.update(dt); puestos.update(dt); trampas3d.update(); }
   updateEffects(dt);
   const jugando = ['falling', 'glider', 'ground', 'auto'].includes(me.state);
   const hs = Math.hypot(me.vel.x, me.vel.z);
@@ -2350,7 +2390,7 @@ window.__WEAPONS = ITEMS.WEAPONS;
 window.__game = {
   calidad: () => calidad, fijarOpcion,
   detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, fx, stormAt: (t) => (room?.storm ? stormAt(t ?? now()) : null), selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, pausa, autos, golpes, castRay, mapa, hud,
-  ruleta, empezarBaile, musica, musicaFondo, punteria, proyectiles, granadas, suministros, trampas3d, updateMe, eliminaciones, equipo,
+  ruleta, empezarBaile, musica, musicaFondo, punteria, proyectiles, granadas, suministros, puestos, trampas3d, updateMe, eliminaciones, equipo,
   get ws() { return ws; }, get corte() { return corte; },
   get room() { return room; }, get world() { return world; }, get abriendo() { return abriendo; },
 };
