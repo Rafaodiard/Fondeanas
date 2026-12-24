@@ -1,6 +1,6 @@
 // Láminas de los personajes para revisarlos con los ojos, y medida de cuánto cuestan. No es una prueba: no dice OK ni falla.
 //   node tools/skins/laminas.mjs trajes|cara|torso|poses|medir salida.jpg [ids...]      (sin ids: los 38 trajes)
-// trajes: frente y espalda · cara: cuatro lados de cerca · torso: costados · poses: correr, apuntar, recargar, deslizarse,
+// Un id puede llevar mochila: vaquero+katana. trajes: frente y espalda · cara: cuatro lados de cerca · torso: costados · poses: correr, apuntar, recargar, deslizarse,
 // saltar y bailar (para ver si asoma algo por debajo de la ropa) · medir: llamadas de dibujo y triángulos de cada traje,
 // de cerca y con el detalle por distancia (detalle.js) a 4, 12, 30 y 80 m. LADO=300 cambia el tamaño de cada cuadrito.
 import { spawn } from 'node:child_process';
@@ -33,7 +33,7 @@ const r = await p.evaluate(async ({ S, modo, pedidos, V }) => {
   const M = await import('/js/models.js'), K = await import('/js/skins.js'), R = await import('/js/rig.js'), v = window.VISOR, err = [], tabla = [];
   document.getElementById('panel').style.display = 'none'; v.scene.remove(v.pj); v.scene.fog = null; v.renderer.setPixelRatio(1); v.renderer.setSize(S, S);
   const ids = pedidos.length ? pedidos : K.SKINS.filter((s) => s.tipo === 'personaje').map((s) => s.id);
-  let pj = null; const nuevo = (id, mano) => { if (pj) v.scene.remove(pj); pj = M.createCharacter('#e0453a', { personaje: id }); v.scene.add(pj); M.setHeld(pj, mano, '#4fa3ff'); };
+  let pj = null; const nuevo = (id, mano) => { if (pj) v.scene.remove(pj); const [personaje, mochila] = id.split('+'); pj = M.createCharacter('#e0453a', mochila ? { personaje, mochila } : { personaje }); v.scene.add(pj); M.setHeld(pj, mano, '#4fa3ff'); };
   const paso = (n, dt, vel, apunta, x = {}) => { for (let i = 0; i < n; i++) M.animateCharacter(pj, 'ground', vel, dt, apunta, x); };
   const camara = (g, d, alto, mira, fov, asp = 1) => { const c = v.camera, a = g * Math.PI / 180; c.fov = fov; c.aspect = asp; c.updateProjectionMatrix(); c.position.set(Math.sin(a) * d, alto, -Math.cos(a) * d); c.lookAt(0, mira, 0); c.updateMatrixWorld(true); };
   if (modo === 'medir') {
@@ -47,7 +47,7 @@ const r = await p.evaluate(async ({ S, modo, pedidos, V }) => {
   const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = cols * S; cv.height = Math.ceil(n / cols) * S; let k = 0;
   const foto = (txt) => { pj.updateMatrixWorld(true); v.renderer.render(v.scene, v.camera); const x = k % cols * S, y = Math.floor(k / cols) * S; g.drawImage(v.renderer.domElement, x, y, S, S); if (txt) { g.font = 'bold 15px sans-serif'; g.lineWidth = 3; g.strokeText(txt, x + 6, y + 18); g.fillStyle = '#fff'; g.fillText(txt, x + 6, y + 18); } k++; };
   for (const id of ids) {
-    const k0 = k, nom = K.SKIN[id]?.nombre || id;
+    const k0 = k, nom = K.SKIN[id.split('+').pop()]?.nombre || id;
     try {
       if (modo !== 'poses') { nuevo(id, null); paso(8, 0.1, 0, false); V.forEach((q, i) => { camara(...q); foto(i ? '' : nom); }); continue; }
       const F = (ang, mira = 0.95) => { camara(ang, 3.5, 1.3, mira, 34); foto(k === k0 ? nom : ''); }, corre = { vx: 0, vz: 8.6 };

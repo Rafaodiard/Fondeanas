@@ -31,7 +31,7 @@ export function avanzarAspecto(dt) { TIEMPO.value = (TIEMPO.value + dt) % 3600; 
 
 // Hueso del que cuelga cada accesorio, por el nombre del nodo: acc_<prefijo>_<lo que sea>[_L|_R]. Los que terminan en _L / _R
 // van en el hueso de ese lado; lo que no está en la tabla va en la cabeza.
-const HUESOS = { cola: 'Hips', cad: 'Hips', mochila: 'Spine2', pecho: 'Spine2', cuello: 'Spine2', muslo: 'UpperLeg', pierna: 'LowerLeg', antebrazo: 'LowerArm', mano: 'Hand' };
+const HUESOS = { cola: 'Hips', cad: 'Hips', lumbar: 'Hips', mochila: 'Spine2', espalda: 'Spine2', pecho: 'Spine2', cuello: 'Spine2', muslo: 'UpperLeg', pierna: 'LowerLeg', antebrazo: 'LowerArm', mano: 'Hand', pie: 'Foot' };
 function huesoDe(nombre) {
   const h = HUESOS[nombre.split('_')[1]], lado = /_([LR])$/.exec(nombre)?.[1];
   return lado ? (h || 'UpperArm') + lado : h || 'Head';
@@ -39,8 +39,6 @@ function huesoDe(nombre) {
 const nodoAcc = (nombre) => ASSETS.accesorios?.getObjectByName(nombre) || ASSETS.skins?.getObjectByName(nombre);
 // sombreros que esconden las antiparras de la frente
 const SOMBREROS = new Set(['gorra', 'piluso', 'gorro_lana', 'casco_bombero', 'sombrero_vaquero', 'casco_vikingo', 'gorro_chef', 'galera', 'corona', 'mohicano', 'capucha', 'casco_buzo', 'casco_espacial', 'yelmo']);
-// Retoques de los accesorios viejos para la cabeza nueva: [adelante, arriba] en metros y materiales que no van.
-const RETOQUES = { cuernos_diablo: [0, -0.040], halo: [0, -0.02], mascara_ninja: [0, 0, 'A'], cuello_vampiro: [0, 0, 'D'] };
 // Un sombrero aplasta el peinado: por encima de esta altura (metros desde la suela, en reposo) el pelo no se dibuja.
 const ALTO_PELO = { gorra: 1.835, piluso: 1.85, gorro_lana: 1.83, casco_bombero: 1.85, sombrero_vaquero: 1.85, casco_vikingo: 1.84, gorro_chef: 1.82, galera: 1.852, corona: 1.93, capucha: 0, casco_buzo: 0, casco_espacial: 0, yelmo: 0 };
 // alturas en el espacio de la malla del héroe (Y arriba, el héroe mira a +Z): debajo de esto queda el cuello que asoma por
@@ -582,12 +580,7 @@ function colgar(u, nombreNodo, clave, colores, efectos, medidas) {
   if (esColgante(nombreNodo)) { obj = ablandar(obj, nombreNodo); u.blandos.push(obj); }  // capas, colas…: se mueven solas
   obj.matrixAutoUpdate = false;
   obj.matrix.copy(obj.matrix.clone().compose(obj.position, obj.quaternion, obj.scale));
-  const r = RETOQUES[nombreNodo.replace(/^acc_/, '')];
-  if (r) {
-    if (r[0] || r[1]) obj.matrix.premultiply(_med.makeTranslation(0, r[1], r[0]));
-    if (r[2]) obj.traverse((o) => { if (o.isMesh && o.material.name === r[2]) o.visible = false; });
-  }
-  if (/^acc_(mochila|cuello)_/.test(nombreNodo)) obj.matrix.premultiply(_med.makeTranslation(0, 0, medidas.espalda));      // en reposo la espalda da a -Z
+  if (/^acc_mochila_/.test(nombreNodo)) obj.matrix.premultiply(_med.makeTranslation(0, 0, medidas.espalda));      // en reposo la espalda da a -Z
   obj.matrix.premultiply(inversaDe(nh));
   const k = nh === 'Head' ? medidas.cabeza : /Arm|Hand/.test(nh) ? medidas.brazo : 1;
   if (k !== 1) obj.matrix.premultiply(_med.makeScale(k, k, k));                                 // crece desde el hueso
@@ -621,18 +614,19 @@ export function vestir(root, sk, color = '#ffffff') {
     o.material = materialTraje(traje, base, color);
     o.geometry = geoArmada(armado.cual, armado.fuera, armado.corte, armado.cortePelo);
   });
+  const moch = sk.mochila && SKIN[sk.mochila]?.tipo === 'mochila' ? SKIN[sk.mochila] : null;
   const efectosAcc = {
     patron: look.patron?.en?.includes('acc') ? look.patron : null,
     brillo: look.brillo?.en?.includes('acc') ? look.brillo : null,
     acabado: look.acabado?.en?.includes('acc') ? look.acabado : null,
   };
   for (const [id, colores] of Object.entries(look.acc || {})) {
+    if (moch && /^(espalda|lumbar)_/.test(id)) continue;      // lo que el traje lleva en la espalda le deja el lugar a la mochila
     const lados = nodoAcc(`acc_${id}`) ? [`acc_${id}`] : [`acc_${id}_L`, `acc_${id}_R`].filter(nodoAcc);        // puede ir de un solo lado
     for (const n of lados) colgar(u, n, `${traje.id}:${id}`, colores, efectosAcc, armado.medidas);
   }
   for (const [id, colores] of Object.entries(look.ropa || {})) ponerPrenda(u, id, traje, colores, armado.cual);
   // mochila
-  const moch = sk.mochila && SKIN[sk.mochila]?.tipo === 'mochila' ? SKIN[sk.mochila] : null;
   if (moch) colgar(u, `acc_${moch.modelo}`, `moch:${moch.id}`, moch.colores, { patron: moch.patron, brillo: moch.brillo, acabado: moch.acabado }, armado.medidas);
   for (const a of u.accs) a.traverse((o) => { if (o.isMesh) o.userData.esAcc = true; }); // (lo blando también es SkinnedMesh)
   // paracaídas

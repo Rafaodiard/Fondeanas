@@ -104,14 +104,14 @@ def _sombrero_vaquero(c):
     S = []
     for A in np.linspace(0, 2 * math.pi, 48, endpoint=False):
         A1 = np.array([A]); x, y, z = [v.item() if hasattr(v, 'item') else v for v in ala(A1, 4, 0, 0, 0)]; S.append((x, y, z + 0.0006))
-    out.append(puntadas('B', S + S[:1], (0, 0, 1), 0.0125, 0.0135, 0.0026, 0.0012, k=0.9))
+    out.append(puntadas('B', S + S[:1], (0, 0, 1), 0.0135, 0.0165, 0.0026, 0.0012, k=0.9))
     return [q.tr(m) for q in out]
 
 
 @acc('corona', 'rey', tope=1200)
 def _corona(c):
     m = matriz(h(0, 0.006, 0.070), (-7, 0, 0)); R = horma([c], m, aire=0.004); out = []
-    banda = torno('Metal', [(1, -0.004, -0.002), (1, 0.003, -0.004), (1, 0.0075, 0.002), (1, 0.0015, 0.009), (1, 0.0030, 0.035), (1, 0.0090, 0.041), (1, 0.001, 0.046)], R, 22, ang=60)
+    banda = torno('Metal', [(1, -0.004, -0.002), (1, 0.003, -0.004), (1, 0.0075, 0.002), (1, 0.0015, 0.009), (1, 0.0030, 0.035), (1, 0.0090, 0.041), (1, 0.001, 0.046)], R, 20, ang=60)
     out.append(banda.pintar(lambda V: 0.80 + 0.2 * suave(0.0, 0.045, V[:, 2])))
     flor = [(-0.020, 0), (0.020, 0), (0.015, 0.014), (0.034, 0.024), (0.040, 0.044), (0.016, 0.036), (0.018, 0.058), (0.0, 0.090), (-0.018, 0.058), (-0.016, 0.036), (-0.040, 0.044), (-0.034, 0.024), (-0.015, 0.014)]
     pica = [(-0.018, 0), (0.018, 0), (0.0055, 0.026), (0.0045, 0.046), (-0.0045, 0.046), (-0.0055, 0.026)]
@@ -121,9 +121,9 @@ def _corona(c):
         q = placa('Metal', flor if grande else pica, 0.0075, 0.0032, atras=True).deformar(curvar)
         q.pintar(lambda V: 0.78 + 0.22 * suave(0, 0.05, V[:, 1])); b = base(n, (0, 0, 1), C[0]); out.append(q.tr(b))
         if grande:
-            out.append(gema('D', 0.0085, 0.006, 6, (0.8, 1.35)).mover((0, 0.034, 0.0090)).tr(b))
+            out.append(gema('D', 0.0085, 0.006, 5, (0.8, 1.35)).mover((0, 0.034, 0.0090)).tr(b))
         else:
-            out.append(esfera('Metal', (0, 0.055, 0.010), 0.0120, 6, 4).tr(b))
+            out.append(esfera('Metal', (0, 0.055, 0.010), 0.0120, 5, 4).tr(b))
         C, N = anillo(np.eye(4), R, 2, g, g + 1, z=0.023, sale=0.002); b = base(N[0], (0, 0, 1), C[0])
         if k == 0:
             out += [cilindro('Metal', 0.019, 0.005, 8, r2=0.017, tapa0=False).mover(esc=(0.92, 1.12, 1)).tr(b), gema('Luz', 0.0150, 0.011, 8, (0.92, 1.12), (0.45, 1.0), fina=True).mover((0, 0, 0.0042)).tr(b)]
@@ -231,7 +231,7 @@ def ala_casco(R, seg, ancho, z, gro=0.004, f=None, mat='A', t=(0.0, 0.5, 0.96, 1
 @acc('casco_bombero', 'bombero', tope=1200)
 def _casco_bombero(c):
     m = matriz(h(0, 0.004, 0.048), (-7, 0, 0)); R = horma([c], m, aire=0.008); out = []
-    copa = torno('A', [(1, 0.0, 0), (1.0, 0.002, 0.030), (0.96, 0.002, 0.066), (0.82, 0, 0.100), (0.52, 0, 0.126), (0, 0, 0.134)], R, 24, ang=70); out.append(copa.pintar(lambda V: 0.72 + 0.28 * suave(0.0, 0.08, V[:, 2])))
+    copa = torno('A', [(1, 0.0, 0), (1.0, 0.002, 0.030), (0.96, 0.002, 0.066), (0.82, 0, 0.100), (0.52, 0, 0.126), (0, 0, 0.134)], R, 21, ang=70); out.append(copa.pintar(lambda V: 0.72 + 0.28 * suave(0.0, 0.08, V[:, 2])))
     atras = lambda A: np.maximum(np.sin(A), 0)
     out.append(ala_casco(R, 28, lambda A: 0.040 + 0.012 * np.maximum(-np.sin(A), 0) + 0.075 * atras(A) ** 1.6, lambda A, t: 0.004 - 0.012 * t - 0.042 * atras(A) ** 1.5 * t ** 1.4 + 0.012 * np.abs(np.cos(A)) ** 3 * t * t).pintar(
         lambda V: 0.70 + 0.30 * suave(0.0, 0.04, np.hypot(V[:, 0], V[:, 1]) - R(np.arctan2(V[:, 1], V[:, 0])))))
@@ -256,7 +256,7 @@ def _casco_bombero(c):
 def _casco_vikingo(c):
     m = matriz(h(0, 0.006, 0.040), (-8, 0, 0)); R = horma([c], m, aire=0.005); out = []
     perf = [(1, 0.001, 0.0), (1.0, 0.003, 0.034), (0.95, 0.002, 0.070), (0.80, 0, 0.102), (0.50, 0, 0.128), (0, 0, 0.142)]
-    out.append(torno('Metal', perf, R, 24, ang=70).pintar(lambda V: 0.72 + 0.28 * suave(0.02, 0.10, V[:, 2])))
+    out.append(torno('Metal', perf, R, 22, ang=70).pintar(lambda V: 0.72 + 0.28 * suave(0.02, 0.10, V[:, 2])))
     C, N = anillo(np.eye(4), R, 26, z=0.010, sale=0.003); out.append(barrido('B', C, [(0, -0.017), (0.007, -0.014), (0.009, 0), (0.007, 0.014), (0, 0.017)], normal=N, cerrado=True, seccerrada=False, ang=50).pintar(0.92))
     C, N = anillo(np.eye(4), R, 10, -78, 240, z=0.010, sale=0.0092); out += remaches('Metal', C, N, 0.0068, 0.0055, 5)
     for a0 in (-90, 0):                                           # nervios cruzados
@@ -317,7 +317,7 @@ def casquete(mat, centro, radios, n, ax, az, e=2.0, capas=(1.0, 0.72, 0.4, 0.0),
 @acc('casco_buzo', 'buzo', tope=1200)
 def _casco_buzo(c):
     ce = h(0, 0.008, 0.004); r = np.array([0.176, 0.190, 0.186]); out = []
-    out.append(esfera('Metal', ce, r, 18, 10).pintar(lambda V: 0.70 + 0.30 * suave(ce[2] - 0.12, ce[2] + 0.12, V[:, 2])))
+    out.append(esfera('Metal', ce, r, 18, 9).pintar(lambda V: 0.70 + 0.30 * suave(ce[2] - 0.12, ce[2] + 0.12, V[:, 2])))
     def ventana(R_, seg, m, rej):
         q = [torno('B', [(0, R_ * 1.24, 0.0), (0, R_ * 1.20, 0.018), (0, R_ * 1.02, 0.024), (0, R_ * 0.90, 0.016)], 0, seg, ang=45), torno('Vidrio', [(0, R_ * 0.92, 0.016), (0, R_ * 0.5, 0.021), (0, 0, 0.023)], 0, seg, ang=80)]
         t = np.array([-0.5, 0.5]) * R_ * 1.95
@@ -340,7 +340,7 @@ def _casco_buzo(c):
 @acc('casco_espacial', 'astronauta', tope=1200)
 def _casco_espacial(c):
     ce = h(0, 0.006, 0.010); r = np.array([0.172, 0.186, 0.182]); out = []
-    out.append(esfera('A', ce, r, 18, 10).pintar(lambda V: 0.78 + 0.22 * suave(ce[2] - 0.14, ce[2] + 0.08, V[:, 2])))
+    out.append(esfera('A', ce, r, 18, 9).pintar(lambda V: 0.78 + 0.22 * suave(ce[2] - 0.14, ce[2] + 0.08, V[:, 2])))
     v, borde = casquete('Vidrio', ce, r, 20, 0.128, 0.104, 2.6, (1.0, 0.6, 0.0), 1.03, 0.012); v.pintar(lambda V: 0.55 + 0.45 * suave(ce[2] + 0.11, ce[2] - 0.06, V[:, 2])); out.append(v)
     N = uni(borde - ce); out.append(barrido('B', borde, [(-0.012, -0.014), (0.008, -0.010), (0.009, 0.003), (-0.008, 0.009)], normal=N, cerrado=True, seccerrada=False, ang=60))
     for x, z, w, l in ((-0.066, 0.052, 0.016, 0.060), (-0.036, 0.062, 0.007, 0.052)):               # reflejos pintados en el visor
@@ -365,7 +365,7 @@ def _yelmo(c):
     ce = h(0, 0.0, 0.0); R = lambda A: 1 / np.sqrt((np.cos(A) / 0.132) ** 2 + (np.sin(A) / 0.163) ** 2); out = []
     quilla = lambda A, k, x, y, z: (x, y - 0.020 * bulto(A, math.radians(270), 0.30) * (1.0 if 0 < k < 6 else 0.4), z)
     perf = [(0.98, 0, -0.176), (0.985, 0, -0.120), (1.03, 0, -0.030), (1.02, 0, 0.030), (0.99, 0, 0.066), (0.86, 0, 0.122), (0.52, 0, 0.160), (0, 0, 0.170)]
-    out.append(torno('Metal', perf, R, 24, f=quilla, ang=50).pintar(lambda V: 0.66 + 0.34 * suave(-0.17, 0.09, V[:, 2])).mover(ce))
+    out.append(torno('Metal', perf, R, 21, f=quilla, ang=50).pintar(lambda V: 0.66 + 0.34 * suave(-0.17, 0.09, V[:, 2])).mover(ce))
     def faja(z0, z1, a0, a1, mat, sale, n, ancho0=None):       # banda horizontal sobre el yelmo
         A = np.radians(np.linspace(a0, a1, n)); G = []
         for z, s in ((z0, -0.002), (z0 + 0.002, sale), (z1 - 0.002, sale), (z1, -0.002)):
@@ -384,3 +384,141 @@ def _yelmo(c):
         q = barrido('A', C, [(0.42, 0), (0.12, 0.9), (-0.30, 0.55), (-0.30, -0.55), (0.12, -0.9)], normal=(0, 0.25, 1), esc=an * np.array([0.30, 0.62, 0.9, 1.05, 1.1, 1.0, 0.7, 0.05]), tapas=False, ang=60)
         t = np.linspace(0, 1, 8); out.append(q.pintar(lambda V, C=C: 0.50 + 0.50 * t[np.argmin(((V[:, None] - C[None]) ** 2).sum(2), 1)]).pintar(0.86 if k else 1.0))
     return out
+
+
+@acc('galera', 'mago', tope=1200)
+def _galera(c):
+    # galera de feria: copa que se abre y se ladea arriba, ala enrulada, faja de raso con moño y una carta metida
+    m = matriz(h(0, 0.004, 0.060), (-7, 4, 0)); R = horma([c], m, aire=0.005); out = []
+    alas = lambda A, t: 0.060 * t * t * np.abs(np.cos(A)) ** 2.2 - 0.014 * t * np.abs(np.sin(A)) ** 2 + 0.003 * np.sin(3 * A) * t
+    ala = ala_casco(R, 26, lambda A: 0.072 + 0.012 * np.sin(A) ** 2, alas, 0.0045); out.append(ala.pintar(lambda V: 0.62 + 0.38 * suave(0.0, 0.05, np.hypot(V[:, 0], V[:, 1]) - R(np.arctan2(V[:, 1], V[:, 0])))))
+    perf = [(1.0, 0.0, -0.002), (0.97, 0, 0.030), (0.95, 0, 0.085), (1.01, 0, 0.150), (1.13, 0, 0.196), (1.15, 0.0, 0.203), (1.10, 0, 0.206), (0.55, 0, 0.196), (0, 0, 0.194)]
+    ladeo = lambda z: 0.020 * suave(0.03, 0.2, z)
+    def copa(A, k, x, y, z):
+        f = 1 - 0.018 * np.cos(4 * A + 1.0) * (k in (2, 3)); return x * f + ladeo(z), y * f + 0.4 * ladeo(z), z + 0.010 * np.cos(A - 0.5) * suave(0.1, 0.2, z)
+    out.append(torno('A', perf, R, 24, f=copa, ang=48).pintar(lambda V: 0.74 + 0.26 * suave(0.03, 0.17, V[:, 2])))
+    C, N = anillo(np.eye(4), lambda A: R(A) * 0.975, 26, z=0.026); out.append(barrido('B', C, [(0, -0.026), (0.0035, -0.022), (0.0045, 0), (0.0035, 0.022), (0, 0.026)], normal=N, cerrado=True, seccerrada=False, ang=60).pintar(lambda V: 0.78 + 0.22 * suave(0, 0.05, V[:, 2])))
+    # moño a un costado: dos lazos gordos, dos puntas y el nudo
+    C, N = anillo(np.eye(4), R, 2, 18, 19, z=0.028, sale=0.004); b = base(N[0], (0, 0, 1), C[0])
+    for s in (-1, 1):
+        q = barrido('B', [(s * 0.004, 0, 0.006), (s * 0.022, 0.004, 0.012), (s * 0.044, 0.007, 0.010), (s * 0.050, 0.007, 0.007)], [(1, -0.55), (1, 0.55), (0, 1), (-0.6, 0.0), (0, -1)], normal=(0, 0, 1), esc=np.array([[0.004, 0.009], [0.010, 0.022], [0.008, 0.028], [0.001, 0.024]]), ang=50)
+        out.append(q.pintar(lambda V: 0.62 + 0.38 * suave(0.008, 0.035, np.abs(V[:, 0]))).tr(b))
+        out.append(placa('B', [(s * 0.002, 0.0), (s * 0.012, -0.002), (s * 0.034, -0.044), (s * 0.022, -0.040), (s * 0.014, -0.050)][::s], 0.004, 0.0015).pintar(0.85).tr(b))
+    out.append(caja('B', (0.016, 0.022, 0.016), 0.005, (0, 0.002, 0.009), sin=('-z',)).tr(b))
+    # as de copas... o de diamantes, y otra carta atrás
+    C, N = anillo(np.eye(4), R, 2, -48, -47, z=0.050, sale=0.0035); b = base(N[0] + np.array([0, 0, -0.10]), (0, 0, 1), C[0])
+    for giro, dx, dz in ((14, 0.018, -0.0016), (-10, 0, 0.0008)):
+        carta = [placa('Ojo', [(-0.021, -0.028), (0.021, -0.028), (0.021, 0.030), (-0.021, 0.030)], 0.0022, 0.0008, atras=True), placa('D', [(0, -0.013), (0.0095, 0.002), (0, 0.017), (-0.0095, 0.002)], 0.0030, 0.0004),
+                 placa('D', [(-0.018, 0.021), (-0.015, 0.017), (-0.012, 0.021), (-0.015, 0.026)], 0.0030, 0.0004), placa('D', [(0.012, -0.019), (0.015, -0.024), (0.018, -0.019), (0.015, -0.014)], 0.0030, 0.0004)]
+        out += [p.mover((dx, 0.012, dz), (0, 0, giro)).tr(b) for p in carta]
+    return [p.tr(m) for p in out]
+
+
+@acc('auriculares', 'dj', tope=1200)
+def _auriculares(c):
+    H = c.V[c.Z == MANIQUI['piezas']['cara']]; o = H[np.abs(H[:, 0]) > 0.094]; oy, oz = o[:, 1].mean() - 0.002, o[:, 2].mean(); out = []
+    x = np.abs(o[:, 0]).max() - 0.006
+    # vincha: sigue la cabeza con el pelo puesto
+    A = np.radians(np.linspace(-6, 186, 17)); P = []
+    for a in A:
+        d = np.array([math.cos(a), 0.02, math.sin(a)]); r = c.rayo(np.array([0, oy, oz]) + d * 0.5, -d); P.append((np.linalg.norm(r[0] - (0, oy, oz)) if r else 0.12))
+    P = np.maximum(np.array(P), np.interp(A, np.radians([-6, 20, 90, 160, 186]), [x + 0.02, x + 0.024, 0.0, x + 0.024, x + 0.02])); P = np.maximum(P, (np.roll(P, 1) + np.roll(P, -1)) / 2) + 0.004
+    C = np.stack([P * np.cos(A), np.full(17, oy + 0.004), oz + P * np.sin(A)], 1); N = np.stack([np.cos(A), 0 * A, np.sin(A)], 1); t = np.linspace(-1, 1, 17)
+    out.append(barrido('A', C, [(0.003, -0.5), (0.011, -0.36), (0.011, 0.36), (0.003, 0.5)], normal=N, esc=np.column_stack([np.ones(17), 0.030 + 0.014 * (1 - t * t)]), seccerrada=False, ang=50).pintar(lambda V: 0.80 + 0.20 * suave(oz, oz + 0.1, V[:, 2])))
+    out.append(barrido('C', C[3:14], [(0.004, -0.5), (-0.004, -0.42), (-0.004, 0.42), (0.004, 0.5)], normal=N[3:14], esc=np.column_stack([np.ones(11), 0.034 + 0.014 * (1 - t[3:14] ** 2)]), seccerrada=False, ang=60).dar_vuelta())
+    out.append(barrido('Luz', C[2:15], [(0.0108, -0.0032), (0.0128, 0), (0.0108, 0.0032)], normal=N[2:15], seccerrada=False, ang=80))
+    for s in (-1, 1):
+        b = base((s, -0.10, 0.06), (0, 0, 1), (s * x, oy, oz)); q = []
+        q.append(torno('C', [(0, 0.030, 0.0), (0, 0.047, 0.003), (0, 0.052, 0.013), (0, 0.047, 0.022), (0, 0.040, 0.024)], 0, 12, ang=75).mover(esc=(0.92, 1.12, 1)))
+        q.append(torno('A', [(0, 0.046, 0.020), (0, 0.047, 0.032), (0, 0.042, 0.040), (0, 0.032, 0.042)], 0, 12, ang=48).mover(esc=(0.92, 1.12, 1)))
+        q.append(torno('Luz', [(0, 0.0335, 0.0405), (0, 0.031, 0.0445), (0, 0.0265, 0.0445), (0, 0.0245, 0.040)], 0, 12, ang=60).mover(esc=(0.92, 1.12, 1)))
+        q.append(torno('C', [(0, 0.0255, 0.040), (0, 0.016, 0.0415), (0, 0, 0.0420)], 0, 12, ang=60).mover(esc=(0.92, 1.12, 1)))
+        for k, al in enumerate((0.010, 0.022, 0.015)):                                             # ecualizador
+            q.append(caja('Luz', (0.0050, al, 0.004), 0.001, ((k - 1) * 0.0085, (al - 0.022) / 2, 0.0425), sin=('-z',)))
+        q.append(caja('A', (0.018, 0.034, 0.010), 0.003, (0, 0.056, 0.020))); out += [p.tr(b) for p in q]
+    # micrófono con brazo
+    b0 = np.array([x + 0.030, oy - 0.030, oz - 0.030]); M = [b0, b0 + (0.004, -0.036, -0.032), b0 + (-0.016, -0.090, -0.050), b0 + (-0.055, -0.118, -0.050)]
+    out += [tubo('C', M, 0.0038, 5, 7), esfera('C', M[-1], (0.013, 0.010, 0.010), 7, 5), aro('Luz', 0.0085, 0.0022, 7, 3, M[-1] + np.array([0.010, 0.006, 0]), (0, 70, 0))]
+    return out
+
+
+@acc('halo', 'espectro', tope=600)
+def _halo(c):
+    # aro de luz partido en dos órbitas, con esquirlas de cristal flotando
+    ce = h(0, 0.012, 0.262); out = []; r = random.Random(4)
+    for R_, g0, g1, gr in ((0.126, 20, 330, 0.0068), (0.150, -150, 100, 0.0034)):
+        A = np.radians(np.linspace(g0, g1, 20)); C = np.stack([R_ * np.cos(A), R_ * np.sin(A), 0.010 * np.sin(2 * A)], 1); e = np.sin(np.linspace(0.12, math.pi - 0.12, 20)) ** 0.5 * gr
+        out.append(barrido('Luz', C, redonda(1.0, 5, 1.7), normal=(0, 0, 1), esc=e, ang=80).pintar(lambda V: 0.72 + 0.28 * suave(-0.1, 0.1, -V[:, 1])))
+    for k in range(8):
+        a = math.radians(45 * k + 15); L = 0.030 if k % 2 else 0.018; q = torno('Luz', [(0, 0, -L * 0.55), (0, L * 0.30, 0), (0, 0, L)], 0, 5, ang=10).mover((0.140 * math.cos(a), 0.140 * math.sin(a), 0.030 + 0.008 * math.sin(3 * a)), (r.uniform(-14, 14), r.uniform(-14, 14), 40 * k))
+        out.append(q.pintar(lambda V: 0.62 + 0.38 * (np.arange(len(V)) % 2)))
+    return [p.mover(rot=(-12, 0, 0)).mover(ce) for p in out]
+
+
+@acc('cuernos_diablo', 'demonio', tope=1200)
+def _cuernos_diablo(c):
+    out = []
+    for s in (1, -1):
+        d = uni(np.array([s * 0.60, -0.46, 0.90])); r = c.rayo(h() + d * 0.4, -d); p = r[0] - d * 0.012
+        C = [p, p + (s * 0.042, -0.018, 0.040), p + (s * 0.088, -0.010, 0.082), p + (s * 0.094, 0.004, 0.142), p + (s * 0.052, -0.016, 0.200)]
+        out.append(cuerno('A', C, 0.034, 9, 17, 0.03, 0.075, 0.50, 1.0)); u = uni(np.array([s * 0.8, -0.35, 0.75]))
+        out.append(torno('A', [(0, 0.046, -0.010), (0, 0.044, 0.004), (0, 0.034, 0.012)], 0, 9, f=lambda A, k, x, y, z: (x * (1 + 0.10 * np.cos(4 * A) * (k == 0)), y * (1 + 0.10 * np.cos(4 * A) * (k == 0)), z), ang=60).pintar(0.55).tr(base(u, (0, 0, 1), p)))
+        for k, (dx, L) in enumerate(((0.55, 0.050), (0.88, 0.036))):                                # dos puntas menores hacia la nuca
+            e = uni(np.array([s * dx, 0.25 + 0.5 * k, 0.75 - 0.30 * k])); q = c.rayo(h() + e * 0.4, -e)[0]
+            out.append(cuerno('A', [q - e * 0.010, q + e * L * 0.6, q + e * L + np.array([0, 0.012, 0.012])], 0.017, 6, 5, 0.04, 0, 0.5, 1.0))
+    return out
+
+
+@acc('mascara_ninja', 'ninja', tope=1200)
+def _mascara_ninja(c):
+    # vincha con chapa grabada, nudo y dos puntas al viento
+    m = matriz(h(0, 0.004, 0.056), (-8, 0, 0)); R = horma([c], m, -0.018, 0.018, aire=0.002); out = []
+    C, N = anillo(np.eye(4), R, 28); out.append(barrido('B', C, [(0, -0.019), (0.0045, -0.016), (0.0062, -0.004), (0.0050, 0.003), (0.0062, 0.010), (0.004, 0.017), (0, 0.019)], normal=N, cerrado=True, seccerrada=False, ang=70).pintar(lambda V: 0.82 + 0.18 * suave(-0.02, 0.01, V[:, 2])))
+    fr = R(math.radians(-90)); X = np.linspace(-0.052, 0.052, 9); curv = lambda x: np.interp(x, *(lambda a: (R(a) * np.cos(a), R(a) * np.sin(a)))(np.radians(np.linspace(-140, -40, 41))))
+    chapa = [(-0.054, -0.010), (-0.048, -0.018), (-0.018, -0.0205), (0.018, -0.0205), (0.048, -0.018), (0.054, -0.010), (0.054, 0.012), (0.046, 0.0205), (0.016, 0.024), (-0.016, 0.024), (-0.046, 0.0205), (-0.054, 0.012)]
+    cur = lambda V: np.column_stack([V[:, 0], curv(V[:, 0]) - V[:, 2] - 0.0050, V[:, 1]])
+    P = placa('Metal', chapa, 0.0060, 0.0022, hundido=(0.0040, 0.0014)); out.append(P.deformar(cur).pintar(lambda V: 0.82 + 0.18 * suave(-0.02, 0.02, V[:, 2])))
+    out.append(placa('B', [(0.006, 0.017), (-0.014, -0.001), (-0.003, 0.0005), (-0.007, -0.015), (0.014, 0.004), (0.003, 0.003)], 0.0068, 0.0008).deformar(cur))
+    out += [domo('Metal', 0.0032, 0.002, 5).mover((x, 0.001, 0.0044)).deformar(cur) for x in (-0.045, 0.045)]
+    b = np.array([0.0, R(math.radians(90)) + 0.006, 0.0]); out.append(caja('B', (0.026, 0.020, 0.030), 0.007, b))
+    for s, L, cae in ((1, 0.21, 0.13), (-1, 0.17, 0.17)):
+        t = np.linspace(0, 1, 7); C = np.stack([s * (0.006 + 0.060 * t), b[1] + 0.006 + 0.075 * np.sin(t * 2.0) , 0.0 - cae * t ** 1.2 + 0.010 * np.sin(t * 7)], 1)
+        out.append(barrido('B', C, tela(1.0, 0.0045), normal=(s * 0.30, 1, 0.35), esc=np.column_stack([np.ones(7), [0.018, 0.026, 0.031, 0.034, 0.036, 0.038, 0.030]]), ang=60, giro=18 * np.sin(t * 5) * s).pintar(lambda V: 0.66 + 0.34 * suave(0.0, -0.10, V[:, 2])))
+    return [p.tr(m) for p in out]
+
+
+@acc('cuello_vampiro', 'vampiro', 'Spine2', tope=1200)
+def _cuello_vampiro(c):
+    # cuello alto de murciélago: nace en la base del cuello, se abre y termina en picos; por dentro raso
+    n = 25; A = np.radians(np.linspace(-62, 242, n)); u = np.abs(np.linspace(-1, 1, n)); ce = np.array([0, 0.018, 0]); H0 = 1.505
+    alto = 0.150 + 0.055 * bulto(u, 0.62, 0.24) - 0.012 * bulto(u, 0.0, 0.2) - 0.115 * suave(0.80, 1.0, u); pico = 0.022 * np.abs(np.cos(np.linspace(-3, 3, n) * math.pi / 1.0)) ** 1.5 * (u < 0.9); alto = alto + pico
+    r0 = []
+    for a in A:
+        d = np.array([math.cos(a), math.sin(a), 0]); q = c.rayo(ce + (0, 0, H0) + d * 0.4, -d); r0.append(min(max(np.linalg.norm((q[0] - ce)[:2]) if q else 0.1, 0.085), 0.125))
+    r0 = np.array(r0); r0 = np.convolve(np.pad(r0, 2, 'edge'), np.ones(5) / 5, 'valid') + 0.004; G = []
+    for t in (0.0, 0.30, 0.65, 1.0):
+        r = r0 + 0.012 * suave(0, 0.3, t) + (0.085 + 0.020 * u) * t ** 1.25 + 0.006 * np.cos(np.linspace(-3, 3, n) * math.pi) * t; z = H0 - 0.045 * suave(0.55, 1.0, u) - 0.012 + alto * t
+        G.append(np.stack([r * np.cos(A), ce[1] + r * np.sin(A) * 1.02, z], 1))
+    fuera = rejilla('A', G, ang=70); cx = lambda V: np.hypot(V[:, 0], V[:, 1] - ce[1]); out = [fuera.pintar(lambda V: 0.70 + 0.30 * suave(H0, H0 + 0.15, V[:, 2]))]
+    N = fuera.normales(); dentro = Pieza(fuera.V - N * 0.007, [f[::-1] for f in fuera.F], 'B', 70).pintar(lambda V: 0.42 + 0.58 * suave(H0 + 0.02, H0 + 0.17, V[:, 2])); out.append(dentro)
+    borde = np.concatenate([G[0][:1], G[1][:1], G[2][:1], G[3], G[2][-1:], G[1][-1:], G[0][-1:]]); T = tangentes(borde, False); Nb = np.array([N[np.argmin(((fuera.V - p) ** 2).sum(1))] for p in borde])
+    out.append(barrido('A', borde - Nb * 0.0035, [(0.0065, 0.0), (0, 0.0060), (-0.0065, 0.0), (0, -0.0060)], normal=Nb, ang=80, tapas=False).pintar(1.0))
+    for i in range(3, n - 3, 3):                                   # varillas por dentro
+        L = np.array([g[i] for g in G]); Ni = np.array([N[np.argmin(((fuera.V - p) ** 2).sum(1))] for p in L]); out.append(barrido('B', L[1:] - Ni[1:] * 0.0072, [(0, -0.0045), (-0.0040, 0), (0, 0.0045)], normal=Ni[1:], esc=[1.2, 1, 0.5], seccerrada=False, ang=60).pintar(0.72))
+    # broches con cadena
+    for s in (0, -1):
+        p = (G[1][s] + G[0][s]) / 2; b = base((np.sign(p[0]) * 0.45, -1, 0.1), (0, 0, 1), p); out += [cilindro('D', 0.0135, 0.006, 8, 0.002, tapa0=False).tr(b), gema('D', 0.009, 0.006, 6, k=(0.35, 0.8)).mover((0, 0, 0.006)).tr(b)]
+    return out
+
+
+@acc('hombreras_piel', 'vikingo', 'UpperArmL', tope=600)
+def _hombreras_piel(c):
+    # cuero con tres vueltas de mechones; el lado derecho es el espejo
+    o = c.H['UpperArmL'] + np.array([-0.030, 0, -0.040]); r = random.Random(5); out = []
+    def en(a, e):                                                 # a: de adelante (-90) a atrás (90) por afuera; e: elevación
+        a, e = math.radians(a), math.radians(e); d = np.array([math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e)]); q = c.rayo(o + d * 0.35, -d, 0.35); return (q[0] if q else o + d * 0.09), d
+    A = np.linspace(-95, 95, 9); G = np.array([[en(a, e)[0] + en(a, e)[1] * s for a in A] for e, s in ((2, 0.003), (24, 0.013), (50, 0.015), (74, 0.010), (89, 0.006))]); out.append(rejilla('A', G, ang=80).pintar(0.62))
+    for e, k, L, w, t in ((4, 8, 0.070, 0.021, 0.72), (30, 7, 0.072, 0.023, 0.86), (58, 6, 0.066, 0.024, 1.0)):
+        for i in range(k):
+            a = -92 + 184 * (i + 0.5) / k + r.uniform(-5, 5); p, d = en(a, e); dd = uni(d * 0.55 + np.array([0.12, 0, -0.62 + 0.004 * e])); out.append(mechon('B' if e == 30 and i % 2 else 'A', p + d * 0.004, dd, L * r.uniform(0.85, 1.15), w, (d[0] * 0.15, d[1] * 0.15, -0.30), 0.62 * t, t, 4, 4))
+    return {'L': out, 'R': [p.espejo() for p in out]}
