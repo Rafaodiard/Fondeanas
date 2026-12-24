@@ -83,6 +83,8 @@ export function pensar(M, R, b, j, t, dt, sale) {
     b.piensa = 0.16 + (1 - b.hab) * 0.2 + Math.random() * 0.06;
     decidir(M, R, b, j, t);
     if (b.salta === 0.001) { sale.salta = true; b.salta = 0; }
+    // cuesta abajo, los hábiles se tiran de panza
+    if (j.piso && j.modo === PIE && j.nsy < 0.975 && j.vx * j.nsx + j.vz * j.nsz > 1.5 && Math.random() < b.hab * 0.4) sale.zambulle = true;
   }
   sale.x = b.dx; sale.z = b.dz;
   return sale;

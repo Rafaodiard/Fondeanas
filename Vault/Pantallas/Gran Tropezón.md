@@ -8,7 +8,7 @@ Carrera de obstáculos por eliminación en `/juegos/obstaculos/` (id `obstaculos
 
 En `public/juegos/obstaculos/js/`. Los tres primeros los usa también el servidor:
 
-- `fisica.js`: el corredor (correr, saltar, zambullirse, volar por un golpe, quedar aplastado) y los obstáculos. Todo lo que se mueve depende solo de la hora de la ronda, así que no viaja por la red.
+- `fisica.js`: el corredor (correr, saltar, zambullirse, volar por un golpe, quedar aplastado, treparse a un borde, resbalar de panza y empujarse con otro, `empujar`) y los obstáculos. Todo lo que se mueve depende solo de la hora de la ronda, así que no viaja por la red.
 - `recorridos.js`: los ocho recorridos (`RECORRIDOS`) y `crearRecorrido(id, semilla)`. `avance` dice cuánto lleva alguien y `fondo`, a qué altura ya se cayó.
 - `reglas.js`: rondas (`planRondas`), qué recorridos tocan (`elegirRecorridos`), tiempos y las posiciones en binario (11 bytes por corredor).
 - `temas.js`, `materiales.js`, `mundo.js`: colores, cielo y paisaje de cada recorrido, dibujados en pocas mallas con patrones por shader, sin texturas.
@@ -33,4 +33,4 @@ En `servidor/juegos/`: `obstaculos.js` (fases, quién llega, quién cae, quién 
 
 ## Pruebas
 
-`tools/obstaculos/`: `bots.mjs`, `servidor.mjs` y `navegador.mjs`. La página acepta `?pruebas` (deja `window.__tropezon`) y `&quieto` (no dibuja sola). Variables: `SF_TROPEZON`, `SF_TROPEZON_RAPIDO`, `SF_TROPEZON_AGUANTE`.
+`tools/obstaculos/`: `movimiento.mjs`, `bots.mjs`, `servidor.mjs` y `navegador.mjs`. La página acepta `?pruebas` (deja `window.__tropezon`) y `&quieto` (no dibuja sola). Variables: `SF_TROPEZON`, `SF_TROPEZON_RAPIDO`, `SF_TROPEZON_AGUANTE`.
