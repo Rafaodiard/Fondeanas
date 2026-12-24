@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fortnine · Vitrina de efectos</title>
+<link rel="stylesheet" href="/efectos.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #7cc8ff; color: #fff; font: 14px system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; }
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #panel { position: fixed; top: 10px; left: 10px; background: rgba(0, 0, 0, .6); padding: 10px 12px; border-radius: 10px; width: 300px; }
+  #panel h1 { font-size: 15px; margin: 0 0 8px; }
+  #panel button { margin: 2px 3px 2px 0; font: inherit; padding: 4px 9px; border: 0; border-radius: 6px; background: #ffffff; color: #1b2430; cursor: pointer; }
+  #panel button:hover { background: #ffe08a; }
+  #panel button:focus-visible { outline: 3px solid #ffd23f; outline-offset: 1px; }
+  #panel label { display: block; margin-top: 8px; }
+  #info { margin-top: 8px; color: #cfe0ee; font-size: 12px; line-height: 1.4; }
+</style>
+<script type="importmap">
+  { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="hud"></div>
+<div id="panel">
+  <h1>Vitrina de efectos</h1>
+  <div id="botones"></div>
+  <label>Velocidad <input id="vel" type="range" min="0.05" max="1" step="0.05" value="1"></label>
+  <label><input id="repite" type="checkbox" checked> Repetir cada 2 segundos</label>
+  <div id="info">Los mismos efectos que en la partida. Arrastrá para girar y usá la rueda para acercar.</div>
+</div>
+<script type="module">
+// Vitrina para revisar los efectos sin jugar una partida. window.EFECTOS sirve para capturas automáticas
+// (tools/efectos/vitrina.mjs): EFECTOS.ver(nombre, segundos) dispara uno y dibuja ese instante.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { crearEfectos } from './js/efectos.js';
+import { crearAmbiente, prepararTono } from './js/ambiente.js';
+
+const quieto = new URLSearchParams(location.search).has('quieto');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(quieto ? 1 : Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+prepararTono(renderer);
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const amb = crearAmbiente(scene, { sombra: 25, mapa: 1024 });
+const camera = new THREE.PerspectiveCamera(55, 1, 0.05, 1500);
+const controls = new OrbitControls(camera, renderer.domElement);
+const pone = (geo, color, x, y, z) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.9 })); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
+pone(new THREE.PlaneGeometry(600, 600).rotateX(-Math.PI / 2), '#74a84a', 0, 0, 0);
+pone(new THREE.BoxGeometry(6, 4, 0.3), '#c8a27a', -7, 2, -5);
+pone(new THREE.BoxGeometry(6, 4, 0.3), '#a9a9ad', 0, 2, -5);
+pone(new THREE.BoxGeometry(6, 4, 0.3), '#8fa3b3', 7, 2, -5);
+const persona = new THREE.Group();
+persona.add(new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 1.1, 6, 14).translate(0, 0.87, 0), new THREE.MeshStandardMaterial({ color: '#3b6fd1' })), new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 14).translate(0, 1.75, 0), new THREE.MeshStandardMaterial({ color: '#e0b08a' })));
+persona.traverse((o) => { o.castShadow = true; });
+scene.add(persona);
+
+const fx = crearEfectos({ scene, camera, renderer, hud: document.getElementById('hud'), sfx: {}, suelo: () => 0, superficie: () => 'Pasto' });
+const V = (x, y, z) => new THREE.Vector3(x, y, z), FRENTE = V(0, 0, 1);
+const PARED = { madera: [-7, '#c8a27a'], piedra: [0, '#a9a9ad'], metal: [7, '#8fa3b3'] };
+const tiros = (clase, arma) => () => { const [x, c] = PARED[clase], boca = V(x, 1.4, 4); for (let i = 0; i < (arma === 'escopeta' ? 8 : 1); i++) { const p = V(x + (Math.random() - 0.5) * 2, 1.4 + (Math.random() - 0.5) * 1.6, -4.85); fx.estela(boca, p, arma); fx.impacto(p, FRENTE, c, clase, true); } fx.fogonazo(boca, V(0, 0, -1), arma); };
+let sigue = null; // efectos que largan partículas en cada cuadro
+const lista = {
+  'Fogonazo de rifle': () => { sigue = null; fx.fogonazo(V(0, 1.4, 0), V(1, 0, 0), 'rifle'); },
+  'Fogonazo de escopeta': () => fx.fogonazo(V(0, 1.4, 0), V(1, 0, 0), 'escopeta'),
+  'Tiro a madera': tiros('madera', 'rifle'), 'Tiro a piedra': tiros('piedra', 'rifle'), 'Tiro a metal': tiros('metal', 'rifle'), 'Escopetazo': tiros('piedra', 'escopeta'),
+  'Tiro al pasto': () => fx.impacto(V(0, 0, 3), V(0, 1, 0), '#8a6f4a', 'Pasto'),
+  'Pico en madera': () => fx.pico(V(-7, 1.4, -4.8), FRENTE, '#c8a27a', 'madera'), 'Pico en metal': () => fx.pico(V(7, 1.4, -4.8), FRENTE, '#8fa3b3', 'metal'), 'Punto débil': () => fx.critico(V(0, 1.4, -4.8), FRENTE),
+  'Al cuerpo': () => fx.golpeJugador(V(0, 1.2, 0.4), false, false), 'A la cabeza': () => fx.golpeJugador(V(0, 1.8, 0.4), false, true), 'Al escudo': () => fx.golpeJugador(V(0, 1.2, 0.4), true, false), 'Escudo roto': () => fx.escudoPropio(V(0, 0, 0)),
+  'Explosión': () => fx.explosion(V(0, 0.6, 3), '#ff9a3c', 1), 'Impulso': () => fx.impulso(V(0, 0.4, 3)),
+  'Cohete': () => { let x = -14; sigue = (dt) => { const a = V(x, 2, 2); x += 45 * dt; if (x > 12) { sigue = null; fx.explosion(V(12, 2, 2)); return; } fx.humoCohete(V(x, 2, 2), dt, a); }; },
+  'Construir': () => fx.construir(V(0, 0, 3), '#c8a27a', 4), 'Romper madera': () => fx.romper([-9, 0, -5.2, -5, 4, -4.8], '#c8a27a', 'madera'), 'Romper piedra': () => fx.romper([-2, 0, -5.2, 2, 4, -4.8], '#a9a9ad', 'piedra'), 'Romper metal': () => fx.romper([5, 0, -5.2, 9, 4, -4.8], '#8fa3b3', 'metal'),
+  'Árbol que cae': () => fx.arbol({ x: 0, y: 0, z: 3, s: 1 }, true), 'Roca que se rompe': () => fx.roca({ x: 0, y: 0, z: 3, s: 1 }),
+  'Juntar común': () => fx.recoger(V(0, 0, 3), '#b8c0c8', 0), 'Juntar legendaria': () => fx.recoger(V(0, 0, 3), '#ff9b2f', 4), 'Cofre': () => fx.cofre(V(0, 0, 3)),
+  'Aterrizar': () => fx.aterrizar(V(0, 0, 0), false, 1.4), 'Salpicar': () => fx.salpicar(V(0, 0, 3), 1.2),
+  'Curarse': () => fx.curar(V(0, 0, 0), false), 'Ponerse escudo': () => fx.curar(V(0, 0, 0), true), 'Eliminado': () => fx.eliminado(V(0, 0, 0), '#ff7a3c'), 'Festejo': () => fx.festejo(V(0, 0, 0)),
+  'Derrape': () => { let t = 0; sigue = (dt) => { t += dt; for (const l of [-0.8, 0.8]) fx.rueda(Math.sin(t * 2) * 5 + l, 0, 2, 5, 1, true); if (t > 1.6) sigue = null; }; },
+  'Motor roto': () => { let t = 0; sigue = (dt) => { t += dt; fx.motor(0, 1, 3, 1); if (t > 1.6) sigue = null; }; }, 'Fogata': () => { let t = 0; sigue = (dt) => { t += dt; fx.fogata(0, 0, 3); if (t > 1.7) sigue = null; }; },
+  'Viento al caer': () => { let t = 0; sigue = (dt) => { t += dt; fx.viento({ x: 0, y: -45, z: -8 }, dt); if (t > 1.8) sigue = null; }; },
+  'Rayo': () => fx.rayo(0, -45),
+};
+let actual = 'Explosión';
+const disparar = (n) => { actual = n; sigue = null; lista[n](); };
+for (const n of Object.keys(lista)) { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = () => { disparar(n); t0 = 0; }; document.getElementById('botones').append(b); }
+function camara(x, y, z, tx, ty, tz) { camera.position.set(x, y, z); controls.target.set(tx, ty, tz); controls.update(); camera.updateMatrixWorld(); }
+camara(0, 3.2, 11, 0, 1.6, 0);
+function tamanio() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', tamanio); tamanio();
+const ctx = { t: 0, tormenta: null, estado: 'ground', jugador: null, vida: 100, vivo: true, corriendo: false };
+const paso = (dt) => { sigue?.(dt); fx.update(dt, ctx); };
+let ant = performance.now(), t0 = 0, reloj = 0;
+function cuadro(ahora) {
+  requestAnimationFrame(cuadro);
+  const dt = Math.min(0.05, (ahora - ant) / 1000) * Number(document.getElementById('vel').value); ant = ahora; reloj += dt; t0 += dt;
+  if (t0 > 2.2 && document.getElementById('repite').checked) { t0 = 0; disparar(actual); }
+  controls.update(); amb.actualizar(reloj, V(0, 0, 0)); paso(dt); renderer.render(scene, camera);
+}
+window.EFECTOS = {
+  fx, lista, camara, THREE, renderer, scene, camera, paso,
+  /** Dispara uno (desde cero) y dibuja cómo se ve a los `seg` segundos. */
+  ver(n, seg, antes = null) { fx.reiniciar(); antes?.(); disparar(n); const N = Math.max(1, Math.round(seg * 60)); for (let i = 0; i < N; i++) paso(seg / N); amb.actualizar(3, V(0, 0, 0)); renderer.render(scene, camera); },
+};
+if (quieto) document.getElementById('panel').hidden = true; else { disparar(actual); requestAnimationFrame(cuadro); }
+</script>
+</body>
+</html>

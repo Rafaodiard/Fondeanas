@@ -9,14 +9,14 @@ Carreras de karts en `/juegos/karts/` (id `karts`, desde el 2026-12-23). Hasta 1
 En `public/juegos/karts/js/`. Estos los usa también el servidor:
 
 - `pista.js` y `pistas/*.js` (lista en `pistas.js`): cada pista es una curva con ancho, peralte, bordes, atajos y marcas (`F`: puente, túnel, hueco, rampa). `ubicar(x, z)` dice en qué metro y a qué distancia del centro está algo; de ahí salen el piso, las paredes y el avance.
-- `fisica.js`: el kart (motor, agarre, derrape con turbo de tres niveles, salto y truco, rebufo, choques, trompo, caída y vuelta a la pista). Paso fijo de 1/60.
+- `fisica.js`: el kart (motor, agarre, derrape con turbo de tres niveles, salto y truco, rebufo, choques, trompo, caída y vuelta a la pista). Paso fijo de 1/60. Contra la pared (`k.roza`) solo frena el primer toque y después resbala; al soltar el derrape, el 30 % del ángulo de costado (`angVis`) pasa a ser rumbo.
 - `piloto.js`: cómo manejan los rivales y las tres dificultades.
 - `poderes.js`: los diez poderes, qué toca según el puesto, cómo se mueven los tiros y las posiciones en binario (21 bytes por kart).
 - `catalogo.js`: los ocho pilotos y los seis karts con sus características.
 
 Solo en el navegador:
 
-- `main.js`: menú, sala, carrera, resultados y opciones. `carrera.js`: la carrera (kart propio, los demás extrapolados, cámara, poderes). `garaje.js`: la escena del menú, la sala y el podio. `hud.js`, `entrada.js` (teclado, joystick y táctil), `fotos.js` (retratos sacados de los modelos).
+- `main.js`: menú, sala, carrera, resultados y opciones. `carrera.js`: la carrera (kart propio, los demás extrapolados, cámara, poderes). La cámara llega tarde al giro en el derrape, se corre hacia adentro de la curva (`lado`), da un empujón al arrancar cada turbo (`empuje`) y tiene un resorte para las caídas (`hunde`); la carrocería usa resortes (`ladeo`, `cabeceo`). `garaje.js`: la escena del menú, la sala y el podio. `hud.js`, `entrada.js` (teclado, joystick y táctil), `fotos.js` (retratos sacados de los modelos).
 - `mundo.js`, `temas.js`, `texturas.js`, `luz.js`: dibujo de la pista, el terreno, el cielo y el decorado. La sombra se calcula una sola vez.
 - `kart3d.js` y `modelos.js`: cada kart con su piloto es una sola malla con 10 huesos y tres versiones según la distancia (`aliviar` junta vértices por celda).
 - `efectos.js` (humo, chispas, huellas, sombras, tiros), `sonido.js` (motores, efectos y música por código), `calidad.js` (niveles y resolución que se ajusta sola).

@@ -36,6 +36,13 @@ for (const d of PISTAS) {
 }
 { const k = nuevoKart(prestaciones(combinar('zorro', 'mate'))); k.murga = 3; ok(!golpear(k, 1), 'con murga no te frenan'); k.murga = 0; ok(golpear(k, 1) && !golpear(k, 1), 'después de un golpe hay un rato de respiro'); }
 
+console.log('Manejo');
+{
+  const p = pistaDe('costanera'), st = prestaciones(combinar('zorro', 'clasico')), peor = [];
+  for (const g of [0.2, 0.5, 0.9, 1.4]) { const k = nuevoKart(st); ubicarKart(k, p, p.eje.punto(p.eje.metros(0.8))); k.bloqueado = false; k.v = 28; k.ang -= g; let m = 99; for (let i = 0; i < 180; i++) { mover(k, { acel: 1, freno: 0, dir: 0, salto: false }, 1 / 60, p); if (i > 90) m = Math.min(m, k.v); } peor.push(m); }
+  ok(Math.min(...peor) > 10, `contra la pared se resbala, no queda clavado (${peor.map((v) => v.toFixed(0)).join(', ')} m/s)`);
+}
+
 console.log('Carrera por la red');
 const S = await levantar();
 function persona(nombre) {

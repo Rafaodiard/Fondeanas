@@ -12,7 +12,7 @@ export function crearProyectiles({ scene, camera, fx, sfx, castRay, alPegar }) {
   const matCohete = new THREE.MeshStandardMaterial({ color: '#c9d3c0', emissive: '#ff8a2a', emissiveIntensity: 0.6, roughness: 0.5 });
   const geoBala = new THREE.CylinderGeometry(0.018, 0.03, 1, 6).rotateX(Math.PI / 2);
   const matBala = new THREE.MeshBasicMaterial({ color: '#ffe9b0', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
-  const _d = new THREE.Vector3(), _p = new THREE.Vector3();
+  const _d = new THREE.Vector3(), _p = new THREE.Vector3(), _antes = new THREE.Vector3();
 
   /** from: boca del arma, v: velocidad (m/s), n: número de tiro si es propio. */
   function lanzar(w, from, v, { n = 0, mio = false } = {}) {
@@ -49,12 +49,13 @@ export function crearProyectiles({ scene, camera, fx, sfx, castRay, alPegar }) {
     for (let i = vivos.length - 1; i >= 0; i--) {
       const b = vivos[i];
       let fin = false;
+      _antes.copy(b.p);
       for (let t = dt; t > 1e-5 && !fin; t -= PASO) fin = avanzar(b, Math.min(PASO, t));
+      if (b.def.rocket) fx.humoCohete(b.p, dt, _antes); else fx.estelaHumo(_antes, b.p);
       if (fin) { scene.remove(b.m); vivos.splice(i, 1); continue; }
       b.m.position.copy(b.p);
       b.m.lookAt(_p.copy(b.p).add(b.v));
-      if (b.def.rocket) fx.humoCohete(b.p, dt);
-      else if (!b.mio && !b.silbo && b.p.distanceTo(camera.position) < 7) { b.silbo = true; sfx.balaCerca(b.p); }
+      if (!b.def.rocket && !b.mio && !b.silbo && b.p.distanceTo(camera.position) < 7) { b.silbo = true; sfx.balaCerca(b.p); }
     }
   }
   const reiniciar = () => { for (const b of vivos) scene.remove(b.m); vivos.length = 0; };
