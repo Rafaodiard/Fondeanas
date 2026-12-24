@@ -1,6 +1,6 @@
 // Kartazo en el navegador de verdad: dos personas en una sala (una entra por el enlace), copa, cortes de conexión, celular
 // con los botones en pantalla y rendimiento por calidad. Falla si hay un error de JavaScript o un archivo que no se encuentra.
-// Uso: node tools/karts/juego.mjs  [CAPTURAS=carpeta]  [PARTE=sala|celular|calidad]   (~3 min con placa simulada)
+// Uso: node tools/karts/juego.mjs  [CAPTURAS=carpeta]  [PARTE=sala|teclado|celular|calidad]   (~3 min con placa simulada)
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -45,6 +45,14 @@ if (!PARTE || PARTE === 'sala') {
   ok((await a.textContent('#btnSeguir')).includes('Siguiente'), 'la copa ofrece la pista siguiente'); await a.click('#btnSeguir'); await b.click('#btnSeguir'); await a.waitForFunction(() => KZ.pantalla === 'carrera' && KZ.carrera.info.copa.n === 1, null, { timeout: 60000 }); ok(true, 'sigue la segunda pista', await a.evaluate(() => KZ.carrera.info.pista));
   await a.keyboard.press('Escape'); ok(await a.isVisible('#pausa'), 'pausa con Escape'); await foto(a, 'pausa'); await a.click('#pOpciones'); ok(await a.isVisible('#opciones'), 'opciones en la carrera'); await foto(a, 'opciones'); await a.click('#opciones .grande'); await a.keyboard.press('Escape'); await a.click('#pSalir'); ok(await en(a, 'menu'), 'abandonar vuelve al menú');
   await a.context().close(); await b.context().close();
+}
+if (!PARTE || PARTE === 'teclado') { // con el teclado de verdad: acelerar, doblar para el lado que es, derrapar y usar el poder
+  const a = await abrir(); await a.click('#btnSolo'); await en(a, 'sala'); await a.evaluate(() => KZ.red.mandar({ t: 'opciones', op: { pista: 'costanera', corredores: 1, vueltas: 1 } })); await a.waitForFunction(() => KZ.sala.op.corredores === 1); await a.click('#btnListo'); await en(a, 'carrera');
+  await a.waitForFunction(() => KZ.carrera.larga && KZ.red.ahora() > KZ.carrera.larga, null, { timeout: 60000 }); const k = () => a.evaluate(() => { const q = KZ.carrera.mio.k; return { v: q.v, ang: q.ang, derrape: q.derrape, marcas: KZ.carrera.mio.marcas }; }), gira = (x, y) => Math.atan2(Math.sin(y.ang - x.ang), Math.cos(y.ang - x.ang));
+  await a.keyboard.down('ArrowUp'); await espera(2500); const x = await k(); ok(x.v > 12, 'teclado: acelera con la flecha', `${(x.v * 3.6).toFixed(0)} km/h`); await a.keyboard.down('ArrowRight'); await espera(450); const y = await k(); await a.keyboard.up('ArrowRight'); ok(gira(x, y) < -0.05, 'teclado: la derecha dobla a la derecha', gira(x, y).toFixed(2));
+  await a.keyboard.down('KeyA'); await espera(450); const z = await k(); ok(gira(y, z) > 0.03, 'teclado: la A dobla a la izquierda', gira(y, z).toFixed(2)); await a.keyboard.down('Space'); let der = false; for (let i = 0; i < 12 && !der; i++) { await espera(120); der = !!(await k()).derrape; } ok(der, 'teclado: espacio y doblar empieza el derrape'); await foto(a, 'derrape'); for (const t of ['Space', 'KeyA', 'ArrowUp']) await a.keyboard.up(t);
+  await a.evaluate(() => { const f = KZ.red.mandar; KZ.red.mandar = (m) => { if (m.t === 'usar') window.USO = true; f(m); }; KZ.carrera.mensaje({ t: 'poder', p: 'nitro', n: 1 }); }); await espera(2300); await a.keyboard.press('KeyE'); await espera(400); ok(await a.evaluate(() => window.USO === true), 'teclado: la E usa el poder');
+  await a.keyboard.down('ArrowDown'); await espera(3500); const f = await k(); ok(f.v < 1, 'teclado: la flecha para abajo frena', `${(f.v * 3.6).toFixed(0)} km/h`); await a.keyboard.up('ArrowDown'); await a.context().close();
 }
 if (!PARTE || PARTE === 'celular') {
   const T = { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, a = await abrir({ ...T, viewport: { width: 844, height: 390 } }); await foto(a, 'cel_menu'); await a.tap('#btnSolo'); ok(await en(a, 'sala'), 'celular: contra la compu'); await espera(600); await foto(a, 'cel_sala');

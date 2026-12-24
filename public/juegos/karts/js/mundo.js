@@ -17,7 +17,7 @@ class Malla {
   cuad(a, b, c, d) { this.i.push(a, b, c, a, c, d); }
   /** Cuadrilátero suelto con normal propia; los puntos en sentido antihorario visto desde afuera. */
   cara(A, B, Cc, D, col, uvs) {
-    const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = D[0] - A[0], vy = D[1] - A[1], vz = D[2] - A[2];
+    const ux = Cc[0] - A[0], uy = Cc[1] - A[1], uz = Cc[2] - A[2], vx = D[0] - B[0], vy = D[1] - B[1], vz = D[2] - B[2]; // con las diagonales sirve aunque dos puntas coincidan
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
     const q = [A, B, Cc, D].map((P, k) => this.v(P[0], P[1], P[2], nx, ny, nz, col, ...(uvs ? uvs[k] : [0, 0])));
     this.cuad(...q);

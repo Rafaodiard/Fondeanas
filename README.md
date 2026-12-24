@@ -75,7 +75,7 @@ El juego de karts de la portada, en `/juegos/karts/`. Hasta 12 corredores entre 
 ```bash
 node tools/karts/vueltas.mjs     # los rivales dan vueltas por cada pista: se puede terminar y cuánto tardan
 node tools/karts/pruebas.mjs     # poderes, red y una carrera entera contra el servidor de verdad (~1 min)
-node tools/karts/juego.mjs       # dos personas en el navegador, copa, cortes, celular y calidades (~3 min; CAPTURAS=carpeta)
+node tools/karts/juego.mjs       # dos personas en el navegador, copa, cortes, teclado, celular y calidades (~3 min; CAPTURAS=carpeta)
 node tools/karts/capturas.mjs    # rehace las imágenes de las pistas y la de la portada
 ```
 
