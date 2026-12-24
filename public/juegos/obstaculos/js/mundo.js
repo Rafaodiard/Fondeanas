@@ -1,10 +1,10 @@
 // Dibuja un recorrido: el cielo, lo que hay abajo y alrededor, las piezas quietas (pocas mallas por tramo), las que se
-// mueven (una malla cada una, acomodada con la misma cuenta que usa la física) y los efectos (papelitos, polvo, sombras).
+// mueven (una malla cada una, acomodada con la misma cuenta que usa la física) y las sombras. Los efectos: efectos.js.
 //
 //   const W = crearMundoVisual({ renderer, modelos, calidad });
 //   W.armar(R, M)              R: recorridos.js, M: fisica.js
 //   W.actualizar(t, dt, camara, foco)     t: segundos de carrera; foco: a quién sigue la luz
-//   W.romper(i) · W.papelitos(x, y, z, n) · W.polvo(x, y, z, fuerza) · W.soltar()
+//   W.romper(i) · W.fx (efectos.js) · W.soltar()
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TEMAS, COLOR_GALLETA } from './temas.js';
@@ -12,6 +12,7 @@ import { Molde, materialPista, materialAdorno, U } from './materiales.js';
 import { ponerCuerpo } from './fisica.js';
 import { azar, mareaEn, memoEn } from './recorridos.js';
 import { dibujo, tapado } from './dibujos.js';
+import { crearEfectos } from './efectos.js';
 
 const TROZO = 42;                       // metros de recorrido por malla: lo que queda afuera de la pantalla no se dibuja
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color();
@@ -141,7 +142,7 @@ export function crearMundoVisual({ renderer, modelos, calidad }) {
   function armar(r, m, { alrededor = true } = {}) {
     soltar();
     materiales();
-    R = r; M = m; T = TEMAS[r.tema]; deTema = r.tema;
+    R = r; M = m; T = TEMAS[r.tema]; deTema = r.tema; fx.tema(T);
     grupo = new THREE.Group(); escena.add(grupo);
     U.uBrilla.value = T.brilla || 0; U.uFiesta.value = 0;
     hemi.color.set(T.hemi[0]); hemi.groundColor.set(T.hemi[1]); hemi.intensity = T.hemi[2] * (calidad.nivel.pbr ? 0.75 : 1.35);
@@ -355,23 +356,16 @@ export function crearMundoVisual({ renderer, modelos, calidad }) {
   /** lista: [[x, y del piso, z, tamaño]…] */
   function ponerManchas(l) { manchas.count = Math.min(32, l.length); for (let i = 0; i < manchas.count; i++) { const [x, y, z, s] = l[i]; manchas.setMatrixAt(i, _m.makeScale(s, 1, s).setPosition(x, y + 0.03, z)); } manchas.instanceMatrix.needsUpdate = true; }
 
-  // ---------- papelitos y polvo ----------
-  const N = 320, papel = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.12, 0.7), new THREE.MeshLambertMaterial(), N), vivos = [];
-  papel.frustumCulled = false; papel.count = 0; papel.setColorAt(0, _c); escena.add(papel);
-  const COLORES = ['#ffd23f', '#ff4d6d', '#38b6ff', '#7ed957', '#ffffff', '#b15cff'].map((c) => new THREE.Color(c));
-  const uno = (q) => { if (vivos.length >= N * calidad.nivel.efectos) vivos.shift(); vivos.push(q); };
-  function papelitos(x, y, z, n = 40, { abre = 5, sube = 9, colores = COLORES, tam = 0.16, dura = 3 } = {}) {
-    for (let i = 0; i < n * calidad.nivel.efectos; i++) { const a = Math.random() * Math.PI * 2, r = Math.random() * abre; uno({ x, y, z, vx: Math.cos(a) * r, vy: sube * (0.5 + Math.random() * 0.6), vz: Math.sin(a) * r, c: colores[Math.floor(Math.random() * colores.length)], s: tam * (0.7 + Math.random() * 0.7), t: 0, dura: dura * (0.7 + Math.random() * 0.5), g: 9, roce: 1.5, w: 4 + Math.random() * 8 }); }
+  const fx = crearEfectos(escena, calidad);                // papelitos, polvo, golpes… (efectos.js)
+  const LIQUIDO = { agua: 1, caramelo: 1 }, ojo = new THREE.Vector3();
+  /** Alguien se cayó del recorrido: salpica en la marea o en lo que haya abajo, si está cerca. */
+  function caida(x, y, z, t) {
+    if (R.marea) { fx.salpica(x, Math.max(fondo.position.y, mareaEn(R, t)), z, T.abajo.c1); return; }
+    const y0 = fondo.position.y, cerca = Math.abs(y - y0) < 14;
+    if (cerca && LIQUIDO[T.abajo.tipo]) fx.salpica(x, y0, z, T.abajo.c1, 1.6); else fx.polvo(x, cerca ? y0 : y, z, 1);
   }
-  const BLANCO = [new THREE.Color('#ffffff'), new THREE.Color('#f1f6ff')], ESTRELLA = [new THREE.Color('#ffe14d'), new THREE.Color('#ffffff')];
-  function polvo(x, y, z, fuerza = 0.5) { for (let i = 0; i < 4 + fuerza * 8 * calidad.nivel.efectos; i++) { const a = Math.random() * Math.PI * 2, r = 1.4 + fuerza * 2.6; uno({ x, y: y + 0.1, z, vx: Math.cos(a) * r, vy: 0.8 + Math.random(), vz: Math.sin(a) * r, c: BLANCO[i % 2], s: 0.13 + fuerza * 0.12, t: 0, dura: 0.45 + Math.random() * 0.2, g: 1, roce: 5, w: 3, bola: true }); } }
-  function chispas(x, y, z) { for (let i = 0; i < 14 * calidad.nivel.efectos + 4; i++) { const a = Math.random() * Math.PI * 2, r = 3 + Math.random() * 5; uno({ x, y, z, vx: Math.cos(a) * r, vy: 2 + Math.random() * 5, vz: Math.sin(a) * r, c: ESTRELLA[i % 2], s: 0.16, t: 0, dura: 0.5, g: 8, roce: 2, w: 14 }); } }
-  function moverPapel(dt, ojo) {
-    let n = 0;
-    for (let i = vivos.length - 1; i >= 0; i--) { const q = vivos[i]; q.t += dt; if (q.t >= q.dura) { vivos.splice(i, 1); continue; } const f = Math.exp(-q.roce * dt); q.vx *= f; q.vz *= f; q.vy = q.vy * f - q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; }
-    for (const q of vivos) { const k = Math.min(1, (q.dura - q.t) * 3), s = q.s * k * Math.min(1, Math.hypot(q.x - ojo.x, q.y - ojo.y, q.z - ojo.z) / 7), a = q.t * q.w; papel.setMatrixAt(n, _m.compose(_p.set(q.x, q.y, q.z), _q.setFromEuler(_e.set(a, a * 0.7, a * 0.4)), q.bola ? _s.set(s, s * 7, s * 1.4) : _s.setScalar(s))); papel.setColorAt(n, q.c); n++; }
-    papel.count = n; papel.instanceMatrix.needsUpdate = true; papel.instanceColor.needsUpdate = true;
-  }
+  /** Una galletita pisada: saltan migas de su color. */
+  function pisada(i) { const c = R.cuerpos[i], col = COLOR_GALLETA[c.partes[0]?.c]; if (col && ojo.distanceToSquared(_p.set(...c.p)) < 900) fx.pisada(c.p[0], c.p[1], c.p[2], col); }
 
   // ---------- cada cuadro ----------
   const rotas = new Map();
@@ -412,7 +406,7 @@ export function crearMundoVisual({ renderer, modelos, calidad }) {
     for (const f of flotan) { if (f.flota) f.o.position.y = f.y + Math.sin(U.uT.value * 0.5 + f.f) * 0.9; if (f.gira) f.o.rotation.y += f.gira * dt; if (f.giraZ) f.o.rotation.z += f.giraZ * dt; }
     if (corona) { corona.rotation.y += dt * 1.4; corona.position.y = R.meta.p[1] + 3 + Math.sin(U.uT.value * 2) * 0.3; }
     moverAire(U.uT.value, camara);
-    moverPapel(dt, camara.position);
+    ojo.copy(camara.position); fx.mover(dt, camara, renderer.domElement.height);
     fondo.position.x = camara.position.x; fondo.position.z = camara.position.z;
     if (calidad.nivel.sombra && foco) {
       // la luz sigue al corredor de a saltos del tamaño de un punto de la sombra, así no tiembla
@@ -422,9 +416,9 @@ export function crearMundoVisual({ renderer, modelos, calidad }) {
   }
   /** Algo rebotó en el cuerpo i (postes de goma, camas elásticas): se aplasta y vuelve. */
   function golpear(i) { const m = moviles.find((q) => q.i === i); if (m) m.golpe = 1; }
-  function nuevaRonda() { rotas.clear(); vivos.length = 0; }
+  function nuevaRonda() { rotas.clear(); fx.vaciar(); }
 
-  return { escena, armar, actualizar, soltar, romper, golpear, nuevaRonda, papelitos, polvo, chispas, ponerManchas, instancias, lugar, get grupo() { return grupo; }, get mats() { return mats; }, get tema() { return T; }, modelos,
+  return { escena, armar, actualizar, soltar, romper, golpear, nuevaRonda, fx, caida, pisada, ponerManchas, instancias, lugar, get grupo() { return grupo; }, get mats() { return mats; }, get tema() { return T; }, modelos,
     /** Cambió el nivel de calidad: se rearma con los materiales que van. */
     rearmar() { if (R) armar(R, M); } };
 }

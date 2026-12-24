@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { pistaDe } from './pistas.js';
 import { Mundo } from './mundo.js';
+import { Vida } from './vida.js';
+import { tocarMoviles } from './moviles.js';
 import { Kart3D, prepararKarts } from './kart3d.js';
 import { Efectos, COLOR_NIVEL } from './efectos.js';
 import { cargar, material } from './modelos.js';
@@ -39,6 +41,7 @@ export class Carrera {
     escena.add(m.grupo); const nb = m.tema.niebla; escena.fog = new THREE.Fog(nb[0], nb[1] * calidad.niebla, nb[2] * calidad.niebla); render.toneMappingExposure = m.tema.luz.exposicion;
     if (!calidad.simple) { const c = m.tema.cielo; escena.environment = this.env = entorno(render, { arriba: c.arriba, horizonte: c.abajo, piso: m.tema.suelo.b, sol: c.colorSol, fuerza: m.tema.noche ? 6 : 14 }); escena.environmentIntensity = m.tema.noche ? 0.8 : 0.5; }
     render.shadowMap.enabled = calidad.sombra > 0; render.shadowMap.autoUpdate = false; render.shadowMap.needsUpdate = true;
+    this.vida = new Vida(escena, m, calidad);
     avance(0.75);
     this.fx = new Efectos(escena, calidad); await this.fx.armar(pista, info.grilla.length, m.tema.noche);
     this.karts = info.grilla.map((g, i) => {
@@ -106,7 +109,7 @@ export class Carrera {
     if (m.t === 'golpe') { const r = de(m.id), d = de(m.de); if (r) { this.pegaron(r, m); if (m.de === this.yo && m.id !== this.yo) { this.hud.aviso(m.burbuja ? `${r.g.nombre} tenía burbuja` : `¡Le diste a ${r.g.nombre}!`, m.burbuja ? '' : 'bien'); if (!m.burbuja) sfx.listo(); } else if (d) this.hud.suceso(d.g, m.con, r.g, m.burbuja); } }
     if (m.t === 'llego') { this.llegaron.set(m.id, m); const r = de(m.id); if (r) r.llego = m.lugar; if (m.cierre) this.cierre = m.cierre; if (r && m.id !== this.yo) this.hud.llego(r.g, m); if (m.id === this.yo) this.hud.meta(m.lugar, m.tiempo, this.karts.length); }
   }
-  pegaron(r, m) { const { x, y, z } = r, { pan, vol } = this.oido(r); if (m.burbuja) { sfx.pop(); return; } this.fx.golpe(m.con, x, y, z); sfx.splash(pan, vol); }
+  pegaron(r, m) { const { x, y, z } = r, { pan, vol } = this.oido(r); if (m.burbuja) { sfx.pop(); return; } if (m.con === 'obstaculo') { this.fx.choque(x, y + 0.6, z, 1); this.fx.estrellas(x, y + 1.4, z); sfx.choque(vol, pan); return; } this.fx.golpe(m.con, x, y, z); sfx.splash(pan, vol); }
   oido(r) { v1.set(r.x, r.y, r.z).applyMatrix4(this.cam.matrixWorldInverse); const d = v1.length(); return { pan: Math.max(-0.9, Math.min(0.9, v1.x / 18)), vol: Math.max(0, 1 - d / 60) ** 1.5 }; }
 
   // ---------- kart propio ----------
@@ -138,6 +141,8 @@ export class Carrera {
       const f = chocarKarts(k, { x: r.x, y: r.y, z: r.z, vx: r.vx, vz: r.vz, peso: grande ? 4 : r.peso }, dt);
       if (f > 0) { sfx.choque(f); this.sacude = Math.max(this.sacude, f * 0.5); this.entrada.vibrar(90, f); this.fx.choque((r.x + k.x) / 2, k.y + 0.5, (r.z + k.z) / 2, f); }
     }
+    const mv = tocarMoviles(k, pista, ahora);
+    if (mv?.efecto === 'trompo') { if (!this.llegue && this.recibirGolpe(1, 'obstaculo', 0)) this.hud.aviso(mv.tipo === 'nieve' ? '¡Te llevó una bola de nieve!' : '¡Te llevó una piedra!', 'mal'); } else if (mv && !(this.tMovil > this.t)) { this.tMovil = this.t + 0.35; const f = Math.min(1, 0.35 + Math.abs(k.v) / 40); sfx.choque(f); this.sacude = Math.max(this.sacude, f * 0.6); this.entrada.vibrar(110, f); this.fx.choque(k.x, k.y + 0.7, k.z, f); }
     if (this.llegue || k.bloqueado) return;
     if (this.info.poderes) {
       const ms = ahora;
@@ -213,7 +218,7 @@ export class Carrera {
     this.otros(dt);
     if ((this.tOrden -= dt) <= 0) { this.tOrden = 0.2; this.ordenar(); }
     for (const { p } of [...this.fx.tiros.values()]) { const m = p.objetivo ? this.karts.find((r) => r.id === p.objetivo) : null; let h = dt; for (; h > 0 && !p.fin; h -= 1 / 30) moverTiro(p, Math.min(h, 1 / 30), this.pista, m); if (p.fin) { this.fx.sacar(p.id); if (p.tipo === 'bombucha') this.fx.salpicar(p.x, p.y, p.z); } }
-    this.dibujarKarts(dt, 1); this.camara(dt); this.mundo.mover(dt, this.cam); this.fx.mover(dt, this.cam, this.render.domElement.height);
+    this.dibujarKarts(dt, 1); this.camara(dt); this.mundo.mover(dt, this.cam); this.vida.mover(dt, ahora, this.cam); this.fx.mover(dt, this.cam, this.render.domElement.height);
     this.ruido(); hud.cuadro(this, dt, falta);
     this.render.render(this.escena, this.cam);
   }
@@ -311,7 +316,7 @@ export class Carrera {
   }
   callar(si) { this.callado = si; if (si) this.motores.callar(); }
   soltar() {
-    this.muerta = true; this.lista = false; this.motores.soltar(); this.fx?.soltar(); this.mundo?.soltar();
+    this.muerta = true; this.lista = false; this.motores.soltar(); this.fx?.soltar(); this.vida?.soltar(); this.mundo?.soltar();
     for (const r of this.karts || []) { if (r.cartel) { r.cartel.material.map.dispose(); r.cartel.material.dispose(); } r.K.soltar(); } this.env?.dispose(); this.modBondi?.dispose(); this.luces?.children.forEach((l) => l.material.dispose()); this.hud.cerrar();
   }
 }

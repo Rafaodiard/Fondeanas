@@ -14,5 +14,6 @@ export default {
   rampas: [{ u: 7.88, ancho: 15.5, largo: 8, alto: 2, planeo: 5 }, { u: 1.7, d: -3.6, ancho: 6, largo: 6, alto: 1.7 }, { u: 14.5, ancho: 14, largo: 7, alto: 1.9 }, { u: 20.7, d: 3.4, ancho: 6, largo: 6, alto: 1.6 }],
   turbos: [{ u: 2.6, d: 3 }, { u: 5.3, d: -3 }, { u: 5.3, d: 3 }, { u: 7.55, d: -3 }, { u: 7.55, d: 3 }, { u: 14.1, d: 0 }, { u: 18.1, d: -3 }],
   cajas: [{ u: 1.35, n: 6 }, { u: 4.4, n: 5 }, { u: 7.1, n: 5 }, { u: 12.7, n: 5 }, { u: 17.2, n: 5 }],
+  moviles: [{ tipo: 'pelota', u: 3.55, n: 2, sep: 13, salto: 0.4 }, { tipo: 'auto', u: 9.5, d: -3, n: 2, sep: 0, salto: 0.5 }, { tipo: 'auto', u: 11.6, d: 3, n: 2, sep: 0, salto: 0.5 }, { tipo: 'auto', u: 16.45, d: -2.8, n: 2, sep: 0, salto: 0.5 }],
   alfajores: [{ u: 0.8, d: 3, n: 6 }, { u: 3.2, d: -4, n: 6, dd: 0.8 }, { u: 6.1, d: 0, n: 7 }, { u: 8.1, d: 0, n: 7, sep: 4.6, arco: 2.5, alto: 2.2 }, { u: 10.4, d: 4, n: 6, dd: -0.6 }, { u: 14.6, d: 0, n: 7, sep: 4.4, arco: 3, alto: 1.8 }, { u: 18.6, d: -4, n: 6 }],
 };

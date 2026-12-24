@@ -8,6 +8,8 @@
 // En los datos (pistas/*.js) los lugares se dan en "u": el número de punto del eje, con decimales (5.5 = a mitad de camino
 // entre el punto 5 y el 6). Así se puede mover un punto sin recalcular dónde va cada cosa.
 
+import { armarMoviles } from './moviles.js';
+
 export const PASO = 1.6;
 export const RADIO_KART = 0.95;
 export const PISOS = ['asfalto', 'tierra', 'arena', 'nieve', 'hielo', 'madera', 'metal', 'pasto'];
@@ -201,6 +203,7 @@ export class Pista {
       const c = this.corredores[g.rama || 0], s = c.metros(g.u), n = g.n || 5;
       for (let k = 0; k < n; k++) this.alfajores.push({ ...c.punto(s + k * (g.sep ?? 3.2), (g.d || 0) + (g.dd || 0) * k), alto: (g.alto || 0) + (g.arco ? Math.sin(((k + 0.5) / n) * Math.PI) * g.arco : 0) });
     }
+    this.moviles = armarMoviles(def, eje); // pelotas, piedras, pingüinos: se mueven según la hora del servidor
     this.temp = [{}, {}];
     this.sLargada = eje.metros(def.largada ?? 0); // la meta
   }
