@@ -107,7 +107,7 @@ body:not(.cargando) #carga { opacity: 0; visibility: hidden; }
 .hPasan { right: 2rem; top: 1.5rem; text-align: right; } .hPasan span { font-size: 1.5rem; } .hPasan b { display: block; font-weight: 400; font-size: 3.4rem; line-height: 1; }
 .hPasan i { display: block; margin-top: .6rem; height: .9rem; width: 13rem; border-radius: 1rem; border: .22rem solid var(--tinta); background: linear-gradient(90deg, var(--verde) var(--k, 0%), rgba(255, 255, 255, .55) var(--k, 0%)); }
 .hPuesto { left: 2rem; bottom: 1.6rem; font-size: 5.2rem; line-height: 1; } .hPuesto small { font-size: 2.2rem; } .hPuesto.pasa { color: #8bff9d; }
-.hPuesto.cola { left: 50%; bottom: 7.2rem; transform: translateX(-50%); font-size: 2.6rem; white-space: nowrap; color: #ffc29a; }
+.hPuesto.cola { left: 50%; bottom: 7.2rem; transform: translateX(-50%); font-size: 2.6rem; white-space: nowrap; color: #ffc29a; } .hPuesto.cola.pasa { color: #8bff9d; }
 #avisos { position: absolute; right: 2rem; top: 10.5rem; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; align-items: flex-end; gap: .4rem; }
 #avisos li { background: rgba(27, 31, 75, .72); border-radius: .8rem; padding: .3em .8em; font-weight: 700; font-size: 1.2rem; animation: entra .25s; }
 #avisos li.bien { background: rgba(23, 128, 61, .88); } #avisos li.mal { background: rgba(190, 24, 60, .88); }
@@ -175,6 +175,7 @@ body.tactil #pausa { bottom: auto; top: 11rem; } body.tactil .hPuesto { bottom: 
   .lado { width: 27rem; right: auto; left: 2.2rem; top: 6.2rem; max-height: calc(100% - 7.4rem); }
   .entrada .error:empty { display: none; } .modal .tarjeta { gap: .6rem; padding: 1.1rem 1.6rem 1.4rem; } .modal h2 { font-size: 2.2rem; } .chat .mensajes { height: 4.5rem; }
   #resultados h2 { font-size: 3.6rem; } .ganador b { font-size: 4.2rem; }
+  body.tactil .hPuesto.cola { bottom: 1.4rem; font-size: 2.3rem; }
 }
 @media (prefers-reduced-motion: reduce) { .hReloj.poco, #centro.salta, #avisos li { animation: none; } #cortina { transition-duration: .01s; } }
 /* el botón de cuenta y amigos es de otro archivo (cuenta/cuenta.css), pensado para fondos oscuros: acá el fondo es el cielo */

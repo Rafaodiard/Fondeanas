@@ -585,7 +585,7 @@ export const RECORRIDOS = {
   },
   cola: {
     nombre: 'La Cola del Zorro', tipo: 'aguante', tema: 'canon', dura: 80, dificil: 1,
-    pista: 'Robá una cola con E o clic derecho, y que no te la saquen. Pasan los que tengan una al final.',
+    pista: 'Acercate a uno que tenga cola y agarrásela (con E, clic derecho o el botón Agarrar). Pasan los que terminen con una.',
     armar(o) {
       const { az } = o, L = 21, H = 2.4;
       o.piso(0, 0, 0, L * 2, L * 2, { pat: 'damero', c2: 'piso2', h: 1.6, b: 0.3 });
