@@ -9,7 +9,7 @@ Carrera de obstáculos por eliminación en `/juegos/obstaculos/` (id `obstaculos
 En `public/juegos/obstaculos/js/`. Los tres primeros los usa también el servidor:
 
 - `fisica.js`: el corredor (correr, saltar, zambullirse, volar por un golpe, quedar aplastado, treparse a un borde, resbalar de panza y empujarse con otro, `empujar`) y los obstáculos. Todo lo que se mueve depende solo de la hora de la ronda, así que no viaja por la red.
-- `recorridos.js`: los doce recorridos (`RECORRIDOS`) y `crearRecorrido(id, semilla)`. `mareaEn` (alto del caramelo en `marea`) y `memoEn` (en qué va el Memotest) dependen solo de la hora. `avance` dice cuánto lleva alguien y `fondo`, a qué altura ya se cayó.
+- `recorridos.js`: los doce recorridos (`RECORRIDOS`) y `crearRecorrido(id, semilla)`. `mareaEn` (alto del caramelo en `marea`) y `memoEn` (en qué va el Memotest) dependen solo de la hora. En las carreras, `mezcla(n, [...])` elige n tramos y su orden según la semilla, y `atajo` agrega una viga angosta al costado del tramo. `avance` dice cuánto lleva alguien y `fondo`, a qué altura ya se cayó.
 - `reglas.js`: rondas (`planRondas`), qué recorridos tocan (`elegirRecorridos`), tiempos y las posiciones en binario (11 bytes por corredor).
 - `temas.js`, `materiales.js`, `mundo.js`: colores, cielo y paisaje de cada recorrido, dibujados en pocas mallas con patrones por shader, sin texturas.
 - `colas.js`: las colas de La Cola del Zorro, una sola malla para todas. Quién tiene cola lo decide el servidor (`robar`, `soltarCola`); las distancias están en `COLA` de `reglas.js`.

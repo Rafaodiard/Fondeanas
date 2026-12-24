@@ -291,6 +291,67 @@ class Obra {
     }
     this.va(w / 2 - 1.5, this.x, this.y, this.z + 1);
   }
+  /** Paredes atravesadas con el paso de un lado y del otro. El que se anima las trepa y corta camino. */
+  zigzag(n, { w = 18, sep = 7.5 } = {}) {
+    const l = n * sep + 4, paso = 4.6, s0 = this.az.signo();
+    this.piso(this.x, this.y, this.z - l / 2, w, l, { pat: 'damero', c2: 'piso2' });
+    this.bordes(w, l);
+    this.va(w / 2 - 2, this.x, this.y, this.z - 0.5);
+    for (let i = 0; i < n; i++) {
+      const s = i % 2 ? -s0 : s0, z = this.z - 5 - i * sep, x = this.x + s * (w / 2 - paso / 2);
+      this.caja(this.x - (s * paso) / 2, this.y + 1.25, z, w - paso, 2.5, 1.3, { c: 'pared', pat: 'rayas', c2: 'acento', b: 0.3 });
+      this.va(1.2, x, this.y, z + 1.6); this.va(1.2, x, this.y, z - 1.6);
+    }
+    this.z -= l;
+    this.va(w / 2 - 2, this.x, this.y, this.z + 0.5);
+  }
+  /** Columnas que suben y bajan, cada una a su tiempo. */
+  columnas(filas, { cols = 4, d = 3.3, per = 3.6, sube = 1.7 } = {}) {
+    const paso = d + 1.2;
+    for (let i = 0; i < filas; i++) {
+      const z = this.z - 1.2 - d / 2 - i * paso;
+      for (let k = 0; k < cols; k++) this.cuerpo({ p: [this.x + (k - (cols - 1) / 2) * paso, this.y - sube / 2, z], mov: { tipo: 'vaiven', d: [0, sube, 0], per: per + (k % 2) * 0.4, fase: this.az() }, partes: [{ f: 'caja', p: [0, -1.6, 0], d: [d, 3.2, d], c: (i + k) % 2 ? 'acento' : 'acento2', pat: 'rayas', c2: 'blanco', b: 0.25 }] });
+      this.va((cols * paso) / 2 - 2, this.x, this.y, z);
+    }
+    this.z -= filas * paso + 1.2;
+  }
+  /** Puente sin bordes con bloques de goma que salen de los costados y te barren. */
+  empujones(n, { w = 8.5, sep = 5.6, per = 2.8 } = {}) {
+    const l = n * sep + 4, f0 = this.az();
+    this.piso(this.x, this.y, this.z - l / 2, w, l, { pat: 'flechas', c2: 'piso2' });
+    this.va(w / 2 - 1.6, this.x, this.y, this.z - 0.5);
+    for (let i = 0; i < n; i++) {
+      const s = i % 2 ? -1 : 1, z = this.z - 4.6 - i * sep;
+      this.cuerpo({ p: [this.x + s * (w / 2 + 2.2), this.y + 1.15, z], mov: { tipo: 'vaiven', d: [-s * w * 0.68, 0, 0], per: per + this.az.entre(-0.2, 0.3), fase: f0 + i * 0.37 }, ruido: 'piston', goma: true, partes: [{ f: 'caja', p: [0, 0, 0], d: [3.4, 2, 2.2], c: i % 2 ? 'acento2' : 'peligro', pat: 'rayas', c2: 'blanco', b: 0.45, rebote: 9 }] });
+      this.caja(this.x + s * (w / 2 + 3.6), this.y - 0.25, z, 5.6, 0.5, 1.2, { c: 'metal', b: 0.1 });
+    }
+    this.z -= l;
+    this.va(w / 2 - 1.6, this.x, this.y, this.z + 0.8);
+  }
+  /** Bajada de hielo con postes de goma en el medio: de panza se va rapidísimo. */
+  tobogan(largo, baja, { w = 14 } = {}) {
+    const z0 = this.z, y0 = this.y, n = Math.floor((largo - 8) / 7);
+    this.rampa(largo, -baja, { w, hielo: true, pat: 'olas' });
+    let antes = 0;
+    for (let i = 0; i < n; i++) {
+      const k = (9 + i * 7) / largo; let x; do x = this.az.entre(-w / 2 + 2, w / 2 - 2); while (Math.abs(x - antes) < 2.6); antes = x;
+      this.cuerpo({ p: [this.x + x, y0 - baja * k - 0.25, z0 - largo * k], partes: [goma()], goma: true });
+    }
+  }
+  /** Un tramo con atajo: al costado hay una viga angosta y derecha, más corta pero sin red. */
+  atajo(tramo) {
+    const x = this.x, y = this.y, z = this.z, s = this.az.signo() * 8.1;
+    tramo();
+    const l = z - this.z;
+    this.piso(x + s, y, z - l / 2, 0.95, l + 0.5, { h: 0.6, c: 'acento', pat: 'flechas', c2: 'blanco', b: 0.08 });
+    for (let k = 1; k * 6.5 < l - 3; k++) this.caja(x + s, y + 0.3, z - k * 6.5, 0.95, 0.65, 0.6, { c: 'peligro', b: 0.12 });
+  }
+  /** Punto para reaparecer con un respiro. */
+  descanso(l = 5, w = 18) { this.punto(Math.min(8, w / 2 - 1), this.z - 1.5); this.llano(l, w); }
+  /** Uno de estos tramos, según la semilla. */
+  elige(...l) { l[Math.floor(this.az() * l.length)](); }
+  /** `n` de estos tramos, en cualquier orden: así el mismo recorrido nunca se corre igual. */
+  mezcla(n, l) { for (const f of this.az.mezclar([...l]).slice(0, n)) f(); }
   final_(w = 20) {
     const l = 15;
     this.piso(this.x, this.y, this.z - l / 2, w, l, { pat: 'damero', c2: 'blanco', c: 'acento' });
@@ -310,81 +371,115 @@ const goma = () => ({ f: 'cilindro', p: [0, 0.95, 0], d: [1.05, 1.9], c: 'acento
 // ---------- los recorridos ----------
 export const RECORRIDOS = {
   molinos: {
-    nombre: 'Valle de los Molinos', tipo: 'carrera', tema: 'valle', dura: 150, dificil: 1,
+    nombre: 'Valle de los Molinos', tipo: 'carrera', tema: 'valle', dura: 200, dificil: 1,
     pista: 'Saltá las barras y pasá entre las palas.',
     armar(o) {
       o.salida();
-      o.aspas(2); o.punto(8, o.z - 1); o.llano(5, 19);
-      o.molinos(3); o.punto(8, o.z - 1.5); o.llano(6, 18);
-      o.balsas(3); o.punto(8, o.z - 1.5); o.llano(4, 18);
-      o.gomas(4);
-      o.discos(3); o.punto(8, o.z - 1.5); o.llano(4, 19);
+      o.aspas(2); o.descanso(5, 19);
+      o.mezcla(5, [
+        () => { o.molinos(4); o.descanso(6); },
+        () => { o.atajo(() => o.balsas(4)); o.descanso(4); },
+        () => { o.gomas(4); o.discos(3); o.descanso(4, 19); },
+        () => { o.zigzag(3); o.descanso(4); },
+        () => { o.columnas(4); o.descanso(5); },
+        () => { o.camas(5); o.descanso(3); o.molinos(2, { vel: 1.2 }); o.tobogan(24, 8); o.descanso(4); },
+      ]);
       o.aspas(2, { vel: 1.75, dobles: 2 });
       o.final_();
     },
   },
   puertas: {
-    nombre: 'La Puerta Equivocada', tipo: 'carrera', tema: 'playa', dura: 130, dificil: 1,
+    nombre: 'La Puerta Equivocada', tipo: 'carrera', tema: 'playa', dura: 200, dificil: 1,
     pista: 'Algunas puertas se rompen y otras no. Seguí al que sabe.',
     armar(o) {
       o.salida();
-      o.llano(6, 20); o.puertas(2); o.punto(9, o.z - 1); o.rampa(12, 4.5, { w: 18 });
-      o.puertas(2); o.punto(9, o.z - 1); o.llano(3, 20);
-      o.gomas(3); o.camas(5); o.punto(8, o.z - 1.5);
-      o.puertas(1, { n: 6 }); o.rampa(26, -9, { w: 14, hielo: true, pat: 'olas' });
-      o.punto(6, o.z - 1); o.puertas(1, { n: 5 });
+      o.llano(6, 20); o.puertas(2); o.descanso(3, 20);
+      o.mezcla(5, [
+        () => { o.rampa(12, 4.5, { w: 18 }); o.puertas(2); o.descanso(3, 20); },
+        () => { o.gomas(3); o.camas(5); o.puertas(1, { n: 6 }); o.descanso(3, 20); },
+        () => { o.tobogan(34, 11, { w: 14 }); o.descanso(4); o.puertas(1); },
+        () => { o.empujones(4); o.descanso(4); o.puertas(1, { n: 4 }); },
+        () => { o.atajo(() => o.balsas(3)); o.descanso(3, 20); o.puertas(1, { n: 6 }); },
+        () => { o.zigzag(2); o.puertas(2); o.descanso(3, 20); },
+      ]);
+      o.puertas(1, { n: 4 }); o.puertas(1, { n: 6 });
       o.final_();
     },
   },
   pochoclera: {
-    nombre: 'La Pochoclera', tipo: 'carrera', tema: 'fabrica', dura: 160, dificil: 2,
+    nombre: 'La Pochoclera', tipo: 'carrera', tema: 'fabrica', dura: 200, dificil: 2,
     pista: 'Cintas en contra, puños y prensas. No te quedes quieto.',
     armar(o) {
       o.salida();
-      o.cintas(3); o.punto(6, o.z - 1.5); o.llano(5, 14);
-      o.prensas(3); o.punto(6, o.z - 1.5); o.llano(4, 14);
-      o.rodillos(5); o.punto(6, o.z - 1.5); o.llano(5, 14);
-      o.chorros(3); o.punto(6, o.z - 1.5); o.llano(5, 14);
+      o.cintas(3); o.descanso(5, 14);
+      o.mezcla(6, [
+        () => { o.prensas(4); o.descanso(4, 14); },
+        () => { o.rodillos(6); o.descanso(5, 14); },
+        () => { o.chorros(4); o.descanso(5, 14); },
+        () => { o.columnas(4); o.descanso(4, 16); },
+        () => { o.empujones(5); o.descanso(4, 16); },
+        () => { o.escalones(2, 2.5); o.cintas(2, { vel: 4.8 }); o.descanso(4, 14); },
+      ]);
       o.cintas(2, { vel: 5 }); o.prensas(2);
       o.final_();
     },
   },
   bochas: {
-    nombre: 'Cuesta de las Bochas', tipo: 'carrera', tema: 'canon', dura: 150, dificil: 2,
+    nombre: 'Cuesta de las Bochas', tipo: 'carrera', tema: 'canon', dura: 200, dificil: 2,
     pista: 'Escondete atrás de los bloques cuando bajan las bochas.',
     armar(o) {
+      const cima = (w = 18) => { o.llano(9, w, { sinBordes: true }); o.punto(8, o.z + 2); };
       o.salida();
-      o.llano(6, 18); o.cuesta(40, 11); o.llano(9, 18, { sinBordes: true }); o.punto(8, o.z + 2);
-      o.pendulos(3); o.punto(8, o.z - 1.5); o.llano(8, 18);
-      o.cuesta(44, 14, { carriles: 5, per: 6.6 }); o.llano(9, 18, { sinBordes: true }); o.punto(8, o.z + 2);
-      o.discos(2); o.punto(8, o.z - 1.5); o.llano(3, 18);
+      o.llano(6, 18); o.cuesta(40, 11); cima();
+      o.mezcla(3, [
+        () => { o.pendulos(4); o.descanso(8); },
+        () => { o.tobogan(40, 13); o.descanso(8); },
+        () => { o.atajo(() => o.discos(3)); o.descanso(8); },
+        () => { o.zigzag(3); o.descanso(8); },
+        () => { o.empujones(4); o.descanso(8); },
+      ]);
+      o.cuesta(44, 14, { carriles: 5, per: 6.6 }); cima();
+      o.elige(() => o.discos(2), () => o.pendulos(3, { per: 2.5 }), () => o.columnas(3)); o.descanso(6);
+      o.cuesta(30, 10, { carriles: 4, per: 5.8 }); cima();
       o.final_();
     },
   },
   neon: {
-    nombre: 'Noche de Neón', tipo: 'carrera', tema: 'neon', dura: 160, dificil: 3,
+    nombre: 'Noche de Neón', tipo: 'carrera', tema: 'neon', dura: 210, dificil: 3,
     pista: 'El piso aparece y desaparece. Mirá cuándo titila.',
     armar(o) {
       o.salida();
-      o.losas(4); o.punto(8, o.z - 1.5); o.llano(5, 18);
-      o.pendulos(3, { per: 2.6 }); o.punto(8, o.z - 1.5); o.camas(5);
-      o.llano(4, 18); o.balsas(3, { corre: 9, per: 4.6 }); o.punto(8, o.z - 1.5); o.llano(4, 18);
-      o.rampa(28, -10, { w: 13, hielo: true, pat: 'olas' }); o.punto(6, o.z - 1.5); o.llano(5, 16);
-      o.losas(4, { cols: 3, per: 4 }); o.punto(8, o.z - 1.5); o.llano(3, 18);
+      o.losas(4); o.descanso(5);
+      o.mezcla(6, [
+        () => { o.pendulos(3, { per: 2.6 }); o.descanso(4); o.camas(5); o.descanso(3); },
+        () => { o.atajo(() => o.balsas(4, { corre: 6.5, per: 4.4 })); o.descanso(4); },
+        () => { o.tobogan(42, 14, { w: 13 }); o.descanso(5, 16); },
+        () => { o.columnas(5, { per: 2.8 }); o.descanso(4); },
+        () => { o.atajo(() => o.losas(4, { cols: 3, per: 4 })); o.descanso(3); },
+        () => { o.empujones(4, { per: 2.2 }); o.descanso(4); },
+        () => { o.escalones(2, 2.6); o.discos(2, { vel: 1 }); o.descanso(4); },
+      ]);
+      o.losas(3, { cols: 3, per: 3.8 }); o.descanso(3);
       o.aspas(1, { vel: 2.1, dobles: 1 });
       o.final_();
     },
   },
   cumbre: {
-    nombre: 'La Cumbre', tipo: 'carrera', tema: 'nieve', dura: 180, dificil: 3, final: true,
+    nombre: 'La Cumbre', tipo: 'carrera', tema: 'nieve', dura: 220, dificil: 3, final: true,
     pista: 'El primero que toca el pochoclo de oro gana todo.',
     armar(o) {
       o.salida();
-      o.rampa(14, 4, { w: 18 }); o.gomas(3); o.camas(5.5); o.punto(8, o.z - 1.5); o.llano(5, 18);
-      o.molinos(2, { vel: 1.15 }); o.punto(8, o.z - 1.5); o.llano(5, 18);
+      o.rampa(14, 4, { w: 18 }); o.gomas(3); o.camas(5.5); o.descanso(5);
+      o.mezcla(3, [
+        () => { o.molinos(3, { vel: 1.15 }); o.descanso(5); },
+        () => { o.escalones(3, 2.6); o.empujones(3, { per: 2.4 }); o.descanso(5); },
+        () => { o.atajo(() => o.columnas(4, { cols: 3, per: 2.9 })); o.descanso(5); },
+        () => { o.zigzag(2); o.camas(5); o.descanso(4); },
+        () => { o.tobogan(30, 9); o.descanso(4); o.camas(6.5); o.descanso(3); },
+      ]);
       o.cuesta(36, 12, { carriles: 4, per: 6.4 }); o.llano(9, 18, { sinBordes: true }); o.punto(8, o.z + 2);
-      o.rodillos(4, { vel: 2.7 }); o.punto(8, o.z - 1.5); o.llano(4, 16);
-      o.pendulos(3, { w: 4.4, per: 2.5 }); o.camas(6); o.punto(8, o.z - 1.5); o.llano(3, 18);
+      o.rodillos(4, { vel: 2.7 }); o.descanso(4, 16);
+      o.pendulos(3, { w: 4.4, per: 2.5 }); o.camas(6); o.descanso(3);
       o.aspas(1, { vel: 2.3, dobles: 1 }); o.rampa(16, 7, { w: 12 });
       o.piso(0, o.y, o.z - 8, 16, 16, { c: 'acento', pat: 'ruleta', c2: 'blanco' });
       o.adorno('pochoclo_oro', [0, o.y, o.z - 9]);
