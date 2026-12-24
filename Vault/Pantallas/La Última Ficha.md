@@ -25,6 +25,8 @@ En `servidor/juegos/casino.js`: la plata, los sorteos (`crypto`), las noches y l
 | 1 Salón Clásico | noche 1 | ruleta, blackjack, tragamonedas, video póker (`poker`), dados, punto y banca (`bacara`) |
 | 2 La Kermés | noche 2 | `carpinchos`, `lluvia` (de fichas), `rueda` (de la fortuna) |
 | 3 Sala de los Nervios | noche 4 | `globo`, `baldosas`, `mayormenor` |
+| 4 El Zoológico | noche 6 | `vaca`, `gallina`, `pulpo` |
+| 5 La Terraza | noche 8 | `tarot` (cartas del destino), `parca` (dados), `constelacion` |
 
 Cada piso muestra también los juegos de los anteriores. En `globo` el momento de la explosión lo sabe solo el servidor, que usa `luego` para avisar.
 
@@ -43,7 +45,7 @@ Cada piso muestra también los juegos de los anteriores. En `globo` el momento d
 - Se pierde solo si la plata es 0 y no queda ninguna ronda en curso.
 - Si alguien se va o se le corta en medio de una ronda, `dejar` la termina y lo ganado queda para todos.
 - La partida se guarda en el navegador de cada uno (`casino-partida`), porque las salas del servidor se pierden al reiniciar.
-- Cada juego nuevo devuelve en promedio entre 88 y 103 de cada 100: lo mide `tools/casino/reglas.mjs`.
+- Cada juego nuevo, jugado con sentido, devuelve en promedio entre 88 y 103 de cada 100 (jugando mal, menos): lo mide `tools/casino/reglas.mjs`.
 
 ## Pruebas
 

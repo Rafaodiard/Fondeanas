@@ -41,7 +41,7 @@ async function poner(p, x) {
 /** Juega una ronda entera tocando los botones: apuesta, elige lo primero que se pueda y sigue hasta que termina. */
 async function ronda(p) {
   await p.evaluate(() => {
-    document.querySelector('.tapete .rojo.af, .elecciones .eleccion:not(:disabled)')?.click();
+    document.querySelector('.tapete .rojo.af, .pastito:nth-child(9), .elecciones .eleccion:not(:disabled)')?.click();
     if (document.querySelector('.barra .principal').disabled) document.querySelector('.barra .bficha').click();
   });
   await p.click('.barra .principal:not(:disabled)');

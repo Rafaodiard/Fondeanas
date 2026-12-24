@@ -1,5 +1,5 @@
 /* La Última Ficha: menú, sala, HUD, salón, casa y derrota. Las mesas están en mesas.css. */
-@font-face { font-family: 'Limelight'; src: url('/fonts/limelight.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Limelight'; src: url('/fonts/limelight.woff2') format('woff2'); font-display: swap; unicode-range: U+0020-00D6, U+00D8-00FF, U+2013-2026, U+2212; }
 @font-face { font-family: 'Josefin Sans'; src: url('/fonts/josefin.woff2') format('woff2'); font-weight: 300 700; font-display: swap; unicode-range: U+0020-00D6, U+00D8-00FF, U+2013-2026, U+2212; /* sin el signo por, que queda muy chico */ }
 
 :root {
@@ -124,7 +124,7 @@ input::placeholder { color: rgba(255, 243, 217, .5); }
 #lado { position: sticky; top: 68px; align-self: start; height: calc(100vh - 68px); height: calc(100dvh - 68px); display: flex; flex-direction: column; gap: 10px; padding: 14px; background: rgba(9, 19, 16, .9); border-left: 1px solid var(--linea); }
 #gente li > span { flex: 1; min-width: 0; line-height: 1.15; overflow-wrap: anywhere; } #gente small { display: block; font-size: 14px; } #gente b { font-variant-numeric: tabular-nums; } #gente b[data-va="1"] { color: #9be8a8; } #gente b[data-va="-1"] { color: #ffab9e; }
 #novedades { flex: 1; min-height: 60px; overflow-y: auto; border-top: 1px solid var(--linea); padding-top: 10px; font-size: 16px; } #novedades li { padding: 2px 0; overflow-wrap: anywhere; } #novedades b { color: var(--c); }
-#chat { display: flex; gap: 6px; } #chat input { min-height: 44px; min-width: 0; }
+#chat { display: flex; gap: 6px; } #chat input { min-height: 44px; min-width: 0; } #chat button { flex: none; padding-inline: 14px; }
 
 #aviso, #corte { position: fixed; left: 50%; top: 84px; transform: translateX(-50%); z-index: 20; width: max-content; max-width: min(92vw, 760px); padding: 12px 20px 8px; pointer-events: none; border-radius: 12px; background: var(--crema); color: #2b1804; font-weight: 600; text-align: center; text-wrap: balance; box-shadow: 0 12px 30px rgba(0, 0, 0, .5); animation: entra .25s; }
 #corte { background: var(--rojo); color: var(--crema); } @keyframes entra { from { opacity: 0; translate: 0 -12px; } }
@@ -147,3 +147,6 @@ input::placeholder { color: rgba(255, 243, 217, .5); }
 /* ---------- cada piso con sus colores ---------- */
 body[data-piso="2"] { --pano: #a03a24; --pano2: #6d2114; --alfombra: #1f4a52; --alfombra2: #183b42; }
 body[data-piso="3"] { --pano: #1d5270; --pano2: #113549; --alfombra: #6b3a14; --alfombra2: #57300f; }
+body[data-piso="4"] { --pano: #4d7a2c; --pano2: #31541a; --alfombra: #6b2a1c; --alfombra2: #562015; }
+body[data-piso="5"] { --pano: #1c2350; --pano2: #0f1433; --alfombra: #0e1230; --alfombra2: #0a0d24; }
+body[data-piso="5"] #juego { background: radial-gradient(1.5px 1.5px at 40px 60px, #fff, transparent), radial-gradient(1.5px 1.5px at 190px 130px, #fff9, transparent), radial-gradient(2px 2px at 120px 230px, #f2d27c, transparent), radial-gradient(1px 1px at 260px 40px, #fff, transparent), radial-gradient(1px 1px at 300px 270px, #fffc, transparent), linear-gradient(180deg, #0a0d24, #1a1f45); background-size: 340px 310px, 340px 310px, 340px 310px, 340px 310px, 340px 310px, 100% 100%; }

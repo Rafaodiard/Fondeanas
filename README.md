@@ -97,6 +97,8 @@ El juego de casino de la portada, en `/juegos/casino/`. Cada noche se va al casi
 - **Piso 1, Salón Clásico:** ruleta, blackjack, tragamonedas, video póker, dados y punto y banca, con las reglas y los pagos de siempre.
 - **Piso 2, La Kermés (noche 2):** carrera de carpinchos, lluvia de fichas y rueda de la fortuna.
 - **Piso 3, Sala de los Nervios (noche 4):** el globo (cobrar antes de que explote), baldosas flojas y mayor o menor.
+- **Piso 4, El Zoológico (noche 6):** la vaca loca (adivinar en qué pastito hace lo suyo), la gallina en la ruta (cobrar o cruzar otro carril) y el pulpo, piedra, papel o tijera en cadena.
+- **Piso 5, La Terraza (noche 8):** cartas del destino, los dados de la Parca (ella elige primero y cada dado le gana a otro) y constelaciones.
 - **De a varios:** cada uno juega en la mesa que quiere y se ve quién ganó o perdió. Para volver a casa tienen que querer todos; si quiere la mayoría, los demás tienen 20 segundos para terminar. Quien arma la sala puede poner un tope por apuesta (toda la plata, la mitad o un cuarto).
 - **Seguir después:** la partida queda guardada en el navegador y en el menú aparece **Seguir**.
 - **Cómo funciona:** los sorteos y la plata los lleva el servidor (`servidor/juegos/casino.js`, con el azar de `crypto`); el navegador solo recibe lo que se puede ver. No usa 3D ni modelos: anda en cualquier compu y en el celular.

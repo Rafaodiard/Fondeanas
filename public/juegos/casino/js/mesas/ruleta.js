@@ -1,13 +1,10 @@
-import { h, plata, animar, suave, ms } from '../util.js';
-import { ficha } from '../dibujos.js';
-import { fichasPara } from '../mesa.js';
+import { h, animar, suave, ms } from '../util.js';
 import { sonido } from '../sonido.js';
 import { ORDEN, colorDe } from '../reglas/ruleta.js';
 
 const TAU = Math.PI * 2, PASO = TAU / 37, COLOR = { cero: '#1f7a4d', rojo: '#b81f2d', negro: '#17201d' };
 const AFUERA = [['d1', '1ª docena'], ['d2', '2ª docena'], ['d3', '3ª docena'], ['bajo', '1 a 18'], ['par', 'Par'], ['rojo', 'Rojo'], ['negro', 'Negro'], ['impar', 'Impar'], ['alto', '19 a 36']];
 const anteriores = [];                     // los últimos números, aunque se cierre la mesa
-let repetir = null;
 
 /** La rueda quieta, dibujada una vez; después solo se gira. */
 function rueda(px) {
@@ -33,7 +30,7 @@ function rueda(px) {
 }
 
 export default function montar(mesa) {
-  let fichas = {}, valor = 0, trabada = false, giro = 0;
+  let giro = 0;
   const px = 520, base = rueda(px), lienzo = h('canvas.rueda', { width: px, height: px, 'aria-hidden': 'true' }), g = lienzo.getContext('2d');
   const dibujar = (bola, radio) => {
     g.setTransform(1, 0, 0, 1, px / 2, px / 2); g.clearRect(-px / 2, -px / 2, px, px);
@@ -51,7 +48,7 @@ export default function montar(mesa) {
 
   const lugares = new Map();
   const celda = (id, texto, cls, est) => {
-    const b = h(`button.lug.${cls}`, { type: 'button', style: est, 'aria-label': texto, onclick: () => apostar(id), oncontextmenu: (e) => { e.preventDefault(); sacar(id); } }, h('span', {}, texto));
+    const b = h(`button.lug.${cls}`, { type: 'button', style: est, 'aria-label': texto, onclick: () => fichas.alTocar(id), oncontextmenu: (e) => { e.preventDefault(); fichas.alSacar(id); } }, h('span', {}, texto));
     lugares.set(id, b);
     return b;
   };
@@ -60,34 +57,11 @@ export default function montar(mesa) {
     ...[3, 2, 1].map((c, i) => { const b = celda(`c${c}`, '2 a 1', 'col', { '--c': 12, '--f': i }); b.setAttribute('aria-label', `Columna ${c}`); return b; }),
     ...AFUERA.map(([id, t], i) => celda(id, t, `af${id === 'rojo' || id === 'negro' ? `.${id}` : ''}`, { '--i': i < 3 ? i : i - 3, '--g': i < 3 ? 0 : 1 })));
 
-  const total = () => Object.values(fichas).reduce((a, b) => a + b, 0);
-  const elegir = h('div.fichas.elige'), cuanto = h('output.monto'), girar = h('button.principal', { type: 'button', onclick: jugar }, 'Girar');
-  const borrar = h('button.chico', { type: 'button', onclick: () => { fichas = {}; ver(); } }, 'Borrar');
-  const otra = h('button.chico', { type: 'button', onclick: () => { if (repetir) { fichas = { ...repetir }; recortar(); sonido.tocar('ficha'); ver(); } } }, 'Repetir');
-  function recortar() { if (total() > mesa.maximo) { fichas = {}; mesa.decir('No alcanza la plata para repetir esa apuesta.', 'pierde'); } }
-  function apostar(id) {
-    if (trabada) return;
-    const n = Math.min(valor, mesa.maximo - total());
-    if (n <= 0) return mesa.decir('No queda plata para poner más fichas.', 'pierde');
-    fichas[id] = (fichas[id] || 0) + n;
-    sonido.tocar('ficha'); mesa.decir(''); ver();
-  }
-  function sacar(id) { if (!trabada && fichas[id]) { delete fichas[id]; ver(); } }
-  function ver() {
-    if (!trabada && total() > mesa.maximo) fichas = {};
-    const l = [...fichasPara(mesa.plata)];
-    if (!l.includes(valor)) valor = l[0];
-    elegir.replaceChildren(...l.map((n) => h('button.bficha', { type: 'button', 'aria-pressed': String(n === valor), 'aria-label': `Usar fichas de ${plata(n)}`, disabled: trabada, onclick: () => { valor = n; ver(); } }, ficha(n))));
-    for (const [id, b] of lugares) { b.querySelector('.ficha')?.remove(); if (fichas[id]) b.append(ficha(fichas[id], '.puesta')); b.disabled = trabada; }
-    cuanto.textContent = plata(total());
-    girar.disabled = trabada || !total(); borrar.disabled = trabada || !total(); otra.disabled = trabada || !repetir;
-  }
-  async function jugar() {
-    trabada = true; ver();
+  const fichas = mesa.fichasSueltas({ boton: 'Girar', lugares, alJugar: jugar });
+  async function jugar(puestas) {
     for (const b of lugares.values()) b.classList.remove('salio');
-    const puesto = { ...fichas }, r = await mesa.jugar({ fichas: puesto });
+    const r = await mesa.jugar({ fichas: puestas });
     if (r) {
-      repetir = puesto;
       const n = r.vista.n, i = ORDEN.indexOf(n), g0 = giro % TAU, fin = g0 + TAU * 2.2, vueltas = TAU * 6;
       let casilla = -1;
       await animar(4600, (k) => {
@@ -102,12 +76,9 @@ export default function montar(mesa) {
       lugares.get(`n${n}`).classList.add('salio');
       await mesa.cobrar(r, `Salió el ${n}${n ? ` ${colorDe(n)}` : ''}`);
     }
-    fichas = {};
-    trabada = false; ver();
+    return !!r;
   }
-  mesa.alPlata = () => { if (!trabada) ver(); };
   mesa.pano.append(h('div.lado', {}, lienzo, salio), tapete);
-  mesa.pie.append(h('div.barra', {}, h('div.apuesta', {}, h('span', {}, 'Apuesta'), cuanto), elegir, h('div.ajustes', {}, borrar, otra), girar));
   mesa.decir('Elegí una ficha y tocá dónde ponerla.');
-  ver();
+  fichas.ver();
 }
