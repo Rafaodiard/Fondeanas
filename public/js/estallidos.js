@@ -13,7 +13,7 @@ const TAU = Math.PI * 2;
 const HUMO = [F.humo, F.humo2], FUEGO = [F.fuego, F.fuego2];
 
 // ---------- Estilos ----------
-const E = {
+export const E = {
   destello: estilo({ forma: F.brillo, crece: 1.5, vida: [0.06, 0.09], suma: 1, nucleo: 0.9 }),
   resplandor: estilo({ forma: F.brillo, crece: 1.15, vida: [0.18, 0.26], suma: 1, alfa: 0.55, nucleo: 0 }),
   luzPiso: estilo({ forma: F.brillo, crece: 1.2, vida: 0.32, suma: 1, alfa: 0.75, nucleo: 0.1, modo: 'plana' }),

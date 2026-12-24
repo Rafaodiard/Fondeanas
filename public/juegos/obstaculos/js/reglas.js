@@ -6,6 +6,9 @@ export const TOTALES = [0, 8, 12, 16, 20, 24];       // hasta cuántos corredore
 export const DIFICULTAD = { facil: 'Fácil', normal: 'Normal', dificil: 'Difícil' };
 export const TIEMPOS = { VUELO: 7000, LARGADA: 3200, CARGA: 14000, PAUSA: 3200, RESULTADOS: 7000, PODIO: 12000, ARRANCA: 12000 };
 export const ESTADOS_HZ = 12;
+// La Cola del Zorro: desde qué distancia se roba (el servidor da un poco más, por la demora), cuánto dura a salvo el que recién
+// la consiguió, y cuánto más lento corre
+export const COLA = { LEJOS: 2.1, MARGEN: 1.2, SALVO: 1.5, LENTO: 0.88 };
 
 /** Cuántos clasifican en cada ronda según cuántos arrancan. [15, 9, 5, 1] */
 export function planRondas(n) {
@@ -21,13 +24,12 @@ export function planRondas(n) {
 export function elegirRecorridos(RECORRIDOS, plan, vistos = [], azar = Math.random) {
   const ids = Object.keys(RECORRIDOS).filter((k) => !RECORRIDOS[k].apagado), de = (l) => l[Math.floor(azar() * l.length)];
   const finales = ids.filter((k) => RECORRIDOS[k].final), comunes = ids.filter((k) => !RECORRIDOS[k].final);
-  const usados = [];
+  const usados = [], medias = plan.length - 2, distinta = 1 + Math.floor(azar() * medias); // entre la primera y la final, una que no es de correr
   const sacar = (l) => { const libres = l.filter((k) => !usados.includes(k)), nuevos = libres.filter((k) => !vistos.includes(k)); const k = de(nuevos.length ? nuevos : libres.length ? libres : l); usados.push(k); return k; };
   return plan.map((_, i) => {
     if (i === plan.length - 1) return sacar(finales);
     if (i === 0) return sacar(comunes.filter((k) => RECORRIDOS[k].tipo === 'carrera' && RECORRIDOS[k].dificil <= 2));
-    const aguante = usados.some((k) => RECORRIDOS[k].tipo === 'aguante');
-    return sacar(comunes.filter((k) => !aguante || RECORRIDOS[k].tipo === 'carrera'));
+    return sacar(comunes.filter((k) => (RECORRIDOS[k].tipo === 'aguante') === (i === distinta)));
   });
 }
 

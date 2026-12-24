@@ -33,7 +33,7 @@ La página principal (`/`) es una lista de juegos: arriba el juego destacado gra
 4. Si es online con salas por código: su servidor va en `servidor/juegos/<id>.js` y se anota en `servidor/juegos/indice.js`. `servidor/juegos/salas.js` ya trae crear, unirse, partida rápida, anfitrión, chat, bots y volver después de un corte, y `public/juegos/comun/red.js` es la conexión del navegador (a `/ws/<id>`). Pruebas: `node tools/juegos/pruebas.mjs`.
 5. Para que use la cuenta: `montarCuenta(elemento)` de `public/cuenta/panel.js` pone el botón con usuario, pavos y amigos; y en el servidor, `premiar(sala, j, { partida, puesto, detras })` de `crearSalas` da los pavos al terminar.
 
-El nombre del sitio ("Pochoclo Arcade") y el lema se cambian en `SITIO`, en el mismo archivo; en el logo la última palabra del nombre va en dorado. La portada de Fortnine se saca del juego con `node tools/portada/captura.mjs`.
+El nombre del sitio ("Pochoclo Arcade") y el lema se cambian en `SITIO`, en el mismo archivo; en el logo la última palabra del nombre va en dorado. La portada de Fortnine (la tormenta en remolino, la isla, el bus y tres personajes) se arma con los modelos del juego: `node tools/portada/epica.mjs` la rehace en un minuto.
 
 ## Gran Tropezón (carrera de obstáculos)
 
@@ -42,7 +42,7 @@ El segundo juego de la portada, en `/juegos/obstaculos/`. Hasta 24 corredores la
 ![Gran Tropezón: cuatro momentos de una partida](docs/obstaculos.jpg)
 
 - **Rondas:** 2, 3 o 4 según cuántos arrancan (con 24 pasan 15, 10, 6 y gana 1). Antes de cada una la cámara muestra el recorrido; después, los que quedan afuera caen por una trampa, y al final hay podio.
-- **Ocho recorridos.** Carreras: *Valle de los Molinos*, *La Puerta Equivocada*, *La Pochoclera*, *Cuesta de las Bochas*, *Noche de Neón* y la final *La Cumbre*, donde gana el primero que toca el pochoclo de oro. De aguantar: *La Calesita* y *La Merienda* (galletitas que se rompen al pisarlas), que también puede ser final. Cambian un poco en cada partida.
+- **Doce recorridos.** Carreras: *Valle de los Molinos*, *La Puerta Equivocada*, *La Pochoclera*, *Cuesta de las Bochas*, *Noche de Neón* y la final *La Cumbre*, donde gana el primero que toca el pochoclo de oro. De aguantar: *La Calesita* y *La Merienda* (galletitas que se rompen al pisarlas), que también puede ser final, *El Memotest* (memorizar los dibujos del piso y pararse en el que piden), *Paredón y Después* (paredes que empujan: hay que encontrar el hueco o saltar la parte baja) y *La Cola del Zorro* (hay menos colas que corredores: se roban agarrando y pasan los que terminan con una). En *La Marea Dulce* se trepa mientras sube el caramelo, y al que lo toca lo deja afuera. Entre la primera ronda y la final siempre hay una que no es de correr. Cambian un poco en cada partida.
 - **Controles:** WASD o flechas para correr, Espacio salta, Shift, F o clic se zambulle, E o clic derecho agarra a otro, 1 a 8 gestos, Enter chat. También anda con joystick y en el celular, parado o acostado.
 - **Movimiento:** si un salto queda corto, el corredor se agarra del borde y trepa; zambullirse cuesta abajo o en hielo lo hace resbalar de panza (llega a 12 m/s, corriendo son 7,6) y saltando se sale; dos que se chocan se pasan la velocidad, y una zambullida empuja al otro.
 - **Bots:** Fácil, Normal o Difícil cambia cuánto piensan cada paso y cuánto corren: los menos hábiles van hasta un 16 % más lento.
@@ -53,6 +53,7 @@ El segundo juego de la portada, en `/juegos/obstaculos/`. Hasta 24 corredores la
 ```bash
 node tools/obstaculos/movimiento.mjs  # hasta dónde salta, trepa, resbala y empuja (menos de 1 s)
 node tools/obstaculos/bots.mjs        # corren bots solos por cada recorrido: se puede terminar y cuánto tardan (acepta recorrido, semillas, bots y dificultad)
+node tools/obstaculos/rondas.mjs      # Memotest, Paredón, La Cola del Zorro y La Marea Dulce (~1 min)
 node tools/obstaculos/servidor.mjs    # una partida entera contra el servidor de verdad (~1 min)
 node tools/obstaculos/navegador.mjs   # dos personas en el navegador, de la sala al podio (~1 min; CAPTURAS=carpeta)
 node tools/obstaculos/captura.mjs     # rehace la imagen de la portada
@@ -72,6 +73,7 @@ El juego de karts de la portada, en `/juegos/karts/`. Hasta 12 corredores entre 
 - **Diez poderes** en las cajas: nitro, triple nitro, bombucha, triple bombucha, barrilete, dulce de leche, burbuja, nieve loca, murga y bondi expreso. A los que van últimos les tocan los mejores.
 - **Controles:** flechas o WASD, Espacio salta y derrapa, E o Shift usa el poder, C mira para atrás, Escape pausa. También anda con joystick y en el celular, con botones en la pantalla.
 - **Calidad:** se elige sola según la placa (Mínima, Baja, Media o Alta) y la resolución sube y baja durante la carrera para que ande fluido. Se puede fijar en Opciones. En Mínima y Baja los karts y el decorado se simplifican al cargar.
+- **Rivales:** buscan pasarte por el costado, se te pegan atrás para juntar rebufo, te cierran el paso, van a las cajas y a las flechas de turbo y se meten en los atajos cuando tienen un nitro. Cada animal corre distinto (el yaguareté pelea, el zorro busca atajos, el pingüino no se sale de la línea). Unos andan un poco adelante tuyo y otros atrás según la dificultad, y en la última vuelta se juntan.
 - **Cómo funciona:** cada persona mueve su kart con la misma física que usa el servidor para los rivales, y el servidor controla que el avance sea posible, reparte los poderes y decide la llegada. Las posiciones de todos van juntas en un mensaje binario 15 veces por segundo (21 bytes por kart: 1,9 KB/s por persona con 6 karts, medido). Si se corta la conexión, el kart sigue corriendo solo hasta que volvés.
 - **Código:** `public/juegos/karts/js/` (`pista.js`, `pistas/`, `fisica.js`, `piloto.js`, `poderes.js` y `catalogo.js` también los usa el servidor) y `servidor/juegos/karts.js`. Los modelos salen de `tools/blender/karts/`; los sonidos y la música se hacen por código.
 
@@ -79,6 +81,7 @@ El juego de karts de la portada, en `/juegos/karts/`. Hasta 12 corredores entre 
 node tools/karts/vueltas.mjs     # los rivales dan vueltas por cada pista: se puede terminar y cuánto tardan
 node tools/karts/pruebas.mjs     # poderes, red y una carrera entera contra el servidor de verdad (~1 min)
 node tools/karts/juego.mjs       # dos personas en el navegador, copa, cortes, teclado, celular y calidades (~3 min; CAPTURAS=carpeta)
+node tools/karts/efectos.mjs /tmp/efectos  # una tira de fotos de cada efecto (derrape, turbo, cajas, golpes, meta)
 node tools/karts/capturas.mjs    # rehace las imágenes de las pistas y la de la portada
 ```
 

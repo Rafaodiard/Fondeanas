@@ -106,7 +106,7 @@ export class Carrera {
     if (m.t === 'golpe') { const r = de(m.id), d = de(m.de); if (r) { this.pegaron(r, m); if (m.de === this.yo && m.id !== this.yo) { this.hud.aviso(m.burbuja ? `${r.g.nombre} tenía burbuja` : `¡Le diste a ${r.g.nombre}!`, m.burbuja ? '' : 'bien'); if (!m.burbuja) sfx.listo(); } else if (d) this.hud.suceso(d.g, m.con, r.g, m.burbuja); } }
     if (m.t === 'llego') { this.llegaron.set(m.id, m); const r = de(m.id); if (r) r.llego = m.lugar; if (m.cierre) this.cierre = m.cierre; if (r && m.id !== this.yo) this.hud.llego(r.g, m); if (m.id === this.yo) this.hud.meta(m.lugar, m.tiempo, this.karts.length); }
   }
-  pegaron(r, m) { const { x, y, z } = r, { pan, vol } = this.oido(r); if (m.burbuja) { sfx.pop(); return; } if (m.con === 'bombucha') this.fx.salpicar(x, y, z); else if (m.con === 'dulce') this.fx.polvo(x, y, z, '#b0632a', 12); else this.fx.papelitos(x, y, z, 22); this.fx.estrellas(x, y + 1.4, z); sfx.splash(pan, vol); }
+  pegaron(r, m) { const { x, y, z } = r, { pan, vol } = this.oido(r); if (m.burbuja) { sfx.pop(); return; } this.fx.golpe(m.con, x, y, z); sfx.splash(pan, vol); }
   oido(r) { v1.set(r.x, r.y, r.z).applyMatrix4(this.cam.matrixWorldInverse); const d = v1.length(); return { pan: Math.max(-0.9, Math.min(0.9, v1.x / 18)), vol: Math.max(0, 1 - d / 60) ** 1.5 }; }
 
   // ---------- kart propio ----------
@@ -119,7 +119,7 @@ export class Carrera {
     const q = this.karts.find((r) => r.id === de); if (q) this.hud.aviso(con === 'bombo' ? `${q.g.nombre} te pasó por encima` : `Te dio ${q.g.nombre}`, 'mal');
     return true;
   }
-  romperCaja(i, c) { this.fx.cajaT[i] = -CAJA_VUELVE; this.fx.estallar(c.x, c.y + 1.2 + c.alto, c.z, 16, { color: ['#ff5fb8', '#ffd23f', '#5fe0ff', '#ffffff'], forma: 3, g: 9, vida: 0.7, tam: 0.28 }, 6, 5); }
+  romperCaja(i, c) { this.fx.cajaT[i] = -CAJA_VUELVE; this.fx.caja(c.x, c.y + 1.2 + c.alto, c.z); }
   paso(e, dt) {
     const { pista, mio, red } = this, k = mio.k, ahora = this.ahora;
     k.bloqueado = !this.larga || ahora < this.larga;
@@ -136,7 +136,7 @@ export class Carrera {
       const grande = r.marcas & M.BONDI, cerca = Math.hypot(r.x - k.x, r.z - k.z) < (grande ? 3 : 2.05) && Math.abs(r.y - k.y) < 1.8;
       if (cerca && r.marcas & (M.MURGA | M.BONDI) && !this.llegue && this.recibirGolpe(1, 'bombo', r.id)) continue;
       const f = chocarKarts(k, { x: r.x, y: r.y, z: r.z, vx: r.vx, vz: r.vz, peso: grande ? 4 : r.peso }, dt);
-      if (f > 0) { sfx.choque(f); this.sacude = Math.max(this.sacude, f * 0.5); this.entrada.vibrar(90, f); this.fx.estallar((r.x + k.x) / 2, k.y + 0.5, (r.z + k.z) / 2, 7, { color: '#fff1b0', suma: 1, vida: 0.25, tam: 0.3 }, 6, 3); }
+      if (f > 0) { sfx.choque(f); this.sacude = Math.max(this.sacude, f * 0.5); this.entrada.vibrar(90, f); this.fx.choque((r.x + k.x) / 2, k.y + 0.5, (r.z + k.z) / 2, f); }
     }
     if (this.llegue || k.bloqueado) return;
     if (this.info.poderes) {
@@ -146,14 +146,14 @@ export class Carrera {
       for (const { p } of this.fx.tiros.values()) if (tocaTiro(p, k, this.yo) && this.recibirGolpe(p.tipo === 'barrilete' ? 2 : 1, p.tipo, p.de, p.id)) { this.fx.sacar(p.id); break; }
       for (const m of this.fx.charcos.values()) { const c = m.userData.c; if (tocaCharco(c, k, this.yo, ms) && this.recibirGolpe(3, 'dulce', c.de, c.id)) { this.fx.sacar(c.id); break; } }
     }
-    pista.alfajores.forEach((c, i) => { if (this.fx.alfT[i] >= 1 && (c.x - k.x) ** 2 + (c.z - k.z) ** 2 < 2.2 && Math.abs(c.y + c.alto - k.y) < 2.1) { this.fx.alfT[i] = -9; k.alfajores = Math.min(10, k.alfajores + 1); sfx.alfajor(); this.hud.alfajores(k.alfajores); if (k.turbo < 0.25) darTurbo(k, 0.22, 1.1); this.fx.estallar(c.x, c.y + 0.9 + c.alto, c.z, 5, { color: '#ffe39a', forma: 2, suma: 1, vida: 0.4, tam: 0.3 }, 3, 3); } });
+    pista.alfajores.forEach((c, i) => { if (this.fx.alfT[i] >= 1 && (c.x - k.x) ** 2 + (c.z - k.z) ** 2 < 2.2 && Math.abs(c.y + c.alto - k.y) < 2.1) { this.fx.alfT[i] = -9; k.alfajores = Math.min(10, k.alfajores + 1); sfx.alfajor(); this.hud.alfajores(k.alfajores); if (k.turbo < 0.25) darTurbo(k, 0.22, 1.1); this.fx.alfajor(c.x, c.y + 0.9 + c.alto, c.z); } });
     // vueltas y llegada
     const vu = Math.floor(k.avance / pista.largo) + 1, tc = ahora - this.larga;
     if (vu > this.vuelta) {
       this.vuelta = vu; const t = tc - this.tVuelta; this.tVuelta = tc; this.vueltas.push(t);
       if (k.avance < this.meta) { const ult = vu === this.info.vueltas; this.hud.nuevaVuelta(vu, t, ult); if (ult) { sfx.ultima(); musica(this.info.pista, { rapido: true }); } else sfx.vuelta(); }
     }
-    if (k.avance >= this.meta) { this.llegue = true; k.llego = true; this.tFin = this.t; this.poder = null; this.hud.poder(null); red.mandar({ t: 'llegue', tiempo: Math.round(tc) }); musica(null); const l = this.puesto(); if (l <= 3) sfx.gana(); else sfx.llega(); this.fx.papelitos(k.x, k.y + 3, k.z, 90, 9); this.guardarMarca(tc); }
+    if (k.avance >= this.meta) { this.llegue = true; k.llego = true; this.tFin = this.t; this.poder = null; this.hud.poder(null); red.mandar({ t: 'llegue', tiempo: Math.round(tc) }); musica(null); const l = this.puesto(); if (l <= 3) sfx.gana(); else sfx.llega(); this.fx.meta(k.x, k.y + 3, k.z); this.guardarMarca(tc); }
     // trabado de verdad: vuelve al medio de la calle
     this.trabado = Math.abs(k.v) < 1 && e.acel > 0 && k.golpe <= 0 ? (this.trabado || 0) + dt : 0; if (this.trabado > 2.5 || k.contramano > 7) { this.trabado = 0; k.contramano = 0; k.caido = 0.35; k.yFondo = k.y; }
   }
@@ -169,7 +169,7 @@ export class Carrera {
   sucesos() {
     const k = this.mio.k;
     for (const ev of k.eventos) {
-      if (ev.t === 'salto') { sfx.salto(); this.mio.estira = 0.16; } else if (ev.t === 'nivel') sfx.nivel(ev.nivel); else if (ev.t === 'turbo') { sfx.turbo(ev.nivel); this.empuje = Math.max(this.empuje || 0, 0.5 + ev.nivel * 0.2); this.colorTurbo = COLOR_NIVEL[ev.nivel]; this.entrada.vibrar(140, 0.4); } else if (ev.t === 'pad') { sfx.turbo(2); this.empuje = 1; this.colorTurbo = null; } else if (ev.t === 'truco') { sfx.truco(); this.mio.salto = 0.55; this.fx.estrellas(k.x, k.y + 1, k.z); } else if (ev.t === 'aterriza') { sfx.aterriza(ev.fuerza); this.mio.aplasta = Math.min(0.3, 0.1 + ev.fuerza * 0.25); this.hundeV = -(1.5 + ev.fuerza * 6); this.sacude = Math.max(this.sacude, ev.fuerza * 0.3); this.fx.polvo(k.x, k.y, k.z, COLOR_PISO[k.piso] || '#dfe4ec', 8); } else if (ev.t === 'choque') { sfx.choque(ev.fuerza); this.sacude = Math.max(this.sacude, ev.fuerza * 0.7); this.entrada.vibrar(120, ev.fuerza); const l = Math.sign(k.d); this.fx.estallar(k.x - Math.cos(k.rumbo) * l, k.y + 0.5, k.z + Math.sin(k.rumbo) * l, 8, { color: '#ffe9a0', suma: 1, g: 9, vida: 0.35, tam: 0.22 }, 6, 4); } else if (ev.t === 'cae') { sfx.cae(); this.hud.alfajores(k.alfajores); } else if (ev.t === 'vuelve') this.camAng = null;
+      if (ev.t === 'salto') { sfx.salto(); this.mio.estira = 0.16; } else if (ev.t === 'nivel') sfx.nivel(ev.nivel); else if (ev.t === 'turbo') { sfx.turbo(ev.nivel); this.empuje = Math.max(this.empuje || 0, 0.5 + ev.nivel * 0.2); this.colorTurbo = COLOR_NIVEL[ev.nivel]; this.entrada.vibrar(140, 0.4); } else if (ev.t === 'pad') { sfx.turbo(2); this.empuje = 1; this.colorTurbo = null; } else if (ev.t === 'truco') { sfx.truco(); this.mio.salto = 0.55; this.fx.estrellas(k.x, k.y + 1, k.z); } else if (ev.t === 'aterriza') { sfx.aterriza(ev.fuerza); this.mio.aplasta = Math.min(0.3, 0.1 + ev.fuerza * 0.25); this.hundeV = -(1.5 + ev.fuerza * 6); this.sacude = Math.max(this.sacude, ev.fuerza * 0.3); this.fx.polvo(k.x, k.y, k.z, COLOR_PISO[k.piso] || '#dfe4ec', 8); } else if (ev.t === 'choque') { sfx.choque(ev.fuerza); this.sacude = Math.max(this.sacude, ev.fuerza * 0.7); this.entrada.vibrar(120, ev.fuerza); const l = Math.sign(k.d); this.fx.choque(k.x - Math.cos(k.rumbo) * l, k.y + 0.5, k.z + Math.sin(k.rumbo) * l, ev.fuerza); } else if (ev.t === 'cae') { sfx.cae(); this.hud.alfajores(k.alfajores); } else if (ev.t === 'vuelve') this.camAng = null;
     }
     k.eventos.length = 0;
   }
@@ -192,9 +192,9 @@ export class Carrera {
   }
   puesto() { const i = this.orden.findIndex((r) => r === this.mio); return i < 0 ? 1 : i + 1; }
   ordenar() {
-    const antes = this.mio && this.orden.length ? this.puesto() : 0;
+    const antes = this.mio && this.orden.length ? this.puesto() : 0, delante = antes ? new Set(this.orden.slice(0, antes)) : null;
     this.orden = this.karts.slice().sort((a, b) => (this.llegaron.get(a.id)?.lugar || 99) - (this.llegaron.get(b.id)?.lugar || 99) || b.avance - a.avance);
-    if (antes && !this.llegue && this.ahora > this.larga + 2500) { const n = this.puesto(); if (n < antes) sfx.pasa(true); else if (n > antes) sfx.pasa(false); }
+    if (antes && !this.llegue && this.ahora > this.larga + 2500) { const n = this.puesto(); if (n < antes) sfx.pasa(true); else if (n > antes) { sfx.pasa(false); for (const r of this.orden.slice(0, n - 1)) if (!delante.has(r) && r.lejos < 25) r.saluda = 1.3; } } // el que te pasa te saluda
   }
 
   // ---------- cuadro ----------
@@ -244,7 +244,7 @@ export class Carrera {
       K.cuerpo.rotation.set(r.cab - (m & M.TURBO ? 0.05 : 0) + r.cabeceo + Math.sin(tb) * bache * 0.5 + (r.volteo || 0), r.giroVis, r.lad + r.ladeo + Math.sin(tb * 0.73 + 1) * bache * 0.6, 'YXZ'); const an = 1 + r.aplasta * 0.4 - r.estira * 0.4; K.cuerpo.scale.set(an, ap, an); K.cuerpo.position.y = Math.abs(Math.sin(tb * 0.6)) * bache * 0.8;
       const achica = m & M.CAIDO ? 0.85 : 1; K.raiz.scale.setScalar(achica);
       const dl = this.calidad.detalle; if (lejos < dl) cerca++; K.detalle(propio || (lejos < dl && cerca <= this.calidad.enteros) ? 0 : lejos < dl * 2.6 + 8 ? 1 : 2);
-      if (propio || lejos < 90) K.posar(dt, { v: r.v, dir: r.dir || 0, aire: !suelo, golpe: golpe ? 1 : 0, turbo: !!(m & M.TURBO), festejo: !!(m & M.LLEGO) && (this.llegaron.get(r.id)?.lugar || 9) <= 3 || r.salto > 0, mira: propio && this.e2?.mira ? 1.2 : 0 });
+      if (propio || lejos < 90) K.posar(dt, { v: r.v, dir: r.dir || 0, aire: !suelo, golpe: golpe ? 1 : 0, turbo: !!(m & M.TURBO), festejo: !!(m & M.LLEGO) && (this.llegaron.get(r.id)?.lugar || 9) <= 3 || r.salto > 0 || (r.saluda = Math.max(0, (r.saluda || 0) - dt)) > 0, mira: propio && this.e2?.mira ? 1.2 : 0 });
       // el bondi tapa al kart
       if (bondi && !r.bondi) { r.bondi = new THREE.Mesh(this.fx.modelos.bondi, this.modBondi); r.bondi.scale.setScalar(0.1); K.raiz.add(r.bondi); this.fx.papelitos(r.x, r.y + 1, r.z, 20); } else if (!bondi && r.bondi) { r.bondi.removeFromParent(); r.bondi = null; this.fx.papelitos(r.x, r.y + 1, r.z, 20); }
       if (r.bondi) { r.bondi.scale.setScalar(Math.min(0.82, r.bondi.scale.x + dt * 4)); r.bondi.rotation.set(r.cab, 0, r.lad + Math.sin(this.t * 14) * 0.012); }
@@ -253,7 +253,7 @@ export class Carrera {
       if (caido) { this.fx.esconder(r.i); continue; }
       K.raiz.updateMatrixWorld(true);
       const nivel = (m & M.NIVEL1 ? 1 : 0) + (m & M.NIVEL2 ? 2 : 0), ru = r.rumboPista ?? 0; // normal del piso aproximada
-      this.fx.kart(r.i, { K, x: r.x, y: r.y, z: r.z, yPiso: r.piso ?? r.y, rumbo: r.ang + (r.angVis || 0), v: r.v, suelo, turbo: !!(m & M.TURBO) || bondi, nitro: propio && this.nitro > 0, colorTurbo: propio ? this.colorTurbo : null, nivel, derrape: der, patina: golpe && suelo, burbuja: m & M.BURBUJA, murga: m & M.MURGA, rebufo: propio && k.rebufo > 0 && k.turbo <= 0, blando: r.blando, colorPiso: COLOR_PISO[propio ? k.piso : this.pista.def.afuera] || '#dfe4ec', lejos, grande: bondi,
+      this.fx.kart(r.i, { K, x: r.x, y: r.y, z: r.z, yPiso: r.piso ?? r.y, rumbo: r.ang + (r.angVis || 0), v: r.v, suelo, turbo: !!(m & M.TURBO) || bondi, nitro: propio && this.nitro > 0, colorTurbo: propio ? this.colorTurbo : null, nivel, derrape: der, patina: golpe && suelo, burbuja: m & M.BURBUJA, murga: m & M.MURGA, rebufo: propio && k.rebufo > 0 && k.turbo <= 0, blando: r.blando, colorPiso: COLOR_PISO[propio ? k.piso : this.pista.def.afuera] || '#dfe4ec', lejos, propio, grande: bondi,
         nx: Math.sin(ru) * pd - Math.cos(ru) * pe, nz: Math.cos(ru) * pd + Math.sin(ru) * pe }, dt);
     }
   }

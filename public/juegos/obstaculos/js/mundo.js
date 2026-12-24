@@ -10,7 +10,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TEMAS, COLOR_GALLETA } from './temas.js';
 import { Molde, materialPista, materialAdorno, U } from './materiales.js';
 import { ponerCuerpo } from './fisica.js';
-import { azar } from './recorridos.js';
+import { azar, mareaEn, memoEn } from './recorridos.js';
+import { dibujo, tapado } from './dibujos.js';
 
 const TROZO = 42;                       // metros de recorrido por malla: lo que queda afuera de la pantalla no se dibuja
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color();
@@ -97,7 +98,7 @@ export function crearMundoVisual({ renderer, modelos, calidad }) {
   const hemi = new THREE.HemisphereLight(), sol = new THREE.DirectionalLight();
   escena.add(hemi, sol, sol.target);
   let mats = null, grupo = null, T = null, R = null, M = null, moviles = [], galletas = null, cielo = null, fondo = null, flotan = [], envs = new Map(), corona = null, hayAire = null;
-  let deTema = null;
+  let deTema = null, fondo0 = 0;
 
   function materiales() {
     if (mats && mats.alta === calidad.nivel.pbr) return;
@@ -124,7 +125,7 @@ export function crearMundoVisual({ renderer, modelos, calidad }) {
     const de = new Set(Object.values(modelos));
     grupo.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !de.has(o.geometry) && !o.userData.comun) o.geometry.dispose(); });
     fondo?.material.dispose(); cielo?.material.dispose();
-    grupo = null; moviles = []; galletas = null; flotan = []; corona = null;
+    grupo = null; moviles = []; galletas = null; flotan = []; corona = null; memo = null;
   }
   function instancias(nombre, lista, material = mats.adorno, geo = modelos[nombre]) {
     if (!geo || !lista.length) return null;
@@ -151,7 +152,7 @@ export function crearMundoVisual({ renderer, modelos, calidad }) {
     sombras();
     let y0 = 0; for (const n of R.ruta) y0 = Math.min(y0, n[1]);
     if (R.id === 'merienda') y0 = -27;
-    fondo.position.y = y0 + T.abajo.alto;
+    fondo.position.y = fondo0 = y0 + T.abajo.alto;
 
     // piezas quietas, en trozos a lo largo
     const trozos = new Map(), fijo = (q, z) => { const k = Math.floor(z / TROZO); if (!trozos.has(k)) trozos.set(k, new Molde()); return trozos.get(k); };
@@ -173,6 +174,7 @@ export function crearMundoVisual({ renderer, modelos, calidad }) {
     for (const g of trozos.values()) { const o = new THREE.Mesh(g.listo(), mats.pista); o.castShadow = o.receiveShadow = true; grupo.add(o); }
     if (galletitas.length) armarGalletas(galletitas);
     adornos();
+    if (R.memo) armarMemo();
     if (alrededor) alrededores(y0);
     aire();
     grupo.traverse((o) => { if (o.isMesh && !o.userData.sinSombra && o !== cielo && o !== fondo) { o.castShadow = !o.userData.lejos; o.receiveShadow = true; } });
@@ -311,6 +313,30 @@ export function crearMundoVisual({ renderer, modelos, calidad }) {
     }
   }
 
+  // El Memotest: el dibujo de cada baldosa y las pantallas que dicen cuál buscar
+  let memo = null, laminas = null;
+  function lamina(k) {                                       // -1: tapado
+    laminas ||= new Map();
+    if (!laminas.has(k)) { const t = new THREE.CanvasTexture(k < 0 ? tapado() : dibujo(k)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; laminas.set(k, new THREE.MeshBasicMaterial({ map: t })); }
+    return laminas.get(k);
+  }
+  function armarMemo() {
+    const plano = new THREE.PlaneGeometry(3.9, 3.9).rotateX(-Math.PI / 2), g = new Molde(); memo = { hojas: [], pantallas: [], clave: '' };
+    for (const i of R.memo.cuerpos) { const o = new THREE.Mesh(plano, lamina(-1)); o.userData.sinSombra = true; grupo.add(o); memo.hojas.push({ o, i }); }
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2, x = Math.sin(a) * 17, z = Math.cos(a) * 17, r = [0, a, 0];
+      g.parte({ f: 'caja', p: [x, 6.4, z], d: [7.6, 7.6, 1], r, c: 'pared', b: 0.35 }, T.pal); g.parte({ f: 'cilindro', p: [x, -6, z], d: [0.6, 18], c: 'poste', pat: 'anillosV', c2: 'blanco', b: 0.1 }, T.pal);
+      const o = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 6.6), lamina(-1)); o.position.set(Math.sin(a) * 16.46, 6.4, Math.cos(a) * 16.46); o.rotation.y = a + Math.PI; o.userData.sinSombra = true; grupo.add(o); memo.pantallas.push(o);
+    }
+    grupo.add(new THREE.Mesh(g.listo(), mats.pista));
+  }
+  function moverMemo(t) {
+    if (!memo) return;
+    const m = memoEn(R, t), e = m?.etapa, clave = m ? m.turno.i + e : '';
+    if (clave !== memo.clave) { memo.clave = clave; memo.hojas.forEach(({ o }, k) => { o.material = lamina(m && (e === 'mira' || e === 'cae') ? m.turno.dibujos[k] : -1); }); for (const o of memo.pantallas) o.material = lamina(m && (e === 'busca' || e === 'cae') ? m.turno.pide : -1); }
+    for (const { o, i } of memo.hojas) { const q = moviles.find((v) => v.i === i).o; o.visible = q.visible; o.position.setFromMatrixPosition(q.matrix); o.position.y += 0.025; }
+  }
+
   // ---------- sombras ----------
   function sombras() {
     const n = calidad.nivel.sombra;
@@ -355,13 +381,16 @@ export function crearMundoVisual({ renderer, modelos, calidad }) {
     const lejos = T.niebla[2] * calidad.nivel.lejos;
     for (const m of moviles) {
       const c = ponerCuerpo(M, m.i, t), o = m.o, b = m.b;
-      let ver = c.hay || b.losa, x = c.px, y = c.py, z = c.pz;
+      let ver = c.hay || !!b.losa, x = c.px, y = c.py, z = c.pz;
       // lejos no se acomoda (igual queda tapado por la niebla)
       if (ver && !b.bola && Math.abs(z - camara.position.z) > lejos + 20) { o.visible = false; continue; }
       const e = o.matrix.elements, Q = c.R;
       if (b.losa) {                                          // avisa titilando y se achica al irse
         const k = c.k, esta = c.hay;
         ver = esta; if (esta && k > 0.72) { const s = Math.sin(t * 34) * 0.05; x += s; z += s; } if (esta && k < 0.07) y -= (1 - k / 0.07) * 0.5; if (esta && k > 0.95) y -= (k - 0.95) * 12;
+      }
+      if (b.baldosa !== undefined) {                         // tiembla antes de irse, se cae y vuelve a subir
+        if (c.hay) { if (c.k < 1.1) { const s = Math.sin(t * 46) * 0.05 * (1.1 - c.k); x += s; z -= s; } } else { ver = true; y -= Math.min(c.k * c.k * 16, Math.max(0, 2.6 - c.k) * 22); }
       }
       if (b.cae !== undefined) {
         const h = M.caidas.get(m.i); if (h !== undefined) { const d = t - h; if (d > 1.6) ver = false; else if (d > 0) { ver = true; y -= 12 * d * d; } else if (d > -2.6) { const s = Math.sin(t * 50) * 0.05 * (1 + d / 2.6); x += s; y += s; } }
@@ -378,7 +407,8 @@ export function crearMundoVisual({ renderer, modelos, calidad }) {
       if (m.lado) { _m.set(Q[0], Q[1], Q[2], 0, Q[3], Q[4], Q[5], 0, Q[6], Q[7], Q[8], 0, 0, 0, 0, 1); o.matrix.makeRotationY(m.lado).premultiply(_m); e[12] = x; e[13] = y; e[14] = z; } else { e[0] = Q[0] * s; e[4] = Q[1]; e[8] = Q[2] * s; e[12] = x; e[1] = Q[3] * s; e[5] = Q[4] / s; e[9] = Q[5] * s; e[13] = y; e[2] = Q[6] * s; e[6] = Q[7]; e[10] = Q[8] * s; e[14] = z; }
       o.matrixWorldNeedsUpdate = true;
     }
-    moverGalletas(t);
+    moverGalletas(t); moverMemo(t);
+    if (R.marea) fondo.position.y = Math.max(fondo0, mareaEn(R, t) - 0.15);
     for (const f of flotan) { if (f.flota) f.o.position.y = f.y + Math.sin(U.uT.value * 0.5 + f.f) * 0.9; if (f.gira) f.o.rotation.y += f.gira * dt; if (f.giraZ) f.o.rotation.z += f.giraZ * dt; }
     if (corona) { corona.rotation.y += dt * 1.4; corona.position.y = R.meta.p[1] + 3 + Math.sin(U.uT.value * 2) * 0.3; }
     moverAire(U.uT.value, camara);

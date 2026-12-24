@@ -6,11 +6,11 @@
 //
 // Del cliente: empezar, opciones { total, dif }, listo { ronda }, puerta { i }, pisa { i }, agarra { id }, gesto { g }
 //   y su posición en binario (reglas.js). Del servidor: ronda, larga, llega, cae, puerta, pisa, agarrado, finRonda, podio,
-//   gesto y las posiciones de todos en un mensaje binario por sala, 12 por segundo.
+//   cola { de, a } (La Cola del Zorro: quién se la sacó a quién), gesto y las posiciones de todos en un mensaje binario por sala, 12 por segundo.
 import { crearSalas } from './salas.js';
 import { crearMundo, crearCorredor, mover, reaparecer, empujar, golpear, ponerCuerpo, PIE, GOLPEADO, APLASTADO } from '../../public/juegos/obstaculos/js/fisica.js';
-import { crearRecorrido, RECORRIDOS, avance, fondo } from '../../public/juegos/obstaculos/js/recorridos.js';
-import { ID, MAX, TOTALES, TIEMPOS, ESTADOS_HZ, LARGO, AGARRA, FESTEJA, planRondas, elegirRecorridos, escribir, leer, aMundo, estadoDe } from '../../public/juegos/obstaculos/js/reglas.js';
+import { crearRecorrido, RECORRIDOS, avance, fondo, mareaEn } from '../../public/juegos/obstaculos/js/recorridos.js';
+import { ID, MAX, TOTALES, TIEMPOS, ESTADOS_HZ, COLA, LARGO, AGARRA, FESTEJA, planRondas, elegirRecorridos, escribir, leer, aMundo, estadoDe } from '../../public/juegos/obstaculos/js/reglas.js';
 import { crearCerebro, nuevaRonda, pensar, DIFICULTADES } from './obstaculosBots.js';
 import { nombresBots } from '../bots.js';
 import { SKINS } from '../../public/js/skins.js';
@@ -38,7 +38,7 @@ export function crear(contexto) {
     },
     alSalir(sala, j) {
       const D = sala.datos;
-      if (D.fase !== 'sala' && j.datos.vivo) { j.datos.vivo = false; sala.todos({ t: 'cae', id: j.id, sale: true }); revisarFin(sala); }
+      if (D.fase !== 'sala' && j.datos.vivo) { j.datos.vivo = false; sala.todos({ t: 'cae', id: j.id, sale: true }); soltarCola(sala, j); revisarFin(sala); }
       if (D.fase === 'sala' && sala.abierta) programar(sala, espera('ARRANCA'));
     },
     alCerrar(sala) { clearInterval(sala.datos.reloj); clearTimeout(sala.datos.timer); sala.datos.fase = 'cerrada'; },
@@ -78,6 +78,7 @@ export function crear(contexto) {
           const o = sala.jugadores.get(m.id);
           if (D.fase !== 'carrera' || !d.vivo || !o?.datos.vivo || o === j || !d.p || !o.datos.p || !gastar(d.fuerza ||= {}, Date.now(), 7, 10)) break;
           if (Math.hypot(d.p[0] - o.datos.p[0], d.p[1] - o.datos.p[1], d.p[2] - o.datos.p[2]) > 3) break;
+          if (D.R.cola && robar(sala, j, o, COLA.LEJOS + COLA.MARGEN)) break;
           if (o.bot) { o.datos.lento = Date.now() + 260; o.datos.tira = [d.p[0], d.p[2]]; } else sala.a(o, { t: 'agarrado', por: j.id });
           break;
         }
@@ -124,7 +125,7 @@ export function crear(contexto) {
   }
   function sacarBots(sala) { for (const b of sala.bots) sala.jugadores.delete(b.id); }
 
-  const publicarRonda = (sala) => { const D = sala.datos; return { n: D.n, de: D.plan.length, id: D.R.id, semilla: D.R.semilla, clasifican: D.clasifican, corren: D.corren, final: D.n === D.plan.length - 1 }; };
+  const publicarRonda = (sala) => { const D = sala.datos; return { n: D.n, de: D.plan.length, id: D.R.id, semilla: D.R.semilla, clasifican: D.clasifican, corren: D.corren, final: D.n === D.plan.length - 1, ...(D.colas ? { colas: [...D.colas.keys()] } : {}) }; };
 
   function siguiente(sala) {
     const D = sala.datos;
@@ -135,13 +136,16 @@ export function crear(contexto) {
     D.M = crearMundo(D.R);
     for (const [i, t] of D.R.caidas) D.M.caidas.set(i, t);
     D.clasifican = D.n === D.plan.length - 1 ? 1 : Math.min(D.plan[D.n], Math.max(1, vivos.length - (vivos.length > 2 ? 1 : 0)));
+    // La Cola del Zorro: hay tantas colas como lugares para pasar, y arrancan repartidas
+    if (D.R.cola) D.clasifican = Math.min(D.clasifican, Math.max(1, vivos.length - 1));
+    D.colas = D.R.cola ? new Map([...vivos].sort(() => Math.random() - 0.5).slice(0, D.clasifican).map((j) => [j.id, 0])) : null;
     // lugares de salida al azar, los mismos para todos
     const lugares = vivos.map((_, i) => i).sort(() => Math.random() - 0.5);
     D.corren = vivos.map((j, i) => [j.id, lugares[i]]);
     D.fase = 'vuelo'; D.llegaron = []; D.cayeron = []; D.t0 = 0; D.tick = 0; D.cerro = false;
     vivos.forEach((j, i) => {
       const s = D.R.salidas[lugares[i]], d = j.datos;
-      Object.assign(d, { p: [s[0], s[1], s[2]], punto: 0, tramo: 0, metros: 0, llego: false, cayo: false, red: null, edad: 0, hay: false, lento: 0 });
+      Object.assign(d, { p: [s[0], s[1], s[2]], punto: 0, tramo: 0, metros: 0, llego: false, cayo: false, red: null, edad: 0, hay: false, lento: 0, conCola: 0 });
       if (j.bot) { d.j = crearCorredor(s[0], s[1], s[2], s[3] || 0); nuevaRonda(d.cerebro); }
     });
     for (const p of sala.personas) p.datos.listo = false;
@@ -173,6 +177,7 @@ export function crear(contexto) {
         D.tBots += SUB;
         for (const j of bots) if (j.datos.vivo && !j.datos.llego && !j.datos.cayo) moverBot(sala, j, D.tBots);
       }
+      if (D.colas) for (const id of D.colas.keys()) { const o = sala.jugadores.get(id); if (o) o.datos.conCola += TICK; }
       if (t > D.R.dura) cerrar(sala, 'tiempo');
     }
     if (ahora - D.tEstados >= 1000 / ESTADOS_HZ - 4) { D.tEstados = ahora; mandarEstados(sala, t); }
@@ -180,8 +185,9 @@ export function crear(contexto) {
   }
   function moverBot(sala, j, t) {
     const D = sala.datos, d = j.datos, q = d.j, b = d.cerebro;
+    if (D.colas) mirarColas(sala, j);
     pensar(D.M, D.R, b, q, t, SUB / (1 + Math.max(0, carga - 6) * 0.25), ent);
-    ent.lento = b.paso * (d.lento > Date.now() ? 0.5 : 1);
+    ent.lento = b.paso * (d.lento > Date.now() ? 0.5 : 1) * (D.colas?.has(j.id) ? COLA.LENTO : 1);
     mover(D.M, q, ent, t, SUB);
     for (let k = 0; k < q.ev.length; k++) {
       if (q.ev[k] === 'puerta') sala.todos({ t: 'puerta', i: q.ev[k + 1] });
@@ -196,8 +202,10 @@ export function crear(contexto) {
       if (w) empujar(q, p[0], p[1], p[2], w.vx, w.vz, w.modo); else if (e) empujar(q, p[0], p[1], p[2], -Math.sin(e.rumbo) * e.vel, -Math.cos(e.rumbo) * e.vel, e.marcas & 7);
     }
     seguir(sala, j, q.piso);
-    if (q.y < fondo(D.R, b.tramo) && D.R.tipo === 'carrera' && !d.llego) {
-      const p = D.R.puntos[d.punto];
+    if (d.cayo) return;
+    if (D.colas && b.presa && q.modo === PIE && Math.random() < 0.04 + b.hab * 0.12) { const o = sala.jugadores.get(b.presa); if (o) robar(sala, j, o, COLA.LEJOS); }
+    if (q.y < fondo(D.R, b.tramo) && (D.R.tipo === 'carrera' || D.colas) && !d.llego) {
+      const p = D.R.puntos[D.colas ? Math.floor(Math.random() * D.R.puntos.length) : d.punto];
       reaparecer(q, p.p[0] + (Math.random() * 2 - 1) * p.a * 0.7, p.p[1] + 0.4, p.p[2] - 0.6);
       b.mMax = 0; b.piensa = 0.3 + Math.random() * 0.4;
     }
@@ -206,7 +214,8 @@ export function crear(contexto) {
   function seguir(sala, j, piso) {
     const D = sala.datos, d = j.datos, R = D.R, [x, y, z] = d.p;
     if (d.llego || d.cayo || D.cerro) return;
-    if (R.tipo === 'aguante') { if (y < R.vacio) caer(sala, j); return; }
+    if (R.tipo === 'aguante') { if (y < R.vacio) if (D.colas) soltarCola(sala, j); else caer(sala, j); return; }
+    if (R.marea && y < mareaEn(R, (Date.now() - D.t0 - (d.edad || 0)) / 1000)) return caer(sala, j);
     [d.metros, d.tramo] = avance(R, x, y, z, d.tramo);
     if (!j.bot && !PRUEBAS && d.metros > 25 + (14 * (Date.now() - D.t0)) / 1000) return;   // más rápido de lo que se puede correr: no cuenta
     const sig = R.puntos[d.punto + 1];
@@ -214,6 +223,33 @@ export function crear(contexto) {
     const m = R.meta;
     // a una persona no se le piden los puntos: si se le cortó la conexión en el medio, el servidor no la vio pasar
     if ((!j.bot || d.punto >= R.puntos.length - 1) && Math.abs(x - m.p[0]) < m.d[0] / 2 && Math.abs(z - m.p[2]) < m.d[2] / 2 && y > m.p[1] - 1 && y < m.p[1] + m.d[1]) llegar(sala, j);
+  }
+  // ---------- La Cola del Zorro ----------
+  function robar(sala, j, o, lejos) {
+    const D = sala.datos, a = j.datos.p, b = o.datos.p, desde = D.colas?.get(o.id), t = Date.now() - D.t0;
+    if (D.cerro || t < 0 || desde === undefined || D.colas.has(j.id) || !a || !b) return false;
+    if (t - desde < COLA.SALVO * 1000 || Math.hypot(a[0] - b[0], a[2] - b[2]) > lejos || Math.abs(a[1] - b[1]) > 1.6) return false;
+    pasarCola(sala, o, j);
+    return true;
+  }
+  function pasarCola(sala, de, a) {
+    const D = sala.datos;
+    D.colas.delete(de.id); D.colas.set(a.id, D.t0 ? Math.max(0, Date.now() - D.t0) : 0);
+    sala.todos({ t: 'cola', de: de.id, a: a.id });
+  }
+  /** El que se cae o se va pierde la cola: se la queda el que esté más cerca sin una. */
+  function soltarCola(sala, j) {
+    const D = sala.datos;
+    if (!D.colas?.has(j.id) || D.cerro) return;
+    const lejos = (o) => Math.hypot(o.datos.p[0] - j.datos.p[0], o.datos.p[2] - j.datos.p[2]);
+    const o = sala.lista.filter((q) => q !== j && q.datos.vivo && q.datos.p && !D.colas.has(q.id)).sort((p, q) => lejos(p) - lejos(q))[0];
+    if (o) pasarCola(sala, j, o);
+  }
+  // lo que ve un bot: quién tiene cola, quién no y a quién ya se le puede sacar
+  function mirarColas(sala, j) {
+    const D = sala.datos, b = j.datos.cerebro, t = Date.now() - D.t0;
+    b.tiene = D.colas.has(j.id); b.otros ||= []; b.otros.length = 0;
+    for (const o of sala.jugadores.values()) if (o !== j && o.datos.vivo && o.datos.p) { const c = D.colas.get(o.id); b.otros.push({ id: o.id, p: o.datos.p, cola: c !== undefined, salvo: c !== undefined && t - c < COLA.SALVO * 1000 }); }
   }
   function llegar(sala, j) {
     const D = sala.datos;
@@ -241,9 +277,9 @@ export function crear(contexto) {
     const D = sala.datos;
     if (D.fase !== 'carrera' || D.cerro) return;
     const en = sala.lista.filter((j) => j.datos.vivo && !j.datos.llego && !j.datos.cayo);
-    if (D.R.tipo === 'carrera') { if (D.llegaron.length >= D.clasifican || !en.length) cerrar(sala); } else if (en.length <= D.clasifican) cerrar(sala);
+    if (D.R.tipo === 'carrera') { if (D.llegaron.length >= D.clasifican || !en.length) return cerrar(sala); } else if (en.length <= D.clasifican) return cerrar(sala);
     // no queda ninguna persona corriendo ni clasificada: no se hace esperar a nadie por los bots
-    else if (!sala.personas.some((j) => j.datos.vivo && !j.datos.cayo)) cerrar(sala);
+    if (!sala.personas.some((j) => j.datos.vivo && !j.datos.cayo)) cerrar(sala);
   }
 
   function cerrar(sala, motivo = '') {
@@ -254,6 +290,7 @@ export function crear(contexto) {
     // de mejor a peor en esta ronda
     let orden;
     if (D.R.tipo === 'carrera') orden = [...D.llegaron.map((id) => sala.jugadores.get(id)).filter(Boolean), ...vivos.filter((j) => !j.datos.llego).sort((a, b) => b.datos.metros - a.datos.metros)];
+    else if (D.colas) { const c = (j) => (D.colas.has(j.id) ? 1e9 : 0) + j.datos.conCola; orden = vivos.sort((a, b) => c(b) - c(a)); }   // primero los que tienen cola; después, los que más la tuvieron
     else orden = [...vivos.filter((j) => !j.datos.cayo).sort((a, b) => b.datos.p[1] - a.datos.p[1]), ...D.cayeron.map((id) => sala.jugadores.get(id)).filter((j) => j?.datos.vivo).reverse()];
     // en una carrera común pasa solo el que llegó; en la final siempre hay un ganador
     const final = D.n === D.plan.length - 1;

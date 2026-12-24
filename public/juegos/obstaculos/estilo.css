@@ -75,6 +75,7 @@ kbd { font: inherit; background: #fff; border: .16rem solid var(--tinta); border
 /* ---- nombres arriba de cada uno ---- */
 #nombres { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
 #nombres div { position: absolute; left: 0; top: 0; font-weight: 800; font-size: 1.15rem; color: #fff; white-space: nowrap; padding: .1em .55em; border-radius: .7em; background: rgba(27, 31, 75, .62); will-change: transform; }
+#nombres div.cola { background: #ff7a1a; }
 #nombres div.yo { background: var(--rosa); }
 #nombres div.grande { font-size: 1.3rem; }
 
@@ -106,6 +107,7 @@ body:not(.cargando) #carga { opacity: 0; visibility: hidden; }
 .hPasan { right: 2rem; top: 1.5rem; text-align: right; } .hPasan span { font-size: 1.5rem; } .hPasan b { display: block; font-weight: 400; font-size: 3.4rem; line-height: 1; }
 .hPasan i { display: block; margin-top: .6rem; height: .9rem; width: 13rem; border-radius: 1rem; border: .22rem solid var(--tinta); background: linear-gradient(90deg, var(--verde) var(--k, 0%), rgba(255, 255, 255, .55) var(--k, 0%)); }
 .hPuesto { left: 2rem; bottom: 1.6rem; font-size: 5.2rem; line-height: 1; } .hPuesto small { font-size: 2.2rem; } .hPuesto.pasa { color: #8bff9d; }
+.hPuesto.cola { left: 50%; bottom: 7.2rem; transform: translateX(-50%); font-size: 2.6rem; white-space: nowrap; color: #ffc29a; }
 #avisos { position: absolute; right: 2rem; top: 10.5rem; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; align-items: flex-end; gap: .4rem; }
 #avisos li { background: rgba(27, 31, 75, .72); border-radius: .8rem; padding: .3em .8em; font-weight: 700; font-size: 1.2rem; animation: entra .25s; }
 #avisos li.bien { background: rgba(23, 128, 61, .88); } #avisos li.mal { background: rgba(190, 24, 60, .88); }
@@ -115,6 +117,10 @@ body:not(.cargando) #carga { opacity: 0; visibility: hidden; }
 #centro.salta { animation: salta .32s cubic-bezier(.2, 1.6, .4, 1); }
 #centro.bien { color: #8bff9d; } #centro.mal { color: #ff9db0; } #centro.oro { color: var(--amarillo); }
 @keyframes salta { from { transform: scale(.3); opacity: 0; } }
+#marea { position: absolute; inset: 0; opacity: 0; transition: opacity .25s; background: linear-gradient(to top, rgba(245, 130, 20, .75), transparent 42%); }
+#pedido { position: absolute; left: 50%; top: 6.4rem; transform: translateX(-50%); display: grid; justify-items: center; gap: .5rem; background: var(--papel); color: var(--tinta); border: .32rem solid var(--tinta); border-radius: 1.6rem; box-shadow: 0 .5rem 0 var(--tinta); padding: .9rem 1.6rem 1rem; }
+#pedido canvas { width: 8.4rem; height: 8.4rem; display: block; border-radius: 1rem; } #pedido b { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 1.9rem; white-space: nowrap; } #pedido span:empty { display: none; }
+#pedido i { display: block; width: 100%; min-width: 15rem; height: .9rem; border: .2rem solid var(--tinta); border-radius: 1rem; background: #fff; overflow: hidden; } #pedido u { display: block; height: 100%; background: var(--celeste); transform-origin: left; } #pedido.busca u { background: var(--rosa); } #pedido.busca { animation: salta .32s cubic-bezier(.2, 1.6, .4, 1); }
 #espectar { position: absolute; left: 50%; bottom: 1.8rem; transform: translateX(-50%); display: flex; gap: 1rem; align-items: center; background: rgba(27, 31, 75, .82); padding: .7rem 1rem; border-radius: 1.4rem; pointer-events: auto; text-align: center; }
 #espectar div { min-width: 13rem; } #espectar span { display: block; font-size: 1rem; } #espectar b { font-size: 1.5rem; }
 #espectar button:not(.boton) { background: var(--amarillo); color: var(--tinta); border-radius: .8rem; width: 3.4rem; height: 3.4rem; font-size: 1.5rem; }
