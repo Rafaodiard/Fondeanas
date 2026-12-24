@@ -483,7 +483,7 @@ function resetPlayer(p, room) {
   p.mats = { madera: MATS_INICIALES, piedra: MATS_INICIALES, metal: MATS_INICIALES };
   if (ARMAS_INICIALES && !p.bot) {
     p.slots = Object.keys(WEAPONS).slice(ARMAS_INICIALES - 1, ARMAS_INICIALES - 1 + SLOTS).map((w) => ({ kind: 'weapon', w, rarity: WEAPONS[w].rarities.at(-1), mag: WEAPONS[w].mag }));
-    for (const c of ['granada', 'impulso', 'trampa', 'trampolin']) if (p.slots.length < SLOTS) p.slots.push({ kind: 'consumable', c, count: CONSUMABLES[c].stack });
+    for (const c of ['granada', 'impulso', 'trampa', 'trampolin', 'fogata']) if (p.slots.length < SLOTS) p.slots.push({ kind: 'consumable', c, count: CONSUMABLES[c].stack });
     while (p.slots.length < SLOTS) p.slots.push(null);
     for (const a of Object.keys(AMMO)) p.ammo[a] = Math.min(200, AMMO[a].max);
   }

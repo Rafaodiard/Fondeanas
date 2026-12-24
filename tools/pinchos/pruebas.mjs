@@ -2,7 +2,7 @@
 //   node tools/pinchos/pruebas.mjs
 import { World } from '../../public/js/world.js';
 import { GRID, structKey } from '../../public/js/items.js';
-import { TRAMPA, enZona, objetivoTrampa, puedeLlevar } from '../../public/js/pinchos.js';
+import { FOGATA, TRAMPA, enZona, objetivoTrampa, puedeLlevar } from '../../public/js/pinchos.js';
 import { levantar, partida, espera } from '../util_servidor.mjs';
 
 let mal = 0;
@@ -90,5 +90,26 @@ const srv = await levantar({ SF_MATS: '500', SF_JUGADORES_MAPA: '30', SF_ARMAS: 
   ok(srv.vivo && !a.cerrado, 'los mensajes raros no rompen nada');
 }
 srv.cerrar();
+{ // fogata
+  const S = await levantar({ SF_JUGADORES_MAPA: '30', SF_ARMAS: '10' });
+  const L = [[62, 2], [2, 202], [202, 102], [-150, 62], [250, 2], [-250, -102]].map(([x, z]) => [Math.floor(x / 4) * 4 + 2, Math.floor(z / 4) * 4 + 2]).find(([x, z]) => !w.nearSolid(x, z, 10) && w.terrainHeight(x, z) > 2);
+  const i = Math.floor(L[0] / GRID), j = Math.floor(L[1] / GRID), y0 = w.terrainHeight(L[0], L[1]), yp = Math.ceil(y0 * 2) / 2;
+  const [a, b, c] = await partida(S.PORT, 3, { x: L[0], y: y0, z: L[1], sep: 0 });
+  const donde = (q, x, y, z) => { q.pos = [x, y, z]; q.send({ t: 'state', p: q.pos, r: 0, s: 'ground', k: 0 }); };
+  a.send({ t: 'fall', dmg: 30 }); b.send({ t: 'fall', dmg: 1 }); c.send({ t: 'fall', dmg: 30 }); donde(c, L[0], y0, L[1] + 14); await espera(150);
+  const sl = a.inv.slots.findIndex((s) => s?.c === 'fogata');
+  let m = null;
+  for (const y of [yp, yp + 0.5, yp - 0.5]) { a.send({ t: 'trampa', slot: sl, piso: [i, j, y], cara: 1 }); m = await b.hasta((x) => x.t === 'trampa', 700); if (m) break; }
+  const t0 = Date.now(); ok(m?.tr.c === 'fogata', 'la fogata se pone');
+  await espera(5500);
+  ok(a.inv.hp >= 78 && a.inv.hp <= 82, `cura ${FOGATA.CURA} por segundo al que está al lado (70 → ${a.inv.hp})`);
+  ok(b.inv.hp === 100 && c.inv.hp === 70, 'no pasa de 100 ni cura a los de lejos');
+  const f = await b.hasta((x) => x.t === 'trampaFuera', FOGATA.DURA);
+  ok(f?.key === m.key && Math.abs(Date.now() - t0 - FOGATA.DURA) < 1500, `se apaga a los ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  a.send({ t: 'trampa', slot: a.inv.slots.findIndex((s) => s?.c === 'trampolin'), key: m.key, cara: 1 }); b.limpiar();
+  ok(!!await b.hasta((x) => x.t === 'trampa' && x.key === m.key, 1500), 'y el piso queda libre para otra cosa');
+  ok(!S.salida.includes('Error en'), 'sin errores en la consola' + (S.salida.match(/Error en[\s\S]{0,300}/)?.[0] || ''));
+  S.cerrar();
+}
 console.log(mal ? `\n${mal} cosas MAL` : '\ntodo OK');
 process.exit(mal ? 1 : 0);

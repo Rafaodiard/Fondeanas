@@ -595,6 +595,7 @@ function handle(m) {
       if (v) sfx.trampaSalta(centroPieza(v.s));
       break;
     }
+    case 'trampaFuera': { const s = world?.structs.get(m.key); trampas3d.quitar(m.key); if (s) { s.tr = null; fx.construir(centroPieza(s).setY(s.y + 0.3), '#4a4038', 2); } break; }
     case 'rebote': {
       const v = trampas3d.accionar(m.key);
       if (v && m.id !== myId) sfx.trampolin(centroPieza(v.s));

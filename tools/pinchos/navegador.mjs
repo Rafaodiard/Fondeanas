@@ -4,7 +4,7 @@ import { partida, espera } from '../animaciones/partida.mjs';
 
 let fallas = 0;
 const ok = (c, t) => { console.log(`${c ? 'ok  ' : 'MAL '} ${t}`); if (!c) fallas++; };
-const G = await partida({ env: { SF_ARMAS: '9', SF_MATS: '500', SF_JUGADORES_MAPA: '30' }, otros: 1, ancho: 1000, alto: 600, calidad: process.env.CAPTURAS ? 'media' : 'minima' });
+const G = await partida({ env: { SF_ARMAS: '10', SF_MATS: '500', SF_JUGADORES_MAPA: '30' }, otros: 1, ancho: 1000, alto: 600, calidad: process.env.CAPTURAS ? 'media' : 'minima' });
 const { page, rivales: [beto] } = G, ev = (f, a) => page.evaluate(f, a);
 const foto = async (n) => { if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/${n}.jpg`, type: 'jpeg', quality: 85, timeout: 100000 }); };
 const hasta = (f, a, ms = 25000) => page.waitForFunction(f, a, { timeout: ms, polling: 100 }).then(() => true, () => false);
@@ -60,6 +60,14 @@ try {
   ok(vuelo.sube > 30 && vuelo.max > 20 && vuelo.max < 32, `pisarlo manda ${vuelo.max.toFixed(1)} m para arriba`);
   ok(vuelo.plan > 0 && vuelo.lejos > 40, `arriba se abre el paracaídas y se llega lejos (${vuelo.lejos.toFixed(0)} m)`);
   ok(!!await recibio((x) => x.t === 'rebote' && x.key === t.key), 'los demás ven el rebote');
+  // fogata
+  await ev(() => { const g = window.__game; g.me.state = 'ground'; g.me.pos.x -= 60; g.me.pos.y = g.world.groundHeight(g.me.pos.x, g.me.pos.z, 400); g.me.vel.set(0, 0, 0); g.me.yaw = 0; g.me.pitch = -0.3; g.selectSlot(g.me.slots.findIndex((s) => s?.c === 'fogata')); });
+  ok(await hasta(() => window.__game.trampas3d.vista.visible), 'la fogata se previsualiza');
+  await clic();
+  const f = await recibio((x) => x.t === 'trampa' && x.tr.c === 'fogata');
+  ok(!!f && await hasta((k) => window.__game.trampas3d.vivas.has(k), f?.key), 'y se pone');
+  await espera(2500); await foto('fogata');
+  ok(await hasta((k) => !window.__game.trampas3d.vivas.has(k) && !window.__game.world.structs.get(k).tr, f.key, 40000), 'al apagarse desaparece');
   ok(!G.errores.length, `sin errores en la página ${G.errores.slice(0, 3).join(' | ')}`);
 } finally { await G.cerrar(); }
 console.log(fallas ? `\n${fallas} cosas MAL` : '\ntodo OK');

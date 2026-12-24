@@ -1,5 +1,5 @@
-// Trampas y trampolines en el servidor: ponerlos, quién las pisa y el daño. Reglas compartidas: public/js/pinchos.js.
-import { ALCANCE_TRAMPA, TRAMPA, TRAMPOLIN, distPieza, enZona, puedeLlevar } from '../public/js/pinchos.js';
+// Trampas, trampolines y fogatas en el servidor: ponerlos, quién las pisa, el daño y lo que curan. Reglas compartidas: public/js/pinchos.js.
+import { ALCANCE_TRAMPA, FOGATA, TRAMPA, TRAMPOLIN, distPieza, enZona, puedeLlevar } from '../public/js/pinchos.js';
 import { motivoNoEncaja, normalizar } from '../public/js/construccion.js';
 import { CONSUMABLES, GRID, SLOTS, structKey } from '../public/js/items.js';
 import { gastar, indice } from './validar.js';
@@ -23,17 +23,30 @@ export function colocar(room, p, msg, now, ctx) {
   if (!s || !puedeLlevar(s, c, cara) || distPieza(s, pies(p)) > ALCANCE_TRAMPA + 2) return false;
   if (--it.count <= 0) p.slots[slot] = null;
   s.tr = { c, cara, own: p.id };
-  s.trListo = now + TRAMPA.ARMA; s.trSale = 0;
+  s.trListo = now + (c === 'fogata' ? FOGATA.CADA : TRAMPA.ARMA); s.trSale = 0; s.trFin = now + FOGATA.DURA + 100;
   room.trampas.add(s);
   ctx.broadcast(room, { t: 'trampa', key: s.key, tr: s.tr });
   ctx.inventario(p);
   return true;
 }
 
+// La fogata cura de a poco a todos los que estén al lado (también a los rivales) y se apaga: la pieza queda libre.
+function calentar(room, s, now, ctx) {
+  if (now >= s.trFin) { s.tr = null; room.trampas.delete(s); ctx.broadcast(room, { t: 'trampaFuera', key: s.key }); return; }
+  if (now < s.trListo) return;
+  s.trListo += FOGATA.CADA;
+  for (const p of room.players.values()) {
+    if (!p.alive || p.caido || p.state !== 'ground' || p.hp >= 100 || !enZona(s, pies(p))) continue;
+    p.hp = Math.min(100, p.hp + FOGATA.CURA);
+    ctx.inventario(p);
+  }
+}
+
 /** ctx: { broadcast, aliado(room, a, b), danar(room, quien, dmg, de, causa) } */
 export function avanzar(room, now, ctx) {
   for (const s of room.trampas) {
     if (room.world.structs.get(s.key) !== s) { room.trampas.delete(s); continue; }
+    if (s.tr.c === 'fogata') { calentar(room, s, now, ctx); continue; }
     if (s.tr.c !== 'trampa' || now < s.trListo) continue;
     const de = room.players.get(s.tr.own) || null;
     const puede = (p) => p.alive && p.state === 'ground' && p.id !== s.tr.own && !(de && ctx.aliado(room, de, p)) && enZona(s, pies(p));

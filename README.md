@@ -117,7 +117,7 @@ Cada vez que se mergea algo a `main`, Render lo sube solo (`autoDeployTrigger: c
 | `SF_JUGADORES_MAPA` | Fija para cuántos jugadores es el mapa (ver [el mapa según los jugadores](#mecánicas)), para probar. Sin la variable se cuentan las personas y los bots de la partida. | sin poner |
 | `SF_PRUEBAS` | `1` deja mover a un jugador de golpe a cualquier lado (lo usan las pruebas y las capturas). Sin la variable el servidor revisa cada movimiento (`servidor/trampas.js`). | sin poner |
 | `SF_CONEXIONES` | Conexiones de juego abiertas a la vez desde una misma dirección de internet (120 si no está; toda una escuela suele salir por la misma). | sin poner |
-| `SF_ARMAS` | `1` arranca cada partida con 5 armas y munición, para probar (otro número: empieza por esa arma de `items.js`; `7` trae las nuevas y las granadas; `9`, también las trampas y trampolines). | sin poner |
+| `SF_ARMAS` | `1` arranca cada partida con 5 armas y munición, para probar (otro número: empieza por esa arma de `items.js`; `7` trae las nuevas y las granadas; `9`, también las trampas y trampolines; `10`, granadas, trampas, trampolines y fogatas sin armas). | sin poner |
 | `SF_TORMENTA` | Multiplica los tiempos de la tormenta, para probar el final sin esperar (`0.1` = diez veces más rápido). | sin poner |
 | `CDN` | `0` hace que los modelos y sonidos salgan siempre de este servidor y no de jsDelivr. | sin poner |
 | `SF_CDN` | Dirección de otra copia de `public/` para bajar los modelos y sonidos (afuera de Render, que ya la arma sola). | sin poner |
@@ -378,9 +378,9 @@ Para recorrer la isla sin jugar, con el servidor levantado abrí http://localhos
 
   ![Una puerta recién abierta](docs/puertas.jpg)
 
-- **Trampas y trampolines.** Salen en los cofres y en el piso, y se ponen con el clic en una construcción; mirando al suelo ponen también su piso, sin gastar material. La trampa de pinchos va en pisos, paredes y techos planos: cuando un rival se acerca suena, y un tercio de segundo después salen los pinchos y hacen 150 de daño. El trampolín manda a cualquiera unos 27 metros para arriba y en lo más alto se abre el paracaídas. Se rompen con la pieza donde están. Pruebas: `node tools/pinchos/pruebas.mjs` y `node tools/pinchos/navegador.mjs`.
+- **Trampas, trampolines y fogatas.** Salen en los cofres y en el piso, y se ponen con el clic en una construcción; mirando al suelo ponen también su piso, sin gastar material. La trampa de pinchos va en pisos, paredes y techos planos: cuando un rival se acerca suena, y un tercio de segundo después salen los pinchos y hacen 150 de daño. El trampolín manda a cualquiera unos 27 metros para arriba y en lo más alto se abre el paracaídas. La fogata va en un piso y cura 2 de vida por segundo, durante 25 segundos, a todos los que estén al lado. Se rompen con la pieza donde están. Pruebas: `node tools/pinchos/pruebas.mjs` y `node tools/pinchos/navegador.mjs`.
 
-  ![Trampas de pinchos en un piso y una pared, y un trampolín](docs/trampas.jpg)
+  ![Trampas de pinchos en un piso y una pared, un trampolín y una fogata](docs/trampas.jpg)
 
 - **Granadas.** La granada explota a los 2,6 segundos, rebota y hace hasta 100 de daño; lo que está detrás de una pared no lo recibe. La de impulso explota al tocar algo y manda a volar a todos los que están cerca (también al que la tiró), sin daño por la caída que viene después. Con el botón apretado se ve el arco de por dónde va a ir; al soltar se tira y con el otro botón te arrepentís.
 
