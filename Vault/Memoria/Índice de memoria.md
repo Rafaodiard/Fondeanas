@@ -41,6 +41,7 @@ Memoria secundaria del proyecto: decisiones, reglas y hechos que dijo Rafael. Un
 - [[Mapa según la cantidad de jugadores]]: el pedido de que el mapa sea más grande o más chico según cuántos juegan, y lo que se decidió (2026-12-23: la isla es físicamente más chica, con costa y mar; antes, zona de juego con la tormenta, no escalar la isla, solo = isla entera).
 - [[Lobby con estilo]]: el pedido de mejorar cómo se ve el lobby y lo que se decidió (fuente Anton guardada en el repo, personajes de la sala en 3D, sin efectos caros).
 - [[Página de juegos (pedido)]]: el pedido de que la página principal sea una lista de juegos y el juego quede en su propia ruta, y lo que se decidió (2026-12-02).
+- [[Carreras de karts (pedido)]]: el pedido de un juego de karts aparte y lo que se decidió (2026-12-23).
 - [[Carrera de obstáculos (pedido)]]: el pedido de un juego de carreras de obstáculos aparte del de karts, y lo que se decidió (2026-12-23).
 - [[Cuenta única (pedido)]]: el pedido del mismo usuario, amigos y pavos en todos los juegos, y lo que se decidió (premios, tope diario, amigos con aceptación; 2026-12-23).
 - [[Tienda pirata (pedido)]]: el pedido del acceso a la tienda pirata (1 en 500, tienda gratis 14 días) y lo que se decidió (por cofre, solo con cuenta, qué entra en "gratis").

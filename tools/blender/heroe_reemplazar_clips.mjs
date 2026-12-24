@@ -11,6 +11,8 @@
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
+import { PropertyType } from '@gltf-transform/core';
+import { dedup } from '@gltf-transform/functions';
 
 const [base, nuevo, salida, ...lista] = process.argv.slice(2);
 if (!salida) {
@@ -53,5 +55,6 @@ for (const anB of B.getRoot().listAnimations()) {
 }
 for (const n of nombres) if (!(n in cambio)) console.log('no está en', nuevo + ':', n);
 for (const acc of rootA.listAccessors()) if (!acc.listParents().some((p) => p !== rootA)) acc.dispose();
+await A.transform(dedup({ propertyTypes: [PropertyType.ACCESSOR] }));        // las claves de tiempo repetidas se comparten: 300 KB menos de JSON
 await io.write(salida, A);
 console.log('cambio máximo por clip:', JSON.stringify(cambio));

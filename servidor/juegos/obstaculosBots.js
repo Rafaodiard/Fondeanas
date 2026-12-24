@@ -1,6 +1,7 @@
 // Los bots de Gran Tropezón. No tienen reglas por obstáculo: cada tanto prueban en su cabeza qué pasaría en el próximo
 // segundo si siguen derecho, esquivan, frenan o saltan (con la misma física que las personas, public/juegos/obstaculos/js/
-// fisica.js) y eligen lo que más avanza sin caerse. La habilidad (0 a 1) les cambia los reflejos y cuánto se equivocan.
+// fisica.js) y eligen lo que más avanza sin caerse. La habilidad (0 a 1) les cambia los reflejos,
+// cuánto se equivocan y un poco la velocidad (paso).
 import { mover, crearCorredor, pisoDebajo, PIE, GOLPEADO, APLASTADO } from '../../public/juegos/obstaculos/js/fisica.js';
 import { avance, fondo } from '../../public/juegos/obstaculos/js/recorridos.js';
 
@@ -12,8 +13,8 @@ export const DIFICULTADES = Object.keys(NIVEL);
 const prueba = crearCorredor(), ent = { x: 0, z: 0, salta: false, zambulle: false, aprieta: true, lento: 1 };
 
 export function crearCerebro(dificultad = 'normal') {
-  const [a, b] = NIVEL[dificultad] || NIVEL.normal;
-  return { hab: a + Math.random() * (b - a), carril: Math.random() * 1.7 - 0.85, tramo: 0, metros: 0, dx: 0, dz: -1, salta: 0, piensa: 0, sale: 0.05 + Math.random() * 0.5, puerta: null, filaDe: -1, trabado: 0, mMax: 0 };
+  const [a, b] = NIVEL[dificultad] || NIVEL.normal, hab = a + Math.random() * (b - a);
+  return { hab, paso: 0.84 + 0.16 * hab, carril: Math.random() * 1.7 - 0.85, tramo: 0, metros: 0, dx: 0, dz: -1, salta: 0, piensa: 0, sale: 0.05 + Math.random() * 0.5, puerta: null, filaDe: -1, trabado: 0, mMax: 0 };
 }
 /** Volver a empezar una ronda con la misma habilidad. */
 export function nuevaRonda(b) { Object.assign(b, { tramo: 0, metros: 0, piensa: 0, salta: 0, puerta: null, filaDe: -1, trabado: 0, mMax: 0, dx: 0, dz: 0, sale: 0.05 + Math.random() * (0.9 - b.hab * 0.6), carril: Math.random() * 1.7 - 0.85 }); }
@@ -30,7 +31,7 @@ function probar(M, R, b, j, t, dx, dz, cuando) {
   let s = 0, salto = false;
   const cae = R.tipo === 'aguante' ? j.y - 3.5 : fondo(R, b.tramo) + 4.2;
   for (let k = 0; k * PASO < HORIZONTE; k++) {
-    ent.x = dx; ent.z = dz; ent.zambulle = false; ent.aprieta = true;
+    ent.x = dx; ent.z = dz; ent.zambulle = false; ent.aprieta = true; ent.lento = b.paso;
     ent.salta = cuando >= 0 && !salto && k * PASO >= cuando;
     if (ent.salta) salto = true;
     mover(M, p, ent, t + k * PASO, PASO);
