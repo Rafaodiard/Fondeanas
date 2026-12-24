@@ -43,13 +43,14 @@ El segundo juego de la portada, en `/juegos/obstaculos/`. Hasta 24 corredores la
 
 - **Rondas:** 2, 3 o 4 según cuántos arrancan (con 24 pasan 15, 10, 6 y gana 1). Antes de cada una la cámara muestra el recorrido; después, los que quedan afuera caen por una trampa, y al final hay podio.
 - **Ocho recorridos.** Carreras: *Valle de los Molinos*, *La Puerta Equivocada*, *La Pochoclera*, *Cuesta de las Bochas*, *Noche de Neón* y la final *La Cumbre*, donde gana el primero que toca el pochoclo de oro. De aguantar: *La Calesita* y *La Merienda* (galletitas que se rompen al pisarlas), que también puede ser final. Cambian un poco en cada partida.
-- **Controles:** WASD o flechas para correr, Espacio salta, Shift, F o clic se zambulle, E o clic derecho agarra a otro, 1 a 8 gestos, Enter chat. También anda con joystick y en el celular.
+- **Controles:** WASD o flechas para correr, Espacio salta, Shift, F o clic se zambulle, E o clic derecho agarra a otro, 1 a 8 gestos, Enter chat. También anda con joystick y en el celular, parado o acostado.
+- **Bots:** Fácil, Normal o Difícil cambia cuánto piensan cada paso y cuánto corren: los menos hábiles van hasta un 16 % más lento.
 - **Calidad:** se elige sola según la compu (Mínima, Muy baja, Baja, Media o Alta) y baja o sube según los cuadros por segundo. Se puede fijar en Opciones.
 - **Cómo funciona:** los obstáculos no viajan por la red: se calculan con la hora de la ronda, así que todos los ven en el mismo lugar. Cada persona mueve a su corredor y el servidor decide quién llegó, quién cayó y quién pasa. Cada persona baja 1,3 KB/s con 8 corredores (medido) y unos 4 con 24 (calculado).
 - **Código:** `public/juegos/obstaculos/js/` (`fisica.js`, `recorridos.js` y `reglas.js` también los usa el servidor), `servidor/juegos/obstaculos.js` y `obstaculosBots.js`. Los modelos (`tropezon.glb`) salen de `tools/blender/tropezon.py`.
 
 ```bash
-node tools/obstaculos/bots.mjs        # corren bots solos por cada recorrido: se puede terminar y cuánto tardan
+node tools/obstaculos/bots.mjs        # corren bots solos por cada recorrido: se puede terminar y cuánto tardan (acepta recorrido, semillas, bots y dificultad)
 node tools/obstaculos/servidor.mjs    # una partida entera contra el servidor de verdad (~1 min)
 node tools/obstaculos/navegador.mjs   # dos personas en el navegador, de la sala al podio (~1 min; CAPTURAS=carpeta)
 node tools/obstaculos/captura.mjs     # rehace la imagen de la portada
@@ -179,7 +180,7 @@ Se entra una sola vez, en la portada o en cualquier juego, y el usuario, los pav
 
 - **Amigos:** se agregan por nombre de usuario y el otro tiene que aceptar. En el panel *Amigos* se ve quién está conectado y en qué juego; **Unirme** entra a su sala e **Invitar** le manda un cartel.
 - **Pavos en los demás juegos:** 20 por jugar, 12 por cada persona que queda atrás y 2 por cada bot (hasta 10 de cada uno), y 100 por ganar (25 si eran solo bots). Hay un tope de 1.500 por día entre todos esos juegos. Se cambia en `PREMIOS_JUEGO`, en `public/js/tienda.js`.
-- **Código:** `public/cuenta/` (sesión, botón y panel) y `servidor/amigos.js`. Pruebas: `node tools/cuentas/amigos.mjs`, `node tools/cuentas/navegador.mjs` y `node tools/cuentas/juegos.mjs` (con dos cuentas en Gran Tropezón).
+- **Código:** `public/cuenta/` (sesión, botón y panel) y `servidor/amigos.js`. Pruebas: `node tools/cuentas/amigos.mjs`, `node tools/cuentas/navegador.mjs` y `node tools/cuentas/juegos.mjs` (con dos cuentas en Gran Tropezón y en Kartazo).
 
 ## Cuentas, tienda y skins
 
