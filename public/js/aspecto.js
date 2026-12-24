@@ -38,9 +38,9 @@ function huesoDe(nombre) {
 }
 const nodoAcc = (nombre) => ASSETS.accesorios?.getObjectByName(nombre) || ASSETS.skins?.getObjectByName(nombre);
 // sombreros que esconden las antiparras de la frente
-const SOMBREROS = new Set(['gorra', 'piluso', 'gorro_lana', 'casco_bombero', 'sombrero_vaquero', 'casco_vikingo', 'gorro_chef', 'galera', 'corona', 'mohicano', 'capucha', 'casco_buzo', 'casco_espacial', 'yelmo']);
+const SOMBREROS = new Set(['gorra', 'gorro_lana', 'casco_bombero', 'sombrero_vaquero', 'casco_vikingo', 'gorro_chef', 'galera', 'corona', 'mohicano', 'capucha', 'casco_buzo', 'casco_espacial', 'yelmo']);
 // Un sombrero aplasta el peinado: por encima de esta altura (metros desde la suela, en reposo) el pelo no se dibuja.
-const ALTO_PELO = { gorra: 1.835, piluso: 1.85, gorro_lana: 1.83, casco_bombero: 1.85, sombrero_vaquero: 1.85, casco_vikingo: 1.84, gorro_chef: 1.82, galera: 1.852, corona: 1.93, capucha: 0, casco_buzo: 0, casco_espacial: 0, yelmo: 0 };
+const ALTO_PELO = { gorra: 1.835, gorro_lana: 1.83, casco_bombero: 1.85, sombrero_vaquero: 1.85, casco_vikingo: 1.84, gorro_chef: 1.82, galera: 1.852, corona: 1.93, capucha: 0, casco_buzo: 0, casco_espacial: 0, yelmo: 0 };
 // alturas en el espacio de la malla del héroe (Y arriba, el héroe mira a +Z): debajo de esto queda el cuello que asoma por
 // una cabeza entera (cab_*)
 const CORTE_CABEZA = 1.615;

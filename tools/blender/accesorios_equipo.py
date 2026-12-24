@@ -98,7 +98,7 @@ def _arnes(c):
     for s in (1, -1):
         q, C, N = correa(c, 'A', [(s * 0.075, -0.2, 1.205), (s * 0.085, -0.2, 1.33), (s * 0.095, -0.12, 1.47), (s * 0.090, 0.0, 1.56), (s * 0.075, 0.12, 1.49), (s * 0.028, 0.2, 1.38), (0, 0.2, 1.33)], 0.044, 0.008, 16); out.append(q.pintar(lambda V: 0.80 + 0.2 * suave(1.2, 1.4, V[:, 2])))
         out.append(puntadas('B', C[1:8] + N[1:8] * 0.0083, N[1:8], 0.012, 0.016, 0.0030)); b = pegar(c, s * 0.0815, 1.27, aire=0.012); out += hebilla('Metal', b, 0.058, 0.040, 0.006) + [caja('Metal', (0.005, 0.032, 0.005), 0.0015, (0, 0, 0.0055), sin=('-z',)).tr(b)]
-    q, C, N = correa(c, 'A', [(math.cos(a) * 0.3, math.sin(a) * 0.3, 1.205) for a in np.radians(np.arange(0, 360, 45))], 0.044, 0.007, 22, cerrado=True, centro=(0, 0, 1.205)); out.append(q.pintar(0.85))
+    q, C, N = cinto(c, 'A', 1.205, 0.044, 0.008, 20, 0.005); out.append(q.pintar(0.85))
     b = pegar(c, 0, 1.335, 1, 0.010); out.append(cilindro('Metal', 0.028, 0.008, 9, 0.003, tapa0=False).tr(b)); out += hebilla('Metal', pegar(c, 0, 1.205, aire=0.012), 0.060, 0.054, 0.007)
     return out
 
