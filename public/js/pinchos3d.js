@@ -1,4 +1,4 @@
-// Dibujo de las trampas de pinchos y los trampolines (pinchos.js), solo en el cliente. Modelos hechos por código: dos
+// Dibujo de las trampas de pinchos, los trampolines y las fogatas (pinchos.js), solo en el cliente. Modelos hechos por código: dos
 // mallas cada uno (la base quieta y lo que se mueve), las mismas en el piso, en la mano, en el loot y en la barra.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -43,6 +43,14 @@ function geometrias(c) {
       base.push(cil(0.17, 0.19, 0.05, 8, 0.12, '#14171d').translate(x, 0, z));
       mueve.push(pintar(new THREE.ConeGeometry(0.115, 0.95, 6).translate(x, -0.475, z), '#8f9baa', '#eef4fa'));
     }
+  } else if (c === 'fogata') {
+    for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2; base.push(pintar(new THREE.DodecahedronGeometry(0.24, 0).rotateY(k * 1.7).scale(1, 0.75, 1).translate(Math.cos(a) * 0.92, 0.13, Math.sin(a) * 0.92), k % 3 ? '#8a8f99' : '#6e737d')); }
+    base.push(cil(0.8, 0.86, 0.06, 12, 0.03, '#2a2320'));
+    for (let k = 0; k < 5; k++) { // leños apoyados entre sí
+      const a = k / 5 * Math.PI * 2;
+      base.push(pintar(new THREE.CylinderGeometry(0.09, 0.11, 1.15, 6).rotateZ(0.75).translate(-0.36, 0.42, 0).rotateY(a), k % 2 ? '#7a4a26' : '#8f5a30'));
+    }
+    for (const [x, z, r, h, col, punta] of [[0, 0, 0.42, 1.35, '#ff7a1e', '#ffd23f'], [0.3, 0.12, 0.26, 0.85, '#ff5a1a', '#ffb02e'], [-0.24, 0.2, 0.24, 0.75, '#ff5a1a', '#ffb02e'], [-0.04, -0.3, 0.25, 0.9, '#ff6a1c', '#ffc53a'], [0, 0, 0.2, 0.8, '#ffe98a', '#fff7d0']]) mueve.push(pintar(new THREE.ConeGeometry(r, h, 6, 3).translate(x, h / 2, z), col, punta));
   } else {
     base.push(cil(m, m * 1.04, 0.16, 24, 0.08, '#2b3654'), cil(m * 0.92, m * 0.96, 0.1, 24, 0.2, '#f3f6fb'));
     for (let k = 0; k < 4; k++) { const a = (k + 0.5) * Math.PI / 2; base.push(caja(0.5, 0.3, 0.34, Math.cos(a) * m * 0.93, 0.15, Math.sin(a) * m * 0.93, '#ff7a2f', -a)); }
@@ -53,18 +61,22 @@ function geometrias(c) {
   return (GEO[c] = { base: unir(base), mueve: unir(mueve) });
 }
 
+let FUEGO = null; // el fuego brilla parejo, sin luz de verdad (sería cara)
+const fuego = () => (FUEGO ||= new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.92 }));
+
 /** Modelo completo. afuera: cuánto salen los pinchos (0 a 1). */
 export function modeloTrampa(c, afuera = 0, mat = material()) {
-  const { base, mueve } = geometrias(c), g = new THREE.Group(), a = new THREE.Mesh(base, mat), b = new THREE.Mesh(mueve, mat);
+  const { base, mueve } = geometrias(c), g = new THREE.Group(), a = new THREE.Mesh(base, mat), b = new THREE.Mesh(mueve, c === 'fogata' && mat === MAT ? fuego() : mat);
   for (const o of [a, b]) { o.castShadow = o.receiveShadow = true; g.add(o); }
   g.userData.mueve = b;
+  if (c === 'fogata') { b.position.y = 0.12; b.castShadow = false; }
   if (c === 'trampa') b.position.y = 0.16 + 0.86 * afuera;
   return g;
 }
 /** El objeto del piso, la mano y la barra: el mismo modelo, chiquito. */
 export function objetoTrampa(c) {
   const g = new THREE.Group(), m = modeloTrampa(c, 0.45);
-  m.scale.setScalar(0.125);
+  m.scale.setScalar(c === 'fogata' ? 0.2 : 0.125);
   m.position.y = -0.04;
   g.add(m);
   return g;
@@ -107,6 +119,8 @@ export function crearTrampas3d({ scene, getWorld }) {
     s.mesh.add(m);
     if (!v) vivas.set(s.key, { s, m, t: null, puesta: performance.now() });
   }
+  /** Se apagó la fogata */
+  function quitar(key) { const v = vivas.get(key); if (v) { v.m.removeFromParent(); vivas.delete(key); } }
   const accionar = (key) => { const v = vivas.get(key); if (v) v.t = performance.now(); return v; };
 
   function update() {
@@ -123,6 +137,10 @@ export function crearTrampas3d({ scene, getWorld }) {
         const d = TRAMPA.DEMORA;
         const x = t < d ? 0.06 * Math.abs(Math.sin(t * 0.06)) : t < d + 60 ? (t - d) / 60 : t < d + 900 ? 1 : t < d + 2100 ? 1 - (t - d - 900) / 1200 : 0;
         b.position.y = 0.16 + 0.86 * x;
+      } else if (v.s.tr?.c === 'fogata') {
+        const q = (ahora + v.puesta % 1000) / 1000; // llamas que laten y giran
+        b.scale.set(1 + 0.07 * Math.sin(q * 9), 1 + 0.16 * Math.sin(q * 11) + 0.08 * Math.sin(q * 23), 1 + 0.07 * Math.cos(q * 8));
+        b.rotation.y = q * 1.3;
       } else {
         const r = t < 900 ? Math.exp(-t / 190) * Math.cos(t / 45) : 0; // se hunde y rebota
         b.position.y = -0.14 * r; b.scale.y = 1 - 0.35 * r;
@@ -131,5 +149,5 @@ export function crearTrampas3d({ scene, getWorld }) {
     }
   }
   const reiniciar = () => { vivas.clear(); vista.visible = false; };
-  return { apuntar, colgar, accionar, update, reiniciar, vivas, vista };
+  return { apuntar, colgar, quitar, accionar, update, reiniciar, vivas, vista };
 }

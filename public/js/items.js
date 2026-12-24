@@ -52,6 +52,7 @@ export const CONSUMABLES = {
   // Lo que se pone sobre una construcción (pinchos.js)
   trampa: { name: 'Trampa de pinchos', color: '#ffb21e', stack: 4, pickup: 2, pone: true },
   trampolin: { name: 'Trampolín', color: '#16c7b7', stack: 2, pickup: 1, pone: true },
+  fogata: { name: 'Fogata', color: '#ff8a3d', stack: 3, pickup: 1, pone: true },
 };
 
 export const MATERIALS = {
@@ -101,7 +102,7 @@ export function randomWeapon(chest, rand = Math.random) {
 
 export function randomConsumable(rand = Math.random) {
   const r = rand();
-  const c = r < 0.24 ? 'venda' : r < 0.43 ? 'frasco' : r < 0.58 ? 'bidon' : r < 0.7 ? 'botiquin' : r < 0.82 ? 'granada' : r < 0.89 ? 'impulso' : r < 0.96 ? 'trampa' : 'trampolin';
+  const c = r < 0.23 ? 'venda' : r < 0.42 ? 'frasco' : r < 0.57 ? 'bidon' : r < 0.68 ? 'botiquin' : r < 0.79 ? 'granada' : r < 0.86 ? 'impulso' : r < 0.92 ? 'trampa' : r < 0.96 ? 'trampolin' : 'fogata';
   return { kind: 'consumable', c, count: CONSUMABLES[c].pickup };
 }
 
