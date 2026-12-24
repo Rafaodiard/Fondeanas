@@ -3,8 +3,10 @@
 import * as THREE from 'three';
 import { GRID, MATERIALS } from './items.js';
 import './planosDetalle.js'; // suma sus planos a PLANOS
+import './planosPuestos.js'; // y estos
+import { PUESTO } from './puestos.js';
 import { PLANOS, Plano, piezasDe, vecinasDe, sinApoyo } from './planos.js';
-import { PUEBLOS, RUTAS, RIO, SUELTOS, TELEFERICO, DETALLES } from './isla.js';
+import { PUEBLOS, RUTAS, RIO, SUELTOS, TELEFERICO, DETALLES, PUESTOS } from './isla.js';
 import { Solidos, STEP } from './colision.js';
 import { Puertas, puertaDePared } from './puertas.js';
 import { Puertas3d } from './puertas3d.js';
@@ -63,7 +65,7 @@ const ROT_DIR = {
 };
 const SIN_APLANAR = new Set(['jardin', 'seto', 'cerca', 'farol', 'banco', 'tacho', 'hidrante', 'buzon', 'cantero', 'cartel', 'auto', 'campo']);
 // Estructuras que no se rompen: de los postes y las torres cuelgan cables, los carteles tienen el texto aparte.
-const NO_ROMPE = new Set(['poste', 'torreTeleferico', 'cartel', 'indicador', 'malecon']);
+const NO_ROMPE = new Set(['poste', 'torreTeleferico', 'cartel', 'indicador', 'malecon', 'canjeadora', 'taller']);
 const CALLE_COLOR = { asfalto: '#4b4e54', vereda: '#cfc6b4', tierra: '#a8865a', arena: '#e2cb95', nieve: '#e9eff6' };
 
 // (x,z) local -> mundo, con rotación de a cuartos de vuelta (igual que rotation.y de Three.js).
@@ -110,6 +112,7 @@ export class World {
     this.cacti = [];
     this.signs = [];
     this.autoSpawns = []; // autos manejables estacionados en las calles {x, y, z, yaw, color}
+    this.puestos = []; // canjeadoras y bancos de mejoras {tipo, x, y, z, r, fx, fz} (puestos.js)
     this.puertas = new Puertas(); // hojas que se abren y se cierran (puertas.js)
     this.dinamicos = []; // cosas que se mueven y chocan (autos, ver autos.js): suelo y empuje
     if (!aPoco) for (const _ of this.pasos()); // eslint-disable-line no-unused-vars
@@ -290,6 +293,13 @@ export class World {
     }
     // 6) objetos propios de cada pueblo y lugares raros: al final y sin aplanar, para no mover nada de lo anterior
     for (const [name, opts, x, z, r, y] of DETALLES) { this.place(name, opts, x, z, r, y === undefined ? { pad: false } : { pad: false, y }, null); yield; }
+    for (const [name, x, z, r] of PUESTOS) {
+      const n = this.placed.length;
+      this.place(name, {}, x, z, r, { pad: false, y: this.terrainHeight(x, z) }, null);
+      if (this.placed.length === n) continue; // isla chica: ese pueblo no está
+      const [fx, fz] = rot2(0, PUESTO.frente, r);
+      this.puestos.push({ tipo: name, x, y: this.placed[n].y, z, r, fx: x + fx, fz: z + fz });
+    }
   }
 
   // Isla chica: la ruta queda solo en su tramo más largo adentro de la isla (null si queda muy corta). Donde se corta por
