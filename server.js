@@ -35,7 +35,7 @@ import * as suministros from './servidor/suministros.js';
 import * as equipos from './servidor/equipos.js';
 import { crearCdn } from './servidor/cdn.js';
 import * as reparto from './servidor/reparto.js';
-import { MODOS } from './public/js/equipos.js';
+import { MODOS, VUELTA } from './public/js/equipos.js';
 import { LEJOS_DESAFIO, PARTIDA_MINIMA } from './public/js/desafios.js';
 import { sumar as sumarDesafio } from './servidor/desafios.js';
 import { crearJuegos, juegoDe } from './servidor/juegos/indice.js';
@@ -475,7 +475,7 @@ function resetPlayer(p, room) {
   reparto.olvidar(p); p.visto = p.vistoAutos = p.mira = null;
   p.hp = 100; p.shield = 0; p.alive = true; p.kills = 0; p.killsP = 0; p.killsB = 0; p.premiada = 0; p.state = 'bus';
   p.pos = [...room.bus.from]; p.gatillo = {}; p.obra = {}; p.pico = null; p.sacaHasta = 0; p.enVuelo = new Map(); p.nTiro = 0; p.margen = null; p.hist = []; p.tTormenta = 0; p.recarga = null; p.abriendo = null; p.lastSwing = 0; p.debil = null; p.use = null; p.auto = null; p.marca = null; p.volo = 0; p.caido = null; p.levanta = null; p.claveEq = '';
-  p.danio = 0; p.tiros = 0; p.aciertos = 0; p.puesto = 0; p.tMuerte = 0; // para la tabla del final
+  p.danio = 0; p.tiros = 0; p.aciertos = 0; p.puesto = 0; p.tMuerte = 0; p.vuelve = 0; // para la tabla del final y para volver (servidor/equipos.js)
   p.slots = Array(SLOTS).fill(null);
   p.ammo = { ligera: 0, media: 0, pesada: 0, cartuchos: 0, cohetes: 0 };
   p.mats = { madera: MATS_INICIALES, piedra: MATS_INICIALES, metal: MATS_INICIALES };
@@ -485,6 +485,19 @@ function resetPlayer(p, room) {
     while (p.slots.length < SLOTS) p.slots.push(null);
     for (const a of Object.keys(AMMO)) p.ammo[a] = Math.min(200, AMMO[a].max);
   }
+}
+
+// Vuelve a la partida desde el cielo, con lo mínimo (servidor/equipos.js decide cuándo y dónde). Lo que hizo antes sigue contando.
+function reaparecer(room, p, pos, now) {
+  const { kills, killsP, killsB, premiada, danio, tiros, aciertos, nTiro } = p;
+  resetPlayer(p, room);
+  Object.assign(p, { kills, killsP, killsB, premiada, danio, tiros, aciertos, nTiro, state: 'falling', pos, shield: VUELTA.escudo });
+  margenBus(p, now);
+  if (!p.slots[0]) p.slots[0] = { kind: 'weapon', w: VUELTA.arma, rarity: WEAPONS[VUELTA.arma].rarities[0], mag: WEAPONS[VUELTA.arma].mag };
+  const bala = WEAPONS[VUELTA.arma].ammo;
+  p.ammo[bala] = Math.max(p.ammo[bala], VUELTA.balas); p.mats.madera = Math.max(p.mats.madera, VUELTA.madera);
+  broadcast(room, { t: 'reaparece', id: p.id, p: pos.map((n) => +n.toFixed(2)), players: [...room.players.values()].map(publicPlayer) });
+  send(p.ws, invMsg(p));
 }
 
 function stormAt(storm, now) {
@@ -585,15 +598,18 @@ function eliminar(room, victim, killer, cause) {
   const equipo = equipos.deEquipo(room, victim), quedan = equipo.filter((p) => p.alive);
   if (quedan.length && quedan.every((p) => p.caido)) eliminar(room, quedan[0], null, quedan[0].caido.causa);
   const sigue = equipo.filter((p) => p.alive).length;
+  if (killer && killer !== victim) equipos.acercarVuelta(room, killer, victim.tMuerte, CTX);
+  if (sigue && cause !== 'salio') equipos.anotarVuelta(room, victim, victim.tMuerte);
   if (!sigue && !victim.puesto) {
     const puesto = equipos.equiposVivos(room).size + 1;
-    for (const p of equipo) { p.puesto = puesto; premiar(room, p, false); }
+    for (const p of equipo) { p.puesto = puesto; p.vuelve = 0; premiar(room, p, false); }
     const antes = equipo.filter((p) => p !== victim && p.tMuerte < victim.tMuerte - 50).map((p) => p.id);
     if (antes.length) broadcast(room, { t: 'equipoFuera', ids: antes, puesto, total: Math.max(room.equiposInicio || 1, puesto) });
   } else if (sigue && cause === 'salio') premiar(room, victim, false); // se va: cobra ahora
   // cómo fue y cómo quedó el que lo eliminó
   const g = killer && killer !== victim && victim.ultimoGolpe?.de === killer.id ? victim.ultimoGolpe : null;
   const como = {
+    ...(victim.vuelve ? { vuelve: victim.vuelve } : {}),
     ...(sigue ? { sigue } : { puesto: victim.puesto, total: Math.max(room.equiposInicio || 1, victim.puesto) }), danio: Math.round(victim.danio), seg: segundosDe(room, victim),
     ...(killer && killer !== victim ? { dist: Math.round(dist3(killer.pos, victim.pos)), porHp: Math.ceil(killer.hp), porEscudo: Math.ceil(killer.shield) } : {}),
     ...(g?.head ? { head: true } : {}), ...(g?.rareza !== undefined ? { rareza: g.rareza } : {}),
@@ -1403,6 +1419,8 @@ const CTX = {
   inventario: (p) => send(p.ws, invMsg(p)),
   morir: (room, p) => killPlayer(room, p, null, p.caido.causa),
   construir: (...a) => construir(...a),
+  reaparecer: (...a) => reaparecer(...a),
+  zona: (room, now) => stormAt(room.storm, now),
   aliado: (...a) => equipos.esAliado(...a),
   danar(room, p, dmg, de, causa) { if (de) avisarGolpe(room, de, p, dmg); damagePlayer(room, p, dmg, de, causa); },
   planear(p) { p.volo = Date.now(); dejarPlanear(p); }, // trampolín: va más rápido que corriendo, abre el paracaídas y al caer no se lastima
@@ -1786,6 +1804,7 @@ wss.on('connection', (ws) => {
       if (vieja && vieja !== ws) vieja.terminate(); // la conexión anterior seguía a medio cerrar
       send(ws, { t: 'volviste', id: p.id, room: roomInfo(room), snap: room.world && room.phase !== 'lobby' ? matchSnapshot(room, p) : null, yo: { p: p.pos, s: p.state, vivo: p.alive } });
       if (room.phase !== 'lobby') send(ws, invMsg(p));
+      if (p.vuelve && !p.alive) send(ws, { t: 'vuelve', id: p.id, en: p.vuelve });
       broadcast(room, { t: 'ausente', id: p.id, si: false }, p.id);
       return;
     }

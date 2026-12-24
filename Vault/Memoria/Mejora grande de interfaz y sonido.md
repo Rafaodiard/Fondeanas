@@ -67,3 +67,9 @@ Esta nota es la parte de interfaz y sonido.
 - Se oye por dónde viene el auto de otro, y el paso de un rival cercano baja un momento la música y el ambiente.
 - Las eliminaciones seguidas suben de tono. Se oye cuando se está por acabar el cargador.
 - Nadie escuchó todavía estos sonidos: están afinados midiendo.
+
+**2026-12-23 · Claude (segunda pasada: final de la partida y sala)**
+
+- La pantalla final muestra los pavos ganados, de dónde salieron y la barra de nivel. Antes era un cartel suelto que se iba solo.
+- En la sala, "Copiar enlace" e "Invitar amigos" van uno al lado del otro para que entren más jugadores en la lista.
+- Las clases que empiezan con `pr-` son de la tienda pirata (`pirata.css`): lo ganado usa `gan-`.

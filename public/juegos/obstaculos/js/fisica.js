@@ -12,7 +12,7 @@
 export const MOV = {
   VEL: 7.6, ACEL: 62, FRENO: 48, ACEL_AIRE: 24, FRENO_AIRE: 7,
   G: 26, CAIDA_MAX: 34, SALTO: 9.7, CORTE: 0.5,          // CORTE: al soltar la tecla subiendo, el salto se acorta
-  COYOTE: 0.1, MEMORIA: 0.13,                              // s: saltar apenas después del borde / apenas antes de tocar
+  COYOTE: 0.1, MEMORIA: 0.13, ZAMB_MEMORIA: 0.22,        // s: saltar apenas después del borde / apenas antes de tocar; zambullirse apretado mientras se levanta
   RADIO: 0.42, ALTO: 1.7,
   ZAMB_VEL: 10.2, ZAMB_VY: 4.4, ZAMB_MIN: 0.5, ZAMB_ROCE: 15, ZAMB_ESPERA: 0.35,
   GOLPE_MIN: 0.65, GOLPE_MAX: 2.4, LEVANTA: 0.38, INMUNE: 0.55,
@@ -211,13 +211,13 @@ function anotar(M, c, s) {
 export const PIE = 0, ZAMBULLIDA = 1, GOLPEADO = 2, LEVANTA = 3, APLASTADO = 4;
 export function crearCorredor(x = 0, y = 0, z = 0, rumbo = 0) {
   return {
-    x, y, z, vx: 0, vy: 0, vz: 0, rumbo, modo: PIE, tModo: 0, piso: false, suelo: -1, sueloIdx: -1, tAire: 0, tSalto: 9, subiendo: false,
+    x, y, z, vx: 0, vy: 0, vz: 0, rumbo, modo: PIE, tModo: 0, piso: false, suelo: -1, sueloIdx: -1, tAire: 0, tSalto: 9, tZamb: 9, subiendo: false,
     inmune: 0, espera: 0, freno: 1, hielo: false, miel: false, ev: [], giraX: 0, giraZ: 1,
     svx: 0, svy: 0, svz: 0, cx: 0, cz: 0,
   };
 }
 export function reaparecer(j, x, y, z, rumbo = 0) {
-  Object.assign(j, { x, y, z, vx: 0, vy: 0, vz: 0, rumbo, modo: PIE, tModo: 0, piso: false, suelo: -1, tAire: 0, tSalto: 9, subiendo: false, inmune: 1, espera: 0 });
+  Object.assign(j, { x, y, z, vx: 0, vy: 0, vz: 0, rumbo, modo: PIE, tModo: 0, piso: false, suelo: -1, tAire: 0, tSalto: 9, tZamb: 9, subiendo: false, inmune: 1, espera: 0 });
 }
 export function golpear(j, vx, vy, vz) {
   j.modo = GOLPEADO; j.tModo = 0; j.piso = false; j.subiendo = false;
@@ -299,6 +299,7 @@ export function mover(M, j, ent, t, dt) {
   if (j.inmune > 0) j.inmune -= dt;
   if (j.espera > 0) j.espera -= dt;
   j.tSalto = ent.salta ? 0 : j.tSalto + dt;
+  j.tZamb = ent.zambulle ? 0 : j.tZamb + dt;
   j.tAire = j.piso ? 0 : j.tAire + dt;
 
   // cambios de modo
@@ -348,10 +349,10 @@ export function mover(M, j, ent, t, dt) {
     j.ev.push('salto');
   }
   if (j.subiendo && j.vy > 0 && ent.aprieta === false) { j.vy *= MOV.CORTE; j.subiendo = false; }
-  if (ent.zambulle && j.modo === PIE && j.espera <= 0) {
+  if (j.tZamb < MOV.ZAMB_MEMORIA && j.modo === PIE && j.espera <= 0) {
     const sx = -Math.sin(j.rumbo), sz = -Math.cos(j.rumbo);
     const dx = largo > 0.2 ? ent.x * k : sx, dz = largo > 0.2 ? ent.z * k : sz, h = Math.hypot(dx, dz) || 1;
-    j.modo = ZAMBULLIDA; j.tModo = 0;
+    j.modo = ZAMBULLIDA; j.tModo = 0; j.tZamb = 9;
     j.vx = (dx / h) * MOV.ZAMB_VEL * lento + (j.piso ? j.svx : j.cx); j.vz = (dz / h) * MOV.ZAMB_VEL * lento + (j.piso ? j.svz : j.cz);
     if (j.piso) { j.cx = j.svx; j.cz = j.svz; }
     j.vy = Math.max(j.vy, 0) * 0.35 + MOV.ZAMB_VY;

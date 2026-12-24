@@ -21,7 +21,7 @@ Para jugar solo contra bots, tocá el botón grande **Jugar**: crea una sala con
 
 ## Portada de juegos
 
-La página principal (`/`) es una lista de juegos: arriba el juego destacado grande con su botón **Jugar**, abajo *Todos los juegos* con una tarjeta por juego y al final *Más juegos en camino*. Hoy están Fortnine (`/salto-final`) y [Gran Tropezón](#gran-tropezón-carrera-de-obstáculos) (`/juegos/obstaculos/`); desde el menú de cada uno, **← Juegos** vuelve a la portada.
+La página principal (`/`) es una lista de juegos: arriba el juego destacado grande con su botón **Jugar**, abajo *Todos los juegos* con una tarjeta por juego y al final *Más juegos en camino*. Hoy están Fortnine (`/salto-final`), [Gran Tropezón](#gran-tropezón-carrera-de-obstáculos) (`/juegos/obstaculos/`) y [Kartazo](#kartazo-carreras-de-karts) (`/juegos/karts/`); desde el menú de cada uno, **← Juegos** vuelve a la portada.
 
 ![Portada con la lista de juegos](docs/portada.jpg)
 
@@ -43,19 +43,42 @@ El segundo juego de la portada, en `/juegos/obstaculos/`. Hasta 24 corredores la
 
 - **Rondas:** 2, 3 o 4 según cuántos arrancan (con 24 pasan 15, 10, 6 y gana 1). Antes de cada una la cámara muestra el recorrido; después, los que quedan afuera caen por una trampa, y al final hay podio.
 - **Ocho recorridos.** Carreras: *Valle de los Molinos*, *La Puerta Equivocada*, *La Pochoclera*, *Cuesta de las Bochas*, *Noche de Neón* y la final *La Cumbre*, donde gana el primero que toca el pochoclo de oro. De aguantar: *La Calesita* y *La Merienda* (galletitas que se rompen al pisarlas), que también puede ser final. Cambian un poco en cada partida.
-- **Controles:** WASD o flechas para correr, Espacio salta, Shift, F o clic se zambulle, E o clic derecho agarra a otro, 1 a 8 gestos, Enter chat. También anda con joystick y en el celular.
+- **Controles:** WASD o flechas para correr, Espacio salta, Shift, F o clic se zambulle, E o clic derecho agarra a otro, 1 a 8 gestos, Enter chat. También anda con joystick y en el celular, parado o acostado.
+- **Bots:** Fácil, Normal o Difícil cambia cuánto piensan cada paso y cuánto corren: los menos hábiles van hasta un 16 % más lento.
 - **Calidad:** se elige sola según la compu (Mínima, Muy baja, Baja, Media o Alta) y baja o sube según los cuadros por segundo. Se puede fijar en Opciones.
 - **Cómo funciona:** los obstáculos no viajan por la red: se calculan con la hora de la ronda, así que todos los ven en el mismo lugar. Cada persona mueve a su corredor y el servidor decide quién llegó, quién cayó y quién pasa. Cada persona baja 1,3 KB/s con 8 corredores (medido) y unos 4 con 24 (calculado).
 - **Código:** `public/juegos/obstaculos/js/` (`fisica.js`, `recorridos.js` y `reglas.js` también los usa el servidor), `servidor/juegos/obstaculos.js` y `obstaculosBots.js`. Los modelos (`tropezon.glb`) salen de `tools/blender/tropezon.py`.
 
 ```bash
-node tools/obstaculos/bots.mjs        # corren bots solos por cada recorrido: se puede terminar y cuánto tardan
+node tools/obstaculos/bots.mjs        # corren bots solos por cada recorrido: se puede terminar y cuánto tardan (acepta recorrido, semillas, bots y dificultad)
 node tools/obstaculos/servidor.mjs    # una partida entera contra el servidor de verdad (~1 min)
 node tools/obstaculos/navegador.mjs   # dos personas en el navegador, de la sala al podio (~1 min; CAPTURAS=carpeta)
 node tools/obstaculos/captura.mjs     # rehace la imagen de la portada
 ```
 
 Para probar: `SF_TROPEZON=molinos,merienda` fija los recorridos, `SF_TROPEZON_RAPIDO=0.1` acorta las esperas y `SF_TROPEZON_AGUANTE=20` pone un tope de segundos a las rondas de aguantar.
+
+## Kartazo (carreras de karts)
+
+El juego de karts de la portada, en `/juegos/karts/`. Hasta 12 corredores entre personas y rivales de la compu. Se puede correr con cualquiera (**Correr ya**), con amigos por código (**Crear sala**) o **Contra la compu**, y usa la misma cuenta, los mismos amigos y los mismos pavos que los demás juegos.
+
+![Kartazo: las cuatro pistas](docs/karts.jpg)
+
+- **Cuatro pistas:** Costanera, Quebrada, Glaciar y Feria nocturna, todas con atajo y rampas. Se corren sueltas (se vota o la elige quien creó la sala) o las cuatro seguidas en una **copa** por puntos.
+- **Ocho pilotos y seis karts** que se combinan (carpincho, yaguareté, llama, pingüino, tatú, hornero, zorro y yacaré; clásico, choripán, colectivo, mate, buggy y fórmula). Cambian la velocidad, la aceleración, el manejo y el peso, y ninguno es mejor en todo.
+- **Manejo:** saltar mientras doblás empieza un derrape, que carga un turbo de tres niveles. También dan turbo los trucos en las rampas, las flechas del piso, salir justo en la largada y andar pegado atrás de otro. Los alfajores suben un poco la velocidad máxima (hasta diez).
+- **Diez poderes** en las cajas: nitro, triple nitro, bombucha, triple bombucha, barrilete, dulce de leche, burbuja, nieve loca, murga y bondi expreso. A los que van últimos les tocan los mejores.
+- **Controles:** flechas o WASD, Espacio salta y derrapa, E o Shift usa el poder, C mira para atrás, Escape pausa. También anda con joystick y en el celular, con botones en la pantalla.
+- **Calidad:** se elige sola según la placa (Mínima, Baja, Media o Alta) y la resolución sube y baja durante la carrera para que ande fluido. Se puede fijar en Opciones. En Mínima y Baja los karts y el decorado se simplifican al cargar.
+- **Cómo funciona:** cada persona mueve su kart con la misma física que usa el servidor para los rivales, y el servidor controla que el avance sea posible, reparte los poderes y decide la llegada. Las posiciones de todos van juntas en un mensaje binario 15 veces por segundo (21 bytes por kart: 1,9 KB/s por persona con 6 karts, medido). Si se corta la conexión, el kart sigue corriendo solo hasta que volvés.
+- **Código:** `public/juegos/karts/js/` (`pista.js`, `pistas/`, `fisica.js`, `piloto.js`, `poderes.js` y `catalogo.js` también los usa el servidor) y `servidor/juegos/karts.js`. Los modelos salen de `tools/blender/karts/`; los sonidos y la música se hacen por código.
+
+```bash
+node tools/karts/vueltas.mjs     # los rivales dan vueltas por cada pista: se puede terminar y cuánto tardan
+node tools/karts/pruebas.mjs     # poderes, red y una carrera entera contra el servidor de verdad (~1 min)
+node tools/karts/juego.mjs       # dos personas en el navegador, copa, cortes, celular y calidades (~3 min; CAPTURAS=carpeta)
+node tools/karts/capturas.mjs    # rehace las imágenes de las pistas y la de la portada
+```
 
 ## Jugar online (Render gratis)
 
@@ -76,7 +99,7 @@ Cada vez que se mergea algo a `main`, Render lo sube solo (`autoDeployTrigger: c
 
 - **Se duerme.** Sin nadie conectado 15 minutos, Render apaga el servidor. El que entra después espera ~1 minuto con una pantalla de carga de Render. Abrí la página un ratito antes de jugar. Con el servidor dormido o reiniciado se pierden las salas (viven en la memoria del servidor).
 - **750 horas por mes** para todos los servicios gratis de la cuenta: alcanza para tener uno solo prendido todo el mes. Si se acaban, Render lo suspende hasta el mes siguiente.
-- **5 GB por mes de datos que salen del servidor.** Es lo primero que se acaba. Si se pasa (sin tarjeta cargada), Render lo suspende hasta el mes siguiente. Con 50 personas jugando salen **0,38 GB por hora** (antes, 4 GB): alcanza para unas **13 horas por mes con 50 a la vez**. Cada persona que juega gasta unos 8 MB por hora. La primera visita a la página baja 11 MB, pero solo 0,9 MB salen de Render: los modelos y sonidos vienen de jsDelivr, una copia gratis de los repos públicos (si la red lo bloquea, sale todo de Render). Al volver a entrar, casi nada.
+- **5 GB por mes de datos que salen del servidor.** Es lo primero que se acaba. Si se pasa (sin tarjeta cargada), Render lo suspende hasta el mes siguiente. Con 50 personas jugando salen **0,38 GB por hora** (antes, 4 GB): alcanza para unas **13 horas por mes con 50 a la vez**. Cada persona que juega gasta unos 8 MB por hora. La primera visita a la página baja 11 MB, pero solo 0,9 MB salen de Render: los modelos y sonidos vienen de jsDelivr, una copia gratis de los repos públicos (si la red lo bloquea, sale todo de Render). Al volver a entrar, casi nada. En Gran Tropezón, con 50 en 3 salas salen 0,43 GB por hora, y 0,59 con las salas llenas de 24 (unas 8 horas por mes).
 - **0,1 CPU y 512 MB.** Alcanza para 50 personas en 4 salas (74 % de la CPU y 260 MB como mucho) y también para 75. Con 100 está en el tope: no se corta, pero hay tirones de medio segundo. Son medidas de una simulación con los mismos límites, no de Render. Los **bots** son lo que más CPU gasta (cada uno ~4 % de un núcleo), así que en Render las salas tienen bots hasta **4 jugadores en total** (`SF_BOTS_MAX=4`; las opciones de más quedan grisadas en la sala).
 - **Si hace falta más:** con una tarjeta cargada, cada GB de más sale 0,15 dólares; el plan Starter (7 dólares por mes) da 5 veces más CPU y no se duerme, pero incluye los mismos 5 GB. Precios del 2026-12-23.
 - **El disco se borra** en cada deploy, reinicio o cuando se duerme. Nada que se quiera guardar puede ir a un archivo: por eso las cuentas van a una base Postgres gratis aparte (ver [Cuentas online](#cuentas-online-base-gratis-en-neon)).
@@ -110,6 +133,7 @@ Para simular muchas personas contra el servidor de verdad con los límites de Re
 node tools/carga/jugadores.mjs --n 50 --cpu 0.1 --mem 512               # CPU, memoria, datos por hora, atrasos y cortes
 node tools/carga/jugadores.mjs --n 50 --cpu 0.1 --mem 512 --arranques   # otra sala empieza mientras las demás juegan
 node tools/carga/jugadores.mjs --n 50 --cpu 0.1 --mem 512 --visitas 50  # 50 personas abren la página a la vez
+node tools/carga/carrera.mjs --n 50 --cpu 0.1 --mem 512                 # lo mismo en Gran Tropezón
 node tools/red/reparto.mjs                                              # posiciones en binario, quién recibe qué y jsDelivr
 node tools/red/islas.mjs                                                # la isla de cada partida, armada de a poco
 npm run comprimir                                                       # deja los archivos comprimidos con brotli (lo corre Render)
@@ -156,7 +180,7 @@ Se entra una sola vez, en la portada o en cualquier juego, y el usuario, los pav
 
 - **Amigos:** se agregan por nombre de usuario y el otro tiene que aceptar. En el panel *Amigos* se ve quién está conectado y en qué juego; **Unirme** entra a su sala e **Invitar** le manda un cartel.
 - **Pavos en los demás juegos:** 20 por jugar, 12 por cada persona que queda atrás y 2 por cada bot (hasta 10 de cada uno), y 100 por ganar (25 si eran solo bots). Hay un tope de 1.500 por día entre todos esos juegos. Se cambia en `PREMIOS_JUEGO`, en `public/js/tienda.js`.
-- **Código:** `public/cuenta/` (sesión, botón y panel) y `servidor/amigos.js`. Pruebas: `node tools/cuentas/amigos.mjs` y `node tools/cuentas/navegador.mjs`.
+- **Código:** `public/cuenta/` (sesión, botón y panel) y `servidor/amigos.js`. Pruebas: `node tools/cuentas/amigos.mjs`, `node tools/cuentas/navegador.mjs` y `node tools/cuentas/juegos.mjs` (con dos cuentas en Gran Tropezón y en Kartazo).
 
 ## Cuentas, tienda y skins
 
@@ -344,6 +368,10 @@ Para recorrer la isla sin jugar, con el servidor levantado abrí http://localhos
 - **Derribado y levantar.** Con un compañero en pie, quedarte sin vida no te elimina: quedás en el piso, arrastrándote, hasta 50 segundos. Un compañero te levanta manteniendo **E** al lado tuyo 8 segundos y volvés con 30 de vida. Gana el último equipo, y el puesto y la victoria son de todos. Pruebas: `node tools/equipos/pruebas.mjs` y `node tools/equipos/navegador.mjs`.
 
   ![Levantar a un compañero derribado](docs/equipos.jpg)
+
+- **Volver a la partida.** En dúos y escuadrones, si te eliminan y queda un compañero en pie, a los 30 segundos caés de nuevo del cielo cerca de él, con una pistola, algo de madera y 25 de escudo. Cada eliminación de tu equipo te acerca 5 segundos la vuelta. La cuenta se ve en grande abajo y, para los demás, en la lista del equipo. Cuando la tormenta ya va avanzada (el tercer círculo cerrado) el que cae no vuelve, y si cae el equipo entero se termina para todos. Pruebas: `node tools/equipos/volver.mjs` y `node tools/equipos/volver_navegador.mjs`.
+
+  ![La cuenta para volver y la caída](docs/volver.jpg)
 
 - **Puertas.** Las 177 puertas de las casas arrancan cerradas y se abren y se cierran con un toque de **E**; corriendo contra una cerrada se abre de un empujón, con más ruido. Siempre se abren para el lado contrario al tuyo. Cerradas frenan balas, granadas, explosiones y la vista, así que sirven para esconderse y curarse. Una pared construida y editada con hueco de puerta también tiene su puerta, y la puede abrir cualquiera. Los derribados pueden abrirlas. Pruebas: `node tools/puertas/pruebas.mjs` y `node tools/puertas/navegador.mjs`.
 
@@ -621,7 +649,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/movimiento.js`: moverse a pie (correr, sprint con energía, agacharse, saltar, trepar bordes y la tabla del daño por caída, que usa el servidor). Pruebas: `node tools/movimiento/pruebas.mjs` (física), `node tools/movimiento/servidor.mjs` (daño por caída) y `node tools/movimiento/juego.mjs` (con las teclas, en el navegador).
 - `public/js/main.js`: el juego en sí (cámara en tercera persona, física, disparo, red).
 - `public/js/pausa.js`: "Hacé clic para jugar" y la pausa, lo que se ve en la partida con el mouse suelto.
-- `public/js/hud.js` y `public/hud.css`: la pantalla de la partida (vida, inventario, munición, golpes, números de daño, avisos, eliminado, victoria con tabla). `tools/hud/pruebas.mjs`: sus pruebas (`PARTE=servidor` o `PARTE=pantalla`, `CAPTURAS=carpeta`).
+- `public/js/hud.js` y `public/hud.css`: la pantalla de la partida (vida, inventario, munición, golpes, números de daño, avisos, eliminado, y la pantalla final con la tabla, los pavos ganados y cuánto subió el nivel). `tools/hud/pruebas.mjs`: sus pruebas (`PARTE=servidor` o `PARTE=pantalla`, `CAPTURAS=carpeta`).
 - `public/js/ambiente.js`: luz, cielo, nubes y tono de la imagen. `public/js/terreno.js`: materiales del terreno, las calles y el agua. `public/js/vegetacion.js`: árboles, arbustos, cactus y rocas. `public/js/pasto.js`: pasto, flores y juncos.
 - `public/js/calidad.js`: calidad gráfica según la compu, automática según los FPS, y recorte de lo que no se ve (lejos, fuera de la pantalla o tapado). `public/js/detalle.js`: detalle según la distancia de los modelos (LOD) sin que cambie lo que se ve. `public/js/rayos.js`: rayos rápidos con BVH. `public/js/fusion.js`: junta en pocas mallas los modelos de muchas piezas. `public/js/lucesLoot.js`: luces de cofres y loot en dos mallas. `tools/rendimiento/`: mediciones y pruebas del rendimiento (ver [Rendimiento](#rendimiento)).
 - `public/js/mapaHud.js`: minimapa que sigue al jugador, mapa grande (M), brújula y marcas (en el mapa y en el mundo, compartidas con la sala, o solo con tu equipo). Pinta la isla una vez por partida con los datos del mundo (relieve, agua, río, calles, casas). Estilos en `public/mapaHud.css`. Pruebas (Node, servidor y navegador): `node tools/mapaHud/pruebas.mjs`.

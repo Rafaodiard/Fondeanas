@@ -15,7 +15,7 @@ En `public/juegos/obstaculos/js/`. Los tres primeros los usa también el servido
 - `corredores.js`: los personajes de Fortnine ([[models.js]], [[rig.js]], [[aspecto.js]]) con el traje de cada uno y sin armas.
 - `calidad.js`, `sonido.js`, `entrada.js`, `hud.js` y `main.js`: calidad automática, sonido y música ([[sonidos.js]], [[musicaFondo.js]]), controles, carteles y el flujo de pantallas.
 
-En `servidor/juegos/`: `obstaculos.js` (fases, quién llega, quién cae, quién pasa, podio y pavos) y `obstaculosBots.js` (cada bot prueba en su cabeza el próximo segundo con la misma física y elige lo que más avanza sin caerse).
+En `servidor/juegos/`: `obstaculos.js` (fases, quién llega, quién cae, quién pasa, podio y pavos) y `obstaculosBots.js` (cada bot prueba en su cabeza el próximo segundo con la misma física y elige lo que más avanza sin caerse; según su habilidad corre entre el 84 y el 100 % de la velocidad normal).
 
 ## Fases
 

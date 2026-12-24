@@ -12,6 +12,7 @@ import { actualizarDetalle, preparado, DETALLE } from '/js/detalle.js';
 import { EQUIPO_INICIAL } from '/js/skins.js';
 import { PIE, ZAMBULLIDA, GOLPEADO, LEVANTA, APLASTADO } from './fisica.js';
 import { leerModelos } from './mundo.js';
+import { traerModelo } from '/juegos/comun/cdn.js';
 
 const CLIPS = ['animaciones_caida', 'animaciones_bailes', 'animaciones_movimiento', 'animaciones_acciones'];
 const ARCHIVOS = ['personaje', 'cuerpos', 'ropa', 'skins', ...CLIPS];
@@ -24,9 +25,9 @@ export async function cargarTodo(avanza) {
   let hechos = 0, adornos = null;
   const uno = async (f) => { await f(); avanza?.(++hechos / (ARCHIVOS.length + 1)); };
   await Promise.all([
-    uno(async () => { adornos = leerModelos((await l.loadAsync('/juegos/obstaculos/modelos/tropezon.glb')).scene); }),
+    uno(async () => { adornos = leerModelos((await traerModelo(l, '/juegos/obstaculos/modelos/tropezon.glb')).scene); }),
     ...ARCHIVOS.map((n) => uno(async () => {
-      const g = await l.loadAsync(`/models/${n}.glb`);
+      const g = await traerModelo(l, `/models/${n}.glb`);
       g.scene.updateMatrixWorld(true);
       g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       ASSETS[n] = g.scene; ANIMS[n] = g.animations || [];
