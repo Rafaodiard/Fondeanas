@@ -12,7 +12,7 @@
 // cabeza si trae una entera...) se sacan de la lista de triángulos. Todas las mallas comparten esqueleto, clips, texturas y
 // material: un personaje es UNA llamada de dibujo. Cada combinación se arma una vez y la comparten todos los que la usan.
 // Las prendas con piel (public/models/ropa.glb, nodos ropa_<nombre>) se atan a los mismos huesos con sus propias inversas.
-// Los accesorios (public/models/skins.glb, tools/blender/skins.py) vienen en el espacio del héroe y se cuelgan de
+// Los accesorios (public/models/accesorios.glb, tools/blender/accesorios.py, y los que no están ahí en skins.glb) vienen en el espacio del héroe y se cuelgan de
 // un hueso con la inversa de la pose de reposo de ese hueso, así siguen la animación.
 //
 //   vestir(personaje, equipo, color)   después de createCharacter (models.js lo llama solo)
@@ -24,25 +24,24 @@ import { ASSETS } from './assets.js';
 import { SKIN, EQUIPO_INICIAL } from './skins.js';
 import { PIEZAS, MAX_PIEZAS, GRIS, PIEL, ZONAS, COLORES, HEREDA, GRUPOS, CONJUNTOS, PRENDAS, PEINADOS, CABEZA } from './piezas.js';
 import { derivarDe } from './derivadas.js';
+import { juntarPartes } from './fundirAcc.js';
 import { esColgante, ablandar, soltarColgante } from './colgantes.js';
 
 export const TIEMPO = { value: 0 };
 export function avanzarAspecto(dt) { TIEMPO.value = (TIEMPO.value + dt) % 3600; }
 
-// Hueso del que cuelga cada accesorio (por prefijo del nombre del nodo en skins.glb)
+// Hueso del que cuelga cada accesorio, por el nombre del nodo: acc_<prefijo>_<lo que sea>[_L|_R]. Los que terminan en _L / _R
+// van en el hueso de ese lado; lo que no está en la tabla va en la cabeza.
+const HUESOS = { cola: 'Hips', cad: 'Hips', lumbar: 'Hips', mochila: 'Spine2', espalda: 'Spine2', pecho: 'Spine2', cuello: 'Spine2', muslo: 'UpperLeg', pierna: 'LowerLeg', antebrazo: 'LowerArm', mano: 'Hand', pie: 'Foot' };
 function huesoDe(nombre) {
-  if (nombre.endsWith('_L')) return 'UpperArmL';
-  if (nombre.endsWith('_R')) return 'UpperArmR';
-  if (nombre.startsWith('acc_cola_')) return 'Hips';
-  if (nombre.startsWith('acc_mochila_') || nombre === 'acc_cuello_vampiro') return 'Spine2';
-  return 'Head';
+  const h = HUESOS[nombre.split('_')[1]], lado = /_([LR])$/.exec(nombre)?.[1];
+  return lado ? (h || 'UpperArm') + lado : h || 'Head';
 }
+const nodoAcc = (nombre) => ASSETS.cabezas?.getObjectByName(nombre) || ASSETS.accesorios?.getObjectByName(nombre) || ASSETS.skins?.getObjectByName(nombre);
 // sombreros que esconden las antiparras de la frente
-const SOMBREROS = new Set(['gorra', 'piluso', 'gorro_lana', 'casco_bombero', 'sombrero_vaquero', 'casco_vikingo', 'gorro_chef', 'galera', 'corona', 'mohicano', 'capucha', 'casco_buzo', 'casco_espacial', 'yelmo']);
-// Retoques de los accesorios viejos para la cabeza nueva: [adelante, arriba] en metros y materiales que no van.
-const RETOQUES = { lentes: [-0.030, 0.002], corona: [0, -0.016], cuernos_diablo: [0, -0.040], halo: [0, -0.02], mascara_ninja: [0, 0, 'A'], cuello_vampiro: [0, 0, 'D'] };
+const SOMBREROS = new Set(['gorra', 'gorro_lana', 'casco_bombero', 'sombrero_vaquero', 'casco_vikingo', 'gorro_chef', 'galera', 'corona', 'mohicano', 'capucha', 'casco_buzo', 'casco_espacial', 'yelmo']);
 // Un sombrero aplasta el peinado: por encima de esta altura (metros desde la suela, en reposo) el pelo no se dibuja.
-const ALTO_PELO = { gorra: 1.835, piluso: 1.85, gorro_lana: 1.83, casco_bombero: 1.85, sombrero_vaquero: 1.85, casco_vikingo: 1.84, gorro_chef: 1.82, galera: 1.852, corona: 1.93, capucha: 0, casco_buzo: 0, casco_espacial: 0, yelmo: 0 };
+const ALTO_PELO = { gorra: 1.835, gorro_lana: 1.83, casco_bombero: 1.85, sombrero_vaquero: 1.85, casco_vikingo: 1.84, gorro_chef: 1.82, galera: 1.852, corona: 1.93, capucha: 0, casco_buzo: 0, casco_espacial: 0, yelmo: 0 };
 // alturas en el espacio de la malla del héroe (Y arriba, el héroe mira a +Z): debajo de esto queda el cuello que asoma por
 // una cabeza entera (cab_*)
 const CORTE_CABEZA = 1.615;
@@ -65,6 +64,8 @@ varying vec3 vSfPos;
 uniform float uSfT;
 #ifdef SF_PIEZA
 flat varying vec4 vSfPz;
+#elif defined(SF_SUP)
+varying vec4 vSfSup;
 #endif
 uniform float uSfRef;
 uniform vec3 uSfMas;
@@ -172,6 +173,9 @@ vec3 sfEmis = vec3(0.0); float sfMet = 0.0;
 #ifdef SF_PIEZA
   float sfQ = floor(vSfPz.a + 0.5);
   vec3 sfM = vec3(mod(sfQ, 2.0), mod(floor(sfQ / 2.0), 2.0), floor(sfQ / 4.0));
+#elif defined(SF_SUP)
+  float sfQ = floor(vSfSup.a * 255.0 + 0.5);
+  vec3 sfM = vec3(mod(sfQ, 2.0), mod(floor(sfQ / 2.0), 2.0), floor(sfQ / 4.0));
 #else
   vec3 sfM = uSfMas;
 #endif
@@ -243,6 +247,7 @@ function materialSkin(base, o) {
     u.uSfAR.value = ACABADOS[a.tipo].rug;
     u.uSfMas.value.z = 1;
   }
+  if (o.sup) m.defines = { ...m.defines, SF_SUP: 1 };      // accesorios fundidos: cada vértice trae su acabado (fundirAcc.js)
   if (o.piezas) { u.uSfPz = { value: o.piezas }; m.defines = { ...m.defines, SF_PIEZA: 1 }; }
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
@@ -264,6 +269,9 @@ float sfParpadeo() {
   float f = t - c * 4.0 - a;
   return max(sfCierra(f), a > 0.66 ? sfCierra(f - 0.27) : 0.0);
 }
+#elif defined(SF_SUP)
+attribute vec4 _sup;
+varying vec4 vSfSup;
 #endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vSfPos = (uSfDeq * vec4(position, 1.0)).xyz;
@@ -271,14 +279,16 @@ vSfPos = (uSfDeq * vec4(position, 1.0)).xyz;
 vSfPz = uSfPz[int(_pieza + 0.5)];
 if (_parpado > 0.0) transformed.y -= _parpado * ${PARPADO} / uSfDeq[1][1] * sfParpadeo();
 else if (_pieza == ${PIEZAS.ojos}.0 || _pieza == ${PIEZAS.iris}.0 || _pieza == ${PIEZAS.brillo_ojos}.0) transformed.z -= 0.006 / uSfDeq[1][1] * sfParpadeo();   // el ojo se hunde: el párpado cerrado no lo corta
+#elif defined(SF_SUP)
+vSfSup = _sup;
 #endif`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${GLSL_FRAG_DEF}`)
       .replace('#include <map_fragment>', `#include <map_fragment>\n${GLSL_FRAG_MAIN}`)
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 1.0, sfMet);\nroughnessFactor = mix(roughnessFactor, uSfAR, sfMet);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += sfEmis;');
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n#ifdef SF_SUP\nroughnessFactor = vSfSup.x; metalnessFactor = vSfSup.y;\n#endif\nmetalnessFactor = mix(metalnessFactor, 1.0, sfMet);\nroughnessFactor = mix(roughnessFactor, uSfAR, sfMet);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += sfEmis;\n#ifdef SF_SUP\ntotalEmissiveRadiance += vColor.rgb * vSfSup.z * 4.0;\n#endif');
   };
-  m.customProgramCacheKey = () => (o.piezas ? 'sf-skin-4p' : 'sf-skin-3');
+  m.customProgramCacheKey = () => (o.piezas ? 'sf-skin-4p' : o.sup ? 'sf-skin-4s' : 'sf-skin-3');
   m.userData.sf = u;
   return m;
 }
@@ -523,15 +533,21 @@ function materialPrenda(o, traje, colores) {
   return materialSkin(o.material, { deq: deqDe(o), ref: 0.72, piezas: T, ...ef });
 }
 
+// la luz de un accesorio también se multiplica por el color de cada vértice (COLOR_0), como el color de la ranura
+function luzPorVertice(m) {
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb;'); };
+  m.customProgramCacheKey = () => 'sf-luz-vertice';
+}
+
 // material de un accesorio / mochila / pico de skins.glb: color por nombre de material + efectos en el material A
 function materialAcc(base, clave, colores = {}, efectos = {}) {
-  return cache(`acc:${clave}:${base.name}`, () => {
+  return cache(`acc:${clave}:${base.name}:${base.vertexColors}`, () => {      // vertexColors: COLOR_0 (sombras y desgaste) multiplica el color
     const n = base.name;
     const color = colores[n];
     const enA = n === 'A' && (efectos.patron || efectos.brillo || efectos.acabado);
     const m = enA ? materialSkin(base, { ref: 0.8, patron: efectos.patron, brillo: efectos.brillo, acabado: efectos.acabado }) : base.clone();
     if (color) m.color.set(color);
-    if (n === 'Luz') { m.emissive = new THREE.Color(color || base.color); m.emissiveIntensity = 2.2; m.toneMapped = true; }
+    if (n === 'Luz') { m.emissive = new THREE.Color(color || base.color); m.emissiveIntensity = 2.2; m.toneMapped = true; if (m.vertexColors) luzPorVertice(m); }
     if (n === 'Vidrio') { m.roughness = 0.08; m.metalness = 0.6; m.envMapIntensity = 1.2; }
     if (n === 'Metal') { m.metalness = 0.95; m.roughness = Math.min(m.roughness, 0.35); }
     if (n === 'Ojo' && !color) m.color.set('#f4f4f0');
@@ -559,9 +575,9 @@ function inversaDe(hueso) {
   return inversas[hueso];
 }
 
-// copia un nodo de skins.glb con los materiales de la skin
+// copia un nodo de accesorios.glb o skins.glb con los materiales de la skin
 function clonarNodo(nombre, clave, colores, efectos) {
-  const src = ASSETS.skins?.getObjectByName(nombre);
+  const src = nodoAcc(nombre);
   if (!src) return null;
   const obj = src.clone(true);
   obj.traverse((o) => {
@@ -574,7 +590,7 @@ function clonarNodo(nombre, clave, colores, efectos) {
 }
 
 const _med = new THREE.Matrix4();
-function colgar(u, nombreNodo, clave, colores, efectos, medidas) {
+function colgar(u, nombreNodo, clave, colores, efectos, medidas, partes) {
   let obj = clonarNodo(nombreNodo, clave, colores, efectos);
   if (!obj) return;
   const nh = huesoDe(nombreNodo), hueso = u.model.getObjectByName(nh);
@@ -582,18 +598,57 @@ function colgar(u, nombreNodo, clave, colores, efectos, medidas) {
   if (esColgante(nombreNodo)) { obj = ablandar(obj, nombreNodo); u.blandos.push(obj); }  // capas, colas…: se mueven solas
   obj.matrixAutoUpdate = false;
   obj.matrix.copy(obj.matrix.clone().compose(obj.position, obj.quaternion, obj.scale));
-  const r = RETOQUES[nombreNodo.replace(/^acc_/, '')];
-  if (r) {
-    if (r[0] || r[1]) obj.matrix.premultiply(_med.makeTranslation(0, r[1], r[0]));
-    if (r[2]) obj.traverse((o) => { if (o.isMesh && o.material.name === r[2]) o.visible = false; });
-  }
-  if (nh === 'Spine2') obj.matrix.premultiply(_med.makeTranslation(0, 0, medidas.espalda));      // en reposo la espalda da a -Z
+  if (/^acc_mochila_/.test(nombreNodo)) obj.matrix.premultiply(_med.makeTranslation(0, 0, medidas.espalda));      // en reposo la espalda da a -Z
   obj.matrix.premultiply(inversaDe(nh));
-  const k = nh === 'Head' ? medidas.cabeza : nh.startsWith('UpperArm') ? medidas.brazo : 1;
+  const k = nh === 'Head' ? medidas.cabeza : /Arm|Hand/.test(nh) ? medidas.brazo : 1;
   if (k !== 1) obj.matrix.premultiply(_med.makeScale(k, k, k));                                 // crece desde el hueso
+  if (!u.blandos.includes(obj)) { obj.userData = { hueso: nh }; partes.push(obj); return; }     // rígido: va con los demás (atarFundidos)
   hueso.add(obj);
   obj.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
   u.accs.push(obj);
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// Accesorios fundidos (fundirAcc.js): los rígidos de un personaje son una sola malla. La geometría se arma una vez por conjunto
+// y la comparten todos los que lo llevan; el material es uno solo para todo lo que tiene los mismos efectos.
+const fundidas = new Map(), MAX_FUNDIDAS = 80;
+const firma = (ef) => JSON.stringify([ef.patron, ef.brillo, ef.acabado].map((x) => x || 0));
+function materialFundido(ef) {
+  return cache(`fundido:${firma(ef)}`, () => {
+    let env = null;
+    for (const n of ['accesorios', 'skins', 'personaje']) ASSETS[n]?.traverse((o) => { if (!env && o.isMesh && o.material.envMap) env = o.material; });
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, envMap: env?.envMap || null, envMapIntensity: env?.envMapIntensity ?? 1 });
+    m.name = 'AccFundido';
+    return materialSkin(m, { ref: 0.8, deq: deqHeroe, sup: true, ...ef });
+  });
+}
+// grupos: [{ clave, ef, partes }]; cada parte es un objeto con la matriz que lo cuelga de su hueso (userData.hueso)
+function atarFundidos(u, grupos) {
+  let cuerpo = null;
+  u.model.traverse((o) => { if (!cuerpo && o.isSkinnedMesh && !o.userData.esAcc) cuerpo = o; });
+  const sk = cuerpo.skeleton, juntos = new Map(), cabe = fundidas.size < MAX_FUNDIDAS;   // con muchas combinaciones guardadas, la mochila va aparte
+  for (const g of grupos) {
+    if (!g.partes.length) continue;
+    const f = cabe ? firma(g.ef) : g.clave, x = juntos.get(f);
+    if (x) { x.clave += '+' + g.clave; x.partes.push(...g.partes); } else juntos.set(f, { ...g, partes: [...g.partes] });
+  }
+  for (const { clave, ef, partes } of juntos.values()) {
+    if (!fundidas.has(clave)) {
+      const g = juntarPartes(partes.map((obj) => {
+        const hueso = sk.bones.findIndex((b) => b.name === obj.userData.hueso);
+        return { obj, hueso, base: cuerpo.bindMatrix.clone().invert().multiply(sk.boneInverses[hueso].clone().invert()) };
+      }), ef);
+      g.name = 'acc_' + clave;
+      fundidas.set(clave, g);
+    }
+    const m = new THREE.SkinnedMesh(fundidas.get(clave), materialFundido(ef));
+    m.name = 'acc_fundido';
+    cuerpo.parent.add(m);
+    m.bind(sk, cuerpo.bindMatrix);
+    m.boundingSphere = cuerpo.boundingSphere;
+    m.castShadow = m.receiveShadow = true;
+    u.accs.push(m);
+  }
 }
 
 // ------------------------------------------------------------------------------------------------------------------
@@ -621,19 +676,23 @@ export function vestir(root, sk, color = '#ffffff') {
     o.material = materialTraje(traje, base, color);
     o.geometry = geoArmada(armado.cual, armado.fuera, armado.corte, armado.cortePelo);
   });
+  const moch = sk.mochila && SKIN[sk.mochila]?.tipo === 'mochila' ? SKIN[sk.mochila] : null;
   const efectosAcc = {
     patron: look.patron?.en?.includes('acc') ? look.patron : null,
     brillo: look.brillo?.en?.includes('acc') ? look.brillo : null,
     acabado: look.acabado?.en?.includes('acc') ? look.acabado : null,
   };
+  const delTraje = [], deMochila = [];
   for (const [id, colores] of Object.entries(look.acc || {})) {
-    const lados = ASSETS.skins?.getObjectByName(`acc_${id}_L`) ? [`acc_${id}_L`, `acc_${id}_R`] : [`acc_${id}`];
-    for (const n of lados) colgar(u, n, `${traje.id}:${id}`, colores, efectosAcc, armado.medidas);
+    if (moch && /^(espalda|lumbar)_/.test(id)) continue;      // lo que el traje lleva en la espalda le deja el lugar a la mochila
+    const lados = nodoAcc(`acc_${id}`) ? [`acc_${id}`] : [`acc_${id}_L`, `acc_${id}_R`].filter(nodoAcc);        // puede ir de un solo lado
+    for (const n of lados) colgar(u, n, `${traje.id}:${id}`, colores, efectosAcc, armado.medidas, delTraje);
   }
   for (const [id, colores] of Object.entries(look.ropa || {})) ponerPrenda(u, id, traje, colores, armado.cual);
   // mochila
-  const moch = sk.mochila && SKIN[sk.mochila]?.tipo === 'mochila' ? SKIN[sk.mochila] : null;
-  if (moch) colgar(u, `acc_${moch.modelo}`, `moch:${moch.id}`, moch.colores, { patron: moch.patron, brillo: moch.brillo, acabado: moch.acabado }, armado.medidas);
+  const efMoch = { patron: moch?.patron || null, brillo: moch?.brillo || null, acabado: moch?.acabado || null };
+  if (moch) colgar(u, `acc_${moch.modelo}`, `moch:${moch.id}`, moch.colores, efMoch, armado.medidas, deMochila);
+  atarFundidos(u, [{ clave: `${traje.id}${moch ? '*' : ''}`, ef: efectosAcc, partes: delTraje }, { clave: `${moch?.id}@${armado.cual}`, ef: efMoch, partes: deMochila }]);
   for (const a of u.accs) a.traverse((o) => { if (o.isMesh) o.userData.esAcc = true; }); // (lo blando también es SkinnedMesh)
   // paracaídas
   pintarParacaidas(u, sk.planeador, color);

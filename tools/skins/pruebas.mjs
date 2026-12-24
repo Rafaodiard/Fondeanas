@@ -45,7 +45,7 @@ try {
           const b = new THREE.Box3().setFromObject(a);
           if (b.isEmpty()) { malos.push(`${c.userData.sk?.[tipo]}: ${a.name} vacío`); continue; }
           const ctr = b.getCenter(new THREE.Vector3()).sub(base);
-          if (Math.hypot(ctr.x, ctr.z) > 1.2 || ctr.y < 0.3 || ctr.y > 3.2) malos.push(`${c.userData.sk?.[tipo]}: ${a.name} en ${ctr.toArray().map((v) => v.toFixed(2))}`);
+          if (Math.hypot(ctr.x, ctr.z) > 1.2 || ctr.y < (a.name.startsWith('acc_pierna') ? 0.1 : 0.3) || ctr.y > 3.2) malos.push(`${c.userData.sk?.[tipo]}: ${a.name} en ${ctr.toArray().map((v) => v.toFixed(2))}`);
         }
       }
       return { n: SKINS.actuales.length, malos, foto: SKINS.foto() };

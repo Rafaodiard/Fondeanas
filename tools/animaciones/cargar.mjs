@@ -14,7 +14,7 @@ const { ASSETS, ANIMS, CLIPS_HEROE, juntarArmas } = await import('../../public/j
 export const rig = await import('../../public/js/rig.js');
 export const { vestir } = await import('../../public/js/aspecto.js');
 
-for (const n of ['personaje', 'armas', 'armas_nuevas', 'skins', 'ropa', 'cuerpos', ...CLIPS_HEROE]) {
+for (const n of ['personaje', 'armas', 'armas_nuevas', 'skins', 'cabezas', 'accesorios', 'ropa', 'cuerpos', ...CLIPS_HEROE]) {
   const l = new GLTFLoader();
   l.setMeshoptDecoder(MeshoptDecoder);
   l.register((p) => { p.loadTextureImage = () => Promise.resolve(new THREE.Texture()); return { name: 'sin_texturas' }; });

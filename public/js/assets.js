@@ -12,8 +12,9 @@ export const ANIMS = {};
 // agacharse, trepar, nadar y correr con cada arma (heroe_movimiento.py) y lo que se hace con las manos, la eliminación y la
 // victoria (heroe_acciones.py).
 export const CLIPS_HEROE = ['animaciones_armas', 'animaciones_caida', 'animaciones_bailes', 'animaciones_revolver', 'animaciones_movimiento', 'animaciones_acciones'];
+// cabezas: las cabezas enteras; skins: colas, capas y picos; accesorios: sombreros, mochilas rígidas y el equipo de cada traje (accesorios.py)
 // cuerpos: el cuerpo femenino y las complexiones; ropa: prendas con piel (las viste aspecto.js)
-const FILES = ['personaje', 'cuerpos', 'ropa', ...CLIPS_HEROE, 'bus', 'auto', 'paracaidas', 'cofre', 'armas', 'armas_nuevas', 'objetos', 'granadas', 'suministro', 'skins'];
+const FILES = ['personaje', 'cuerpos', 'ropa', ...CLIPS_HEROE, 'bus', 'auto', 'paracaidas', 'cofre', 'armas', 'armas_nuevas', 'objetos', 'granadas', 'suministro', 'skins', 'cabezas', 'accesorios'];
 
 // La segunda tanda de armas (armas_nuevas.py) va a la misma bolsa que la primera: el resto del juego las busca en 'armas'.
 export function juntarArmas() {

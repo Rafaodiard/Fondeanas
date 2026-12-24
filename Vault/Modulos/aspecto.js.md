@@ -8,7 +8,7 @@ Archivo: `public/js/aspecto.js` (2026-11-26, cuerpo por piezas 2026-12-23). Hace
 
 - `armadoDe(look)` decide el cuerpo (`look.cuerpo`: `'m'` de `personaje.glb` o `'f'` de `cuerpos.glb`), la complexión (`look.complexion`: `'robusto'` o `'fino'`, otras posiciones para la misma malla), el peinado, las mangas (`'cortas'`, `'largas'`, `'sin'`) y qué piezas se esconden: las de `look.ocultar`, las que tapa cada prenda y la cabeza si el traje trae una entera.
 - `geoArmada()` saca de la lista de triángulos las piezas escondidas; los vértices se comparten. Cada combinación se arma una vez y la usan todos los que la llevan. Le avisa a [[detalle.js]] de qué malla sale (`derivadas.js`), así los niveles de detalle no se calculan de nuevo.
-- Cuerpo, ropa de base, pelo y cara son **una sola llamada de dibujo** con un solo material. Cada prenda de `ropa.glb` (`look.ropa`) suma otra, atada a los mismos huesos (`ponerPrenda`), y cada material de los accesorios, otra.
+- Cuerpo, ropa de base, pelo y cara son **una sola llamada de dibujo** con un solo material. Cada prenda de `ropa.glb` (`look.ropa`) suma otra, atada a los mismos huesos (`ponerPrenda`), y todos los accesorios rígidos juntos, otra ([[fundirAcc.js]]).
 - Las piezas y las zonas de color están en [[piezas.js]].
 
 ## Shader de skins
@@ -19,12 +19,12 @@ Archivo: `public/js/aspecto.js` (2026-11-26, cuerpo por piezas 2026-12-23). Hace
 - **Patrones** en el espacio de la malla: camuflaje, rayas, cuadros, manchas, escamas, vendas, circuito, pelaje, lunares, degradé y llamas.
 - **Efectos animados** (emisivos): holo, lava, galaxia, neón y pulso. El tiempo lo avanza `avanzarAspecto(dt)` desde [[main.js]].
 - **Acabados metálicos**: oro y cromo.
-- **Corte de cabeza**: con un traje de cabeza entera (`cab_*`) se descarta la piel por encima de `CORTE_CABEZA` (1,615, el cuello lo pone el accesorio) y todo lo de la cara; con sombrero, el pelo por encima de `ALTO_PELO`.
+- **Corte de cabeza**: con un traje de cabeza entera (`cab_*`) se descarta la piel por encima de `CORTE_CABEZA` (1,615, el cuello lo pone el accesorio) y todo lo de la cara; las cabezas salen de `cabezas.glb` ([[Pipeline de skins]]); con sombrero, el pelo por encima de `ALTO_PELO`.
 - El GLB del héroe viene cuantizado (posiciones de -1 a 1, la escala quedó en las inversas de los huesos): `deqDe(material)` saca esa matriz del esqueleto en reposo y el shader la usa para tener la posición en metros (`vSfPos`).
 
 ## Funciones
 
-- `vestir(personaje, sk, color)`: arma el cuerpo, pone los materiales del traje (cacheados por traje) y las prendas, cuelga los accesorios del hueso que les toca (cabeza, columna, cadera o brazos, con la inversa de la pose de reposo), cuelga la mochila y pinta el paracaídas. La llama `createCharacter` de [[models.js]].
+- `vestir(personaje, sk, color)`: arma el cuerpo, pone los materiales del traje (cacheados por traje) y las prendas, cuelga los accesorios del hueso que les toca según el prefijo del nodo (tabla `HUESOS`: cabeza, columna, cadera, brazos, piernas; con la inversa de la pose de reposo; primero busca en `accesorios.glb` y si no en `skins.glb`), saltea los `espalda_` y `lumbar_` del traje si hay mochila puesta, cuelga la mochila y pinta el paracaídas. La llama `createCharacter` de [[models.js]].
 - `modeloPico(id)`, `envolver(arma, id)`, `modeloMochila(id)`: para la mano y para las fotos de [[vitrina.js]].
 - `avanzarAspecto(dt)`, `TIEMPO`.
 
@@ -36,4 +36,4 @@ Se revisa con [[skins.html]], `node tools/skins/pruebas.mjs` y las fotos de `nod
 
 ## Lo que se mueve solo (2026-12-23)
 
-`colgar` ablanda las capas, colas, alas y antenas con `ablandar` de [[colgantes.js]] y las anota en `userData.blandos`; [[rig.js]] las mueve.
+`colgar` ablanda las capas, colas y alas con `ablandar` de [[colgantes.js]] y las anota en `userData.blandos`; [[rig.js]] las mueve.
