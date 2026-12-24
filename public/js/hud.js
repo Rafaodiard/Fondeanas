@@ -33,6 +33,8 @@ export const ICONOS = {
   cabeza: trazo('M12 2a8 8 0 0 0-8 8c0 3 1.5 5 3 6.5V21h10v-4.5c1.5-1.5 3-3.5 3-6.5a8 8 0 0 0-8-8zM8.5 9.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4z', 'fill-rule="evenodd"'),
   puerta: trazo('M5 2h11l3 2v18h-3V5H8v17H5zM10 7h4v15h-4z'),
   cofre: trazo('M4 5h16l2 5h-8V9h-4v1H2zM2 12h8v3h4v-3h8v8H2z'),
+  canje: trazo('M8 2l1.5 1.5L7 6h14v3H7l2.5 2.5L8 13 2.5 7.5zM16 11l5.5 5.5L16 22l-1.5-1.5L17 18H3v-3h14l-2.5-2.5z'),
+  mejora: trazo('M12 1l9 9h-5v5H8v-5H3zM8 17h8v2.5H8zM8 21h8v2H8z'),
 };
 
 /** Crea un nodo: h('b', 'clase', 'texto', hijo, hijo…). El texto va siempre como texto, nunca como HTML. */
