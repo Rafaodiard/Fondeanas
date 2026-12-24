@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1a16">
+<title>La Última Ficha</title>
+<base href="/">
+<link rel="preload" href="/fonts/limelight.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/josefin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/juegos/casino/casino.css">
+<link rel="stylesheet" href="/juegos/casino/mesas.css">
+<script type="importmap">
+  { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
+</script>
+</head>
+<body data-fase="menu">
+<div id="fondo" aria-hidden="true"></div>
+
+<!-- ============ menú ============ -->
+<main id="menu" class="pantalla">
+  <header class="arriba"><a class="volver" href="/">← Juegos</a><div id="cuentaMenu"></div></header>
+  <section class="entrada">
+    <h1 class="marca"><span>La Última</span> <b>Ficha</b></h1>
+    <p class="bajada">Todas las noches, al casino. Llegá al objetivo y volvé a dormir a casa. Si te quedás sin plata, se terminó.</p>
+    <button id="continuar" class="principal grande" type="button" hidden></button>
+    <label id="cajaNombre" class="campo"><span>Tu nombre</span><input id="nombre" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="¿Cómo te llamás?"></label>
+    <div class="dosBotones">
+      <button id="solo" class="principal grande" type="button">Jugar solo</button>
+      <button id="amigos" class="segundo grande" type="button">Con amigos</button>
+    </div>
+    <form id="unirse" class="codigo"><label for="codigo">¿Te pasaron un código?</label><span><input id="codigo" maxlength="5" placeholder="CÓDIGO" autocomplete="off" spellcheck="false"><button class="segundo">Entrar</button></span></form>
+    <p id="error" class="error" role="alert"></p>
+    <p id="record" class="nota"></p>
+  </section>
+</main>
+
+<!-- ============ sala de espera ============ -->
+<main id="sala" class="pantalla" hidden>
+  <header class="arriba"><button id="salirSala" class="volver" type="button">← Salir</button><div id="cuentaSala"></div></header>
+  <section class="entrada">
+    <p class="nota">Código de la sala</p>
+    <p class="cod"><b id="salaCodigo">-----</b><button id="copiar" class="segundo" type="button">Copiar enlace</button></p>
+    <p id="salaSigue" class="nota" hidden></p>
+    <ol id="salaGente" class="gente"></ol>
+    <label class="campo"><span>Lo más que puede apostar uno de una vez</span><select id="tope"><option value="1">Toda la plata</option><option value="0.5">Hasta la mitad</option><option value="0.25">Hasta un cuarto</option></select></label>
+    <button id="empezar" class="principal grande" type="button">Ir al casino</button>
+    <p id="salaEstado" class="nota" role="status"></p>
+  </section>
+</main>
+
+<!-- ============ el casino ============ -->
+<div id="juego" hidden>
+  <header id="hud">
+    <button id="atras" class="volver" type="button">← Salir</button>
+    <div class="noche"><small>Noche</small><b id="hNoche">1</b></div>
+    <div class="cuenta">
+      <b id="hPlata">$0</b>
+      <div class="barraObj" id="hBarra" role="progressbar" aria-label="Camino al objetivo" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+      <small id="hObjetivo"></small>
+    </div>
+    <button id="aCasa" class="principal" type="button" disabled>Volver a casa</button>
+    <div class="iconos">
+      <button id="rapido" class="redondo" type="button" aria-pressed="false" title="Animaciones rápidas" aria-label="Animaciones rápidas">»</button>
+      <button id="sonido" class="redondo" type="button" title="Sonido" aria-label="Sonido"></button>
+    </div>
+  </header>
+  <div id="escena"></div>
+  <aside id="lado">
+    <ol id="gente" class="gente"></ol>
+    <ol id="novedades" aria-live="polite"></ol>
+    <form id="chat"><input maxlength="120" aria-label="Mensaje para la sala" placeholder="Mensaje" autocomplete="off"><button class="chico">Enviar</button></form>
+  </aside>
+</div>
+
+<!-- ============ en casa / sin plata ============ -->
+<main id="casa" class="pantalla" hidden></main>
+<main id="derrota" class="pantalla" hidden></main>
+
+<div id="aviso" role="status" hidden></div>
+<div id="corte" role="alert" hidden>Se cortó la conexión. Volviendo a entrar…</div>
+<script type="module" src="/juegos/casino/js/main.js"></script>
+</body>
+</html>
