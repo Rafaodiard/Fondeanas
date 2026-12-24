@@ -90,8 +90,10 @@ node tools/karts/capturas.mjs    # rehace las imágenes de las pistas y la de la
 
 ## La Última Ficha (casino por noches)
 
-El juego de casino de la portada, en `/juegos/casino/`. Cada noche se va al casino con la plata que quedó: si se llega al objetivo se puede volver a casa a dormir, y si la plata llega a cero se pierde. Se juega solo o hasta 6 personas en una sala con código, con **una sola billetera para todos**. La plata es del juego: no son pavos ni se cambia por nada.
+El juego de casino de la portada, en `/juegos/casino/`: un casino en 3D y en primera persona, que se recorre caminando. Cada noche se va al casino con la plata que quedó: si se llega al objetivo se puede volver a casa a dormir, y si la plata llega a cero se pierde. Se juega solo o hasta 6 personas en una sala con código, con **una sola billetera para todos**. La plata es del juego: no son pavos ni se cambia por nada.
 
+- **El lugar:** se aparece en la calle, se entra por la puerta, se camina entre las mesas, se sube en ascensor (los pisos cerrados dicen qué noche abren) y se vuelve a casa en remís, donde está la cama. Las mesas son de verdad: uno se sienta, pone fichas y aprieta los botones de la mesa.
+- **Controles:** en la compu, WASD, mouse, E (o clic) para usar, Shift para correr, Esc para levantarse u opciones, R para ir al remís cuando se llegó al objetivo, T para escribir. En el celular, el pulgar izquierdo camina, el derecho mira y se toca lo que se quiere usar; al sentarse, los botones de la mesa aparecen en grande.
 - **Noches:** se arranca con $1.000 y un objetivo de $1.150, que sube cada noche (y siempre pide ganar al menos un 10 % sobre lo que llevás). Al llegar podés volver a casa o seguir arriesgando; si bajás del objetivo, hay que volver a alcanzarlo. Desde la segunda noche hay un *juego de la noche* que paga un 10 % más.
 - **Pisos:** con el correr de las noches se abren pisos. Cada uno tiene los juegos de los anteriores y suma los suyos.
 - **Piso 1, Salón Clásico:** ruleta, blackjack, tragamonedas, video póker, dados y punto y banca, con las reglas y los pagos de siempre.
@@ -99,14 +101,15 @@ El juego de casino de la portada, en `/juegos/casino/`. Cada noche se va al casi
 - **Piso 3, Sala de los Nervios (noche 4):** el globo (cobrar antes de que explote), baldosas flojas y mayor o menor.
 - **Piso 4, El Zoológico (noche 6):** la vaca loca (adivinar en qué pastito hace lo suyo), la gallina en la ruta (cobrar o cruzar otro carril) y el pulpo, piedra, papel o tijera en cadena.
 - **Piso 5, La Terraza (noche 8):** cartas del destino, los dados de la Parca (ella elige primero y cada dado le gana a otro) y constelaciones.
-- **De a varios:** cada uno juega en la mesa que quiere y se ve quién ganó o perdió. Para volver a casa tienen que querer todos; si quiere la mayoría, los demás tienen 20 segundos para terminar. Quien arma la sala puede poner un tope por apuesta (toda la plata, la mitad o un cuarto).
+- **De a varios:** cada uno es un animal con el chaleco de su color. Todos caminan por el mismo casino, se ven jugar (las cartas, la ruleta y lo que gana o pierde cada uno) y las mesas ocupadas no se pueden usar. Para volver a casa tienen que querer todos; si quiere la mayoría, los demás tienen 20 segundos para terminar. Quien arma la sala puede poner un tope por apuesta (toda la plata, la mitad o un cuarto).
 - **Seguir después:** la partida queda guardada en el navegador y en el menú aparece **Seguir**.
-- **Cómo funciona:** los sorteos y la plata los lleva el servidor (`servidor/juegos/casino.js`, con el azar de `crypto`); el navegador solo recibe lo que se puede ver. No usa 3D ni modelos: anda en cualquier compu y en el celular.
-- **Código:** `public/juegos/casino/js/` (`reglas.js` y `reglas/` también los usa el servidor; `mesas/` son las pantallas de cada juego). **Sumar un juego:** sus reglas en `reglas/<id>.js`, su pantalla en `mesas/<id>.js`, su ícono en `dibujos.js`, una línea en cada `indice.js` y en `JUEGOS` de `reglas.js`, y cómo se juega en `tools/casino/estrategias.mjs`.
+- **Cómo funciona:** los sorteos y la plata los lleva el servidor (`servidor/juegos/casino.js`, con el azar de `crypto`); el navegador solo recibe lo que se puede ver. El 3D no baja modelos ni imágenes: todo se arma por código, con la luz ya pintada en cada vértice, y la calidad se ajusta sola para que ande en compus flojas.
+- **Código:** `public/juegos/casino/js/` (`reglas.js` y `reglas/` también los usa el servidor; `tres/` es el mundo: `motor.js`, `lugares.js`, `caminar.js`, `juegos.js`; `mesas3d/` es cada mesa). **Sumar un juego:** sus reglas en `reglas/<id>.js`, su mesa en `mesas3d/<id>.js`, una línea en cada `indice.js`, en `JUEGOS` de `reglas.js` y en `PLANOS` de `tres/planos.js` (dónde va en cada piso), y cómo se juega en `tools/casino/estrategias.mjs`.
 
 ```bash
 node tools/casino/reglas.mjs     # cuánto devuelve cada juego en promedio, objetivos y pisos (acepta el id de un juego)
-node tools/casino/navegador.mjs  # todas las mesas, volver a casa, perder, y dos personas con la misma plata (CAPTURAS=carpeta)
+node tools/casino/planos.mjs     # que en ningún piso se pisen las mesas ni tapen el paso
+node tools/casino/navegador.mjs  # todas las mesas, una noche entera caminando, y dos personas (partes: noches amigos piso1…piso5; CAPTURAS=carpeta)
 node tools/casino/captura.mjs    # rehace la imagen de la portada
 ```
 

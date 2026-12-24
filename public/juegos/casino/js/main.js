@@ -153,7 +153,7 @@ $('usar').onclick = () => motor.usar();
 $('sonido').onclick = () => verSonido(sonido.cambiar());
 const verSonido = (si) => { $('sonido').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>${si ? '<path d="M16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg>`; $('sonido').setAttribute('aria-pressed', String(si)); };
 verSonido(sonido.prendido);
-const ponerRapido = (si) => { ritmo.valor = si ? 0.4 : 1; $('rapido').setAttribute('aria-pressed', String(si)); guardado.poner('rapido', si); };
+const ponerRapido = (si) => { ritmo.valor = si ? 0.4 : 1; $('rapido').setAttribute('aria-pressed', String(si)); $('oRapido').checked = si; guardado.poner('rapido', si); };
 $('rapido').onclick = () => ponerRapido(ritmo.valor === 1);
 ponerRapido(guardado.leer('rapido', false));
 
@@ -181,6 +181,7 @@ $('irse').onclick = () => { pausar(false); salir(); };
 $('oMirar').value = opciones.sensibilidad; $('oMirar').oninput = (e) => { opciones.sensibilidad = Number(e.target.value); };
 $('oInvertir').checked = opciones.invertir; $('oInvertir').onchange = (e) => { opciones.invertir = e.target.checked; };
 $('oBalanceo').checked = opciones.balanceo; $('oBalanceo').onchange = (e) => { opciones.balanceo = e.target.checked; };
+$('oRapido').onchange = (e) => ponerRapido(e.target.checked);
 $('oCalidad').value = opciones.calidad; $('oCalidad').onchange = (e) => { opciones.calidad = e.target.value; motor.calidad.fijar(e.target.value); };
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || (fase !== 'casino' && fase !== 'casa')) return;
@@ -293,7 +294,7 @@ try {
     textoPlata: () => (E ? `Los ahorros: ${plata(E.plata)}` : ''),
     alTeclas: verTeclas, altoPanel: () => $('teclas').offsetHeight, anchoPanel: () => $('teclas').offsetWidth,
     alPista(t) { $('usar').hidden = !t; $body.classList.toggle('conPista', !!t); if (t) $('usar').lastElementChild.textContent = t; },
-    alOcupar(si) { ocupada = si; verHud(); }, alSentar() { verHud(); verClic(); }, alLugar() { verHud(); },
+    alOcupar(si) { ocupada = si; verHud(); }, alSentar() { verHud(); verClic(); }, alLugar() { decir(''); verHud(); },
     alChat() { if ($('chat').hidden) return; motor.caminar.soltarMouse(); $('chat').firstElementChild.focus(); },
     alTecla(c) { if (c === 'KeyM') $('sonido').click(); if (c === 'KeyR' && !$('aCasa').hidden) $('aCasa').click(); },
   });

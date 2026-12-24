@@ -58,10 +58,10 @@ export const JUEGOS = [
     id: 'casino',
     nombre: 'La Última Ficha',
     tipo: 'Casino por noches',
-    descripcion: 'Cada noche hay que llegar al objetivo para volver a dormir a casa. Jugá solo o con amigos y una sola billetera: si se quedan sin plata, pierden.',
+    descripcion: 'Caminá por un casino de cinco pisos y sentate a jugar. Cada noche hay que llegar al objetivo para volver a dormir a casa. Jugá solo o con amigos y una sola billetera: si se quedan sin plata, pierden.',
     imagen: 'portada/img/casino.jpg',
     ruta: '/juegos/casino/',
-    etiquetas: ['Solo o hasta 6', 'Salas con código', 'Plata compartida', 'Plata de mentira'],
+    etiquetas: ['3D en primera persona', 'Solo o hasta 6', 'Salas con código', 'Plata compartida', 'Plata de mentira'],
     color: '#e3b554',
   },
 ];

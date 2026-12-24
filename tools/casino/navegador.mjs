@@ -159,14 +159,26 @@ async function amigos() {
   await foto(b, '12-calle-celu');
   // se ven en el mismo lugar
   await Promise.all([a, b].map((p) => p.evaluate(() => CASINO.motor.poner('piso1'))));
-  await b.evaluate(() => { const M = T.mesa('tragamonedas'); CASINO.juegos.sentarse(M); T.cuadros(1); });
+  // el celular: un dedo camina, el otro mira, y los botones de la mesa van grandes abajo
+  const dedos = await b.evaluate(() => {
+    const c = document.getElementById('lienzo'), q = CASINO.motor.caminar, ev = (t, id, x, y) => c.dispatchEvent(new PointerEvent(t, { pointerId: id, pointerType: 'touch', clientX: x, clientY: y, bubbles: true })), z = q.z, yaw = q.yaw;
+    c.setPointerCapture = () => {};
+    ev('pointerdown', 5, 80, 700); ev('pointermove', 5, 80, 640); for (let i = 0; i < 20; i++) q.cuadro(0.05); ev('pointerup', 5, 80, 640); const anduvo = Math.abs(q.z - z) > 1;
+    ev('pointerdown', 6, 300, 400); ev('pointermove', 6, 240, 400); ev('pointerup', 6, 240, 400);
+    return [anduvo, Math.abs(q.yaw - yaw) > 0.1, q.tactil];
+  });
+  ok(dedos.every(Boolean), 'en el celular se camina y se mira con los dedos');
+  await b.evaluate(() => { const M = T.mesa('tragamonedas'); CASINO.juegos.sentarse(M); T.cuadros(3); });
+  await b.tap('#teclas .grande', { force: true });
+  await hasta(b, () => CASINO.E.rondas > 0 && !CASINO.juegos.enRonda);
+  ok(true, 'y se juega con el botón grande de abajo');
   await hasta(a, () => CASINO.sala.jugadores[1].donde === 'tragamonedas');
   await a.evaluate(() => { const M = T.mesa('tragamonedas'), q = CASINO.motor.caminar; q.x = M.x + Math.sin(M.giro + 0.5) * 3.4; q.z = M.z + Math.cos(M.giro + 0.5) * 3.4; T.mirar(M.x, M.z); });
   for (let i = 0; i < 6; i++) { await espera(120); await b.evaluate(() => T.cuadros(1)); await a.evaluate(() => T.cuadros(1)); }
   ok(await a.evaluate(() => { const p = [...CASINO.motor.gente.todos.values()][0], M = T.mesa('tragamonedas'); return p.b.g.visible && Math.hypot(p.x - M.x, p.z - M.z) < 2.5; }), 'Ana ve a Beto parado en la tragamonedas');
   ok(await a.evaluate(() => { const M = T.mesa('tragamonedas'), q = CASINO.motor.caminar, d = M.def.consola.z + 0.6; const x = q.x, z = q.z; q.x = M.x + Math.sin(M.giro) * d; q.z = M.z + Math.cos(M.giro) * d; T.mirar(M.x, M.z); const t = CASINO.motor.buscar()?.texto; T.usar(); q.x = x; q.z = z; T.mirar(M.x, M.z); return t === 'Está jugando Beto' && !CASINO.juegos.actual; }), 'esa mesa está ocupada para Ana');
   await a.evaluate(() => { window.vistas = 0; CASINO.red.en('mira', () => { window.vistas++; }); });
-  for (let i = 0; i < 20 && (await E(b)).plata === 1000; i++) { await b.evaluate(() => T.ronda()); await espera(80); }
+  for (let i = 0; i < 20 && ((await E(b)).plata === 1000 || !await a.evaluate(() => window.vistas)); i++) { await b.evaluate(() => T.ronda()); await espera(80); }
   await hasta(a, () => window.vistas > 0 && document.querySelectorAll('#novedades li').length > 0);
   ok(true, 'Ana ve las jugadas de Beto en su mesa');
   await foto(a, '13-amigo-jugando');

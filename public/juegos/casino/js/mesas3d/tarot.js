@@ -6,7 +6,7 @@ import { CARTAS, MAXIMO } from '../reglas/tarot.js';
 
 const Y = 0.86, W = 0.225, H = 0.36, lugar = (i) => { const k = (i - 4) / 4; return { x: k * 1.04, z: 0.34 - Math.abs(k) * 0.12, g: -k * 0.16 }; };
 export default {
-  boton: 'Mezclar', ojo: [0, 2.15, 2.15], mira: [0, 1.0, 0.1], fov: 58, consola: { y: 0.88, z: 1.58, e: 1.1 }, cartel: [0, 1.6, 0.2], nombre: [0, 3.05, 0.9], ayuda: `Da vuelta hasta ${MAXIMO} cartas. Lo apostado se multiplica por todas.`,
+  boton: 'Mezclar', ojo: [0, 2.05, 2.55], mira: [0, 1.12, 0.1], fov: 58, consola: { y: 0.88, z: 1.58, e: 1.1 }, cartel: [0, 1.6, 0.2], nombre: [0, 3.05, 0.9], ayuda: `Da vuelta hasta ${MAXIMO} cartas. Lo apostado se multiplica por todas.`,
   quieto(o) {
     o.tubo(1.3, 1.45, Y - 0.04, 0, (Y - 0.04) / 2, -0.05, '#4a2a7a', { lados: 40 }).tubo(1.32, 1.32, 0.05, 0, Y - 0.025, -0.05, '#5a3590', { lados: 40 }).aro(1.32, 0.025, 0, Y - 0.02, -0.05, ORO, { mat: 'metal', rx: PI / 2, lados: 48 });
     for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; o.geo(new THREE.ConeGeometry(0.05, 0.12, 4), Math.cos(a) * 1.35, Y - 0.12, -0.05 + Math.sin(a) * 1.35, ORO, { mat: 'metal', rx: PI }); }
