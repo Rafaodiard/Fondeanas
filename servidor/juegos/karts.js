@@ -9,7 +9,7 @@ import { seguro } from '../validar.js';
 import { PISTAS, pistaDe } from '../../public/juegos/karts/js/pistas.js';
 import { PILOTOS, KARTS, combinar } from '../../public/juegos/karts/js/catalogo.js';
 import { CILINDRADAS, chocarKarts, darTurbo, golpear, mover, nuevoKart, prestaciones, ubicarKart } from '../../public/juegos/karts/js/fisica.js';
-import { DIFICULTADES, manejar, nuevaMente } from '../../public/juegos/karts/js/piloto.js';
+import { DIFICULTADES, manejar, nuevaMente, pensar } from '../../public/juegos/karts/js/piloto.js';
 import { BYTES, CAJA_VUELVE, DURA, M, PODERES, RADIO_CAJA, RULETA, RADIO_CHARCO, escribir, leer, moverTiro, nuevoTiro, sortear, tocaCharco, tocaTiro } from '../../public/juegos/karts/js/poderes.js';
 
 const MAX = 12, HZ = 15, PASO_MS = 1000 / HZ;
@@ -75,7 +75,7 @@ function empezar(sala) {
     const st = prestaciones(combinar(j.datos.piloto, j.datos.kart), c.cilindrada), k = nuevoKart(st), dd = j.datos;
     ubicarKart(k, pista, pista.grilla(slot));
     k.avance = -((pista.sLargada - k.sEje + pista.largo * 1.5) % pista.largo - pista.largo / 2);
-    Object.assign(dd, { listo: false, cargo: j.bot, slot, k, mente: nuevaMente(d.op.dificultad), lugar: slot + 1, tope: 0, avTope: k.avance + 3, poder: null, usos: 0, desde: 0, llego: 0, tiempo: 0, usa: 0, vio: 0, burbujaHasta: 0 });
+    Object.assign(dd, { listo: false, cargo: j.bot, slot, k, mente: nuevaMente(d.op.dificultad, j.datos.piloto), lugar: slot + 1, tope: 0, avTope: k.avance + 3, poder: null, usos: 0, desde: 0, llego: 0, tiempo: 0, usa: 0, vio: 0, burbujaHasta: 0 });
     c.corredores.push(j);
   });
   sala.todos({ t: 'carrera', carrera: publicoCarrera(sala) });
@@ -109,9 +109,9 @@ function paso(sala) {
   lista.forEach((j, i) => { j.datos.lugar = i + 1; });
   if (corre) {
     if (!c.inicio) { c.inicio = c.larga; for (const j of c.corredores) { j.datos.k.bloqueado = false; if (conduce(j) && Math.random() < 0.5) darTurbo(j.datos.k, 0.5 + Math.random() * 0.5, 1.25); } }
-    const vivos = c.corredores.filter((j) => !conduce(j) && !j.datos.llego), ref = vivos.length ? vivos.reduce((a, j) => a + j.datos.k.avance, 0) / vivos.length : null;
+    const vivos = c.corredores.filter((j) => !conduce(j) && !j.datos.llego), todos = c.corredores.map((j) => j.datos.k), rivales = c.corredores.filter(conduce);
     const n = Math.max(1, Math.round(dt * 30)), h = dt / n;
-    for (const j of c.corredores) if (conduce(j)) conducir(sala, c, j, pista, h, n, ref, ahora);
+    rivales.forEach((j, i) => conducir(sala, c, j, pista, h, n, vivos.length ? vivos[i % vivos.length].datos.k : null, (i + 0.5) / rivales.length, todos, ahora));
     tirosYCharcos(sala, c, pista, dt, ahora);
   }
   // un solo mensaje con todos los karts
@@ -124,11 +124,19 @@ function paso(sala) {
   if (corre && (!faltan.length || (c.primera && ahora - c.primera > T.cierre) || ahora - c.larga > T.tope)) terminar(sala);
 }
 
-function conducir(sala, c, j, pista, h, n, ref, ahora) {
-  const dd = j.datos, k = dd.k;
-  // si se aleja mucho de las personas afloja, y si quedó atrás aprieta: la carrera se define al final
-  const ritmo = ref === null || dd.llego ? 1 : Math.max(0.9, Math.min(1.07, 1 + (ref - k.avance) * 0.0009));
-  for (let i = 0; i < n; i++) { k.marcas = undefined; mover(k, manejar(k, dd.mente, pista, h, ritmo, c.charcos), h, pista); }
+/** `persona`: el kart de la persona con la que le toca pelear; `puesto` (0 a 1): qué tan adelante suyo le toca andar. */
+function conducir(sala, c, j, pista, h, n, persona, puesto, todos, ahora) {
+  const dd = j.datos, k = dd.k, m = dd.mente, dif = DIFICULTADES[m.dif] || DIFICULTADES.normal;
+  // Cada rival corre alrededor de una persona: unos un poco adelante y otros atrás, así siempre hay alguien con quien pelear.
+  // Hacia el final los de adelante aflojan y los de atrás aprietan: la carrera se define en la última vuelta.
+  let ritmo = 1;
+  if (persona && !dd.llego) {
+    const u = Math.max(0, Math.min(1, persona.avance / c.meta)), suelta = 1 - 0.65 * u * u, largada = Math.min(1, Math.max(0, persona.avance) / 160);
+    const lugar = persona.avance + (dif.adelante - (dif.adelante + dif.atras) * puesto) * suelta * largada;
+    ritmo = Math.max(0.88, Math.min(1.16, 1 + (lugar - k.avance) * 0.0025));
+  }
+  pensar(k, m, pista, h * n, todos, { poder: !!dd.poder || !c.poderes, cajaLista: (i) => c.cajas[i] < ahora, empuje: !!dd.poder?.startsWith('nitro') });
+  for (let i = 0; i < n; i++) { k.marcas = undefined; mover(k, manejar(k, m, pista, h, ritmo, c.charcos), h, pista); }
   k.eventos.length = 0;
   for (const cc of ['burbuja', 'espuma']) if (k[cc] > 0) k[cc] = Math.max(0, k[cc] - h * n);
   k.alfajores = Math.min(10, k.alfajores + h * n * 0.09);
@@ -162,7 +170,7 @@ function usarBot(sala, c, j, ahora) {
   // los tiros se guardan hasta tener a alguien a mano
   if (p.startsWith('bombucha')) { const cerca = c.corredores.some((o) => { if (o === j || o.datos.llego) return false; const q = o.datos.k, dx = q.x - k.x, dz = q.z - k.z, ad = dx * Math.sin(k.ang) + dz * Math.cos(k.ang), co = Math.abs(dx * Math.cos(k.ang) - dz * Math.sin(k.ang)); return ad > 3 && ad < 42 && co < 2.6; }); if (!cerca && ahora < j.datos.usa + 7000) return; }
   if (p === 'dulce') { const cerca = c.corredores.some((o) => o !== j && k.avance - o.datos.k.avance > 2 && k.avance - o.datos.k.avance < 28); if (!cerca && ahora < j.datos.usa + 6000) return; }
-  if (p.startsWith('nitro') && !recto && ahora < j.datos.usa + 4000) return;
+  if (p.startsWith('nitro') && !(recto && (k.cor > 0 || !j.datos.mente.rama)) && ahora < j.datos.usa + 4000) return; // en la recta, o adentro del atajo
   if ((p === 'barrilete' || p === 'espuma') && j.datos.lugar === 1) return;
   usar(sala, j, false, ahora);
   j.datos.usa = ahora + 900 + Math.random() * 1600;

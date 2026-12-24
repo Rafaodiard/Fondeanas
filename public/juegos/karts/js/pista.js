@@ -194,7 +194,7 @@ export class Pista {
     this.cajas = [];
     for (const g of def.cajas || []) {
       const c = this.corredores[g.rama || 0], s = c.metros(g.u), w = c.w[c.corte(s)], n = g.n || 5, l = g.ancho ?? w * 1.5;
-      for (let k = 0; k < n; k++) this.cajas.push({ ...c.punto(s, (g.d || 0) + (n === 1 ? 0 : (k / (n - 1) - 0.5) * l)), alto: g.alto || 0 });
+      for (let k = 0; k < n; k++) { const d = (g.d || 0) + (n === 1 ? 0 : (k / (n - 1) - 0.5) * l); this.cajas.push({ ...c.punto(s, d), c, s, d, alto: g.alto || 0 }); }
     }
     this.alfajores = [];
     for (const g of def.alfajores || []) {
