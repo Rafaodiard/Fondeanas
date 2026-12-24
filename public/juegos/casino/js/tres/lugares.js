@@ -172,10 +172,10 @@ function piso(n, op) {
   const hojas = [-1, 1].map((s) => { const h = movil((q) => { q.caja(0.86, ALTO, 0.07, 0, ALTO / 2, 0, '#c79a4a', { mat: 'metal' }); for (let i = 0; i < 5; i++) q.caja(0.05, 2.2 - Math.abs(i - 2) * 0.35, 0.09, -0.3 + i * 0.15, ALTO / 2, 0, i % 2 ? '#7a1326' : '#f2d27c', { mat: 'laca' }); }); h.position.set(s * 1.25, 0, -D - 0.12); grupo.add(h); return h; });
   const luces = letrero(1.1, 0.3, { px: 96, letra: TITULO, peso: 400, fondo: '#160a08', color: '#ffc04a' }).poner(`Piso ${n}`); luces.position.set(0, ALTO + 0.3, -D + 0.37); grupo.add(luces);
   const botonera = []; // los botones del ascensor: se tocan mirando
-  const tablero = movil((q) => { q.caja(0.42, 1.0, 0.04, 0, 0, 0, ORO, { mat: 'metal', redondo: 0.015 }); }); tablero.position.set(1.6, 1.42, -D - 0.85); tablero.rotation.y = -PI / 2; grupo.add(tablero);
+  const tablero = movil((q) => { q.caja(1.42, 1.3, 0.04, 0, 0, 0, ORO, { mat: 'metal', redondo: 0.03 }).caja(1.32, 1.2, 0.045, 0, 0, 0.003, '#2b1408', { mat: 'laca', redondo: 0.02 }); }); tablero.position.set(0, 1.62, -D - 2.9); grupo.add(tablero); // enfrente de quien entra
   PISOS.forEach((q, i) => {
-    const m = letrero(0.15, 0.15, { px: 96, letra: TITULO, peso: 400, fondo: '#2b1804', color: '#f2d27c' }).poner(String(q.n)); m.position.set(-0.08, -0.36 + i * 0.17, 0.035); tablero.add(m);
-    const e = letrero(0.17, 0.05, { px: 48 }).poner(''); e.position.set(0.095, -0.36 + i * 0.17, 0.03); tablero.add(e); botonera.push({ q, m, e });
+    const y = -0.47 + i * 0.235, m = letrero(0.2, 0.2, { px: 96, letra: TITULO, peso: 400, fondo: '#5a3410', color: '#f2d27c' }).poner(String(q.n)); m.position.set(-0.51, y, 0.04); tablero.add(m);
+    const e = letrero(1.0, 0.17, { px: 80 }).poner(''); e.position.set(0.12, y, 0.04); tablero.add(e); botonera.push({ q, m, e });
   });
   const cabina = { x: 0, z: -D - 1.5, abierta: 1, hojas, botonera, luces, dentro: (p) => Math.abs(p.x) < 1.75 && p.z < -D - 0.15 };
   o.choques.puerta = [-1.7, -D - 0.25, 1.7, -D + 0.02];
@@ -328,8 +328,8 @@ function casa(op) {
   if (noche >= 5) { o.en(-W + 0.03, 1.75, 1.1, PI / 2, () => o.caja(1.2, 0.85, 0.05, 0, 0, 0.02, ORO, { mat: 'metal' }).caja(1.05, 0.7, 0.02, 0, 0, 0.05, '#8fc0e0').caja(1.05, 0.25, 0.02, 0, -0.22, 0.055, '#5a9a4a').caja(0.34, 0.18, 0.02, 0, -0.05, 0.065, '#fffaf0').caja(0.12, 0.12, 0.02, 0.2, 0.03, 0.07, '#2b2320').caja(0.03, 0.12, 0.02, -0.12, -0.18, 0.065, '#fffaf0').caja(0.03, 0.12, 0.02, 0.1, -0.18, 0.065, '#fffaf0')); }
   if (noche >= 8) { o.tubo(0.3, 0.3, 0.08, 2.95, 0.84, 0.68, '#c3202e', { mat: 'laca', rx: 1.2, lados: 24 }); }
   o.terminar(grupo); fijo(grupo.children.at(-1));
-  puntos.push({ x: -1.6, z: -0.6, y: 0.7, r: 2.1, id: 'cama', texto: () => 'Dormir', hacer: op.dormir, siempre: true });
-  puntos.push({ x: 1.2, z: D - 0.1, y: 1.2, r: 1.5, id: 'puertaCasa', texto: () => 'Ya es tarde. A la cama.', hacer: () => {} });
+  puntos.push({ x: -1.6, z: -0.6, y: 0.7, r: 2.7, id: 'cama', texto: () => 'Dormir', hacer: op.dormir, siempre: true });
+  puntos.push({ x: 1.2, z: D - 0.1, y: 1.2, r: 1.5, id: 'puertaCasa', mirando: true, texto: () => 'Ya es tarde. A la cama.', hacer: () => {} });
   puntos.push({ x: 2.5, z: 0.4, y: 0.9, r: 1.6, id: 'plata', texto: op.textoPlata, hacer: () => {} });
   return { id: 'casa', grupo, choques: o.choques, alturas: o.alturas, puntos, mesas: [], gente: [], fondo: '#1c2036', lejos: 40, aparece: () => ({ x: 1.2, z: D - 0.9, giro: 0.5 }), cuadro() {} };
 }

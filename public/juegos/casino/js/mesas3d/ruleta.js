@@ -15,7 +15,7 @@ const anteriores = [];
 
 export default {
   boton: 'Girar', sueltas: true, ojo: [0.1, 2.16, 1.6], mira: [0.06, 0.92, 0.2], consola: { y: 0.93, z: CON }, cartel: [CX, 1.7, 0], nombre: [0, 2.75, -1.1],
-  ayuda: 'Elegí una ficha y tocá el paño. Con el botón derecho se sacan.',
+  ayuda: 'Elegí una ficha y tocá el paño. “Borrar” las saca.',
   quieto(o) {
     o.caja(4.16, 0.14, 1.52, 0, ALTO - 0.06, 0, MADERA, { mat: 'laca', redondo: 0.05 }).caja(3.6, ALTO - 0.1, 1.1, 0, (ALTO - 0.1) / 2, 0, '#2c140b', { mat: 'laca' }).plano(4.0, 1.38, 0, ALTO + 0.012, 0, '#17624a', { rx: -PI / 2, seg: [10, 4] });
     for (const s of [-1, 1]) o.caja(3.66, 0.04, 0.03, 0, 0.7, s * 0.56, ORO, { mat: 'metal' }).caja(3.66, 0.04, 0.03, 0, 0.1, s * 0.56, ORO, { mat: 'metal' });

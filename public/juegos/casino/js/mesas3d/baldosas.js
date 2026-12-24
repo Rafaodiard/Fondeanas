@@ -24,7 +24,7 @@ export default {
       limpiar() { v = null; l.forEach((b) => { b.position.y = H - 0.08; b.rotation.set(0, 0, 0); b.material = b.comun; }); },
       async mostrar(r, cx) {
         v = r.vista; c = cx; const cayo = v.cayo >= 0;
-        if (cayo) { m.suena('explota'); if (cx.mio) m.caminar.golpe?.(); l[v.cayo].material = mats.floja; if (cx.mio) m.caminar.hundirse?.(0.26); await hundir(v.cayo); } else if (cx.a === 'pisar') { m.suena('piedra'); const b = l[cx.d.i]; m.animar(260, (k) => { b.position.y = H - 0.08 - Math.sin(k * PI) * 0.03; }); }
+        if (cayo) { m.suena('explota'); if (cx.mio) m.caminar.golpe(); l[v.cayo].material = mats.floja; if (cx.mio) m.caminar.hundirse(0.26); await hundir(v.cayo); } else if (cx.a === 'pisar') { m.suena('piedra'); const b = l[cx.d.i]; m.animar(260, (k) => { b.position.y = H - 0.08 - Math.sin(k * PI) * 0.03; }); }
         ver({ ...cx, v });
         if (r.devuelve === undefined) { if (cx.mio) m.decir(v.pisadas.length ? `Vas ${veces(v.x)}. El próximo paso paga ${veces(v.sigue)}.` : 'Caminá y pisá una baldosa. Se puede entrar por cualquier lado.'); return ''; }
         await m.pausa(cayo ? 700 : 250); v = null; return cayo ? 'Pisaste una floja' : r.vista.pisadas.length ? `Saliste con ${veces(r.vista.x)}` : '';

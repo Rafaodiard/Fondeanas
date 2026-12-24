@@ -39,7 +39,7 @@ export function crearConsola({ alSonar }) {
     g, fichas: [], opciones: [], elegida: null,
     get teclas() { return teclas; }, get mallas() { return teclas.map((t) => t.malla); },
     vaciar() { for (const t of teclas) { t.g.traverse((o) => { if (o.material?.userData.propio) { o.material.map.dispose(); o.material.dispose(); o.geometry.dispose(); } }); t.g.removeFromParent(); } teclas = []; c.opciones = []; },
-    pantalla(t, color) { pantalla.poner(t, color); },
+    dicho: '', pantalla(t, color) { c.dicho = t; pantalla.poner(t, color); },
     /** La etapa de apostar. */
     apostar({ boton, valores, alSumar, alBorrar, alMitad, alDoble, alTodo, alJugar, sueltas, valor, alRepetir }) {
       const antes = c.opciones; teclas = teclas.filter((t) => { if (antes.includes(t)) return true; t.g.removeFromParent(); return false; });

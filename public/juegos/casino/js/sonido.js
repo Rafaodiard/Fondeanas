@@ -51,9 +51,52 @@ const SONIDOS = {
   bocina() { nota(392, 0, 0.45, { tipo: 'square', v: 0.07 }); nota(494, 0, 0.45, { tipo: 'square', v: 0.07 }); },
   campana() { [220, 441, 607].forEach((f, i) => nota(f, 0, 1.6 - i * 0.4, { tipo: 'sine', v: 0.14 / (i + 1) })); },
   piedra() { soplo(0, 0.06, { f: 700, q: 2, v: 0.3 }); nota(620, 0.02, 0.1, { v: 0.08, hasta: 800 }); },
+  paso() { soplo(0, 0.05, { f: 240 + Math.random() * 90, q: 1.2, v: 0.16 }); },
+  puertas() { soplo(0, 0.75, { f: 420, q: 0.8, v: 0.13 }); nota(95, 0.6, 0.12, { v: 0.12, hasta: 60 }); },
+  ding() { nota(1319, 0, 0.9, { tipo: 'sine', v: 0.12 }); nota(1047, 0.22, 1.1, { tipo: 'sine', v: 0.11 }); },
+  motor() { nota(62, 0, 1.3, { tipo: 'triangle', v: 0.16, hasta: 84 }); soplo(0, 1.2, { f: 150, q: 0.6, v: 0.12, tipo: 'lowpass' }); },
+  puerta() { nota(140, 0, 0.12, { v: 0.12, hasta: 70 }); soplo(0.02, 0.18, { f: 500, q: 0.7, v: 0.16 }); },
+  coche() { soplo(0, 1.6, { f: 190, q: 0.5, v: 0.3, tipo: 'lowpass' }); nota(70, 0, 1.5, { tipo: 'sawtooth', v: 0.05, hasta: 120 }); },
   sube() { nota(500, 0, 0.09, { v: 0.09, hasta: 760 }); },
 };
+
+// ---------- la música de cada lugar ----------
+// Un trío chiquito que improvisa sobre cuatro acordes, más el murmullo de la gente. Se toca de a un compás.
+const MUSICA = {
+  calle: { bpm: 66, raiz: 41, acordes: [[0, 3, 7, 10], [5, 8, 12, 15]], v: 0.4, murmullo: 0.012, f: 300 },
+  piso1: { bpm: 104, raiz: 43, acordes: [[2, 5, 9, 12], [7, 11, 14, 17], [0, 4, 7, 11], [9, 12, 16, 19]], v: 1, murmullo: 0.03, f: 520, camina: true },
+  piso2: { bpm: 122, raiz: 48, acordes: [[0, 4, 7], [7, 11, 14], [5, 9, 12], [7, 11, 14]], v: 0.85, murmullo: 0.034, f: 640, feria: true },
+  piso3: { bpm: 92, raiz: 38, acordes: [[0, 3, 7, 10], [0, 3, 6, 10], [-2, 2, 5, 8], [1, 5, 8, 11]], v: 0.85, murmullo: 0.02, f: 380, camina: true },
+  piso4: { bpm: 112, raiz: 45, acordes: [[0, 4, 7, 9], [2, 5, 9, 12], [7, 11, 14, 17], [0, 4, 7, 9]], v: 0.85, murmullo: 0.028, f: 700, bossa: true },
+  piso5: { bpm: 72, raiz: 40, acordes: [[0, 4, 7, 11], [9, 12, 16, 19], [5, 9, 12, 16], [2, 5, 9, 12]], v: 0.8, murmullo: 0.012, f: 340 },
+};
+const hz = (n) => 440 * 2 ** ((n - 69) / 12);
+let lugar = null, compas = 0, proximo = 0, gente = null, reloj = 0;
+function tocarCompas() {
+  const M = MUSICA[lugar]; if (!M || !ctx || !prendido || ctx.state !== 'running' || document.hidden) { proximo = 0; return; }
+  if (!proximo || proximo < ctx.currentTime) proximo = ctx.currentTime + 0.1;
+  const negra = 60 / M.bpm;
+  while (proximo < ctx.currentTime + 1.2) {
+    const a = M.acordes[Math.floor(compas / 1) % M.acordes.length], t = proximo - ctx.currentTime, r = M.raiz, antes = lejos; lejos = M.v;
+    if (M.camina) [a[0], a[1], a[2], a[1] + (Math.random() < 0.5 ? 1 : -1)].forEach((n, i) => nota(hz(r + n - 12), t + i * negra, negra * 0.9, { v: 0.085 }));
+    else if (M.feria) for (let i = 0; i < 4; i++) nota(hz(r + (i % 2 ? a[1 + (i >> 1) % 2] : a[0] - 12)), t + i * negra, negra * 0.4, { tipo: 'square', v: 0.016 });
+    else if (M.bossa) for (const [i, n] of [[0, 0], [1.5, 2], [2, 2], [3.5, 0]]) nota(hz(r + a[n] - 12), t + i * negra, negra * 0.8, { v: 0.08 });
+    else nota(hz(r + a[0] - 12), t, negra * 3.8, { v: 0.07 });
+    const golpes = M.camina ? [1.66, 3] : M.bossa ? [0, 1.5, 3] : M.feria ? [] : [0.5];
+    for (const g of golpes) for (const n of a.slice(1)) nota(hz(r + n + 12), t + g * negra, negra * (M.camina ? 0.35 : 1.6), { tipo: 'sine', v: 0.02 });
+    if (M.camina || M.bossa) for (let i = 0; i < 4; i++) { soplo(t + i * negra, 0.05, { f: 7000, q: 0.8, v: 0.012 }); if (i % 2) soplo(t + (i + 0.66) * negra, 0.03, { f: 8000, q: 0.8, v: 0.009 }); }
+    if (Math.random() < 0.62) for (let i = 0, d = Math.random() * 2; i < 3 + Math.random() * 3 && d < 3.7; i++, d += [0.5, 0.66, 1][Math.floor(Math.random() * 3)]) nota(hz(r + 24 + a[Math.floor(Math.random() * a.length)] - (Math.random() < 0.3 ? 12 : 0)), t + d * negra, negra * 0.7, { tipo: M.feria ? 'square' : 'sine', v: M.feria ? 0.012 : 0.03 });
+    lejos = antes; compas++; proximo += negra * 4;
+  }
+}
+function murmurar() {
+  const M = MUSICA[lugar]; if (!ctx) return;
+  if (!gente) { const b = ctx.createBufferSource(), k = ctx.createBiquadFilter(), g = ctx.createGain(); b.buffer = ruido; b.loop = true; k.type = 'bandpass'; k.Q.value = 0.7; g.gain.value = 0; b.connect(k).connect(g).connect(salida); b.start(); gente = { k, g }; }
+  gente.g.gain.setTargetAtTime(M?.murmullo || 0, ctx.currentTime, 0.6); gente.k.frequency.setTargetAtTime(M?.f || 400, ctx.currentTime, 0.6);
+}
 export const sonido = {
+  /** Pone la música y el murmullo de un lugar (null: silencio). */
+  ambiente(l) { if (lugar === l) return; lugar = l; compas = 0; proximo = 0; murmurar(); clearInterval(reloj); if (l && MUSICA[l]) reloj = setInterval(() => { if (ctx && !gente) murmurar(); tocarCompas(); }, 400); },
   /** v: volumen de 0 a 1, para lo que suena lejos. */
   tocar(k, v = 1) { if (!ctx || !prendido || ctx.state !== 'running' || v <= 0.02) return; lejos = v; try { SONIDOS[k]?.(); } catch { /* sin audio se juega igual */ } },
   get prendido() { return prendido; },

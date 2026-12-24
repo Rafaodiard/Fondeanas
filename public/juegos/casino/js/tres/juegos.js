@@ -57,7 +57,7 @@ export function crearJuegos({ red, estado, caminar, decir, alOcupar, alSentar, f
     M.m = m; M.vivo = M.def.vivo(m); M.cola = Promise.resolve(); M.op = null;
     // el cartel con el nombre, arriba de la mesa
     const c = M.def.nombre || [0, 2.75, -M.d / 2 + 0.1], n = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.36), material(`neon-${neonDe(M)}`)); n.position.set(...c); n.renderOrder = 6; M.g.add(n); M.nombre = n;
-    M.quien = letrero(1.7, 0.2, { px: 80, fondo: 'rgba(12,21,18,.86)', color: '#fff6df' }).poner(''); M.quien.position.set(c[0], c[1] - 0.29, c[2] + 0.02); M.quien.renderOrder = 7; M.g.add(M.quien);
+    M.quien = letrero(1.7, 0.2, { px: 80, fondo: 'rgba(12,21,18,.86)', color: '#fff6df' }).poner(''); M.quien.position.set(0, -0.29, 0.02); M.quien.renderOrder = 7; n.add(M.quien);
   }
   const neonDe = (M) => { const k = `j-${M.id}`; neon(k, M.juego.nombre, ['#ffb03a', '#ff5a3a', '#38d6e8', '#8dff6a', '#b08aff'][M.juego.piso - 1], { w: 768, h: 144 }); return k; };
   /** Se puso otra gente en las mesas o cambió el juego de la noche. */
@@ -168,10 +168,12 @@ export function crearJuegos({ red, estado, caminar, decir, alOcupar, alSentar, f
   }
   function camaraA(M) {
     const D = M.def, alto = innerWidth / innerHeight < 0.9, o = [...D.ojo], m = [...D.mira];
-    if (alto) { const k = Math.min(1.75, Math.max(1, 0.82 * innerHeight / innerWidth)); for (const i of [0, 1, 2]) o[i] = m[i] + (o[i] - m[i]) * k; o[1] = Math.min(o[1], 4.2); }
+    if (alto) { // de costado tiene que entrar la mesa entera
+      const lejos = Math.hypot(o[0] - m[0], o[1] - m[1], o[2] - m[2]), k = Math.min(2.3, Math.max(1, Math.min(M.w, 4.6) * 0.56 / (Math.tan(40 * Math.PI / 180) * innerWidth / innerHeight) / lejos)); for (const i of [0, 1, 2]) o[i] = m[i] + (o[i] - m[i]) * k; o[1] = Math.min(o[1], 4.2);
+    } else if (caminar.tactil && innerHeight < 520) for (const i of [0, 1, 2]) o[i] = m[i] + (o[i] - m[i]) * 1.1;
     // que siempre entren los botones: si hace falta se mira un poco más abajo
     const fov = alto ? 80 : D.fov || 64, dz = o[2] - m[2], hacia = Math.atan2(o[1] - m[1], dz), boton = Math.atan2(o[1] - (D.consola.y - 0.16), o[2] - D.consola.z - 0.2), falta = boton - fov * Math.PI / 360 * 0.95;
-    if (falta > hacia) m[1] = o[1] - Math.tan(Math.min(1.35, falta)) * dz;
+    if (falta > hacia && !caminar.tactil) m[1] = o[1] - Math.tan(Math.min(1.35, falta)) * dz;
     caminar.sentar(mundo(M, o), mundo(M, m), fov);
   }
   function levantarse(porJuego = false) {
@@ -214,7 +216,7 @@ export function crearJuegos({ red, estado, caminar, decir, alOcupar, alSentar, f
 
   const api = {
     get actual() { return actual; }, get enRonda() { return ronda !== null; }, get caminante() { return caminante; }, get turno() { return turno; }, get mesas() { return mesas; }, consola, sentarse, levantarse, apuntar, tocar, tecla, accion, verCarteles, camaraA,
-    get opcion() { return opcion; }, elegir(v) { const t = consola.opciones.find((x) => x.valor === v); if (t) consola.apretar(t); },
+    get opcion() { return opcion; }, get valor() { return valor; }, elegir(v) { const t = consola.opciones.find((x) => x.valor === v); if (t) consola.apretar(t); },
     /** Se entró a un piso: darle vida a sus mesas. */
     entrar(lugar) { mesas = lugar.mesas; for (const M of mesas) if (!M.m) darVida(M, lugar); verCarteles(); },
     salir() { if (actual) { ronda = null; turno = null; levantarse(true); } ronda = null; turno = null; caminante = null; espera = null; trabada = false; mesas = []; },
@@ -234,7 +236,7 @@ export function crearJuegos({ red, estado, caminar, decir, alOcupar, alSentar, f
     actualizar() { if (actual && !turno && ronda === null) verApuesta(); },
     cuadro(dt, camara) {
       if (actual) consola.cuadro(dt);
-      for (const M of mesas) { const d = Math.hypot(caminar.x - M.x, caminar.z - M.z); if (d < 22 || M === actual) M.vivo.cuadro?.(dt, camara.position); }
+      for (const M of mesas) { const d = Math.hypot(caminar.x - M.x, caminar.z - M.z); if (d < 22 || M === actual) M.vivo.cuadro?.(dt, camara.position); M.nombre.rotation.y = Math.atan2(camara.position.x - M.x, camara.position.z - M.z) - M.giro; M.nombre.scale.setScalar(M === actual ? 1 : Math.max(1, Math.min(2.1, d / 7))); } // los nombres siempre miran a quien camina
       for (let i = flotan.length - 1; i >= 0; i--) { const f = flotan[i]; f.t += dt; f.l.position.y = f.y + f.t * 0.28; f.l.material.opacity = Math.min(1, Math.max(0, 3.2 - f.t)); if (f.t > 3.2) { soltar(f.l); f.l.material.map.dispose(); flotan.splice(i, 1); } }
     },
   };

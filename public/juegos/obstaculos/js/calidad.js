@@ -15,10 +15,11 @@ export const NIVELES = {
 export const ORDEN = Object.keys(NIVELES);
 const CLAVE = 'tropezon-calidad';
 
-export function crearCalidad(opciones) {
+/** clave: dónde guarda lo que aprendió (La Última Ficha usa esto mismo con la suya). */
+export function crearCalidad(opciones, clave = CLAVE) {
   const equipo = detectarEquipo();
   let guardado = null;
-  try { guardado = JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch { /* sin almacenamiento */ }
+  try { guardado = JSON.parse(localStorage.getItem(clave) || 'null'); } catch { /* sin almacenamiento */ }
   const auto = () => (guardado?.gpu === equipo.gpu && NIVELES[guardado.nivel] ? guardado.nivel : equipo.nivel);
   let id = opciones.calidad !== 'auto' && NIVELES[opciones.calidad] ? opciones.calidad : auto();
   let suma = 0, n = 0, malas = 0, buenas = 0, topeSubir = 0, espera = 4;
@@ -39,7 +40,7 @@ export function crearCalidad(opciones) {
   };
   function cambiar(k) {
     const antes = id; id = k; malas = buenas = 0; espera = 5;
-    try { localStorage.setItem(CLAVE, JSON.stringify({ gpu: equipo.gpu, nivel: id })); } catch { /* sin almacenamiento */ }
+    try { localStorage.setItem(clave, JSON.stringify({ gpu: equipo.gpu, nivel: id })); } catch { /* sin almacenamiento */ }
     c.alCambiar?.(id, antes);
   }
   return c;

@@ -7,7 +7,7 @@ export function crearCaminar({ canvas, camara, opciones, alTocar, alUsar, alLeva
   const teclas = new Set(), q = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vz: 0, vel: 0, piso: 0, modo: 'camina', tactil: false, tomado: false, lugar: null, trabado: null };
   const puntero = new THREE.Vector2(0, 0), ojo = new THREE.Vector3(), mira = new THREE.Vector3(), Q0 = new THREE.Quaternion(), Q1 = new THREE.Quaternion(), P0 = new THREE.Vector3(), P1 = new THREE.Vector3(), M = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), E = new THREE.Euler(0, 0, 0, 'YXZ');
   let paso = 0, pasoAntes = 0, mezcla = 0, asiento = null, volviendo = 0, jx = 0, jz = 0, dedoMira = null, dedoMueve = null, inicio = null, visto = { x: 0, y: 0 };
-  let fovAntes = 60; const base = () => (camara.aspect < 1 ? 88 : 74), lente = (f) => { if (Math.abs(f - camara.fov) > 0.05) { camara.fov = f; camara.updateProjectionMatrix(); } };
+  let fovAntes = 60, hunde = 0, hundido = 0, tomadoEn = 0, sacude = 0; const base = () => (camara.aspect < 1 ? 88 : 74), lente = (f) => { if (Math.abs(f - camara.fov) > 0.05) { camara.fov = f; camara.updateProjectionMatrix(); } };
   const escribe = () => /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '');
   const MUEVEN = { KeyW: 1, KeyA: 1, KeyS: 1, KeyD: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1 };
 
@@ -44,7 +44,7 @@ export function crearCaminar({ canvas, camara, opciones, alTocar, alUsar, alLeva
   });
   canvas.addEventListener('pointermove', (ev) => {
     if (!activa()) return;
-    if (document.pointerLockElement === canvas) return girar(ev.movementX, ev.movementY);
+    if (document.pointerLockElement === canvas) { if (performance.now() - tomadoEn > 90 && Math.hypot(ev.movementX, ev.movementY) < 420) girar(ev.movementX, ev.movementY); return; } // recién tomado, el navegador a veces manda un salto
     if (ev.pointerId === dedoMueve) { const l = Math.min(1, Math.hypot(ev.clientX - inicio.x, ev.clientY - inicio.y) / 46), a = Math.atan2(ev.clientY - inicio.y, ev.clientX - inicio.x); jx = Math.cos(a) * l; jz = -Math.sin(a) * l; bola?.style.setProperty('transform', `translate(${jx * 34}px,${-jz * 34}px)`); return; }
     if (ev.pointerId === dedoMira && q.modo === 'camina') { girar((ev.clientX - visto.x) * 2.1, (ev.clientY - visto.y) * 2.1); visto.x = ev.clientX; visto.y = ev.clientY; }
     enNdc(ev);
@@ -58,7 +58,7 @@ export function crearCaminar({ canvas, camara, opciones, alTocar, alUsar, alLeva
   };
   canvas.addEventListener('pointerup', alza); canvas.addEventListener('pointercancel', alza);
   canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
-  document.addEventListener('pointerlockchange', () => { q.tomado = document.pointerLockElement === canvas; document.body.classList.toggle('tomado', q.tomado); if (q.tomado) puntero.set(0, 0); });
+  document.addEventListener('pointerlockchange', () => { q.tomado = document.pointerLockElement === canvas; document.body.classList.toggle('tomado', q.tomado); if (q.tomado) { puntero.set(0, 0); tomadoEn = performance.now(); } });
   const caja = document.getElementById('palanca'), bola = caja?.firstElementChild;
   function palanca(x, y) { if (!caja) return; caja.hidden = false; caja.style.left = `${x}px`; caja.style.top = `${y}px`; bola.style.transform = ''; }
   if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) { q.tactil = true; document.body.classList.add('tactil'); }
@@ -81,6 +81,8 @@ export function crearCaminar({ canvas, camara, opciones, alTocar, alUsar, alLeva
 
   Object.assign(q, {
     puntero, tomar, soltarMouse,
+    /** Un sacudón de cámara, y hundirse hasta `m` metros por un rato. */
+    golpe(f = 1) { sacude = f; }, hundirse(m, dura = 1.3) { hunde = m; hundido = dura; },
     /** Aparecer en un lugar. */
     poner(lugar, { x, z, giro }) { q.lugar = lugar; q.x = x; q.z = z; q.yaw = giro; q.pitch = 0; q.vx = q.vz = 0; q.y = q.piso = suelo(x, z); q.modo = 'camina'; mezcla = 0; asiento = null; q.trabado = null; },
     /** Sentarse: la cámara va a `ojo` mirando a `mira` (en el mundo). */
@@ -110,7 +112,8 @@ export function crearCaminar({ canvas, camara, opciones, alTocar, alUsar, alLeva
         if (Math.floor(paso / 1.55) !== pasoAntes) { pasoAntes = Math.floor(paso / 1.55); alMover?.(); }
       }
       if (q.lugar) q.piso = suelo(q.x, q.z);
-      if (!q.cae) q.y += (q.piso - q.y) * Math.min(1, dt * 14);
+      if (hundido > 0) { hundido -= dt; if (hundido <= 0) hunde = 0; }
+      q.y += (q.piso - hunde - q.y) * Math.min(1, dt * (hunde ? 7 : 14));
       // cámara
       const balanceo = Math.min(1, q.vel / 3.3) * (opciones.balanceo === false ? 0 : 1), b = Math.sin(paso * 4.05) * 0.028 * balanceo;
       ojo.set(q.x + c * Math.sin(paso * 2.02) * 0.014 * balanceo, q.y + ALTO + b, q.z - s * Math.sin(paso * 2.02) * 0.014 * balanceo);
@@ -122,6 +125,7 @@ export function crearCaminar({ canvas, camara, opciones, alTocar, alUsar, alLeva
         E.set(q.pitch, q.yaw, 0); camara.quaternion.setFromEuler(E); camara.position.copy(ojo); let f = base();
         if (volviendo > 0) { volviendo = Math.max(0, volviendo - dt / 0.35); const e = volviendo * volviendo * (3 - 2 * volviendo); camara.position.lerp(P0, e); camara.quaternion.slerp(Q0, e); f += (fovAntes - f) * e; } lente(f);
       }
+      if (sacude > 0) { sacude = Math.max(0, sacude - dt * 2.2); const f = opciones.balanceo === false ? 0 : sacude * sacude * 0.05; camara.position.x += (Math.random() - 0.5) * f; camara.position.y += (Math.random() - 0.5) * f; camara.rotateZ((Math.random() - 0.5) * f * 0.8); }
       return b;
     },
   });
