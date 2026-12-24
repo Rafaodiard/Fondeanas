@@ -40,3 +40,5 @@ Ver [[Estructuras rompibles]].
 Las revisa [[Pruebas del mapa]]: todo el loot y los cofres se alcanzan caminando, las escaleras se suben de punta a punta, hay 1,8 m libres para pararse en cada piso, no hay caras al revés ni caras encimadas que titilen, todo lo que se ve choca y ninguna pieza arranca sin apoyo.
 
 El plano `auto` (un auto de cajas) se borró el 2026-11-26: las entradas `auto` de [[isla.js]] ahora son autos manejables ([[Autos]]).
+
+**Silo y tractor (2026-12-24).** El silo tiene una escalera de una vuelta, un tramo por lado con descansos y baranda, que llega a la tapa, donde hay un lugar de loot. El tractor tiene cabina con asiento y volante, capó con parrilla y faros, guardabarros y ruedas con tacos.

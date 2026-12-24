@@ -289,7 +289,7 @@ if (!process.env.SIN_NAVEGADOR) {
       if (CAPTURAS) await page.evaluate(() => { const st = window.setTimeout; window.setTimeout = (f, ms, ...r) => st(f, ms === 3000 ? 600000 : ms, ...r); });
       await pararse(madera);
       const junto = await page.waitForFunction(() => window.__game.me.mats.madera >= 30, null, { timeout: 60000 }).then(() => true, () => false);
-      const aviso = await page.evaluate(() => document.getElementById('pickupFeed').innerText);
+      const aviso = await page.evaluate(() => document.getElementById('pickupFeed').textContent);
       if (CAPTURAS) await page.screenshot({ path: path.join(CAPTURAS, 'recoger_solo.png'), timeout: 240000 });
       ok(junto && /madera/i.test(aviso), `la madera se agarra sola al pasar y aparece el aviso ("${aviso.replace(/\s+/g, ' ').trim()}")`);
     } else ok(false, 'no salió madera del cofre');

@@ -21,3 +21,5 @@ Archivo: `tools/loot/recoger.mjs` (2026-11-29). `node tools/loot/recoger.mjs` (u
 - Navegador (Playwright + swiftshader): el cartel dice que hay que mantener, la barra se llena, soltar antes cancela, mantener abre el cofre y la madera se agarra sola con aviso. Para ver la barra a medio llenar pone el reloj de la página en cámara lenta.
 
 Correrla después de tocar [[lugarLoot.js]], [[colision.js]], [[construccion.js]], [[planos.js]] o el reparto del loot en [[server.js]].
+
+- `node tools/loot/alcance.mjs` (2026-12-24): los 88 cofres y los 279 lugares de loot se agarran parado al lado, y ninguno desde atrás de una pared.
