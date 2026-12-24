@@ -45,7 +45,8 @@ try {
   const [a, b, c] = await Promise.all(paginas.map((p) => p.evaluate(() => window.id)));
   paso('Caer');
   ok(await hasta(A, () => __game.world.terrainHeight(__game.me.pos.x, __game.me.pos.z) > 4 && Math.hypot(__game.me.pos.x, __game.me.pos.z) < 350, null, 60000), 'el bus pasa por la isla');
-  await Promise.all(paginas.map((p) => p.evaluate(() => { const g = __game; g.pulsar('Space'); g.liberar('Space'); g.me.yaw = 0; g.me.pitch = -1.4; g.pulsar('KeyW'); })));
+  // planeando hacia el centro de la isla: el recorrido del bus cambia y para un lado fijo a veces se caía en el mar
+  await Promise.all(paginas.map((p) => p.evaluate(() => { const g = __game; g.pulsar('Space'); g.liberar('Space'); g.me.yaw = Math.atan2(g.me.pos.x, g.me.pos.z); g.me.pitch = -1.4; g.pulsar('KeyW'); })));
   ok((await Promise.all(paginas.map((p) => hasta(p, () => __game.me.state === 'ground', null, 90000)))).every(Boolean), 'los tres aterrizan');
   await Promise.all(paginas.map((p) => p.evaluate(() => __game.liberar('KeyW'))));
   const estado = () => Promise.all(paginas.map((p) => p.evaluate(() => ({ s: __game.me.state, hp: __game.me.hp, p: __game.me.pos.toArray().map((v) => +v.toFixed(1)) }))));
@@ -78,8 +79,22 @@ try {
   paso('Pelea');
   const d1 = await acercar(C, a, 9), d2 = await acercar(B, a, 14);
   ok(d1 < 10 && d2 < 16, `se juntan (${d1.toFixed(0)} y ${d2.toFixed(0)} m)`);
+  // Beto se corre de la línea de tiro: pegado a Rafa se comía las balas, caían los dos y la partida terminaba ahí
+  await B.evaluate(([i, j]) => new Promise((res) => {
+    const g = __game, t0 = performance.now(); let lado = 1, ant = g.me.pos.clone();
+    g.pulsar('KeyW');
+    const k = setInterval(() => {
+      const r = g.others.get(i).mesh.position, t = g.others.get(j).mesh.position, dx = r.x - t.x, dz = r.z - t.z, l = Math.hypot(dx, dz) || 1;
+      const s = ((g.me.pos.x - t.x) * -dz + (g.me.pos.z - t.z) * dx) / l; // distancia a la línea, con signo
+      if (Math.abs(s) > 6 || performance.now() - t0 > 8000) { clearInterval(k); g.liberar('KeyW'); res(); return; }
+      if (performance.now() - t0 < 200) lado = Math.sign(s) || 1; else if (g.me.pos.distanceTo(ant) < 0.05) { g.pulsar('Space'); g.liberar('Space'); }
+      ant = g.me.pos.clone();
+      g.me.yaw = Math.atan2(dz * lado, -dx * lado);
+    }, 100);
+  }), [a, c]);
   ok(await tirar(C, a), 'Caro elimina a Rafa con el rifle');
   ok(await hasta(A, () => __game.me.state === 'dead' && __game.equipo.faltaVolver(window.id) > 0), 'Rafa espera para volver');
+  ok(await B.evaluate(() => __game.me.state === 'ground' && __game.room.phase === 'playing'), `Beto sigue en pie (${await B.evaluate(() => `${__game.me.hp} de vida, ${__game.room.phase}`)})`);
 
   paso('Construir (Beto)');
   await B.evaluate(() => { __game.setBuild('pared'); });

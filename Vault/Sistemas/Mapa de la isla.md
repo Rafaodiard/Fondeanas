@@ -11,7 +11,7 @@ Isla fija de 1200 × 1200 m (la misma en todas las partidas), con diseño propio
 | Altoplaza | centro | Ciudad: edificios de 2 a 4 pisos con locales y toldos, plaza con fuente, veredas, faroles, paradas y autos |
 | Villa Cardo | oeste | Barrio de casas con jardín, cercas y cobertizos |
 | Puerto Bruma | sur, en la bahía | Malecón, galpones, contenedores, grúa con cabina, muelles, botes y faro |
-| Granja Los Álamos | este-noreste | Granero con altillo, silos, molino, tanque de agua, campos sembrados y álamos |
+| Granja Los Álamos | este-noreste | Granero con altillo, silos, molino, tanque de agua, campos de trigo, lechuga y maíz (`campo` con `c`) y álamos |
 | Médanos | este, en el desierto | Casas de adobe con terraza, mercado de puestos y cactus |
 | Parque Remolino | sureste | Rueda de la fortuna, calesita, montaña rusa, kioscos y arco de entrada |
 | Palafitos | suroeste, en la ciénaga | Casas sobre pilotes unidas por pasarelas, torre de vigía y agua turbia |

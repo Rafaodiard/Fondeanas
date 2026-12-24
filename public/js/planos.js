@@ -2016,11 +2016,35 @@ export function barriles() {
 }
 
 // Campo sembrado: surcos (sólo visuales, se camina por encima).
-export function campo({ w = 30, d = 20, m = 'hoja' } = {}) {
+// c: qué crece: trigo, lechuga o maiz. Cada surco tiene una mata baja y corrida, que es lo que queda de lejos, y arriba las
+// plantas de a una (partes chicas: de lejos no se dibujan, ver TANDAS en mallas.js). Solo choca la tierra.
+export function campo({ w = 30, d = 20, c = 'lechuga' } = {}) {
   const P = new Plano();
+  const azar = (x, z) => { const a = Math.sin(x * 12.9 + z * 78.2) * 43758.5; return a - Math.floor(a); };
+  const [mata, alto, paso] = { trigo: ['heno', 0.55, 0.72], lechuga: ['hoja', 0.1, 0.9], maiz: ['hoja', 0.22, 1] }[c];
   for (let x = -w / 2; x <= w / 2; x += 1.6) {
     P.box(x - 0.45, -0.2, -d / 2, x + 0.45, 0.12, d / 2, 'tierra');
-    P.conTag('veg', () => P.box(x - 0.3, 0.12, -d / 2 + 0.3, x + 0.3, m === 'heno' ? 1.0 : 0.62, d / 2 - 0.3, m, false));
+    P.conTag('veg', () => P.grupo(() => {
+      P.box(x - (c === 'trigo' ? 0.26 : 0.16), 0.12, -d / 2 + 0.3, x + (c === 'trigo' ? 0.26 : 0.16), 0.12 + alto, d / 2 - 0.3, mata, false);
+      for (let z = -d / 2 + 0.6; z <= d / 2 - 0.5; z += paso) {
+        const r = azar(x, z), X = x + (r - 0.5) * 0.16, Z = z + (((r * 7) % 1) - 0.5) * 0.25;
+        if (c === 'trigo') for (const [i, j, k] of [[-0.17, -0.12, 0], [0.02, 0.14, 0.1], [0.18, -0.06, -0.06]]) P.cyl(X + i, 0.55, Z + j, 0.085, 0.42 + k + r * 0.12, r < 0.4 ? 'heno' : 'lona_amarilla', { r2: 0.02, seg: 4, open: true }); // espigas
+        else if (c === 'lechuga') {
+          P.cyl(X, 0.1, Z, 0.14, 0.26 + r * 0.06, 'hoja', { r2: 0.42, seg: 7, open: true }); // hojas de afuera, abiertas
+          P.cyl(X, 0.12, Z, 0.12, 0.3 + r * 0.06, 'pasto', { r2: 0.3, seg: 6, open: true });
+          P.sphere(X, 0.26, Z, 0.21 + r * 0.03, 'pasto', { half: true, seg: 6 });
+        } else {
+          const h = 1.2 + r * 0.4, g = r * 6.28;
+          P.cyl(X, 0.1, Z, 0.045, h, 'hoja', { r2: 0.025, seg: 4, open: true });
+          for (let k = 0; k < 3; k++) { // hojas largas que salen del tallo hacia arriba, girando
+            const t = g + k * 2.1, y = 0.1 + h * (0.22 + k * 0.24), l = 0.42 - k * 0.05;
+            P.tube([X, y, Z], [X + Math.cos(t) * l, y + 0.3, Z + Math.sin(t) * l], 0.045, k % 2 ? 'pasto' : 'hoja', 3);
+          }
+          P.cyl(X + Math.cos(g) * 0.07, 0.1 + h * 0.48, Z + Math.sin(g) * 0.07, 0.06, 0.24, 'amarillo_seg', { r2: 0.035, seg: 5, open: true }); // choclo
+          P.cyl(X, 0.1 + h, Z, 0.05, 0.2, 'heno', { r2: 0.01, seg: 4, open: true });
+        }
+      }
+    }));
   }
   return P;
 }

@@ -3,7 +3,7 @@
 // Para una partida entera con el servidor y bots peleando: node tools/bots/partida.mjs
 import { World } from '../../public/js/world.js';
 import { Navegacion } from '../../servidor/navegacion.js';
-import { nuevoBot, prepararBots, actualizarBots, piedad } from '../../servidor/bots.js';
+import { nuevoBot, prepararBots, actualizarBots, piedad, ritmo } from '../../servidor/bots.js';
 import { cuantosBots, totalValido, dificultadValida } from '../../public/js/opcionesBots.js';
 
 let fallas = 0;
@@ -134,6 +134,9 @@ ok(totalValido(12) && !totalValido(13) && dificultadValida('dificil') && !dificu
   ok(piedad('normal', q(), now) === 1 && piedad('normal', q({ slots: [null] }), now) === 0.5, 'con arma y hace rato en el piso, puntería completa; sin arma, la mitad');
   ok(piedad('normal', q({ tPiso: now, slots: [null] }), now) < 0.2 && piedad('facil', q({ tPiso: now }), now) < 0.4, 'recién caído, mucho menos');
   ok(piedad('dificil', q({ tPiso: now, slots: [null] }), now) === 1 && piedad('normal', q({ tPiso: now, bot: {} }), now) === 1, 'en Difícil y entre bots no cambia');
+  const sala = (vivos, seg) => ({ jugadoresInicio: 12, storm: { start: now - seg * 1000, phases: [{ t: 0 }, { t: 400 }] }, players: new Map(Array.from({ length: 12 }, (_, i) => [i, { alive: i < vivos }])) });
+  ok(ritmo(sala(12, 10), now) === 1 && ritmo(sala(7, 200), now) === 1, 'entre bots: con la partida al día se pegan normal');
+  ok(ritmo(sala(5, 80), now) < 0.2 && ritmo(sala(1, 399), now) > 0.6 && ritmo({ players: new Map() }, now) === 1, 'si caen demasiado rápido aflojan, y al final vuelven a pegar');
 }
 function dist(a, b) { return Math.hypot(a.x - b.x, a.z - b.z); }
 

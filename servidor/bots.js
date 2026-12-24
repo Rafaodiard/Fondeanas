@@ -802,6 +802,18 @@ export function piedad(dif, e, now) {
   return (PIEDAD.desde + (1 - PIEDAD.desde) * t) * (e.slots?.some((s) => s?.kind === 'weapon') ? 1 : PIEDAD.sinArma);
 }
 
+// Ritmo de la partida: si van cayendo más rápido de lo que se cierra la tormenta, los bots se pegan menos entre ellos, así
+// los rivales duran más. A las personas les pegan igual. 0,08 a 1.
+const RITMO = { minimo: 0.08, fuerza: 8 };
+export function ritmo(room, now) {
+  const fases = room.storm?.phases, hubo = room.jugadoresInicio;
+  if (!fases?.length || !hubo) return 1;
+  let vivos = 0;
+  for (const q of room.players.values()) if (q.alive) vivos++;
+  const avance = clamp((now - room.storm.start) / 1000 / fases[fases.length - 1].t, 0, 1); // 0 al salir el bus, 1 con todo cerrado
+  return clamp(1 - (1 - avance - vivos / hubo) * RITMO.fuerza, RITMO.minimo, 1);
+}
+
 function disparar(room, p, e, E, d, it, def, ctx) {
   const B = p.bot, D = B.D, now = ctx.now;
   const uso = ARMAS[it.w];
@@ -813,7 +825,7 @@ function disparar(room, p, e, E, d, it, def, ctx) {
   if (e.state === 'glider') pr *= 0.55;
   if (!B.onGround) pr *= 0.7;
   if (now - B.enemigo.desde < B.enemigo.reaccion + 400) pr *= 1.15; // primer tiro con calma
-  const afloja = piedad(B.dif, e, now), cabeza = D.cabeza * afloja;
+  const afloja = e.bot ? ritmo(room, now) : piedad(B.dif, e, now), cabeza = D.cabeza * afloja;
   pr *= afloja;
   const fx = -Math.sin(B.yaw), fz = -Math.cos(B.yaw);
   const from = [+(B.p.x + fx * 0.7).toFixed(2), +(B.p.y + 1.45).toFixed(2), +(B.p.z + fz * 0.7).toFixed(2)];

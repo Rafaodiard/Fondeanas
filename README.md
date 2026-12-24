@@ -174,6 +174,7 @@ Los bots completan la sala hasta un total de jugadores: si en la sala hay 3 pers
 - **Dónde se eligen.** En la sala, el anfitrión elige *Completar la sala hasta* (sin bots, 4, 8, 12, 16, 20 o 24 jugadores) y la *Dificultad* (Fácil, Normal o Difícil); los demás ven lo elegido y la lista muestra cuántos bots van a entrar. En **Configuración → Juego** quedan guardados para las salas que crees. El botón **Jugar** del menú usa los *Jugadores* y los *Bots* elegidos en la tarjeta de arriba (se guardan en la misma configuración) y arranca la partida directo.
 - **Qué hacen.** Son jugadores que maneja el servidor, con la misma física, vida, escudo e inventario que vos, y se llaman "Bot" + un animal (Bot Carpincho, Bot Tero…). Eligen dónde caer y saltan del bus cuando les queda cerca, planean y abren el paracaídas, buscan armas, munición, curas y cofres caminando por las calles, entrando por las puertas y subiendo escaleras, pican árboles para tener madera, se curan cuando están tranquilos y escapan de la tormenta. Cuando ven a alguien (las paredes y las construcciones les tapan la vista; los vidrios no), reaccionan, eligen el arma según la distancia, se mueven de costado y saltan; si les tiran, a veces levantan una pared (y en difícil una rampa), y si una construcción tapa al enemigo le tiran a la construcción. Se pelean también entre ellos.
 - **Dificultad.** Cambia cuánto ven (45, 70 o 100 m), cuánto tardan en reaccionar, la puntería y los tiros a la cabeza, cuánto construyen y si persiguen al que se les escapó.
+- **Ritmo de la partida.** Si los bots se eliminan entre ellos más rápido de lo que se cierra la tormenta, se pegan menos entre ellos hasta que se empareja, así los rivales duran más. A vos te pegan igual que siempre.
 - **Fin de la partida.** Si quedás último, ganás. Si ya no queda ninguna persona viva, la partida termina a los pocos segundos y vuelve a la sala ("Quedaban N bots en pie").
 
 Para mirar una partida solo de bots: `SF_BOTS_HASTA_EL_FINAL=1 npm start` sigue la partida hasta el final aunque ya no quede nadie vivo (podés mirarla como espectador), y `SF_BOTS_DEBUG=1` muestra en la consola qué hace cada bot cada 10 segundos. Las pruebas:
@@ -278,7 +279,7 @@ Una isla fija de 1200 × 1200 m, la misma en todas las partidas, con todas las e
 | **Altoplaza** (centro) | Ciudad con edificios de varios pisos, locales con toldo, plaza con fuente y veredas |
 | **Villa Cardo** (oeste) | Barrio de casas con jardín, cercas y cobertizos |
 | **Puerto Bruma** (sur) | Malecón, galpones, contenedores, grúa, muelles, botes y faro |
-| **Granja Los Álamos** (este) | Granero con altillo, silos a los que se sube por la escalera, tractor, molino, tanque de agua y campos sembrados |
+| **Granja Los Álamos** (este) | Granero con altillo, silos a los que se sube por la escalera, tractor, molino, tanque de agua y campos de trigo, lechuga y maíz |
 | **Médanos** (este, desierto) | Casas de adobe con terraza y mercado |
 | **Parque Remolino** (sureste) | Rueda de la fortuna, calesita, montaña rusa y kioscos |
 | **Palafitos** (suroeste) | Casas sobre pilotes en la ciénaga, unidas por pasarelas |
