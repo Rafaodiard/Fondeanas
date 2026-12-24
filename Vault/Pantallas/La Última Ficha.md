@@ -2,7 +2,7 @@
 
 Volver a [[Inicio]] · [[Portada de juegos]] · salas: [[Salas de los juegos]] · pedido: [[Casino por noches (pedido)]]
 
-Casino por noches en `/juegos/casino/` (id `casino`, desde el 2026-12-24). Solo o hasta 6 personas con una sola plata para todos. No usa pavos ni 3D.
+Casino por noches en `/juegos/casino/` (id `casino`, desde el 2026-12-24), en 3D y en primera persona. Solo o hasta 6 personas con una sola plata para todos. No usa pavos.
 
 ## Archivos
 
@@ -13,8 +13,16 @@ En `public/juegos/casino/js/`. Estos los usa también el servidor:
 
 Solo en el navegador:
 
-- `main.js`: menú, sala, noches, HUD, casa y derrota. `salon.js`: el ascensor y las mesas del piso. `mesa.js`: apostar, seguir la ronda, cobrar y la barra de apuestas. `mesas/<id>.js`: la pantalla de cada juego.
-- `escenas.js` (fachada, cuarto y vereda), `dibujos.js` (cartas, fichas, dados, íconos), `sonido.js` (todo por código), `util.js`.
+- `main.js`: menú, sala, noches, derrota y todo lo que va encima del 3D (billetera, cartelitos, opciones, botones grandes del celular).
+- `tres/motor.js`: dibuja, cambia de lugar, maneja el ascensor y se fija qué se puede usar adelante.
+- `tres/lugares.js` y `tres/planos.js`: la calle, los cinco pisos y la casa; dónde va cada mesa.
+- `tres/caminar.js`: teclado, mouse, dedos, choques y la cámara (caminando o sentado).
+- `tres/juegos.js` y `tres/consola.js`: sentarse, apostar con los botones de la mesa, seguir la ronda, cobrar y mostrar lo que juegan los demás.
+- `tres/obra.js`: junta las piezas en pocas mallas con la luz ya pintada en cada vértice. `tres/texturas.js`: texturas, neones y carteles dibujados en canvas. `tres/bichos.js`: los animales. `tres/gente.js`: los amigos. `tres/cosas.js`: cartas, fichas y dados.
+- `mesas3d/<id>.js`: cada mesa. La forma está explicada arriba de `tres/juegos.js`.
+- `dibujos.js` (palos, símbolos, tarot), `sonido.js` (sonidos y música de cada piso, todo por código), `util.js`.
+
+La calidad se ajusta sola con `crearCalidad` de `/juegos/obstaculos/js/calidad.js`, guardada aparte en `casino-calidad`.
 
 En `servidor/juegos/casino.js`: la plata, los sorteos (`crypto`), las noches y los votos para volver.
 
@@ -28,7 +36,9 @@ En `servidor/juegos/casino.js`: la plata, los sorteos (`crypto`), las noches y l
 | 4 El Zoológico | noche 6 | `vaca`, `gallina`, `pulpo` |
 | 5 La Terraza | noche 8 | `tarot` (cartas del destino), `parca` (dados), `constelacion` |
 
-Cada piso muestra también los juegos de los anteriores. En `globo` el momento de la explosión lo sabe solo el servidor, que usa `luego` para avisar.
+## Lugares
+
+`calle` → `piso1`…`piso5` (por el ascensor) y `casa`. Cada noche empieza en la calle. Para volver a casa hay que ir al remís de la calle; en la casa se duerme en la cama. Cada piso tiene también los juegos de los anteriores. En `globo` el momento de la explosión lo sabe solo el servidor, que usa `luego` para avisar.
 
 ## Fases
 
@@ -36,8 +46,8 @@ Cada piso muestra también los juegos de los anteriores. En `globo` el momento d
 
 ## Mensajes propios
 
-- Cliente: `opciones {tope}`, `empezar`, `donde {juego}`, `jugar {juego, n, op}`, `accion {n, a, d}`, `cobrar {n}`, `volverCasa {si}`, `salirDeCasa`, `otra`. En `crear` puede ir `guardada` con la partida del navegador. Con `SF_PRUEBAS=1`, `prueba {p}` cambia la noche o la plata.
-- Servidor: `ronda {n, vista, puso, devuelve?, extra?}` solo a quien juega, `no {n, error}`, `plata {plata, id, puso | neto}` y `voto {ids, hasta, yendo}`.
+- Cliente: `opciones {tope}`, `empezar`, `donde {juego, piso}`, `pos {l, x, y, z, g}` (dónde anda, 10 por segundo), `jugar {juego, n, op}`, `accion {n, a, d}`, `cobrar {n}`, `volverCasa {si}`, `salirDeCasa`, `otra`. En `crear` puede ir `guardada` con la partida del navegador. Con `SF_PRUEBAS=1`, `prueba {p}` cambia la noche o la plata.
+- Servidor: `ronda {n, vista, puso, devuelve?, extra?}` solo a quien juega, `no {n, error}`, `plata {plata, id, puso | neto}` `voto {ids, hasta, yendo}`, `pos {id, …}`, `mira {id, juego, piso, vista, …}` (la jugada de otro, para verla en su mesa) y `ocupada {juego}` (una mesa de un piso es de una sola persona a la vez).
 
 ## Reglas que conviene no romper
 
@@ -49,4 +59,4 @@ Cada piso muestra también los juegos de los anteriores. En `globo` el momento d
 
 ## Pruebas
 
-`node tools/casino/reglas.mjs` y `node tools/casino/navegador.mjs`.
+`node tools/casino/reglas.mjs`, `node tools/casino/planos.mjs` y `node tools/casino/navegador.mjs` (acepta partes: `noches`, `amigos`, `piso1` a `piso5`).

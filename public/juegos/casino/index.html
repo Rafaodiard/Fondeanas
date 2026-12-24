@@ -2,20 +2,20 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#0c1a16">
 <title>La Última Ficha</title>
 <base href="/">
 <link rel="preload" href="/fonts/limelight.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/josefin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/juegos/casino/casino.css">
-<link rel="stylesheet" href="/juegos/casino/mesas.css">
 <script type="importmap">
-  { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
+  { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/", "meshoptimizer/": "/vendor/meshoptimizer/", "three-mesh-bvh": "/vendor/three-mesh-bvh/src/index.js" } }
 </script>
 </head>
 <body data-fase="menu">
-<div id="fondo" aria-hidden="true"></div>
+<canvas id="lienzo" tabindex="-1" aria-label="El casino en 3D"></canvas>
+<div id="telon" class="abajo"></div>
 
 <!-- ============ menú ============ -->
 <main id="menu" class="pantalla">
@@ -49,35 +49,61 @@
   </section>
 </main>
 
-<!-- ============ el casino ============ -->
+<!-- ============ encima del casino ============ -->
 <div id="juego" hidden>
   <header id="hud">
-    <button id="atras" class="volver" type="button">← Salir</button>
-    <div class="noche"><small>Noche</small><b id="hNoche">1</b></div>
-    <div class="cuenta">
-      <b id="hPlata">$0</b>
-      <div class="barraObj" id="hBarra" role="progressbar" aria-label="Camino al objetivo" aria-valuemin="0" aria-valuemax="100"><i></i></div>
-      <small id="hObjetivo"></small>
+    <div>
+      <div class="billetera">
+        <div class="noche"><small>Noche</small><b id="hNoche">1</b></div>
+        <b id="hPlata">$0</b>
+        <div class="barraObj" id="hBarra" role="progressbar" aria-label="Camino al objetivo" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+        <small id="hObjetivo"></small>
+      </div>
+      <button id="aCasa" class="principal" type="button" hidden><kbd>R</kbd>Ir al remís</button>
     </div>
-    <button id="aCasa" class="principal" type="button" disabled>Volver a casa</button>
     <div class="iconos">
+      <button id="alChat" class="redondo" type="button" title="Escribir" aria-label="Escribir un mensaje" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
       <button id="rapido" class="redondo" type="button" aria-pressed="false" title="Animaciones rápidas" aria-label="Animaciones rápidas">»</button>
-      <button id="sonido" class="redondo" type="button" title="Sonido" aria-label="Sonido"></button>
+      <button id="sonido" class="redondo" type="button" title="Sonido (M)" aria-label="Sonido"></button>
+      <button id="pausar" class="redondo" type="button" title="Opciones (Esc)" aria-label="Opciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg></button>
     </div>
   </header>
-  <div id="escena"></div>
-  <aside id="lado">
+  <p id="dice" role="status" hidden></p>
+  <i id="mira" aria-hidden="true"></i>
+  <button id="usar" type="button" hidden><kbd>E</kbd><span></span></button>
+  <div id="teclas" hidden></div>
+  <button id="levantar" class="segundo" type="button" hidden>Levantarse</button>
+  <p id="clic" hidden>Hacé clic para mirar con el mouse</p>
+  <div id="ayuda" hidden>
+    <span class="compu"><kbd>W A S D</kbd> caminar</span><span class="compu"><kbd>Mouse</kbd> mirar</span><span class="compu"><kbd>E</kbd> usar</span><span class="compu"><kbd>Shift</kbd> correr</span>
+    <span class="celu">Pulgar izquierdo: caminar</span><span class="celu">Pulgar derecho: mirar</span><span class="celu">Tocá lo que quieras usar</span>
+  </div>
+  <i id="palancaFija" aria-hidden="true"></i>
+  <aside id="lado" hidden>
     <ol id="gente" class="gente"></ol>
-    <ol id="novedades" aria-live="polite"></ol>
-    <form id="chat"><input maxlength="120" aria-label="Mensaje para la sala" placeholder="Mensaje" autocomplete="off"><button class="chico">Enviar</button></form>
   </aside>
+  <ol id="novedades" aria-live="polite"></ol>
+  <form id="chat" hidden><input maxlength="120" aria-label="Mensaje para la sala" placeholder="Mensaje (T)" autocomplete="off"><button class="chico">Enviar</button></form>
 </div>
+<div id="palanca" hidden><i></i></div>
 
-<!-- ============ en casa / sin plata ============ -->
-<main id="casa" class="pantalla" hidden></main>
+<!-- ============ sin plata, opciones y la tarjeta de cada noche ============ -->
 <main id="derrota" class="pantalla" hidden></main>
+<div id="pausa" class="encima" role="dialog" aria-label="Opciones" hidden>
+  <section class="panel">
+    <h2>Opciones</h2>
+    <label class="fila">Velocidad para mirar <input id="oMirar" type="range" min="0.3" max="2.5" step="0.1"></label>
+    <label class="fila">Mirar al revés (arriba y abajo) <input id="oInvertir" type="checkbox"></label>
+    <label class="fila">Que se mueva la cámara al caminar <input id="oBalanceo" type="checkbox"></label>
+    <label class="fila">Animaciones rápidas <input id="oRapido" type="checkbox"></label>
+    <label class="fila">Calidad <select id="oCalidad"><option value="auto">Automática</option><option value="minima">Mínima</option><option value="muybaja">Muy baja</option><option value="baja">Baja</option><option value="media">Media</option><option value="alta">Alta</option></select></label>
+    <button id="seguir" class="principal grande" type="button">Seguir jugando</button>
+    <button id="irse" class="segundo" type="button">Salir al menú</button>
+    <p class="nota">La partida queda guardada en este navegador.</p>
+  </section>
+</div>
+<div id="tarjeta" hidden></div>
 
-<div id="aviso" role="status" hidden></div>
 <div id="corte" role="alert" hidden>Se cortó la conexión. Volviendo a entrar…</div>
 <script type="module" src="/juegos/casino/js/main.js"></script>
 </body>

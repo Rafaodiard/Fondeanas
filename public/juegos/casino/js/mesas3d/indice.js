@@ -1,4 +1,4 @@
-// La pantalla de cada juego: montar(mesa) dibuja en mesa.pano y mesa.pie (ver mesa.js).
+// Los juegos en 3D, por id. Cómo es cada uno: ver ../tres/juegos.js.
 import ruleta from './ruleta.js';
 import blackjack from './blackjack.js';
 import tragamonedas from './tragamonedas.js';
@@ -18,5 +18,4 @@ import tarot from './tarot.js';
 import parca from './parca.js';
 import constelacion from './constelacion.js';
 
-export const MESAS = { ruleta, blackjack, tragamonedas, poker, dados, bacara, carpinchos, lluvia, rueda, globo, baldosas, mayormenor,
-  vaca, gallina, pulpo, tarot, parca, constelacion };
+export const MESAS3D = { ruleta, blackjack, tragamonedas, poker, dados, bacara, carpinchos, lluvia, rueda, globo, baldosas, mayormenor, vaca, gallina, pulpo, tarot, parca, constelacion };

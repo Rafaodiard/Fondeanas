@@ -4,22 +4,24 @@
 //
 // Fases: sala → casino ⇄ casa → … → derrota → sala
 //
-// Del cliente: opciones { tope }, empezar, donde { juego }, jugar { juego, n, op }, accion { n, a, d }, cobrar { n },
-//   volverCasa { si }, salirDeCasa, otra. Al crear: guardada { noche, plata, … } para seguir una partida.
+// Del cliente: opciones { tope }, empezar, donde { juego, piso }, jugar { juego, n, op }, accion { n, a, d }, cobrar { n },
+//   volverCasa { si }, salirDeCasa, otra, pos { l, x, y, z, g }. Al crear: guardada { noche, plata, … } para seguir una partida.
 // Del servidor: ronda { n, vista, devuelve?, extra?, puso } (solo a quien juega), no { n, error }, plata { plata, id, neto,
-//   juego }, voto { ids, hasta } y la sala entera cuando cambia la fase o alguien se mueve de mesa.
+//   juego }, voto { ids, hasta }, pos { id, … } (dónde anda cada uno), mira { id, … } (la jugada de otro, para verla en su mesa),
+//   ocupada { juego } y la sala entera cuando cambia la fase o alguien se mueve de mesa.
 //
 // Quien juega se entera del resultado en 'ronda', pero la plata recién se mueve cuando su navegador terminó la animación y
 // manda 'cobrar' (o a los COBRO_MS): si no, los demás verían el resultado antes que él.
 import crypto from 'crypto';
 import { crearSalas } from './salas.js';
-import { ID, MAX, PLATA_INICIAL, TOPES, juegoDe, juegosAbiertos, objetivoDe, maximo, extraNoche } from '../../public/juegos/casino/js/reglas.js';
+import { ID, MAX, PISOS, PLATA_INICIAL, TOPES, juegoDe, juegosAbiertos, objetivoDe, maximo, extraNoche } from '../../public/juegos/casino/js/reglas.js';
 import { REGLAS } from '../../public/juegos/casino/js/reglas/indice.js';
 import { gastar } from '../validar.js';
 
 const COBRO_MS = 20000;      // lo más que se espera a que termine la animación
 const QUIETO_MS = 90000;     // una ronda a medio jugar sin noticias se termina sola
 const MAYORIA_MS = 20000;    // la mayoría ya quiere volver: los demás tienen esto para terminar
+const LUGARES = new Set(['calle', 'casa', ...PISOS.map((p) => `piso${p.n}`)]);
 const PRUEBAS = process.env.SF_PRUEBAS === '1';
 
 export const azar = {
@@ -41,10 +43,10 @@ function partidaGuardada(g) {
 
 export function crear(contexto) {
   const juego = {
-    id: ID, max: MAX, mensajesPorSegundo: 30,
+    id: ID, max: MAX, mensajesPorSegundo: 45,
     alCrear(sala) { sala.datos = { fase: 'sala', tope: 1, P: partidaNueva(), sigue: false, votos: new Set(), hasta: 0, yendo: false, visto: '|0', timer: null }; },
     alEntrar(sala, j, msg) {
-      j.datos = { donde: null, neto: 0, ronda: null, reloj: null };
+      j.datos = { donde: null, piso: 0, lugar: 'calle', neto: 0, ronda: null, reloj: null };
       const g = msg.t === 'crear' && partidaGuardada(msg.guardada);
       if (g) { sala.datos.P = g; sala.datos.sigue = true; }
     },
@@ -53,13 +55,22 @@ export function crear(contexto) {
     alCerrar(sala) { clearTimeout(sala.datos.timer); for (const j of sala.lista) clearTimeout(j.datos.reloj); sala.datos.fase = 'cerrada'; },
     enPartida: (sala) => sala.datos.fase !== 'sala',
     publico({ datos: D }) { const P = D.P; return { fase: D.fase, tope: D.tope, sigue: D.sigue, ...P, votos: [...D.votos], hasta: D.hasta, yendo: D.yendo }; },
-    publicoJugador: (j) => ({ donde: j.datos.donde, neto: j.datos.neto }),
+    publicoJugador: (j) => ({ donde: j.datos.donde, piso: j.datos.piso, neto: j.datos.neto }),
     mensaje(sala, j, m) {
       const D = sala.datos, manda = j.id === sala.anfitrion;
       switch (m.t) {
         case 'opciones': if (manda && D.fase === 'sala' && TOPES.includes(m.tope)) { D.tope = m.tope; sala.avisar(); } break;
         case 'empezar': if (manda && D.fase === 'sala') entrarAlCasino(sala); break;
-        case 'donde': if (D.fase === 'casino' && !j.datos.ronda) { const id = m.juego && abierto(sala, m.juego) ? m.juego : null; if (id !== j.datos.donde) { j.datos.donde = id; sala.avisar(); } } break;
+        case 'donde': {
+          if (D.fase !== 'casino' || j.datos.ronda) break;
+          const id = m.juego && abierto(sala, m.juego) ? m.juego : null, piso = entero(m.piso, 1, PISOS.length, 1);
+          if (id && sala.lista.some((x) => x !== j && x.datos.donde === id && x.datos.piso === piso)) { sala.a(j, { t: 'ocupada', juego: id }); break; }
+          if (id !== j.datos.donde || piso !== j.datos.piso) { j.datos.donde = id; j.datos.piso = piso; sala.avisar(); }
+          break;
+        }
+        case 'pos':
+          if (LUGARES.has(m.l) && [m.x, m.y, m.z, m.g].every((v) => Number.isFinite(v) && Math.abs(v) < 100)) sala.todos({ t: 'pos', id: j.id, l: m.l, x: m.x, y: m.y, z: m.z, g: m.g }, j.id, true);
+          break;
         case 'jugar': if (gastar(j.datos.ritmo ||= {}, Date.now(), 5, 8)) jugar(sala, j, m); else no(sala, j, m.n, 'Más despacio.'); break;
         case 'accion': { const r = j.datos.ronda; if (r && r.n === m.n && !r.fin) accion(sala, j, m.a, m.d); break; }
         case 'cobrar': if (j.datos.ronda?.fin && j.datos.ronda.n === m.n) cobrar(sala, j); break;
@@ -137,6 +148,11 @@ export function crear(contexto) {
     const D = sala.datos, P = D.P, d = j.datos, reglas = Object.hasOwn(REGLAS, String(m.juego)) ? REGLAS[m.juego] : null;
     if (D.fase !== 'casino' || d.ronda || !reglas || !abierto(sala, m.juego)) return no(sala, j, m.n, 'Ahora no se puede jugar acá.');
     if (D.yendo) return no(sala, j, m.n, 'Ya se están yendo a casa.');
+    if (d.donde !== m.juego) { // sin sentarse antes: cuenta como sentarse en el piso donde está ese juego
+      const piso = d.piso || juegoDe(m.juego).piso;
+      if (sala.lista.some((x) => x !== j && x.datos.donde === m.juego && x.datos.piso === piso)) return no(sala, j, m.n, 'Esa mesa está ocupada.');
+      d.piso = piso;
+    }
     const op = m.op && typeof m.op === 'object' ? m.op : {};
     const total = reglas.total ? reglas.total(op) : entero(op.monto, 1, 1e12, 0);
     if (!Number.isSafeInteger(total) || total <= 0) return no(sala, j, m.n, 'Poné una apuesta.');
@@ -144,7 +160,7 @@ export function crear(contexto) {
     if (total > maximo(P.plata, D.tope)) return no(sala, j, m.n, `En esta sala, hasta $${maximo(P.plata, D.tope)} por vez.`);
     if (D.votos.delete(j.id)) revisarVotos(sala);
     d.donde = m.juego;
-    d.ronda = { n: m.n, juego: m.juego, reglas, puso: total, e: null, fin: null };
+    d.ronda = { n: m.n, juego: m.juego, reglas, puso: total, monto: total, op: mostrable(op), e: null, fin: null };
     P.rondas++;
     poner(sala, j, total);
     mostrar(sala, j, reglas.jugar(contexto_({ monto: total, op })));
@@ -155,15 +171,19 @@ export function crear(contexto) {
     const cuesta = r.reglas.cuesta?.(r.e, a, d) || 0;
     if (cuesta > sala.datos.P.plata) return no(sala, j, r.n, 'No alcanza la plata.');
     if (cuesta) { r.puso += cuesta; poner(sala, j, cuesta); }
-    mostrar(sala, j, r.reglas.accion(r.e, a, d, contexto_()));
+    mostrar(sala, j, r.reglas.accion(r.e, a, d, contexto_()), a, d);
   }
-  function mostrar(sala, j, R) {
+  /** Lo que se apostó, para que los demás lo vean en la mesa. Las fichas ya las revisaron las reglas. */
+  const mostrable = ({ lado, fichas }) => ({ ...(typeof lado === 'string' ? { lado: lado.slice(0, 20) } : Number.isInteger(lado) ? { lado } : Array.isArray(lado) ? { lado: lado.slice(0, 5).filter(Number.isInteger) } : {}), ...(fichas && typeof fichas === 'object' ? { fichas: Object.fromEntries(Object.entries(fichas).slice(0, 50).filter(([k, n]) => k.length < 8 && Number.isSafeInteger(n))) } : {}) });
+  function mostrar(sala, j, R, a = null, datos = null) {
     const r = j.datos.ronda, D = sala.datos;
     clearTimeout(j.datos.reloj);
     r.e = R.e;
     const termino = R.devuelve !== undefined;
     if (termino) { r.fin = { devuelve: R.devuelve, extra: r.juego === D.P.juegoNoche ? extraNoche(R.devuelve, r.puso) : 0 }; }
     sala.a(j, { t: 'ronda', n: r.n, vista: R.vista, puso: r.puso, ...(r.fin || {}) });
+    if (sala.lista.length > 1) sala.todos({ t: 'mira', id: j.id, juego: r.juego, piso: j.datos.piso, primera: !r.vista, a, d: a && Number.isInteger(datos?.i) ? { i: datos.i } : null, op: r.op, monto: r.monto, puso: r.puso, vista: R.vista, ...(r.fin || {}) }, j.id);
+    r.vista = true;
     const luego = (ms, f) => { j.datos.reloj = setTimeout(() => { if (j.datos.ronda !== r || D.fase === 'cerrada') return; try { f(); } catch (e) { console.error('Casino:', e); } }, ms); };
     if (termino) luego(COBRO_MS, () => cobrar(sala, j));
     else if (R.luego) luego(R.luego.ms, () => mostrar(sala, j, r.reglas.accion(r.e, R.luego.a, {}, contexto_())));
