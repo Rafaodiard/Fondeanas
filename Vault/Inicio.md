@@ -145,7 +145,8 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 - `tools/granadas/pruebas.mjs` y `navegador.mjs`: pruebas de las granadas, los suministros y las explosiones (ver [[Granadas]]).
 - `tools/equipos/pruebas.mjs`, `navegador.mjs`, `volver.mjs` y `volver_navegador.mjs`: pruebas de los equipos, el derribado, levantar y volver a la partida (ver [[Equipos y derribado]]).
 - `tools/puertas/pruebas.mjs` y `navegador.mjs`: pruebas de las puertas (ver [[Puertas]]).
-- `tools/pinchos/pruebas.mjs` y `navegador.mjs`: pruebas de las trampas y los trampolines (ver [[Trampas de pinchos y trampolines]]).
+- `tools/pinchos/pruebas.mjs`, `navegador.mjs` y `juego.mjs` (con los controles contra trampas prendidos): pruebas de las trampas y los trampolines (ver [[Trampas de pinchos y trampolines]]).
+- `tools/partidas/completa.mjs`: una partida de punta a punta con tres navegadores y los controles contra trampas prendidos: dúos, caer, pelear, construir, volver, ganar y empezar otra (2026-12-23).
 - `tools/caida/pruebas.mjs`: pruebas de la caída libre, el paracaídas y deslizarse (ver [[caida.js]]).
 - `tools/controles/pruebas.mjs`: pruebas del registro de controles y opciones (ver [[controles.js]]).
 - `tools/carga/jugadores.mjs`: simula muchos jugadores contra el servidor de verdad con los límites de Render gratis (ver [[Muchos jugadores a la vez]]).

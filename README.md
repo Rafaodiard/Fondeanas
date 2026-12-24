@@ -76,7 +76,7 @@ El juego de karts de la portada, en `/juegos/karts/`. Hasta 12 corredores entre 
 ```bash
 node tools/karts/vueltas.mjs     # los rivales dan vueltas por cada pista: se puede terminar y cuánto tardan
 node tools/karts/pruebas.mjs     # poderes, red y una carrera entera contra el servidor de verdad (~1 min)
-node tools/karts/juego.mjs       # dos personas en el navegador, copa, cortes, celular y calidades (~3 min; CAPTURAS=carpeta)
+node tools/karts/juego.mjs       # dos personas en el navegador, copa, cortes, teclado, celular y calidades (~3 min; CAPTURAS=carpeta)
 node tools/karts/capturas.mjs    # rehace las imágenes de las pistas y la de la portada
 ```
 
@@ -631,6 +631,7 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/equipos.js`: modos de equipo y reglas del derribado (compartido). `servidor/equipos.js`: compañeros, derribar, levantar y puestos. `public/js/equipoJuego.js`: los compañeros en pantalla y el cartel de derribado. `tools/equipos/`: sus pruebas, contra el servidor (`pruebas.mjs`) y en el juego (`navegador.mjs`).
 - `public/js/puertas.js`: las puertas que se abren y se cierran, de la isla y de las construcciones (compartido con el servidor). `public/js/puertas3d.js`: su dibujo y el giro de la hoja. `tools/puertas/`: sus pruebas.
 - `public/js/pinchos.js`: reglas de las trampas de pinchos y los trampolines (compartido). `servidor/pinchos.js`: ponerlas, quién las pisa y el daño. `public/js/pinchos3d.js`: sus modelos, la vista previa y el movimiento. `tools/pinchos/`: sus pruebas.
+- `tools/partidas/completa.mjs`: juega una partida entera con tres navegadores, sin variables que aflojen los controles, y mira que nadie se trabe, que el servidor no corrija a nadie y que se pueda empezar otra.
 - `public/js/efectos.js` (y `public/efectos.css`): efectos visuales del cliente: partículas (dos sistemas de puntos con tope), estelas de las balas, fogonazos, impactos, explosiones, polvo, escombros, brillos, sacudida de cámara, daño direccional, poca vida y todo lo de la tormenta (pared con shader, bruma violeta, viñeta, motas, relámpagos, sonido, aviso y anuncio). `tools/efectos/pruebas.mjs`: sus pruebas (necesitan Playwright).
 - `public/js/musica.js`: la música de cada baile, sintetizada al tempo de su animación. `public/js/ruletaBailes.js`: la ruleta de bailes de la partida. `tools/bailes/`: sus pruebas.
 - `public/models/*.glb`: modelos 3D hechos en Blender (personaje, `cuerpos.glb` con el cuerpo femenino y las complexiones, `ropa.glb` con las prendas, bus volador, auto, paracaídas, armas y pico, cofre y objetos del piso). El color de la ropa y de las rarezas se tiñe en el juego.
