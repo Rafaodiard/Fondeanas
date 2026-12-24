@@ -3,6 +3,9 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { partida, espera } from './partida.mjs';
+import { RARITIES, CONSUMABLES, WEAPONS } from '../../public/js/items.js';
+// como lo manda el juego: cada arma con el color de una rareza y cada consumible con el suyo (estados.js no conoce otros)
+const enMano = ([q]) => (WEAPONS[q] ? [q, RARITIES[2].color] : CONSUMABLES[q] ? [q, CONSUMABLES[q].color] : [q]);
 
 let fallas = 0;
 const ok = (c, m) => { console.log(c ? '  ok ' : 'FALLA', m); if (!c) fallas++; };
@@ -17,7 +20,7 @@ try {
   const tic = setInterval(() => {
     const dt = (Date.now() - t0) / 1000; t0 = Date.now();
     x += est.v * dt; if (Math.abs(x) > 3) x = -3 * Math.sign(x);
-    b.manda({ t: 'state', p: [+(lugar.x + x).toFixed(2), +(lugar.y + (est.y || 0)).toFixed(2), +(lugar.z - 6).toFixed(2)], r: Math.PI, s: 'ground', a: est.a, h: est.h || ['rifle', '#4fa3ff'], i: est.i, k: est.k });
+    b.manda({ t: 'state', c: Math.round(performance.now()), p: [+(lugar.x + x).toFixed(2), +(lugar.y + (est.y || 0)).toFixed(2), +(lugar.z - 6).toFixed(2)], r: Math.PI, s: 'ground', a: est.a, h: enMano(est.h || ['rifle']), i: est.i, k: est.k });
   }, 66);
   const leer = () => page.evaluate((id) => { const o = window.__game.others.get(id), u = o?.mesh.userData; return o && { vis: o.vis, cad: u.vida.cad, pasos: Math.max(...['TroteDer', 'CorrerDer', 'TroteIzq', 'CorrerIzq'].map((n) => u.acts[n].wp)), pitch: o.pitch, k: o.k, salto: u.acts.Salto.wp + u.acts.SaltoIzq.wp, vx: o.vx, vz: o.vz }; }, b.id);
   await page.waitForFunction((id) => { const o = window.__game.others.get(id); return Math.abs(o?.vx || 0) > 1 && Math.abs(o.vz) < 0.5; }, b.id, { timeout: 60000 }).catch(() => {});
@@ -78,7 +81,7 @@ try {
   };
   await ver('construye con el plano', { h: [null], k: 0 }, ['PlanoSostener'], 'plano');
   await ver('edita una pieza', { h: [null], k: 2 }, ['PlanoEditar'], 'plano');
-  await ver('toma escudo', { h: ['bidon', '#4fa3ff'], k: 1 }, ['BeberBidon'], 'item');
+  await ver('toma escudo', { h: ['bidon'], k: 1 }, ['BeberBidon'], 'item');
   await ver('se venda', { h: ['venda', '#ffffff'], k: 1 }, ['Vendar'], 'item');
   await ver('abre un cofre', { h: ['pico'], k: 4 }, ['AbrirCofre'], 'pico');
   await ver('agachado', { h: ['pico'], k: 32 }, ['Agachado'], 'pico');

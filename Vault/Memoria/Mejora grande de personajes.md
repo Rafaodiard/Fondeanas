@@ -28,3 +28,12 @@ El pedido se repartió en cuatro threads: personajes y animaciones (esta nota), 
 - Hecho: caminar, trotar, correr, sprint, salto y espera rehechos en Blender, y 44 clips nuevos ([[Pipeline del héroe]]): agachado, trepar, nadar, derribado, levantar, golpes de pico encadenados, sacar cada arma, tomar escudos, vendarse, botiquín, plano de construcción, granada, cofre, victoria, eliminado y poses de menú. Los demás jugadores ven todo.
 - Decisión: al eliminado se lo lleva un dron, como en el juego original, con un diseño propio ([[eliminacion.js]]); el que gana festeja con la cámara adelante.
 - Hecho después (mismo día): capas, colas, alas y antenas con movimiento propio ([[colgantes.js]]), y los bailes `Robot`, `Rockero`, `Ola` y `Campeon` con las piernas además de los brazos.
+
+**2026-12-23 · Rafael**
+
+"ese es tu primer  borrador, llevalo al limite"
+
+**2026-12-23 · Claude (segunda pasada)**
+
+- Orden elegido, de lo que más se ve jugando a lo que menos: 1) moverse en ocho direcciones y transiciones, 2) caras, peinados y parpadeo, 3) cabezas de animales y robots, 4) sombreros y equipo de los trajes, 5) menos llamadas de dibujo por personaje, 6) telas y trajes que reaccionan.
+- Hechos 1 y 2 ([[rig.js]], [[cuerpoVivo.js]], [[Pipeline del héroe]]).
