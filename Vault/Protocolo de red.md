@@ -2,7 +2,7 @@
 
 Volver a [[Inicio]] · [[Arquitectura]]
 
-WebSocket sobre el mismo servidor HTTP de [[server.js]]. Cada mensaje es un JSON con el tipo en el campo `t`. El servidor manda un ping cada 25 s y corta a quien no contesta ([[hosting.js]] `latido`). Por HTTP, `GET /salud` devuelve `{ ok, version, salas, conectados, uptime }`.
+WebSocket sobre el mismo servidor HTTP de [[server.js]]. Cada mensaje es un JSON con el tipo en el campo `t`. El servidor manda un ping cada 25 s y corta a quien no contesta ([[hosting.js]] `latido`). Desde 2026-12-23 las posiciones, los autos y los tiros van en binario a quien entró con `bin: 1` (ver abajo). Por HTTP, `GET /salud` devuelve `{ ok, version, salas, conectados, uptime }`.
 
 ## Cliente → servidor
 
@@ -31,6 +31,7 @@ Los procesa `handle(m)` en [[main.js]]:
 
 `error`, `welcome`, `room`, `matchStart`, `phase`, `forceJump`, `jumped`, `state`, `shot`, `golpe` (`id`, `d` hacia dónde empuja, `f` fuerza de 0 a 1: el cuerpo se sacude; como mucho 4 por segundo por jugador y no con la tormenta), `swing`, `boom`, `hitConfirm`, `inv`, `itemsAdd`, `itemsDel`, `chestOpen`, `cofrePirata` (`idx`, `id`: ese cofre tenía el acceso a la [[Tienda pirata]], haz dorado para todos), `pirata` (`idx`, `cuenta`: solo a quien lo encontró), `resHit`, `resGone`, `structAdd`, `structDel` (con `caidas`: las que se cayeron sin apoyo), `structHp` (con `dano`), `structEdit`, `pzRota`, `pzHp` (`ids`, `hp`: vida de piezas del mapa dañadas, a todos), `debil` (solo al que pica: `o`, `p`, `n`, `crit`, `hp`, `max`), `chestMove`, `death`, `matchEnd`, `left`, `chat`, `marca` (`id`, `p`: la marca de otro jugador o `null`; la procesa [[mapaHud.js]]), y los de los autos (los procesa [[manejar.js]]): `auto` (estado de un auto, a todos menos al que lo simula), `autoSeats` (`a`, `seats`, `ctrl`: quién va en cada asiento y quién simula el auto), `autoHp`, `autoBoom` (explotó), `autoNo` (`a`, `por`: lleno, lejos, roto o estado; no se pudo subir), `bocina`, y `empujon` (`v`: al que atropellaron, sale volando con esa velocidad).
 
+- Desafíos (2026-12-23): `desafio` (`id`, `n`, `meta`, y cuando se cumple `pavos`, `bono` si fue el tercero y `cuenta`), solo a la persona que avanzó. Ver [[desafios.js]].
 - Cuentas (2026-11-26): `welcome` lleva `cuenta` si entró con sesión; `cuenta` (`cuenta`: la cuenta actualizada, cuando cambia por la API o el admin) y `pavos` (`ganados`, `detalle` {partida, kills, victoria}, `cuenta`: lo que ganó en la partida, al morir o al terminar). Cada jugador de `roomInfo` lleva `sk` (las skins puestas: personaje, mochila, pico, planeador, envoltorio) y `cuenta: true` si tiene cuenta; los bots llevan skins al azar.
 - Cortes (2026-12-23, [[Red y cortes de conexión]]): `welcome` lleva `vuelta`, la clave para volver. Cliente: `volver` (`code`, `vuelta`). Servidor: `volviste` (`id`, `room`, `snap`, `yo` {p, s, vivo}), `noVuelve` (`sala`: si todavía existe) y `ausente` (`id`, `si`) para los demás.
 - `welcome` lleva `version` (huella del código del servidor) y `viejo` (true si los archivos cambiaron en el disco después de arrancar el servidor). Sin `version` (servidor anterior al 2026-11-26) o con `viejo`, [[main.js]] muestra el cartel de reiniciar el servidor.
@@ -38,12 +39,12 @@ Los procesa `handle(m)` en [[main.js]]:
 - `matchStart` y `welcome` (si la partida ya empezó) llevan un snapshot de la partida (`matchSnapshot`), con las piezas del mapa ya rotas (`piezas`), las dañadas con su vida (`pzHp`: `[[id, vida], ...]`) y los cofres que bajaron (`cofresMovidos`), los autos (`autos`: posición, vida, si está roto, asientos y color) y las marcas de los vivos (`marcas`: `[[id, [x, y, z]], ...]`).
 - `pzRota` (`ids`): piezas del mapa que se rompieron; la primera es la que recibió el golpe y las demás se cayeron por quedar sin apoyo. `chestMove` (`idx`, `y`): un cofre bajó porque se rompió el piso donde estaba.
 
-- `room` lleva `mapa` (2026-11-29, [[Mapa según los jugadores]]): `{ n, id, nombre, entera, x, z, r }`, el tamaño del mapa de la partida (`null` antes de la primera). Con menos jugadores, el snapshot de `matchStart` ya trae abiertos los cofres de afuera de la zona.
+- `room` lleva `mapa` (2026-11-29, [[Mapa según los jugadores]]): `{ n, id, nombre, entera, x, z, r, isla }`, el tamaño del mapa de la partida (`null` antes de la primera). Desde 2026-12-23, con menos jugadores trae `isla: { x, z, r }` y el cliente arma esa isla chica con `new World(seed, size, isla)` ([[world.js]]); `r` es el radio del primer círculo de la tormenta.
 - `room` lleva `botsMax` (el tope de bots del servidor, `SF_BOTS_MAX`, o `null`; ver [[hosting.js]]) y `bots` (`{ total, dif }`) y cada jugador de la lista puede traer `bot: true`. Los bots mandan su estado con el mismo `state` que los jugadores (lo arma el servidor, ver [[Bots]]).
 - `matchEnd` puede traer `botsVivos`: la partida terminó porque no quedaba ninguna persona viva.
 
 - Tiros e inventario (2026-12-22): `shoot` lleva `n` (número de tiro) y cada impacto `{ pid, n, nh }` (perdigones y cuántos a la cabeza). `inv` lleva `nt` (el último tiro que contó el servidor): el cliente descuenta los que siguen en viaje. `sel` (`slot`): cambió lo que tiene en la mano, corta la recarga y el consumible.
-- `corregir` (`p`): el servidor no aceptó el movimiento, volver a esa posición. `lleno`: no se agarró porque el inventario está lleno y tiene el pico en la mano. `death` puede traer `cause: 'salio'` (se desconectó).
+- `corregir` (`p`): el servidor no aceptó el movimiento ([[trampas.js]]), volver a esa posición. `pavos` puede traer `tope: true` (llegó al máximo del día). `lleno`: no se agarró porque el inventario está lleno y tiene el pico en la mano. `death` puede traer `cause: 'salio'` (se desconectó).
 
 ## Carteles del HUD (2026-12-23)
 
@@ -52,7 +53,17 @@ Los procesa `handle(m)` en [[main.js]]:
 - `matchEnd` lleva `tabla` (`[{ id, name, puesto, kills, danio, tiros, aciertos, seg }]`, ordenada por puesto) y `vuelveMs`. Los usa [[hud.js]].
 - Balas y cohetes que viajan (2026-12-22): con el francotirador y el lanzacohetes `shoot` lleva `v` (velocidad) y los demás la reciben en `shot`. Cuando la bala pega, el que tiró manda `impacto` `{ n, at, h }` (`h`: `{ pid, nh }`, `{ key }`, `{ pz }`, `{ auto }` o nada). Vale una vez por tiro y solo si el tiempo de viaje cierra. Después de `sel` a un arma, el servidor no acepta tiros hasta el 70 % de su `saca`. Ver [[Armas y disparo]].
 - Equipos (2026-12-23, [[Equipos y derribado]]). El cliente manda en la sala `modo` (`modo`, solo el anfitrión) y `equipo` (`eq`: a cuál se pasa), y en la partida `levantar` (`id`) y `levantarNo`. El servidor manda a todos `derribo` (`id`, `by`, `cause`, y `head`, `rareza` y `dist` si van), `levantando` (`id`, `by` o `null` si se cortó, `dura`) y `levantado` (`id`, `by`); y solo a los compañeros `equipo` (`l`: `[[id, vida, escudo, derribado]]`).
-- Con equipos, `room` lleva `modo` y cada jugador `eq` y `caido`; `inv` lleva `caido: true` en el piso; `hitConfirm` puede llevar `cayo` (lo derribó) y `enPiso`; `death` lleva `sigue` (cuántos quedan vivos en su equipo) en vez de `puesto` y `total`, que llegan después con `equipoFuera` (`ids`, `puesto`, `total`); `matchEnd` lleva `ganan` (los del equipo ganador) y la `tabla` lleva `eq`.
+- Con equipos, `room` lleva `modo` y cada jugador `eq` y `caido`; `inv` lleva `caido: true` en el piso; `hitConfirm` puede llevar `cayo` (lo derribó) y `enPiso`; `death` lleva `sigue` (cuántos quedan vivos en su equipo) en vez de `puesto` y `total`, que llegan después con `equipoFuera` (`ids`, `puesto`, `total`); `matchEnd` lleva `ganan` (los del equipo ganador) y la `tabla` lleva `eq`. Para volver a la partida: `death` lleva `vuelve` (a qué hora del servidor), `vuelve` (`id`, `en`) avisa a su equipo si cambia, y `reaparece` (`id`, `p`, `players`) avisa a todos que volvió.
 - Granadas (2026-12-23, [[Granadas]]): el cliente manda `lanzar` (`slot`, `from`, `v`). El servidor contesta a todos `granada` (`id`, `by`, `c`, `from`, `v`) y, al explotar, `boom` o `impulso` (`at`, `g`: qué granada). Al que vuela le llega `empujon`.
 - Suministros (2026-12-23, [[Suministros]]): `suministro` (`s`: `id`, `x`, `z`, `y0`, `t0`, `v`, `piso`, `globo`, `ab`; `nuevo` si recién aparece; `pum` si le rompieron el globo). El cliente manda `sumStart` y `sum` (`id`) para abrirlo, y `shoot` puede llevar hits `{ sum, n }`. El snapshot los trae en `suministros`.
 - Construcción (2026-12-23): `build` lleva `n` (número de pedido). Si la pieza no va, el servidor contesta `buildNo` `{ n }` solo al que la pidió. Si una edición no va, contesta `structEdit` con cómo está la pieza. Ver [[Construcción]].
+
+## Muchos jugadores (2026-12-23)
+
+Ver [[Muchos jugadores a la vez]].
+
+- `create`, `join` y `volver` llevan `bin: 1` si el cliente entiende los mensajes binarios. A esos, las posiciones y los `shot` les llegan en binario ([[estados.js]]), con lo que decide [[reparto.js]]: no todos los jugadores en cada mensaje. Sin `bin` sigue llegando `S` en JSON.
+- `mira` (`id`): a quién está mirando el que ya murió, para mandarle las posiciones de esa zona.
+- `structAdd` a los clientes con `bin` lleva `c`, la pieza resumida (`piezaCorta` / `piezaLarga` de [[construccion.js]]), en vez de `s`.
+- `armando`: tocaron Empezar y falta terminar de armar la isla ([[islas.js]]); enseguida llega `matchStart`.
+- Por HTTP, `GET /cdn.json` dice de dónde bajar los modelos ([[cdn.js]]).

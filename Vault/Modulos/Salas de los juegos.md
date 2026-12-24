@@ -7,8 +7,10 @@ Base compartida (2026-12-23) para los juegos online de la portada que no son el 
 ## Archivos
 
 - `servidor/juegos/indice.js`: la lista de juegos con salas (`id` → función `crear({ cuentas })`), `crearJuegos` y `juegoDe(url)`, que saca el id de `/ws/<id>`.
-- `servidor/juegos/salas.js`: `crearSalas(juego, { cuentas })` devuelve `{ salas, conectar(ws), agregarBot, sacar, premiar, cambioCuenta, lugares, estado() }`. El objeto `juego` pone las reglas (`max`, `alCrear`, `alEntrar`, `alSalir`, `alAusentar`, `alVolver`, `alCerrar`, `mensaje`, `binario`, `publico`, `publicoJugador`, `foto`, `enPartida`, `admite`): están explicadas arriba de todo en el archivo.
+- `servidor/juegos/salas.js`: `crearSalas(juego, { cuentas })` devuelve `{ salas, conectar(ws), agregarBot, sacar, premiar, cambioCuenta, lugares, estado() }`. El objeto `juego` pone las reglas (`max`, `alCrear`, `alEntrar`, `alSalir`, `alAusentar`, `alVolver`, `alCerrar`, `mensaje`, `binario`, `publico`, `publicoJugador`, `foto`, `enPartida`, `admite(sala, rapida)`): están explicadas arriba de todo en el archivo.
 - `public/juegos/comun/red.js`: `crearRed(id)` para el navegador: `en(tipo, f)`, `entrar(msg)`, `mandar(msg)`, `salir()`, `ahora()` (hora del servidor) y `ping`. Si se corta, reintenta solo con `volver`; avisa con `corte` y, si no pudo, `perdido`.
+
+Juegos anotados: `karts` ([[Kartazo]]) y `obstaculos` ([[Gran Tropezón]]).
 
 ## Qué resuelve
 

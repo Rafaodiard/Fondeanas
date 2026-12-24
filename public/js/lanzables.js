@@ -103,6 +103,7 @@ export function cruce(world, a, b, R = 0, vidrio = true, circulos = world.circle
     const px = a.x + dx * c.t, py = a.y + dy * c.t, pz = a.z + dz * c.t;
     if (c.ny <= 0 && !c.sale && py < Solidos.topAt(s, px, pz)) probar(c);
   });
+  world.puertas?.cerca(mx, mz, medio, (d) => { if (!d.a) { const c = d.cajas[0]; probar(enCaja(a, dx, dy, dz, c.minX, c.minY, c.minZ, c.maxX, c.maxY, c.maxZ, R)); } });
   for (const c of circulos) {
     if (Math.abs(c.x - mx) > 7 || Math.abs(c.z - mz) > 7) continue;
     probar(enCilindro(a, dx, dy, dz, c.x, c.z, c.r, c.bottom, c.top, R));

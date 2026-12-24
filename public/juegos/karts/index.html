@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Kartazo · Carreras de karts</title>
+<meta name="description" content="Carreras de karts online con poderes, cuatro pistas y salas con código. Gratis y en el navegador.">
+<meta name="theme-color" content="#10204a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23ff4b3a'/><path d='M6 8h5v5H6zM16 8h5v5h-5zM11 13h5v5h-5zM21 13h5v5h-5zM6 18h5v5H6zM16 18h5v5h-5z' fill='%23fff'/></svg>">
+<link rel="stylesheet" href="karts.css">
+<script type="importmap">{ "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }</script>
+</head>
+<body class="en-carga">
+<canvas id="vista" aria-hidden="true"></canvas>
+
+<main id="menu" class="capa" hidden>
+  <header class="barra">
+    <a class="volver" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg>Juegos</a>
+    <div class="derecha"><div id="cuentaMenu"></div><button class="cuadradito" id="btnOpciones" aria-label="Opciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.4"/><circle cx="8" cy="17" r="2.4"/></svg></button></div>
+  </header>
+  <section class="izquierda">
+    <h1 class="logo">KARTAZO</h1>
+    <label class="nombre" id="campoNombre"><span>Tu nombre</span><input id="nombre" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Invitado"></label>
+    <button class="grande" id="btnRapida"><b>Correr ya</b><small>Online, con quien esté</small></button>
+    <div class="dos"><button id="btnCrear"><b>Crear sala</b><small>Con tus amigos</small></button><button id="btnSolo"><b>Contra la compu</b><small>Elegís vos</small></button></div>
+    <form id="formCodigo" class="codigo"><input id="codigo" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CÓDIGO" aria-label="Código de la sala"><button>Entrar</button></form>
+    <p class="error" id="errorMenu" role="alert"></p>
+  </section>
+  <section class="taller" id="tallerMenu"></section>
+</main>
+
+<main id="sala" class="capa" hidden>
+  <header class="barra">
+    <button class="volver" id="btnSalir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg>Salir</button>
+    <button class="ficha-codigo" id="btnCopiar" title="Copiar el enlace para invitar"><small>Código</small><b id="verCodigo">·····</b><i>Copiar enlace</i></button>
+    <div class="derecha"><button class="cuadradito" id="btnOpciones2" aria-label="Opciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.4"/><circle cx="8" cy="17" r="2.4"/></svg></button></div>
+  </header>
+  <section class="corredores"><h2>En la largada <span id="cuantos"></span></h2><ol id="listaSala"></ol><div id="invitar"></div>
+    <div class="chat"><div id="chatLista" aria-live="polite"></div><form id="chatForm"><input id="chatTexto" maxlength="120" autocomplete="off" placeholder="Escribir a la sala"></form></div></section>
+  <section class="ajustes"><h2 id="tituloPista">Votá la pista</h2><div id="pistas" class="pistas"></div><div id="reglas" class="reglas"></div></section>
+  <footer class="pie"><button id="btnTaller">Cambiar piloto y kart</button><p id="avisoSala"></p><button class="grande" id="btnListo"><b>Listo</b></button></footer>
+</main>
+
+<div id="modalTaller" class="modal" hidden><div class="hoja ancha"><h2>Piloto y kart</h2><div class="taller" id="tallerSala"></div><button class="grande" data-cerrar><b>Listo</b></button></div></div>
+
+<div id="carga" class="capa"><div class="carga-caja"><h2 class="logo" id="cargaTitulo">KARTAZO</h2><p id="cargaTexto">Calentando motores</p><div class="tira"><i id="cargaBarra"></i></div><p class="consejo" id="consejo"></p></div></div>
+
+<div id="hud" class="capa" hidden>
+  <div class="h-poder" id="hPoder"><div class="marco"><img id="hPoderImg" alt=""><b id="hPoderN"></b></div><kbd id="hPoderTecla">E</kbd></div>
+  <ol class="h-tabla" id="hTabla"></ol>
+  <div class="h-arriba"><div class="h-vuelta"><small>Vuelta</small><b id="hVuelta">1</b><i id="hVueltas">/3</i></div><div class="h-tiempo" id="hTiempo">0:00.0</div></div>
+  <canvas class="h-mapa" id="hMapa" width="360" height="360"></canvas>
+  <div class="h-puesto" id="hPuesto"><b>1</b><i>°</i></div>
+  <div class="h-abajo"><div class="h-alfajores"><img id="hAlfImg" alt="Alfajores"><b id="hAlf">0</b></div><div class="h-vel"><b id="hVel">0</b><small>km/h</small></div><div class="h-carga" id="hCarga"><i></i><i></i><i></i></div></div>
+  <div class="h-centro" id="hCuenta"></div>
+  <div class="h-cartel" id="hCartel"></div>
+  <div class="h-aviso" id="hAviso"></div>
+  <div class="h-sucesos" id="hSucesos"></div>
+  <div class="h-contra" id="hContra" hidden>¡Vas para el otro lado!</div>
+  <div class="h-alerta" id="hAlerta" hidden><img id="hAlertaImg" alt=""><b></b></div>
+  <div class="h-espuma" id="hEspuma"></div>
+  <div class="h-velocidad" id="hRayas"></div>
+  <p class="h-mirando" id="hMirando" hidden></p>
+  <div class="tactil" id="tactil" hidden>
+    <button data-toque="izq" aria-label="Izquierda"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><button data-toque="der" aria-label="Derecha"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
+    <button data-toque="freno">Freno</button><button data-toque="usar">Poder</button><button data-toque="salto">Derrape</button><button id="tPausa" aria-label="Pausa">II</button>
+  </div>
+</div>
+
+<div id="resultados" class="capa" hidden>
+  <div class="r-hoja"><h2 id="rTitulo"></h2><p id="rSub"></p><ol id="rTabla"></ol><div class="r-pavos" id="rPavos" hidden></div><div class="r-pie"><p id="rSigue"></p><button class="grande" id="btnSeguir"><b>Seguir</b></button></div></div>
+</div>
+
+<div id="pausa" class="modal" hidden><div class="hoja"><h2>Pausa</h2><p class="nota">La carrera sigue: es online.</p><button class="grande" data-cerrar><b>Volver a correr</b></button><button id="pOpciones">Opciones y controles</button><button id="pSalir">Abandonar la carrera</button></div></div>
+<div id="opciones" class="modal" hidden><div class="hoja"><h2>Opciones</h2>
+  <label class="fila">Efectos y motores<input type="range" id="oEfectos" min="0" max="1" step="0.05"></label><label class="fila">Música<input type="range" id="oMusica" min="0" max="1" step="0.05"></label>
+  <label class="fila">Calidad de imagen<select id="oCalidad"><option value="auto">Automática</option><option value="minima">Mínima</option><option value="baja">Baja</option><option value="media">Media</option><option value="alta">Alta</option></select></label>
+  <dl class="teclas"><dt><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> o <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Manejar</dd><dt><kbd>Espacio</kbd></dt><dd>Saltar. Mantené mientras doblás para derrapar y soltá para el turbo</dd><dt><kbd>E</kbd> o <kbd>Shift</kbd></dt><dd>Usar el poder. Con <kbd>↓</kbd> la bombucha sale para atrás</dd><dt><kbd>C</kbd></dt><dd>Mirar atrás</dd><dt>En el aire</dt><dd>Espacio hace un truco y da turbo al caer</dd><dt>Largada</dt><dd>Acelerá cuando aparece el 2</dd></dl>
+  <button class="grande" data-cerrar><b>Listo</b></button></div></div>
+<div id="corte" class="modal" hidden><div class="hoja"><h2>Se cortó la conexión</h2><p class="nota" id="corteTexto">Reconectando. Tu kart sigue corriendo.</p></div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

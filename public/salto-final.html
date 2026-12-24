@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fortnine</title>
 <link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="portada/img/isla.webp" as="image" type="image/webp">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="hud.css">
 <link rel="stylesheet" href="menu.css">
@@ -21,9 +22,11 @@
 <!-- Pantalla de carga: se va cuando están los modelos y el menú (main.js). Si algo falla antes, lo dice acá. -->
 <div id="carga" class="carga">
   <div class="c-logo"><span>FORT</span><b>NINE</b></div>
-  <div class="c-barra"><i id="cargaBarra"></i></div>
-  <p id="cargaTxt" class="c-txt" role="status">Cargando…</p>
-  <p id="cargaDato" class="c-dato"></p>
+  <div class="c-pie">
+    <p id="cargaDato" class="c-dato"></p>
+    <p id="cargaTxt" class="c-txt" role="status">Cargando…</p>
+    <div class="c-barra"><i id="cargaBarra"></i></div>
+  </div>
 </div>
 <script>
   // Sin módulos: tiene que andar aunque el juego no llegue a arrancar
@@ -73,6 +76,9 @@
             <label class="j-nombre"><span>Tu nombre</span><input id="name" maxlength="16" placeholder="Jugador" autocomplete="off" spellcheck="false"></label>
           </div>
           <div id="jCuenta"></div>
+          <!-- desafíos del día y lo destacado de la tienda (menu.js, solo con cuenta) -->
+          <section id="jDesafios" class="j-panel hidden" aria-label="Desafíos del día"></section>
+          <button id="jDestacada" type="button" class="j-destacada hidden"></button>
         </div>
         <!-- a qué jugás -->
         <div class="j-jugar">
@@ -80,13 +86,17 @@
             <small>Modo de juego</small><b>Batalla en la isla</b>
             <p>Saltá del bus, sobreviví a la tormenta y quedá último en pie.</p>
             <div class="j-opciones">
-              <label>Jugadores<select id="mBotsTotal"></select></label>
-              <label>Bots<select id="mBotsDif"></select></label>
+              <label>Jugadores<span class="j-pasos"><button type="button" data-paso="-1" aria-label="Menos jugadores">‹</button><select id="mBotsTotal"></select><button type="button" data-paso="1" aria-label="Más jugadores">›</button></span></label>
+              <label>Bots<span class="j-pasos"><button type="button" data-paso="-1" aria-label="Bots más fáciles">‹</button><select id="mBotsDif"></select><button type="button" data-paso="1" aria-label="Bots más difíciles">›</button></span></label>
             </div>
           </div>
           <p id="menuError" class="error" role="alert"></p>
           <button id="btnBots" data-son="jugar" class="j-boton" type="button"><b>Jugar</b><small id="botsResumenMenu"></small></button>
-          <button id="btnCreate" data-son="jugar" class="j-amigos" type="button"><b>Jugar con amigos</b><small>Creás una sala y les pasás el código</small></button>
+          <div class="j-grupo">
+            <!-- solos, dúos o escuadrones para la sala con amigos (main.js) -->
+            <div id="jModos" class="j-modos" role="group" aria-label="Cómo jugar con amigos"></div>
+            <button id="btnCreate" data-son="jugar" class="j-amigos" type="button"><b>Jugar con amigos</b><small>Creás una sala y les pasás el código</small></button>
+          </div>
           <div class="j-codigo">
             <label for="code">¿Te pasaron un código?</label>
             <div class="row"><input id="code" maxlength="5" placeholder="CÓDIGO" autocomplete="off" spellcheck="false"><button id="btnJoin" data-son="jugar" type="button">Unirse</button></div>
@@ -138,7 +148,7 @@
     <div class="sala-codigo">
       <p class="sub">Código de la sala</p>
       <div id="roomCode" class="code" title="Clic para copiar"></div>
-      <button id="btnEnlace" type="button" class="sala-enlace">Copiar enlace para invitar</button>
+      <button id="btnEnlace" type="button" class="sala-enlace">Copiar enlace</button>
       <div id="amigosSala"></div><!-- invitar amigos a la sala (cuenta/panel.js) -->
     </div>
     <div class="sala-jug"><span>Jugadores</span><i id="salaMapa" class="sala-mapa"></i><!-- tamaño del mapa según cuántos juegan (zonaJuego.js) --><b id="salaCuenta"></b></div>
@@ -171,7 +181,7 @@
 <!-- aviso de servidor desactualizado (después de un git pull hay que reiniciarlo) -->
 <div id="avisoServidor" class="hidden"></div>
 <div id="hud" class="hidden">
-  <div id="scope" class="hidden"></div>
+  <div id="scope" class="hidden"><svg viewBox="-50 -50 100 100"><circle class="lente" r="35.5"/><path class="fino" d="M-36 0H-1M1 0H36M0-36V-1M0 1V36M-3.5 3.5h7M-2.6 7h5.2M-3.5 10.5h7M-2.6 14h5.2M-6-1v2M-12-1v2M6-1v2M12-1v2"/><path class="grueso" d="M-38 0H-19M19 0H38M0 38V19"/><circle class="punto" r=".55"/></svg></div>
   <div id="crosshair" class="ch-nada"><i class="dot"></i><i class="ln t"></i><i class="ln b"></i><i class="ln l"></i><i class="ln r"></i><i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i class="c c4"></i><i class="ring"></i></div>
   <div id="hitmarker"><svg viewBox="0 0 48 48"><path d="M8 8l10 10M40 8L30 18M8 40l10-10M40 40L30 30"/><circle class="aro" cx="24" cy="24" r="21"/><path class="astillas" d="M24-6v7M24 47v7M-6 24h7M47 24h7"/></svg></div>
   <div id="avisoMira" class="hidden"></div>
@@ -193,6 +203,7 @@
   <div id="prompt" class="hidden"></div>
   <div id="usebar" class="hidden"><div id="usefill"></div><span id="usetext"></span></div>
   <div id="pickupFeed"></div>
+  <div id="desafioHud" class="hidden" role="status"></div>
   <div id="avisoHud" class="hidden"></div>
   <div id="bars">
     <div id="energia" class="lista"><i></i></div>
@@ -228,7 +239,21 @@
   <div id="chatlog"></div>
   <input id="chatInput" class="hidden" maxlength="120" placeholder="Escribí y apretá Enter">
   <div id="damage"></div>
-  <div id="clickToPlay" class="hidden">Hacé clic para jugar<button id="btnPausaConfig" type="button">⚙ Configuración <small>Esc</small></button><button id="btnSalirPartida" type="button" data-son="volver">Salir de la partida</button></div>
+  <!-- con el mouse suelto: "Hacé clic para jugar" o, si ya se jugó, la pausa (pausa.js) -->
+  <div id="clickToPlay" class="hidden">
+    <div class="p-clic"><svg viewBox="0 0 24 34" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="31" rx="10.5"/><path class="lleno" d="M11 1.5A9.5 9.5 0 0 0 1.5 12v3H11z"/><path d="M12 2v13M2 15h20"/></svg>Hacé clic para jugar</div>
+    <div class="p-panel">
+      <div class="p-izq">
+        <h2>Pausa</h2>
+        <p>La partida sigue y te pueden eliminar.</p>
+        <button id="btnSeguir" class="primary" type="button">Seguir jugando</button>
+        <button id="btnPausaMapa" type="button">Ver el mapa</button>
+        <button id="btnPausaConfig" type="button">Configuración</button>
+        <button id="btnSalirPartida" type="button" data-son="volver">Salir de la partida</button>
+      </div>
+      <div class="p-der"><section class="p-desafios"></section><section class="p-teclas"></section></div>
+    </div>
+  </div>
   <div id="fin" class="hidden"></div>
 </div>
 

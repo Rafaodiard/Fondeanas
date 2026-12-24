@@ -19,3 +19,13 @@ Volver a [[Índice de memoria]] · los otros frentes del mismo pedido: [[Mejora 
 - Armas nuevas (paso 6, 2026-12-23): escopeta táctica, revólver y rifle de ráfaga, con modelos propios. Para que no salgan más armas en total, las de antes bajan un poco su peso en el loot. El cartel que compara armas mostraba diez veces el daño de la escopeta: corregido.
 - Granadas, suministros y final de la tormenta (paso 7, 2026-12-23): dos granadas (una explota, la otra empuja) y cajas en globo, como en el género pero con diseño propio. La zona final se mueve para que no gane el que se queda quieto en un fuerte; la partida dura unos dos minutos más en la isla entera. Las explosiones ya no atraviesan paredes. Los bots no usan granadas porque se van a sacar.
 - Equipos (paso 8, 2026-12-23): solos, dúos y escuadrones, con derribado al que un compañero levanta en 8 s, como en el género. Las marcas del mapa pasan a verse solo en el equipo. Los bots no entran al equipo de una persona, porque se van a sacar. De paso se arreglaron dos cosas de la pantalla: la barra al abrir un cofre no se veía bien y el cartel de pavos del final salía estirado, las dos por estilos del menú que pisaban a los de la partida.
+
+**2026-12-23 · Rafael**
+
+"ese es tu primer borrador, llevalo al limite". El plan de Claude se termina el 2026-12-24, así que lo que sigue se sube por partes chicas y probadas.
+
+**2026-12-23 · Claude (segunda vuelta)**
+
+- Puertas (parte 1): las casas arrancan cerradas y se abren con E o corriendo, como en el género. Se abren para el lado contrario al del jugador y abiertas no frenan a nadie, para que no se enganchen al pasar. Las paredes construidas con hueco de puerta también llevan hoja. Ver [[Puertas]].
+- Trampas y trampolines (parte 2): van en las construcciones y mirando al suelo traen su piso, para que sirvan sin saber construir. Los pinchos avisan con un ruido antes de salir, así se puede escapar. El trampolín lo usa cualquiera, también un rival. Ver [[Trampas de pinchos y trampolines]].
+- Volver a la partida (parte 3): en equipos, el eliminado cae de nuevo a los 30 s mientras quede un compañero en pie, como en el modo recarga del género. Es para que en partidas de pocos nadie quede mirando mucho rato. Al final de la tormenta ya no se vuelve, así la partida termina. Los bots no vuelven porque se van a sacar. Ver [[Equipos y derribado]].

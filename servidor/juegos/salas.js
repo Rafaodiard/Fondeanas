@@ -17,7 +17,7 @@
 //   publicoJugador(j, sala)  lo propio de cada jugador que ven todos
 //   foto(sala, j)            (opcional) estado completo para quien entra o vuelve con la partida empezada
 //   enPartida(sala)          true mientras se juega: a quien se le corta se le guarda el lugar
-//   admite(sala)             (opcional) motivo por el que ahora no se puede entrar, o null
+//   admite(sala, rapida)     (opcional) motivo por el que ahora no se puede entrar, o null (rapida: buscando partida rápida)
 //
 // Pavos: crearSalas devuelve premiar(sala, j, { partida, puesto, detras }) para llamar una vez por persona al terminar.
 //   partida  número o texto que cambia en cada partida (la misma no paga dos veces)
@@ -88,9 +88,9 @@ export function crearSalas(juego, { cuentas = null } = {}) {
     return sala;
   }
   const color = (sala) => { const usados = new Set(sala.lista.map((j) => j.color)); return COLORES.find((c) => !usados.has(c)) || COLORES[sala.jugadores.size % COLORES.length]; };
-  function motivoNo(sala) {
+  function motivoNo(sala, rapida = false) {
     if (sala.personas.length >= (juego.maxPersonas ?? juego.max)) return 'La sala está llena.';
-    return juego.admite?.(sala) || null;
+    return juego.admite?.(sala, rapida) || null;
   }
 
   // Un bot es un jugador sin conexión (ws null): no se le manda nada. Si la sala está llena no entra (null).
@@ -158,7 +158,7 @@ export function crearSalas(juego, { cuentas = null } = {}) {
       if (msg.t === 'crear') destino = crear(false);
       else if (msg.t === 'rapida') {
         // la sala abierta con más gente donde todavía se puede entrar
-        destino = [...salas.values()].filter((s) => s.abierta && !motivoNo(s)).sort((a, b) => b.personas.length - a.personas.length)[0] || crear(true);
+        destino = [...salas.values()].filter((s) => s.abierta && !motivoNo(s, true)).sort((a, b) => b.personas.length - a.personas.length)[0] || crear(true);
       } else {
         destino = salas.get(texto(msg.codigo, 12).toUpperCase().trim());
         if (!destino) return mandar(ws, { t: 'error', error: 'No existe una sala con ese código.' });

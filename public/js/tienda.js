@@ -21,7 +21,9 @@ export const CONTRATO = { cantidad: 5 };
 // Acceso a la tienda pirata: al abrir un cofre en la partida (con cuenta) hay 1 chance en 500 de encontrarlo. Se guarda
 // en la cuenta como una ficha sin usar; al reclamarla, por 14 días todo lo de la tienda del día se lleva gratis.
 export const PIRATA = { chance: 1 / 500, dias: 14 };
-export const PREMIOS = { partida: 20, killPersona: 25, killBot: 10, victoria: 150, victoriaBots: 60, maxKills: 20 };
+export const PREMIOS = { partida: 20, killPersona: 25, killBot: 10, victoria: 150, victoriaBots: 60, maxKills: 20,
+  minSeg: 60,     // una victoria en menos de esto (el otro se fue apenas empezó) no da los pavos de ganar
+  maxDia: 5000 }; // pavos por día jugando partidas
 
 // Cajas: peso de cada rareza (Común … Legendaria) y qué skins entran.
 export const CAJAS = [
@@ -151,10 +153,10 @@ export const precioVenta = (s) => Math.floor(precio(s) * VENTA);
 export const reintegroRepetida = (s) => Math.floor(precio(s) * REPETIDA);
 
 // Pavos que gana alguien en una partida
-export function premioPartida({ killsPersonas = 0, killsBots = 0, gano = false, contraPersonas = false }) {
+export function premioPartida({ killsPersonas = 0, killsBots = 0, gano = false, contraPersonas = false, seg = Infinity }) {
   const k = Math.min(PREMIOS.maxKills, killsPersonas + killsBots);
   const kp = Math.min(killsPersonas, k), kb = k - kp;
-  const detalle = { partida: PREMIOS.partida, kills: kp * PREMIOS.killPersona + kb * PREMIOS.killBot, victoria: gano ? (contraPersonas ? PREMIOS.victoria : PREMIOS.victoriaBots) : 0 };
+  const detalle = { partida: PREMIOS.partida, kills: kp * PREMIOS.killPersona + kb * PREMIOS.killBot, victoria: gano && seg >= PREMIOS.minSeg ? (contraPersonas ? PREMIOS.victoria : PREMIOS.victoriaBots) : 0 };
   return { total: detalle.partida + detalle.kills + detalle.victoria, detalle };
 }
 

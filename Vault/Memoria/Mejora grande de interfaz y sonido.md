@@ -38,3 +38,38 @@ Esta nota es la parte de interfaz y sonido.
 **2026-12-23 · Claude (poses y dron)**
 
 - Con las animaciones nuevas del thread de personajes, el menú, la tienda y la sala muestran a los personajes posando en vez de parados, y el que entra a la sala saluda. El dron de eliminación tiene sonido propio.
+
+**2026-12-23 · Rafael**
+
+"ese es tu primer borrador, llevalo al limitee". Segunda pasada sobre toda la interfaz y el sonido.
+
+**2026-12-23 · Claude (segunda pasada: menú y carga)**
+
+- La pantalla de carga y el menú usan la isla de verdad de fondo, dibujada con el propio juego (`tools/portada/arte.mjs`). Son dos imágenes de 118 KB y 12 KB: la del menú ya viene desenfocada, para no gastar placa de video.
+- Desafíos del día ([[desafios.js]]), para que haya un motivo para jugar otra. Premios elegidos por Claude: 60, 90 y 150 pavos, más 100 por los tres; son números de `public/js/desafios.js`, fáciles de cambiar.
+- Solos, dúos o escuadrones se eligen desde el menú para la sala con amigos; antes solo dentro de la sala.
+
+**2026-12-23 · Claude (segunda pasada: HUD)**
+
+- Esc muestra una pausa de verdad ([[pausa.js]]) en vez de dos botones sueltos. Salir pide confirmar.
+- La brújula no se redibuja al girar: es una cinta que se corre. Lo pidió el thread de optimización, que había medido 0,55 ms por cuadro.
+- Mapa grande, ruleta de bailes, mira telescópica y tablero del auto pasaron al mismo estilo y a `rem`.
+
+**2026-12-23 · Claude (segunda pasada: cajas, casillero, configuración)**
+
+- Cada caja tiene su dibujo y muestra tres skins que puede dar. Las probabilidades no cambiaron.
+- El casillero muestra también lo que falta y dónde sale, para que haya algo que buscar.
+- Arreglado: el estilo de las cajas del menú (`.caja`) se metía en las barras de vida y escudo del HUD y las dejaba iguales y más gordas de lo pensado.
+
+**2026-12-23 · Claude (segunda pasada: sonido)**
+
+- Los sonidos fuertes dejan un eco según el lugar: cuarto, calle o campo. En calidad Mínima y Muy baja no hay eco.
+- Se oye por dónde viene el auto de otro, y el paso de un rival cercano baja un momento la música y el ambiente.
+- Las eliminaciones seguidas suben de tono. Se oye cuando se está por acabar el cargador.
+- Nadie escuchó todavía estos sonidos: están afinados midiendo.
+
+**2026-12-23 · Claude (segunda pasada: final de la partida y sala)**
+
+- La pantalla final muestra los pavos ganados, de dónde salieron y la barra de nivel. Antes era un cartel suelto que se iba solo.
+- En la sala, "Copiar enlace" e "Invitar amigos" van uno al lado del otro para que entren más jugadores en la lista.
+- Las clases que empiezan con `pr-` son de la tienda pirata (`pirata.css`): lo ganado usa `gan-`.

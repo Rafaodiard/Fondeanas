@@ -42,7 +42,7 @@ const SOMBREROS = new Set(['gorra', 'piluso', 'gorro_lana', 'casco_bombero', 'so
 // Retoques de los accesorios viejos para la cabeza nueva: [adelante, arriba] en metros y materiales que no van.
 const RETOQUES = { cuernos_diablo: [0, -0.040], halo: [0, -0.02], mascara_ninja: [0, 0, 'A'], cuello_vampiro: [0, 0, 'D'] };
 // Un sombrero aplasta el peinado: por encima de esta altura (metros desde la suela, en reposo) el pelo no se dibuja.
-const ALTO_PELO = { gorra: 1.835, piluso: 1.85, gorro_lana: 1.83, casco_bombero: 1.85, sombrero_vaquero: 1.85, casco_vikingo: 1.84, gorro_chef: 1.86, galera: 1.852, corona: 1.93, capucha: 0, casco_buzo: 0, casco_espacial: 0, yelmo: 0 };
+const ALTO_PELO = { gorra: 1.835, piluso: 1.85, gorro_lana: 1.83, casco_bombero: 1.85, sombrero_vaquero: 1.85, casco_vikingo: 1.84, gorro_chef: 1.82, galera: 1.852, corona: 1.93, capucha: 0, casco_buzo: 0, casco_espacial: 0, yelmo: 0 };
 // alturas en el espacio de la malla del héroe (Y arriba, el héroe mira a +Z): debajo de esto queda el cuello que asoma por
 // una cabeza entera (cab_*)
 const CORTE_CABEZA = 1.615;
@@ -52,6 +52,8 @@ const MEDIDAS = {
   m: { cabeza: 1.135, brazo: 1.0, espalda: 0.004 }, robusto: { cabeza: 1.115, brazo: 1.2, espalda: -0.022 },
   fino: { cabeza: 1.145, brazo: 0.88, espalda: 0.014 }, f: { cabeza: 1.155, brazo: 0.80, espalda: 0.018 },
 };
+// tope del atributo _PARPADO en metros (el mismo de tools/blender/cuerpo_malla.mjs)
+const PARPADO = 0.05;
 const PATRONES = { camo: 1, rayas: 2, cuadros: 3, manchas: 4, escamas: 5, vendas: 6, circuito: 7, pelaje: 8, lunares: 9, degrade: 10, llamas: 11 };
 const BRILLOS = { holo: 1, lava: 2, galaxia: 3, neon: 4, pulso: 5 };
 const ACABADOS = { oro: { color: '#e8b84a', rug: 0.26 }, cromo: { color: '#dfe4ea', rug: 0.12 } };
@@ -250,13 +252,25 @@ varying vec3 vSfPos;
 uniform mat4 uSfDeq;
 #ifdef SF_PIEZA
 attribute float _pieza;
+attribute float _parpado;     // cuánto baja este vértice para cerrar el ojo, en 0..1 de ${PARPADO} m (0 si la malla no lo trae)
 uniform vec4 uSfPz[${MAX_PIEZAS}];
+uniform float uSfT;
 flat varying vec4 vSfPz;
+float sfCierra(float f) { return smoothstep(0.0, 0.07, f) * smoothstep(0.19, 0.09, f); }
+// 0 = ojo abierto, 1 = cerrado: un parpadeo cada 3 a 5 segundos, uno de cada tres doble. El color del iris corre el reloj,
+// así dos trajes distintos no parpadean juntos.
+float sfParpadeo() {
+  float t = uSfT + dot(uSfPz[${PIEZAS.iris}].rgb, vec3(3.7, 5.3, 7.9)), c = floor(t / 4.0), a = fract(c * 0.618034);
+  float f = t - c * 4.0 - a;
+  return max(sfCierra(f), a > 0.66 ? sfCierra(f - 0.27) : 0.0);
+}
 #endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vSfPos = (uSfDeq * vec4(position, 1.0)).xyz;
 #ifdef SF_PIEZA
 vSfPz = uSfPz[int(_pieza + 0.5)];
+if (_parpado > 0.0) transformed.y -= _parpado * ${PARPADO} / uSfDeq[1][1] * sfParpadeo();
+else if (_pieza == ${PIEZAS.ojos}.0 || _pieza == ${PIEZAS.iris}.0 || _pieza == ${PIEZAS.brillo_ojos}.0) transformed.z -= 0.006 / uSfDeq[1][1] * sfParpadeo();   // el ojo se hunde: el párpado cerrado no lo corta
 #endif`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${GLSL_FRAG_DEF}`)
@@ -264,7 +278,7 @@ vSfPz = uSfPz[int(_pieza + 0.5)];
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 1.0, sfMet);\nroughnessFactor = mix(roughnessFactor, uSfAR, sfMet);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += sfEmis;');
   };
-  m.customProgramCacheKey = () => (o.piezas ? 'sf-skin-3p' : 'sf-skin-3');
+  m.customProgramCacheKey = () => (o.piezas ? 'sf-skin-4p' : 'sf-skin-3');
   m.userData.sf = u;
   return m;
 }

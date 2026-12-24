@@ -268,7 +268,12 @@ export function crearVitrina(canvas) {
   let ultimo = 0;
   function cuadro(t = 0) {
     requestAnimationFrame(cuadro);
-    if (!activa || !canvas.offsetParent) { cuadros = 0; return; }
+    if (!activa || !canvas.offsetParent) {
+      cuadros = 0;
+      // escondida (en la partida): se suelta su imagen y su sombra, que son memoria de la placa; al volver se rehacen
+      if (!canvas.offsetParent && canvas.width > 1) { renderer.setSize(1, 1, false); sol.shadow.map?.dispose(); sol.shadow.map = null; }
+      return;
+    }
     if (t - ultimo < 12) return; // en pantallas de 120 o 144 Hz alcanza con la mitad
     ultimo = t;
     const dt = Math.min(reloj.getDelta(), 0.05);

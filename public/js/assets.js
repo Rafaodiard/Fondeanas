@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
+import { cdnListo, traerModelo } from '../juegos/comun/cdn.js';
+
 export const ASSETS = {};
 export const ANIMS = {};
 // Clips del héroe en archivos aparte: recargas y bombeo (heroe_recargas.py), caída, paracaídas y deslizarse
@@ -29,13 +31,36 @@ function juntarObjetos() {
   delete ASSETS.granadas;
 }
 
-export async function loadAssets(onProgress) {
+// Texturas a la mitad de lado (un cuarto de la memoria): se achican apenas se leen, antes de que lleguen a la placa. Las de
+// 512 o menos quedan igual.
+class TexturasChicas {
+  constructor(parser) {
+    this.name = 'SF_texturas_chicas';
+    const L = parser.textureLoader, cargar = L.load;
+    if (!L.isImageBitmapLoader) return; // navegador sin createImageBitmap: quedan como vienen
+    L.load = (url, listo, progreso, error) => cargar.call(L, url, async (img) => {
+      if (img.width <= 512) { listo(img); return; }
+      let chica = null;
+      try {
+        chica = await createImageBitmap(img, { resizeWidth: img.width >> 1, resizeHeight: img.height >> 1, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+        img.close();
+      } catch { /* sin achicar */ }
+      listo(chica || img);
+    }, progreso, error);
+  }
+}
+
+export async function loadAssets(onProgress, { mitad = false } = {}) {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
+  if (mitad) loader.register((parser) => new TexturasChicas(parser));
   let done = 0;
+  await cdnListo; // si se llega a jsDelivr, los modelos salen de ahí
+  // si uno no llegó, se pide de nuevo al servidor del juego
+  const traer = (name) => traerModelo(loader, `models/${name}.glb`);
   await Promise.all(FILES.map(async (name) => {
     try {
-      const gltf = await loader.loadAsync(`models/${name}.glb`);
+      const gltf = await traer(name);
       gltf.scene.updateMatrixWorld(true);
       gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       ASSETS[name] = gltf.scene;

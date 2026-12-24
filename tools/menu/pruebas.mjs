@@ -58,6 +58,20 @@ try {
   ok(await page.inputValue('#name') === 'Pepita', 'el nombre del menú es el de la cuenta');
   await espera(1500);
   await foto(page, 'jugar');
+  // desafíos del día, lo destacado de la tienda y el modo de la sala con amigos
+  ok(await page.locator('#jDesafios .j-desafio').count() === 3, 'la cuenta ve sus tres desafíos del día');
+  await page.evaluate(async () => { (await import('/js/menu.js')).avanzoDesafio({ id: window.__menu.sesion.cuenta.desafios.lista[0].id, n: 1 }); });
+  ok(/^1 de /.test(await page.textContent('#jDesafios .j-desafio small >> nth=0')), 'el avance que avisa el servidor se ve en el menú');
+  await page.click('#jModos [data-modo="duos"]');
+  ok(await page.evaluate(() => JSON.parse(localStorage.getItem('sf-opciones')).modoEquipos === 'duos' && document.querySelector('#jModos .elegido').dataset.modo === 'duos'), 'se eligen dúos para la sala con amigos');
+  await page.click('#jModos [data-modo="solos"]');
+  const cuantos = await page.inputValue('#mBotsTotal');
+  await page.click('.j-pasos button[data-paso="1"]');
+  ok(Number(await page.inputValue('#mBotsTotal')) > Number(cuantos) && (await page.textContent('#botsResumenMenu')).includes(`${await page.inputValue('#mBotsTotal')} jugadores`), 'las flechas cambian cuántos juegan');
+  await page.click('.j-pasos button[data-paso="-1"]');
+  await page.click('#jDestacada');
+  ok(await page.evaluate(() => document.getElementById('menu').classList.contains('con-ficha')), 'lo destacado de la tienda abre su ficha');
+  await page.click('.d-volver');
 
   // 2) tienda
   await page.click('[data-p="tienda"]');
@@ -106,6 +120,26 @@ try {
   await espera(800);
   await foto(page, 'casillero');
 
+  // orden, filtro por rareza y las que faltan
+  await page.click('.subpest [data-t="personaje"]');
+  const cas = await page.evaluate(async () => {
+    const { SKIN, SKINS } = await import('/js/skins.js'), c = window.__menu.sesion.cuenta, r = {};
+    const ids = (g) => [...document.querySelectorAll(`#${g} .tarjeta[data-id]`)].map((t) => t.dataset.id);
+    document.querySelector('[data-o="nombre"]').click();
+    const n = ids('cGrilla').map((id) => SKIN[id].nombre);
+    r.orden = n.every((x, i) => !i || n[i - 1].localeCompare(x) <= 0);
+    document.getElementById('cFaltan').click();
+    r.faltan = ids('cFaltantes').length === SKINS.filter((s) => s.tipo === 'personaje' && !c.skins.includes(s.id)).length && ids('cFaltantes').every((id) => !c.skins.includes(id));
+    document.querySelector('[data-f="4"]').click();
+    r.legendarias = ids('cFaltantes').length > 0 && ids('cFaltantes').every((id) => SKIN[id].rareza === 4);
+    document.querySelector('#cFaltantes .tarjeta').click();
+    r.detalle = document.getElementById('detalle').innerText.replace(/\s+/g, ' ');
+    document.querySelector('[data-f="4"]').click(); document.getElementById('cFaltan').click(); document.querySelector('[data-o="rareza"]').click();
+    return r;
+  });
+  ok(cas.orden && cas.faltan && cas.legendarias, 'el casillero ordena, filtra por rareza y muestra las que faltan');
+  ok(/No la tenés|Mantené para comprar|Te faltan/i.test(cas.detalle), 'una que no tenés dice dónde se consigue o cuánto sale');
+
   // 4) caja
   await page.evaluate(() => window.__menu.api('cuenta'));
   await page.click('[data-p="cajas"]');
@@ -119,6 +153,7 @@ try {
   // tocarlo en el mismo paso (si no, puede terminar entre los dos y el clic en "Seguir" cierra la ruleta)
   await page.evaluate(() => { const b = document.getElementById('rlSaltar'); if (b.textContent === 'Saltar') b.click(); });
   await page.waitForSelector('#rlPremio.ver');
+  ok(await page.evaluate(() => new Set([...document.querySelectorAll('.caja-ico svg')].map((e) => e.innerHTML)).size === document.querySelectorAll('.cajas .caja').length), 'cada caja tiene su dibujo');
   const premio = await page.textContent('#rlPremio b');
   ok(!!premio, `la caja dio: ${premio}`);
   await foto(page, 'premio');

@@ -17,3 +17,7 @@ Reglas: los nodos se crean una vez, solo se escribe lo que cambió, se anima con
 Pruebas: `node tools/hud/pruebas.mjs` (`PARTE=servidor` o `PARTE=pantalla`, `CAPTURAS=carpeta`, `ANCHO`, `ALTO`).
 
 Equipos (2026-12-23): `derribo(m, yo)` anota el derribo en la lista, `eliminaste(m, 'Derribaste a')`, `eliminado(m, yo, enEquipo)` muestra el puesto del equipo o cuántos siguen, `equipoFuera(m)` lo completa cuando cae el último y `fin` nombra al equipo ganador. Ver [[Equipos y derribado]].
+
+- `desafio(m)` (2026-12-23): aviso a la izquierda (`#desafioHud`) cuando avanza o se cumple un desafío del día ([[desafios.js]]); si llegan varios, van de a uno.
+- Con el mouse suelto se ve [[pausa.js]]. La mira telescópica (`#scope`) y el tablero del auto (`#autohud`, [[manejar.js]]) también se estilan en `public/hud.css`. La tarjeta de interacción va a la derecha de la mira y el cartel de eliminación abajo, para que no se pisen con los números de daño.
+- `premio(p)` (2026-12-23): lo que se ganó en la partida, que da `avisoPavos` de [[menu.js]]. `fin` lo muestra: los pavos suben contando y la barra de nivel se llena, y avisa si se subió de nivel. Sin cuenta no aparece.

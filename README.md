@@ -21,7 +21,7 @@ Para jugar solo contra bots, tocá el botón grande **Jugar**: crea una sala con
 
 ## Portada de juegos
 
-La página principal (`/`) es una lista de juegos: arriba el juego destacado grande con su botón **Jugar**, abajo *Todos los juegos* con una tarjeta por juego y al final *Más juegos en camino*. Hoy está Fortnine, que se abre en `/salto-final`; desde su menú, **← Juegos** vuelve a la portada.
+La página principal (`/`) es una lista de juegos: arriba el juego destacado grande con su botón **Jugar**, abajo *Todos los juegos* con una tarjeta por juego y al final *Más juegos en camino*. Hoy están Fortnine (`/salto-final`), [Gran Tropezón](#gran-tropezón-carrera-de-obstáculos) (`/juegos/obstaculos/`) y [Kartazo](#kartazo-carreras-de-karts) (`/juegos/karts/`); desde el menú de cada uno, **← Juegos** vuelve a la portada.
 
 ![Portada con la lista de juegos](docs/portada.jpg)
 
@@ -35,6 +35,51 @@ La página principal (`/`) es una lista de juegos: arriba el juego destacado gra
 
 El nombre del sitio ("Pochoclo Arcade") y el lema se cambian en `SITIO`, en el mismo archivo; en el logo la última palabra del nombre va en dorado. La portada de Fortnine se saca del juego con `node tools/portada/captura.mjs`.
 
+## Gran Tropezón (carrera de obstáculos)
+
+El segundo juego de la portada, en `/juegos/obstaculos/`. Hasta 24 corredores largan a la vez y en cada ronda quedan afuera los últimos, hasta que gana uno solo. Se puede jugar con amigos por código, con cualquiera (**Jugar**) o contra bots, con el traje que tenés puesto en tu cuenta.
+
+![Gran Tropezón: cuatro momentos de una partida](docs/obstaculos.jpg)
+
+- **Rondas:** 2, 3 o 4 según cuántos arrancan (con 24 pasan 15, 10, 6 y gana 1). Antes de cada una la cámara muestra el recorrido; después, los que quedan afuera caen por una trampa, y al final hay podio.
+- **Ocho recorridos.** Carreras: *Valle de los Molinos*, *La Puerta Equivocada*, *La Pochoclera*, *Cuesta de las Bochas*, *Noche de Neón* y la final *La Cumbre*, donde gana el primero que toca el pochoclo de oro. De aguantar: *La Calesita* y *La Merienda* (galletitas que se rompen al pisarlas), que también puede ser final. Cambian un poco en cada partida.
+- **Controles:** WASD o flechas para correr, Espacio salta, Shift, F o clic se zambulle, E o clic derecho agarra a otro, 1 a 8 gestos, Enter chat. También anda con joystick y en el celular, parado o acostado.
+- **Bots:** Fácil, Normal o Difícil cambia cuánto piensan cada paso y cuánto corren: los menos hábiles van hasta un 16 % más lento.
+- **Calidad:** se elige sola según la compu (Mínima, Muy baja, Baja, Media o Alta) y baja o sube según los cuadros por segundo. Se puede fijar en Opciones.
+- **Cómo funciona:** los obstáculos no viajan por la red: se calculan con la hora de la ronda, así que todos los ven en el mismo lugar. Cada persona mueve a su corredor y el servidor decide quién llegó, quién cayó y quién pasa. Cada persona baja 1,3 KB/s con 8 corredores (medido) y unos 4 con 24 (calculado).
+- **Código:** `public/juegos/obstaculos/js/` (`fisica.js`, `recorridos.js` y `reglas.js` también los usa el servidor), `servidor/juegos/obstaculos.js` y `obstaculosBots.js`. Los modelos (`tropezon.glb`) salen de `tools/blender/tropezon.py`.
+
+```bash
+node tools/obstaculos/bots.mjs        # corren bots solos por cada recorrido: se puede terminar y cuánto tardan (acepta recorrido, semillas, bots y dificultad)
+node tools/obstaculos/servidor.mjs    # una partida entera contra el servidor de verdad (~1 min)
+node tools/obstaculos/navegador.mjs   # dos personas en el navegador, de la sala al podio (~1 min; CAPTURAS=carpeta)
+node tools/obstaculos/captura.mjs     # rehace la imagen de la portada
+```
+
+Para probar: `SF_TROPEZON=molinos,merienda` fija los recorridos, `SF_TROPEZON_RAPIDO=0.1` acorta las esperas y `SF_TROPEZON_AGUANTE=20` pone un tope de segundos a las rondas de aguantar.
+
+## Kartazo (carreras de karts)
+
+El juego de karts de la portada, en `/juegos/karts/`. Hasta 12 corredores entre personas y rivales de la compu. Se puede correr con cualquiera (**Correr ya**), con amigos por código (**Crear sala**) o **Contra la compu**, y usa la misma cuenta, los mismos amigos y los mismos pavos que los demás juegos.
+
+![Kartazo: las cuatro pistas](docs/karts.jpg)
+
+- **Cuatro pistas:** Costanera, Quebrada, Glaciar y Feria nocturna, todas con atajo y rampas. Se corren sueltas (se vota o la elige quien creó la sala) o las cuatro seguidas en una **copa** por puntos.
+- **Ocho pilotos y seis karts** que se combinan (carpincho, yaguareté, llama, pingüino, tatú, hornero, zorro y yacaré; clásico, choripán, colectivo, mate, buggy y fórmula). Cambian la velocidad, la aceleración, el manejo y el peso, y ninguno es mejor en todo.
+- **Manejo:** saltar mientras doblás empieza un derrape, que carga un turbo de tres niveles. También dan turbo los trucos en las rampas, las flechas del piso, salir justo en la largada y andar pegado atrás de otro. Los alfajores suben un poco la velocidad máxima (hasta diez).
+- **Diez poderes** en las cajas: nitro, triple nitro, bombucha, triple bombucha, barrilete, dulce de leche, burbuja, nieve loca, murga y bondi expreso. A los que van últimos les tocan los mejores.
+- **Controles:** flechas o WASD, Espacio salta y derrapa, E o Shift usa el poder, C mira para atrás, Escape pausa. También anda con joystick y en el celular, con botones en la pantalla.
+- **Calidad:** se elige sola según la placa (Mínima, Baja, Media o Alta) y la resolución sube y baja durante la carrera para que ande fluido. Se puede fijar en Opciones. En Mínima y Baja los karts y el decorado se simplifican al cargar.
+- **Cómo funciona:** cada persona mueve su kart con la misma física que usa el servidor para los rivales, y el servidor controla que el avance sea posible, reparte los poderes y decide la llegada. Las posiciones de todos van juntas en un mensaje binario 15 veces por segundo (21 bytes por kart: 1,9 KB/s por persona con 6 karts, medido). Si se corta la conexión, el kart sigue corriendo solo hasta que volvés.
+- **Código:** `public/juegos/karts/js/` (`pista.js`, `pistas/`, `fisica.js`, `piloto.js`, `poderes.js` y `catalogo.js` también los usa el servidor) y `servidor/juegos/karts.js`. Los modelos salen de `tools/blender/karts/`; los sonidos y la música se hacen por código.
+
+```bash
+node tools/karts/vueltas.mjs     # los rivales dan vueltas por cada pista: se puede terminar y cuánto tardan
+node tools/karts/pruebas.mjs     # poderes, red y una carrera entera contra el servidor de verdad (~1 min)
+node tools/karts/juego.mjs       # dos personas en el navegador, copa, cortes, teclado, celular y calidades (~3 min; CAPTURAS=carpeta)
+node tools/karts/capturas.mjs    # rehace las imágenes de las pistas y la de la portada
+```
+
 ## Jugar online (Render gratis)
 
 El juego se puede subir a [Render](https://render.com) gratis y sin tarjeta: queda en una página pública (`https://salto-final.onrender.com` o parecida) a la que entra cualquiera con el link, sin correr nada en ninguna compu. Funciona por HTTPS y WebSocket seguro (WSS) en el puerto 443, que es lo que suelen dejar pasar las redes de las escuelas.
@@ -43,19 +88,20 @@ El juego se puede subir a [Render](https://render.com) gratis y sin tarjeta: que
 
 1. Entrá a https://render.com, tocá **Get Started** y registrate con **GitHub** (plan gratis, no pide tarjeta).
 2. En el panel de Render: **New → Blueprint**. Conectá GitHub si te lo pide y dale acceso al repo `Rafaodiard/Fondeanas`. Elegilo: Render lee el archivo `render.yaml` del repo y muestra el servicio `salto-final` (plan Free). Tocá **Apply** / **Deploy Blueprint**.
-   - Si en vez de eso te pide una tarjeta, cancelá y hacelo a mano con **New → Web Service**: elegí el repo, rama `main`, Language **Node**, Region **Virginia**, Build Command `npm ci`, Start Command `npm start`, Instance Type **Free**. En **Advanced** poné Health Check Path `/salud` y agregá las variables `SF_BOTS_MAX` = `4`, `SF_NAV_MS` = `2` y `NODE_VERSION` = `22`.
+   - Si en vez de eso te pide una tarjeta, cancelá y hacelo a mano con **New → Web Service**: elegí el repo, rama `main`, Language **Node**, Region **Virginia**, Build Command `npm ci && npm run comprimir`, Start Command `npm start`, Instance Type **Free**. En **Advanced** poné Health Check Path `/salud` y agregá las variables `SF_BOTS_MAX` = `4`, `SF_NAV_MS` = `2` y `NODE_VERSION` = `22`.
 3. Esperá a que el deploy diga **Live** (tarda unos minutos). Arriba a la izquierda está la dirección del juego (`https://salto-final.onrender.com` si el nombre estaba libre).
 4. Abrí la dirección (muestra la lista de juegos), tocá **Jugar** en Fortnine (o abrí `https://…onrender.com/salto-final`), poné tu nombre y tocá **Crear sala**. Pasales a tus amigos el link y el código de 5 letras (o el link `https://…onrender.com/salto-final?sala=CODIGO`, que ya entra a la sala).
 5. **Probalo una vez desde la red de la escuela** antes del día que quieran jugar: abrí `https://…onrender.com/salud`. Si ves `{"ok":true,…}`, la página pasa; después creá una sala para ver que también pase el WebSocket (si la red lo cortara, el menú dice *No se pudo conectar con el servidor*). Si la escuela bloquea `onrender.com`, avisá: hay que buscar otro hosting.
 
 Cada vez que se mergea algo a `main`, Render lo sube solo (`autoDeployTrigger: commit` en `render.yaml`). Ojo: el deploy reinicia el servidor y **corta las partidas y salas que estén abiertas**. Si molesta, en Render → el servicio → **Settings → Auto-Deploy** se puede poner en *Off* y subir a mano con **Manual Deploy** cuando no haya nadie jugando.
 
-### Límites del plan gratis (medidos el 2026-11-26)
+### Límites del plan gratis (medidos el 2026-11-26 y, con 50 jugadores, el 2026-12-23)
 
 - **Se duerme.** Sin nadie conectado 15 minutos, Render apaga el servidor. El que entra después espera ~1 minuto con una pantalla de carga de Render. Abrí la página un ratito antes de jugar. Con el servidor dormido o reiniciado se pierden las salas (viven en la memoria del servidor).
 - **750 horas por mes** para todos los servicios gratis de la cuenta: alcanza para tener uno solo prendido todo el mes. Si se acaban, Render lo suspende hasta el mes siguiente.
-- **5 GB por mes de datos que salen del servidor.** Si se pasa (sin tarjeta cargada), Render lo suspende hasta el mes siguiente. Lo que gasta el juego: la primera vez que alguien abre la página baja **6,9 MB** (con gzip; sin gzip eran 10,7 MB); al volver a entrar, casi nada (0,01 MB: el navegador ya lo tiene y el servidor contesta *no cambió*). En partida, cada jugador recibe unos **10 KB/s con 8 personas** (menos con menos gente; desde el 2026-11-28 el estado de cada jugador pesa 36 % menos, así que algo menos). Una partida de 15 minutos con 5 personas gasta unos 25 MB y con 8, unos 75 MB: da para unas 200 partidas de 5 o 65 de 8 por mes. Con 16 personas son ~300 MB por partida.
-- **0,1 CPU y 512 MB.** Para personas sobra (probado con 16 jugadores simulados con la CPU limitada a 0,1: los estados llegan sin atrasos). Los **bots** son lo que más CPU gasta (cada uno ~4 % de un núcleo; desde el 2026-11-28 algo menos, ver [Rendimiento](#rendimiento)), así que en Render las salas tienen bots hasta **4 jugadores en total** (`SF_BOTS_MAX=4`; las opciones de más quedan grisadas en la sala). Con 8 bots en 0,1 CPU los bots se mueven a tirones (6 de 10 cuadros por segundo).
+- **5 GB por mes de datos que salen del servidor.** Es lo primero que se acaba. Si se pasa (sin tarjeta cargada), Render lo suspende hasta el mes siguiente. Con 50 personas jugando salen **0,38 GB por hora** (antes, 4 GB): alcanza para unas **13 horas por mes con 50 a la vez**. Cada persona que juega gasta unos 8 MB por hora. La primera visita a la página baja 11 MB, pero solo 0,9 MB salen de Render: los modelos y sonidos vienen de jsDelivr, una copia gratis de los repos públicos (si la red lo bloquea, sale todo de Render). Al volver a entrar, casi nada. En Gran Tropezón, con 50 en 3 salas salen 0,43 GB por hora, y 0,59 con las salas llenas de 24 (unas 8 horas por mes).
+- **0,1 CPU y 512 MB.** Alcanza para 50 personas en 4 salas (74 % de la CPU y 260 MB como mucho) y también para 75. Con 100 está en el tope: no se corta, pero hay tirones de medio segundo. Son medidas de una simulación con los mismos límites, no de Render. Los **bots** son lo que más CPU gasta (cada uno ~4 % de un núcleo), así que en Render las salas tienen bots hasta **4 jugadores en total** (`SF_BOTS_MAX=4`; las opciones de más quedan grisadas en la sala).
+- **Si hace falta más:** con una tarjeta cargada, cada GB de más sale 0,15 dólares; el plan Starter (7 dólares por mes) da 5 veces más CPU y no se duerme, pero incluye los mismos 5 GB. Precios del 2026-12-23.
 - **El disco se borra** en cada deploy, reinicio o cuando se duerme. Nada que se quiera guardar puede ir a un archivo: por eso las cuentas van a una base Postgres gratis aparte (ver [Cuentas online](#cuentas-online-base-gratis-en-neon)).
 - Opcional: para que no se duerma durante el horario de la escuela se puede usar un servicio gratis como UptimeRobot o cron-job.org que abra `https://…onrender.com/salud` cada 10 minutos. Un solo servicio prendido todo el mes usa ~744 de las 750 horas.
 
@@ -69,14 +115,29 @@ Cada vez que se mergea algo a `main`, Render lo sube solo (`autoDeployTrigger: c
 | `DATABASE_URL` | Postgres donde se guardan las cuentas. Sin la variable van a `datos/cuentas.json`, que en Render se borra. Si está pero la base no responde, el servidor no arranca. | la de Neon |
 | `SF_ADMIN_USUARIO`, `SF_ADMIN_CLAVE` | Crean la cuenta admin al arrancar (ver [Cuentas, tienda y skins](#cuentas-tienda-y-skins)). | las que elijas |
 | `SF_JUGADORES_MAPA` | Fija para cuántos jugadores es el mapa (ver [el mapa según los jugadores](#mecánicas)), para probar. Sin la variable se cuentan las personas y los bots de la partida. | sin poner |
-| `SF_PRUEBAS` | `1` deja mover a un jugador de golpe a cualquier lado (lo usan las pruebas y las capturas). Sin la variable el servidor frena los teletransportes. | sin poner |
-| `SF_ARMAS` | `1` arranca cada partida con 5 armas y munición, para probar (otro número: empieza por esa arma de `items.js`; `7` trae las nuevas y las granadas). | sin poner |
+| `SF_PRUEBAS` | `1` deja mover a un jugador de golpe a cualquier lado (lo usan las pruebas y las capturas). Sin la variable el servidor revisa cada movimiento (`servidor/trampas.js`). | sin poner |
+| `SF_CONEXIONES` | Conexiones de juego abiertas a la vez desde una misma dirección de internet (120 si no está; toda una escuela suele salir por la misma). | sin poner |
+| `SF_ARMAS` | `1` arranca cada partida con 5 armas y munición, para probar (otro número: empieza por esa arma de `items.js`; `7` trae las nuevas y las granadas; `9`, también las trampas y trampolines). | sin poner |
 | `SF_TORMENTA` | Multiplica los tiempos de la tormenta, para probar el final sin esperar (`0.1` = diez veces más rápido). | sin poner |
+| `CDN` | `0` hace que los modelos y sonidos salgan siempre de este servidor y no de jsDelivr. | sin poner |
+| `SF_CDN` | Dirección de otra copia de `public/` para bajar los modelos y sonidos (afuera de Render, que ya la arma sola). | sin poner |
 | `SF_WS_COMPRIMIR` | `1` comprime los mensajes del WebSocket (permessage-deflate): gastan unas 5 veces menos datos, pero en 0,1 CPU traba la partida. Apagado si no está. | sin poner |
 
 El servidor aguanta mensajes mal armados: valida cada campo (`servidor/validar.js`), limita cuántos mensajes y tiros acepta y un error en una sala no corta las demás. Pruebas: `node tools/combate/servidor.mjs`.
 
 `GET /salud` contesta `{"ok":true,"version":…,"salas":…,"conectados":…,"uptime":…}` (lo usa Render como health check). Las pruebas de todo esto: `node tools/hosting/pruebas.mjs`.
+
+Para simular muchas personas contra el servidor de verdad con los límites de Render gratis (Linux y root):
+
+```bash
+node tools/carga/jugadores.mjs --n 50 --cpu 0.1 --mem 512               # CPU, memoria, datos por hora, atrasos y cortes
+node tools/carga/jugadores.mjs --n 50 --cpu 0.1 --mem 512 --arranques   # otra sala empieza mientras las demás juegan
+node tools/carga/jugadores.mjs --n 50 --cpu 0.1 --mem 512 --visitas 50  # 50 personas abren la página a la vez
+node tools/carga/carrera.mjs --n 50 --cpu 0.1 --mem 512                 # lo mismo en Gran Tropezón
+node tools/red/reparto.mjs                                              # posiciones en binario, quién recibe qué y jsDelivr
+node tools/red/islas.mjs                                                # la isla de cada partida, armada de a poco
+npm run comprimir                                                       # deja los archivos comprimidos con brotli (lo corre Render)
+```
 
 ### Cuentas online (base gratis en Neon)
 
@@ -119,7 +180,7 @@ Se entra una sola vez, en la portada o en cualquier juego, y el usuario, los pav
 
 - **Amigos:** se agregan por nombre de usuario y el otro tiene que aceptar. En el panel *Amigos* se ve quién está conectado y en qué juego; **Unirme** entra a su sala e **Invitar** le manda un cartel.
 - **Pavos en los demás juegos:** 20 por jugar, 12 por cada persona que queda atrás y 2 por cada bot (hasta 10 de cada uno), y 100 por ganar (25 si eran solo bots). Hay un tope de 1.500 por día entre todos esos juegos. Se cambia en `PREMIOS_JUEGO`, en `public/js/tienda.js`.
-- **Código:** `public/cuenta/` (sesión, botón y panel) y `servidor/amigos.js`. Pruebas: `node tools/cuentas/amigos.mjs` y `node tools/cuentas/navegador.mjs`.
+- **Código:** `public/cuenta/` (sesión, botón y panel) y `servidor/amigos.js`. Pruebas: `node tools/cuentas/amigos.mjs`, `node tools/cuentas/navegador.mjs` y `node tools/cuentas/juegos.mjs` (con dos cuentas en Gran Tropezón y en Kartazo).
 
 ## Cuentas, tienda y skins
 
@@ -128,11 +189,12 @@ Al abrir el juego podés **crear una cuenta** (arrancás con **1000 pavos**, la 
 - **Skins (84):** 38 trajes (16 humanos, 10 monstruos, 8 animales, 4 robots), 14 mochilas, 11 picos, 10 planeadores y 11 envoltorios para las armas, en las mismas cinco rarezas del loot (Común a Legendaria). Los trajes tienen cuerpo de varón o de mujer, tres complexiones, seis peinados y ropa propia con volumen (buzo con capucha, campera, tapado, túnica, pantalón recto, armadura). Todas usan el mismo esqueleto, la misma altura y la misma hitbox: son solo de mirar, ninguna da ventaja. Las capas, las colas, las alas y las antenas se mueven solas con la carrera y el viento. Se ven en la partida, también en los demás jugadores y en los bots.
 - **Bailes (11):** ver [Bailes](#bailes).
 - **Tienda:** 2 destacadas y 6 del día (uno de ellos siempre es un baile), distintas para cada cuenta, que cambian a la medianoche de Buenos Aires. **Sortear otras** la vuelve a sortear: 100, 200, 400, 800 y 1600 pavos. Al tocar una skin se abre su **ficha** a pantalla completa con el personaje en 3D; para comprar hay que **mantener apretado** el botón, así nadie gasta sin querer, y al comprar aparece el festejo con *Equipar*.
-- **Casillero:** equipar lo que tenés (también con doble clic) y vender (devuelve el 40 %; pide tocar dos veces). En la sala de espera, *Cambiar skins*.
+- **Casillero:** se ordena por rareza, últimas o nombre, se filtra por rareza y con *Ver las que me faltan* muestra el resto y en qué caja sale cada una. Equipar lo que tenés (también con doble clic) y vender (devuelve el 40 %; pide tocar dos veces). En la sala de espera, *Cambiar skins*.
 - **Cajas:** ruleta como en los shooters. Recluta (300), Arsenal (400, picos y envoltorios), Salvaje (600, monstruos, animales, robots y mochilas), Fiesta (350, solo bailes) y Leyenda (1200, de Rara para arriba). El menú muestra la probabilidad de cada rareza. Si sale una repetida, devuelve la mitad de lo que vale.
 - **Apuestas:** cara o cruz (de 10 a 2000 pavos, 50 y 50) y contrato (5 skins de una rareza por 1 de la siguiente).
-- **Pavos por partida:** 20 por jugar, 25 por eliminar a una persona, 10 por un bot (hasta 20), y 150 por ganar contra personas o 60 si eran solo bots.
+- **Pavos por partida:** 20 por jugar, 25 por eliminar a una persona, 10 por un bot (hasta 20), y 150 por ganar contra personas o 60 si eran solo bots. Ganar en menos de un minuto no da los de la victoria, y las partidas dan hasta 5000 pavos por día.
 - **Seguridad:** las contraseñas se guardan cifradas y no se aceptan las más comunes; probar contraseñas a lo bruto se frena por cuenta, sin bloquear al resto de la escuela (que sale a internet con la misma IP). Los nombres con malas palabras no se pueden registrar, y un invitado que lo intenta aparece como *Jugador NN* (la lista está en `servidor/nombres.js`). Si alguien se olvidó la contraseña, la cuenta admin le pone una nueva desde la pestaña *Admin*.
+- **Trampas en la partida:** el servidor revisa que nadie vuele, corra de más, se meta abajo del piso, pegue a través de una pared o una puerta cerrada, ni mande una bala a donde no iba; al que se mueve mal lo devuelve a donde estaba. Lo que no puede saber es si apunta un programa o si alguien modificó su navegador para ver a los demás a través de las paredes.
 - **Cuenta admin:** la crean las variables de entorno al arrancar (nunca hay una contraseña en el repo). Tiene la pestaña *Admin* para buscar usuarios y darles o sacarles pavos y skins (y darles un acceso a la tienda pirata, para probarla).
 - **Tienda pirata:** cada cofre que abrís en una partida con cuenta tiene **1 chance en 500** de darte el **acceso a la tienda pirata**. Aparece el cartel dorado *ACCESO PIRATA · ENCONTRASTE* con rayos y chispas, y el cofre larga un haz dorado que ve toda la sala. Al volver al menú se abre *¡Acceso a la tienda pirata desbloqueado!*: al tocar **Reclamar**, por **14 días** todo lo de tu tienda del día sale **gratis** (con la cuenta regresiva en la tienda). Se guarda en la cuenta y no se transfiere; lo reclamado gratis no se vende ni va a contratos; volver a sortear, las cajas y las apuestas siguen costando. Otro acceso con la tienda activa suma 14 días más.
 
@@ -153,7 +215,10 @@ Las contraseñas se guardan con scrypt y las sesiones como hash, todo lo que cam
 
 ```bash
 node tools/seguridad/cuentas.mjs # malas palabras, saldos, sesiones, contraseñas a lo bruto y permisos del admin
+node tools/seguridad/partida.mjs # trampas en la partida: volar, correr de más, tirar a través de paredes y pavos sin jugar; y que a quien juega bien no se lo frene
+node tools/seguridad/juego.mjs   # lo mismo en el navegador, con los controles prendidos: saltar del bus, aterrizar, correr y deslizarse
 node tools/cuentas/pruebas.mjs   # cuentas, tienda, probabilidades de las cajas, apuestas, admin, API y pavos por partida
+node tools/desafios/pruebas.mjs  # desafíos del día: sorteo, cuenta, premio, y el aviso en una partida de verdad
 node tools/menu/pruebas.mjs      # el menú en el navegador: crear cuenta, comprar, equipar, caja, cara o cruz, admin, sala de espera en 3D y partida
 node tools/skins/pruebas.mjs     # la vitrina de skins carga sin errores, los accesorios van en su lugar y cada baile se baila
 node tools/skins/laminas.mjs trajes hoja.jpg   # fotos de los trajes para mirarlos (también cara, torso, poses) y medir: triángulos y llamadas de cada uno
@@ -185,12 +250,14 @@ node tools/bailes/pruebas_navegador.mjs   # en el navegador: la ruleta con B, el
 
 ## Menú y sala de espera
 
-- **Pantalla de carga:** barra de avance y un consejo del juego mientras bajan los modelos; si algo falla, lo dice y ofrece recargar.
-- **Menú:** fondo azul con rayos de luz que giran, logo y botones con la fuente Anton (guardada en `public/fonts/`, no se baja de otro sitio). En *Jugar* tu personaje posa grande al medio (se gira arrastrando y, si lo tocás, saluda); a la izquierda tu nombre, tu **nivel** y tus números (victorias, eliminaciones y partidas), y a la derecha la tarjeta del modo, el botón **Jugar** (contra bots), **Jugar con amigos** y unirse con un código. El nivel sale de las estadísticas de la cuenta y es solo para mostrar.
+- **Pantalla de carga:** la isla con tres personajes, el bus y los paracaídas de fondo (una imagen de 118 KB sacada del juego), barra de avance y consejos que van cambiando; si algo falla, lo dice y ofrece recargar.
+- **Menú:** la isla de fondo, logo y botones con la fuente Anton (guardada en `public/fonts/`, no se baja de otro sitio). En *Jugar* tu personaje posa grande al medio (se gira arrastrando y, si lo tocás, saluda); a la izquierda tu nombre, tu **nivel** y tus números (victorias, eliminaciones y partidas), y a la derecha la tarjeta del modo (cuántos juegan y qué tan difíciles son los bots), el botón **Jugar** (contra bots), **Jugar con amigos** en solos, dúos o escuadrones, y unirse con un código. Abajo de tu perfil, los **desafíos del día** y lo destacado de la tienda. El nivel sale de las estadísticas de la cuenta y es solo para mostrar.
+- **Desafíos del día:** tres por cuenta, uno fácil, uno intermedio y uno difícil (abrir cofres, eliminar con escopeta, ganar…). Dan 60, 90 y 150 pavos, más 100 si hacés los tres, y la misma cantidad de XP. Cambian a la misma hora que la tienda. En la partida un aviso a la izquierda dice cuánto llevás. Los sortea, cuenta y paga el servidor.
 - **Sala de espera:** de fondo la isla y, adelante, los de la sala en 3D uno al lado del otro (hasta 5, vos al medio), cada uno con sus skins, su pose y su nombre arriba (👑 el anfitrión), y el que llega saluda; los lugares libres tienen un **+ Invitar** que copia el enlace. Abajo a la izquierda, el **chat de la sala**. A la derecha el código grande (tocalo para copiarlo), **Copiar enlace para invitar**, la lista de jugadores, los bots, **Empezar** y **Salir**, que vuelve al menú sin recargar la página. En la partida, *Salir de la partida* está en la pantalla de pausa.
 - En el celular las pestañas se deslizan de costado y el personaje queda arriba del panel. Si la compu tiene activado *reducir movimiento*, el fondo y los botones no se animan.
 
-![Menú: el personaje al medio, tu nivel y el botón Jugar](docs/lobby_menu.jpg)
+![Pantalla de carga con la isla y los personajes](docs/carga.jpg)
+![Menú: el personaje al medio, los desafíos del día y el botón Jugar](docs/lobby_menu.jpg)
 ![Sala de espera con los jugadores en 3D y el chat](docs/lobby_sala.jpg)
 
 ## El mapa
@@ -279,19 +346,21 @@ Para recorrer la isla sin jugar, con el servidor levantado abrí http://localhos
   ![Adentro de la tormenta: bruma violeta, viñeta, motas y el aviso con la flecha a la zona segura](docs/tormenta_adentro.jpg)
   ![La pared de la tormenta de cerca, desde la zona segura](docs/tormenta_pared.jpg)
 
-- **El mapa se agranda o se achica según cuántos juegan.** Se cuentan las personas y los bots de la partida: con pocos jugadores se juega en una parte de la isla y con muchos en la isla entera. La isla es siempre la misma; lo que cambia es la **zona de juego**, que es el primer círculo de la tormenta: afuera es tormenta desde el principio, no hay loot en el piso y los cofres ya están abiertos. El bus cruza la zona (con menos jugadores el viaje es más corto), los círculos que siguen se achican en proporción y la tormenta se cierra antes. Cada partida cae alrededor de un pueblo distinto, siempre casi toda en tierra y con cofres y loot para todos. En la sala, al lado de *Jugadores*, se ve qué mapa toca, y en el bus el mapa grande (M) se abre sobre la zona.
+- **El mapa se agranda o se achica según cuántos juegan.** Se cuentan las personas y los bots de la partida: con pocos jugadores la isla es **físicamente más chica**, con su costa y el mar alrededor, y con muchos se juega la isla entera. La isla chica es un pedazo redondo de la isla de siempre alrededor de un pueblo: quedan solo los pueblos que entran enteros, las rutas y el río se cortan en la costa (las rutas terminan en una plazoleta) y hay menos árboles, rocas, cofres y loot, en proporción a la tierra que quedó. Las casas y los pueblos tienen el tamaño de siempre. Sobre esa isla la tormenta se cierra como siempre: el primer círculo tapa toda la isla, los que siguen se achican en proporción y la partida dura menos. El bus la cruza (con menos jugadores el viaje es más corto). Cada partida cae alrededor de un pueblo distinto, siempre con cofres y loot para todos. En la sala, al lado de *Jugadores*, se ve qué isla toca, y en el bus el mapa grande (M) y el minimapa se encuadran sobre la isla de la partida.
 
-  | Jugadores | Mapa | Zona de juego | La tormenta se cierra del todo |
+  | Jugadores | Mapa | Tamaño de la isla (de costa a costa, más o menos) | La tormenta se cierra del todo |
   |---|---|---|---|
-  | 1 (solo, para explorar) | Isla entera | toda la isla | a los 480 s |
-  | 2 a 4 | Isla chica | 340 a 448 m de ancho | a los 353-374 s |
-  | 5 a 11 | Isla mediana | 500 a 742 m | a los 384-430 s |
-  | 12 a 17 | Isla grande | 774 a 922 m | a los 437-465 s |
-  | 18 o más | Isla entera | toda la isla | a los 480 s |
+  | 1 (solo, para explorar) | Isla entera | la isla de siempre | a los 480 s |
+  | 2 a 4 | Isla chica | 380 a 490 m | a los 353-374 s |
+  | 5 a 11 | Isla mediana | 540 a 790 m | a los 384-430 s |
+  | 12 a 17 | Isla grande | 820 a 970 m | a los 437-465 s |
+  | 18 o más | Isla entera | la isla de siempre | a los 480 s |
 
-  Con los totales del menú de bots: 4 → chica, 8 → mediana, 12 y 16 → grande, 20 y 24 → entera. Para probar una isla chica estando solo: `SF_JUGADORES_MAPA=3 npm start`. Las pruebas: `node tools/zonaJuego/pruebas.mjs`.
+  Con los totales del menú de bots: 4 → chica, 8 → mediana, 12 y 16 → grande, 20 y 24 → entera. Para probar una isla chica estando solo: `SF_JUGADORES_MAPA=3 npm start`. Las pruebas: `node tools/zonaJuego/pruebas.mjs` (arma las islas y una partida en el servidor) y `node tools/zonaJuego/capturas.mjs 3` (la abre en el navegador y saca capturas).
 
-  ![Isla chica para 4 jugadores: el mapa grande en el bus, centrado en la zona](docs/mapa_isla_chica.jpg)
+  ![Isla chica para 4 jugadores: el mapa grande en el bus](docs/mapa_isla_chica.jpg)
+
+  ![La isla chica desde el paracaídas, con el mar alrededor](docs/isla_chica_desde_arriba.jpg)
 
 - **La tormenta cambia de lado y el final se mueve.** Cada círculo cae en cualquier parte de adentro del anterior, así que no se sabe de antemano dónde termina. Al final la zona no se queda quieta: es un círculo de unos 10 a 20 m que se va corriendo hasta cerrarse, y hay que moverse con él.
 
@@ -299,6 +368,18 @@ Para recorrer la isla sin jugar, con el servidor levantado abrí http://localhos
 - **Derribado y levantar.** Con un compañero en pie, quedarte sin vida no te elimina: quedás en el piso, arrastrándote, hasta 50 segundos. Un compañero te levanta manteniendo **E** al lado tuyo 8 segundos y volvés con 30 de vida. Gana el último equipo, y el puesto y la victoria son de todos. Pruebas: `node tools/equipos/pruebas.mjs` y `node tools/equipos/navegador.mjs`.
 
   ![Levantar a un compañero derribado](docs/equipos.jpg)
+
+- **Volver a la partida.** En dúos y escuadrones, si te eliminan y queda un compañero en pie, a los 30 segundos caés de nuevo del cielo cerca de él, con una pistola, algo de madera y 25 de escudo. Cada eliminación de tu equipo te acerca 5 segundos la vuelta. La cuenta se ve en grande abajo y, para los demás, en la lista del equipo. Cuando la tormenta ya va avanzada (el tercer círculo cerrado) el que cae no vuelve, y si cae el equipo entero se termina para todos. Pruebas: `node tools/equipos/volver.mjs` y `node tools/equipos/volver_navegador.mjs`.
+
+  ![La cuenta para volver y la caída](docs/volver.jpg)
+
+- **Puertas.** Las 177 puertas de las casas arrancan cerradas y se abren y se cierran con un toque de **E**; corriendo contra una cerrada se abre de un empujón, con más ruido. Siempre se abren para el lado contrario al tuyo. Cerradas frenan balas, granadas, explosiones y la vista, así que sirven para esconderse y curarse. Una pared construida y editada con hueco de puerta también tiene su puerta, y la puede abrir cualquiera. Los derribados pueden abrirlas. Pruebas: `node tools/puertas/pruebas.mjs` y `node tools/puertas/navegador.mjs`.
+
+  ![Una puerta recién abierta](docs/puertas.jpg)
+
+- **Trampas y trampolines.** Salen en los cofres y en el piso, y se ponen con el clic en una construcción; mirando al suelo ponen también su piso, sin gastar material. La trampa de pinchos va en pisos, paredes y techos planos: cuando un rival se acerca suena, y un tercio de segundo después salen los pinchos y hacen 150 de daño. El trampolín manda a cualquiera unos 27 metros para arriba y en lo más alto se abre el paracaídas. Se rompen con la pieza donde están. Pruebas: `node tools/pinchos/pruebas.mjs` y `node tools/pinchos/navegador.mjs`.
+
+  ![Trampas de pinchos en un piso y una pared, y un trampolín](docs/trampas.jpg)
 
 - **Granadas.** La granada explota a los 2,6 segundos, rebota y hace hasta 100 de daño; lo que está detrás de una pared no lo recibe. La de impulso explota al tocar algo y manda a volar a todos los que están cerca (también al que la tiró), sin daño por la caída que viene después. Con el botón apretado se ve el arco de por dónde va a ir; al soltar se tira y con el otro botón te arrepentís.
 
@@ -315,6 +396,8 @@ Para recorrer la isla sin jugar, con el servidor levantado abrí http://localhos
 - **Pantalla de la partida.** Vida y escudo grandes abajo al centro (lo que perdés queda en blanco un momento, y al curarte se ve hasta dónde va a llegar), materiales, munición y armas abajo a la derecha con el fondo del color de su rareza, y debajo del mapa la tormenta, los vivos y tus eliminaciones. La mira marca distinto si pegaste en el cuerpo, en el escudo o en la cabeza, si rompiste el escudo y si eliminaste; el daño seguido al mismo rival se suma en un solo número. Con el cargador vacío avisa que recargues o que no te quedan balas. Al acercarte a un arma, una tarjeta la compara con la que tenés en la mano. El tamaño se cambia en **Configuración → Juego → Tamaño del HUD**. Pruebas: `node tools/hud/pruebas.mjs`.
 
   ![En la partida: cartel de eliminación, vida, armas, materiales y la lista de eliminaciones](docs/hud_partida.jpg)
+
+![La pausa: seguir, mapa, configuración, desafíos del día y teclas](docs/hud_pausa.jpg)
 
 - **Eliminado, victoria y tabla.** Si te eliminan ves en qué puesto quedaste, quién fue, con qué arma, a cuántos metros y cuánta vida le quedaba. Al terminar la partida aparece el ganador con una tabla de los cinco primeros (eliminaciones y daño), tu puesto, tu puntería y cuánto falta para volver a la sala.
 
@@ -334,7 +417,7 @@ Como en los battle royale del género:
 - **Apoyo y derrumbes:** una pieza nueva tiene que apoyarse en el suelo o en una estructura del mapa, o compartir un borde con otra construcción. Si se rompe lo que sostiene algo (una pieza tuya o una pieza del mapa), todo lo que deja de llegar al piso pasando de borde en borde se cae.
 - **Para construir rápido** (opciones en la pestaña Juego de la configuración): *Confirmar la edición al soltar la tecla* (prendida de fábrica: mantenés F, marcás y al soltar se confirma; un toque corto deja la edición abierta como antes), *Construir seguido manteniendo el clic* (prendida) y *Volver a la pared al entrar a construir* (apagada: Q vuelve a la última pieza). Si una rampa o un piso aparece donde estás parado, te sube arriba en vez de dejarte adentro.
 - **Edición** (F mirando una construcción tuya): aparece la grilla de la pieza y se marcan baldosas con clic (manteniendo apretado se marcan varias). F otra vez (o soltar F, si la mantuviste) confirma; clic derecho la deja como nueva. Una pieza editada sigue sosteniendo lo que tiene arriba.
-  - Pared (3×3): lo marcado se saca. Así se hacen puertas, ventanas, arcos o media pared, y se puede pasar y disparar por el hueco.
+  - Pared (3×3): lo marcado se saca. Así se hacen puertas (con hoja que se abre y se cierra), ventanas, arcos o media pared, y se puede pasar y disparar por el hueco.
   - Piso (2×2): lo marcado se saca y se cae por el hueco.
   - Rampa (3×3, vista desde arriba): se arrastra en la dirección en que tiene que subir, y si marcás solo una o dos columnas queda una rampa angosta.
   - Techo (2×2): las esquinas marcadas se levantan (una esquina, medio techo inclinado, o las cuatro para un techo plano alto).
@@ -375,7 +458,7 @@ Estas son las teclas de fábrica. **Todas se pueden cambiar** desde **⚙ Config
 | M | Abrir y cerrar el mapa (con el mapa abierto: clic marca, clic derecho saca la marca, rueda acerca, arrastrar mueve) |
 | Clic de la rueda o T | Marcar el lugar al que apuntás (otra vez en el mismo lugar la saca) |
 | Enter | Chat |
-| Esc | Soltar el mouse / abrir la configuración (con el mapa abierto, lo cierra) |
+| Esc | Soltar el mouse y abrir la pausa: seguir, mapa, configuración, salir, desafíos del día y teclas (la partida no se frena). Otra vez Esc abre la configuración; con el mapa abierto, lo cierra |
 
 En el auto:
 
@@ -408,6 +491,38 @@ node tools/controles/pruebas.mjs
 
 ## Rendimiento
 
+### Menos trabajo para la placa (2026-12-23)
+
+- **El cielo y el suelo se dibujan al final**, así la placa no pinta lo que después tapa un edificio.
+- **Los dibujos de las paredes** (ladrillos, tablas…) no se calculan a más de 170 m, donde ya estaban borrados. Se ve igual.
+- **Suelo, calles y río sin brillos** en Baja, Muy baja y Mínima (el agua, solo en las dos últimas): cuesta menos por píxel y casi no se nota.
+- **El detalle fino de los edificios se corta antes** en Baja, Muy baja y Mínima.
+- **La calidad Automática baja primero la nitidez** (80 %) y recién después el nivel, y vuelve a subirla cuando sobran FPS. Si va por debajo de 24 FPS baja de nivel directamente.
+
+Medido el 2026-12-23 en la nube, en 3 pueblos a 1536 × 735, contra la versión anterior a las dos tandas de ese día (promedio de dos corridas; varían hasta un 30 %, así que es una referencia, no FPS de una compu real):
+
+| Tiempo por cuadro con GPU simulada | Antes | Ahora |
+|---|---|---|
+| Alta | 630 ms | 480 ms (−24 %) |
+| Baja | 375 ms | 255 ms (−33 %) |
+| Mínima | 140 ms | 120 ms (−13 %) |
+
+### Menos memoria y aviso cuando falta la placa (2026-12-23)
+
+Pensado para una compu con un i3 y 6 GB de RAM, donde la memoria de la placa sale de la misma RAM:
+
+- **Edificios** (`public/js/mallas.js`): los vértices ocupan 28 bytes en vez de 44 y las caras comparten los repetidos (1,1 millones en vez de 2). Además quedaban guardadas toda la partida unas listas de más de 200 MB que solo servían para armar el mapa. La imagen de los edificios es idéntica.
+- **Texturas a la mitad** en Baja, Muy baja y Mínima, o con 4 GB o menos según el navegador (`public/js/assets.js`): ocupan un cuarto. Se elige al abrir el juego.
+- El personaje del menú suelta su imagen y sus sombras durante la partida.
+- Los cofres y el loot que no se ven no recalculan su posición en cada cuadro.
+
+| Memoria de JavaScript en partida (Mínima, sin contar la placa) | Antes | Ahora |
+|---|---|---|
+| Objetos | 263 MB | 61 MB |
+| Mallas, sonidos y animaciones | 175 MB | 128 MB |
+
+**Brave y otros navegadores que esconden la placa:** el juego ya no depende solo del nombre. Le pregunta al navegador si está dibujando sin placa y, si no sabe cuál es, hace una prueba corta de dibujo. El aviso dice qué dirección abrir en cada navegador (`brave://settings/system`, `chrome://settings/system`…). También reconoce los nombres con marca en el medio, como "Radeon(TM) RX".
+
 ### Menos llamadas de dibujo (2026-12-23)
 
 - **Autos, bus y armas del piso en pocas mallas** (`public/js/fusion.js`): un auto venía partido en unas 50 mallas, una por color de cada parte; ahora son 7 (carrocería, vidrios, cuatro ruedas y volante). El bus son 6 y un arma del piso 2. Se ven igual.
@@ -427,10 +542,10 @@ Medido el 2026-12-23 en la nube (`tools/rendimiento/escena.mjs`; Alta en 4 puebl
 
 Desde el 2026-12-01 el juego se adapta a la compu (`public/js/calidad.js`) y no dibuja lo que no se ve:
 
-- **Calidad Automática (por defecto):** al abrir el juego mira qué placa de video tenés y arranca en un nivel acorde (placa integrada → Baja, dedicada → Alta). En la partida mide los FPS: si van por debajo de 40 baja un nivel solo, y si sobran (más de 57 durante 10 s) sube uno. Lo que aprendió queda guardado para la próxima vez. Si elegís un nivel a mano, se respeta.
+- **Calidad Automática (por defecto):** al abrir el juego mira qué placa de video tenés y arranca en un nivel acorde (placa integrada → Baja, dedicada → Alta). En la partida mide los FPS: si van por debajo de 40 baja solo la nitidez y después el nivel, y si sobran (más de 57 durante 10 s) sube uno. Lo que aprendió queda guardado para la próxima vez. Si elegís un nivel a mano, se respeta.
 - **Niveles:** Alta (como siempre), Media (sombras más chicas), Baja (sin sombras), **Muy baja** y **Mínima** (además menos resolución, niebla más cerca, sin las nubes de cerca, menos partículas, cofres y loot solo de cerca y el minimapa se redibuja menos seguido). Con *Mostrar FPS* el contador dice en qué nivel estás.
 - **Lo que no se ve no se dibuja:** el terreno va en 36 trozos (antes era una sola malla de 180 mil triángulos que se dibujaba entera aunque miraras al piso), lo que queda más lejos que la distancia de dibujo no se dibuja, y los cofres, el loot, los autos y los otros jugadores se apagan si están fuera de la pantalla o **tapados** por paredes o el terreno (rayos desde la cámara, de a poco en cada cuadro). En Alta, eso no cambia ni un píxel de la imagen (lo revisa `tools/rendimiento/recorte.mjs`).
-- **Sin placa de video:** si el navegador dibuja por software (aceleración por hardware apagada, que da 0-10 FPS en cualquier compu) aparece un aviso con cómo prenderla: en Chrome o Edge, *Configuración → Sistema → Usar aceleración de gráficos cuando esté disponible*, y reiniciar el navegador. El juego también le pide al navegador la placa buena en las notebooks que tienen dos.
+- **Sin placa de video:** si el navegador dibuja por software (aceleración por hardware apagada, que da 0-10 FPS en cualquier compu) aparece un aviso con cómo prenderla: la dirección de los ajustes de ese navegador, prender la aceleración gráfica y reiniciarlo. El juego también le pide al navegador la placa buena en las notebooks que tienen dos.
 - Con el menú principal abierto no se dibuja la isla de fondo (el menú la tapa entera).
 
 Medido el 2026-12-01 en la nube (`node tools/rendimiento/escena.mjs`, mismos 11 lugares; GPU simulada por la CPU, sirve para comparar):
@@ -473,6 +588,7 @@ Para medir y revisar:
 ```bash
 node tools/rendimiento/escena.mjs       # llamadas de dibujo, triángulos y tiempo por cuadro en 10 pueblos y desde arriba
                                         # (DESGLOSE=1 separa por tipo de objeto, CALIDAD=alta|media|baja|muybaja|minima fija el nivel)
+node tools/rendimiento/equipo.mjs       # con qué calidad arranca cada compu, también si el navegador esconde la placa
 node tools/rendimiento/detalle.mjs      # el detalle según la distancia no cambia lo que se ve (CAPTURAS=carpeta guarda imágenes)
 node tools/rendimiento/recorte.mjs      # el recorte de lo que no se ve no cambia la imagen y la calidad automática baja y sube
 node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y huella (la vigente está en `Vault/Sistemas/Rendimiento.md`)
@@ -483,13 +599,15 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `server.js`: servidor HTTP + WebSocket. Maneja salas por código, el tamaño del mapa según los jugadores, el recorrido del bus, la tormenta, la vida, el daño, las piezas del mapa que se rompen, los bots y quién gana.
 - `public/index.html` + `public/portada/`: la portada con la lista de juegos (`juegos.js` la lista, `portada.js` la arma, `portada.css` el estilo, `img/` las portadas). `tools/portada/pruebas.mjs`: sus pruebas y las de las rutas. `public/salto-final.html`: la página de Fortnine (`/salto-final`).
 - `servidor/hosting.js`: qué página sirve cada dirección (`rutaPagina`: portada, juegos y redirecciones de los links viejos) y lo que necesita el servidor en un hosting: archivos con ETag y gzip, `/salud`, latido de los WebSocket (un ping cada 25 s) y el tope de bots. `render.yaml`: la configuración de Render. `tools/hosting/pruebas.mjs`: sus pruebas. Ver [Jugar online](#jugar-online-render-gratis).
+- `public/js/estados.js`: las posiciones y los tiros en binario (compartido). `servidor/reparto.js`: qué recibe cada jugador y cada cuánto, según la distancia. `servidor/islas.js`: arma la isla de cada partida de a poco para no frenar a las demás salas.
+- `servidor/cdn.js` y `public/juegos/comun/cdn.js`: modelos y sonidos desde jsDelivr. `tools/hosting/comprimir.mjs`: archivos comprimidos con brotli. `tools/carga/`: simulador de muchos jugadores.
 - `servidor/juegos/`: los demás juegos online de la portada. `salas.js`: salas por código compartidas; `indice.js`: la lista de juegos con salas. `public/juegos/comun/red.js`: su conexión en el navegador (reloj sincronizado y reconexión sola). `tools/juegos/pruebas.mjs`: sus pruebas.
 - `servidor/bots.js`: los bots (solo corren en el servidor): salto del bus, caída, loot, pelea, construcción, curación y tormenta. Sus acciones pasan por el mismo `handleGame` que las de los jugadores.
 - `servidor/navegacion.js`: grillas de lugares donde se puede estar parado (terreno, pisos, escaleras, techos, agua) y rutas por ellas, para que los bots caminen por el mapa.
-- `public/js/zonaJuego.js`: tamaño del mapa según cuántos juegan (compartido por el servidor y el cliente): radio de la zona de juego, dónde cae, el recorrido del bus y las fases de la tormenta (`planearPartida`). `tools/zonaJuego/pruebas.mjs`: sus pruebas (`node tools/zonaJuego/pruebas.mjs`).
+- `public/js/zonaJuego.js`: tamaño del mapa según cuántos juegan (compartido por el servidor y el cliente): radio de la isla de la partida, alrededor de qué pueblo cae (`mapa.isla`), el recorrido del bus y las fases de la tormenta (`planearPartida`). La isla chica la arma `world.js` con `new World(seed, size, mapa.isla)`. `tools/zonaJuego/pruebas.mjs` y `tools/zonaJuego/capturas.mjs`: sus pruebas.
 - `public/js/opcionesBots.js`: totales y dificultades de los bots, compartido por el servidor, la sala y Configuración.
 - `tools/bots/`: pruebas de los bots (`pruebas.mjs`) y una partida entera solo con bots (`partida.mjs`).
-- `public/js/world.js`: arma la isla (terreno, pueblos, rutas, río, árboles, rocas, cofres y agua) igual en el servidor y en todos los clientes, y mueve al jugador contra el mapa en pasos chicos (piso, techo y paredes).
+- `public/js/world.js`: arma la isla (terreno, pueblos, rutas, río, árboles, rocas, cofres y agua) igual en el servidor y en todos los clientes (o, con pocos jugadores, la isla chica de la partida: `new World(seed, size, isla)` corta un pedazo redondo con costa y mar), y mueve al jugador contra el mapa en pasos chicos (piso, techo y paredes).
 - `public/js/isla.js`: diseño de la isla: pueblos con sus calles y estructuras, rutas (con el remate de cada punta que no llega a otra calle), río, teleférico y lugares chicos entre pueblos.
 - `public/js/planos.js`: planos de todas las estructuras (casas, edificios, faro, grúa, granero, cúpula, etc.). De la misma lista de piezas salen lo que se ve, lo que choca y las piezas que se rompen.
 - `public/js/colision.js`: sólidos del mapa (cajas, rampas y cilindros) en una grilla espacial.
@@ -504,12 +622,14 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/golpes.js`: daño visible en el cliente: grietas encima de las piezas dañadas (shader procedural), barra de vida de lo que golpeás o mirás y el punto débil del pico (círculo, crítico, número, aro y sonido). El servidor elige el punto débil y decide si un golpe fue crítico.
 - `tools/golpes/pruebas.mjs`: pruebas del punto débil y la vida de lo dañado contra el servidor de verdad (por WebSocket): `node tools/golpes/pruebas.mjs`.
 - `public/js/sonidos.js`: el banco de sonidos: más de 100 efectos hechos por código (sin archivos de audio), que se calculan una sola vez al entrar.
-- `public/js/audio.js`: el motor de sonido: reproduce los sonidos del banco según de dónde vienen y a qué distancia, con un volumen por canal (efectos, ambiente, interfaz, música y bailes) y un tope de sonidos a la vez para compus flojas.
-- `public/js/sonidoJuego.js`: los sonidos que salen de lo que pasa en la partida: pasos según el piso (también los de los demás), recarga por etapas, bus, cofres cercanos y ambiente de cada zona. `public/js/sonidoMenu.js`: los sonidos de los botones del menú y la configuración.
+- `public/js/audio.js`: el motor de sonido: reproduce los sonidos del banco según de dónde vienen y a qué distancia, con un volumen por canal (efectos, ambiente, interfaz, música y bailes) y un tope de sonidos a la vez para compus flojas. Los tiros, golpes y explosiones dejan un eco distinto adentro de una casa, entre edificios o a campo abierto (se apaga en calidad Mínima y Muy baja), y lo que pasa en el piso de abajo se oye apagado.
+- `public/js/sonidoJuego.js`: los sonidos que salen de lo que pasa en la partida: pasos según el piso (también los de los demás), recarga por etapas, bus, cofres cercanos, el eco del lugar y el ambiente de cada zona (pájaros, grillos, olas, ráfagas, campanitas en los pueblos). `public/js/sonidoMenu.js`: los sonidos de los botones del menú y la configuración.
 - `tools/audio/pruebas.mjs`: pruebas del sonido (`PARTE=banco` o `PARTE=partida` para correr una mitad; `WAV=carpeta` guarda los sonidos para escucharlos).
-- `public/js/musicaFondo.js`: la música de fondo (temas, arreglos y cuándo suena cada uno). `tools/audio/musica.mjs`: sus pruebas (`WAV=carpeta` guarda cada tema para escucharlo).
+- `public/js/musicaFondo.js`: la música de fondo (temas, arreglos y cuándo suena cada uno). `public/js/sintetizador.js`: los instrumentos, que también usa Gran Tropezón. `tools/audio/musica.mjs`: sus pruebas (`WAV=carpeta` guarda cada tema para escucharlo).
 - `public/js/punteria.js`: dispersión, retroceso, cadencia y cambio de arma del jugador propio. `public/js/proyectiles.js`: balas y cohetes que viajan. `public/js/lanzables.js`: cómo vuela y rebota una granada (la misma cuenta en el servidor y en el juego), `public/js/granadas.js`: el arco y las granadas en pantalla, `servidor/granadas.js`: tirarlas, explotar y empujar. `public/js/suministros.js` (dónde y cuándo caen, compartido), `public/js/suministros3d.js` (cómo se ven) y `servidor/suministros.js` (globo, abrir y qué traen): las cajas en globo. `tools/granadas/`: sus pruebas, contra el servidor (`pruebas.mjs`) y en el juego (`navegador.mjs`). `tools/combate/`: pruebas del servidor (`servidor.mjs`) y de las armas en el juego (`juego.mjs`).
 - `public/js/equipos.js`: modos de equipo y reglas del derribado (compartido). `servidor/equipos.js`: compañeros, derribar, levantar y puestos. `public/js/equipoJuego.js`: los compañeros en pantalla y el cartel de derribado. `tools/equipos/`: sus pruebas, contra el servidor (`pruebas.mjs`) y en el juego (`navegador.mjs`).
+- `public/js/puertas.js`: las puertas que se abren y se cierran, de la isla y de las construcciones (compartido con el servidor). `public/js/puertas3d.js`: su dibujo y el giro de la hoja. `tools/puertas/`: sus pruebas.
+- `public/js/pinchos.js`: reglas de las trampas de pinchos y los trampolines (compartido). `servidor/pinchos.js`: ponerlas, quién las pisa y el daño. `public/js/pinchos3d.js`: sus modelos, la vista previa y el movimiento. `tools/pinchos/`: sus pruebas.
 - `public/js/efectos.js` (y `public/efectos.css`): efectos visuales del cliente: partículas (dos sistemas de puntos con tope), estelas de las balas, fogonazos, impactos, explosiones, polvo, escombros, brillos, sacudida de cámara, daño direccional, poca vida y todo lo de la tormenta (pared con shader, bruma violeta, viñeta, motas, relámpagos, sonido, aviso y anuncio). `tools/efectos/pruebas.mjs`: sus pruebas (necesitan Playwright).
 - `public/js/musica.js`: la música de cada baile, sintetizada al tempo de su animación. `public/js/ruletaBailes.js`: la ruleta de bailes de la partida. `tools/bailes/`: sus pruebas.
 - `public/models/*.glb`: modelos 3D hechos en Blender (personaje, `cuerpos.glb` con el cuerpo femenino y las complexiones, `ropa.glb` con las prendas, bus volador, auto, paracaídas, armas y pico, cofre y objetos del piso). El color de la ropa y de las rarezas se tiñe en el juego.
@@ -528,7 +648,8 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `public/js/interpolar.js`: los demás jugadores se mueven parejo aunque la conexión salte: cada uno se dibuja un momento atrás en el tiempo, siguiendo el reloj del que mandó la posición. Pruebas de la red: `node tools/red/interpolar.mjs`, `servidor.mjs`, `juego.mjs` y `otra_partida.mjs`.
 - `public/js/movimiento.js`: moverse a pie (correr, sprint con energía, agacharse, saltar, trepar bordes y la tabla del daño por caída, que usa el servidor). Pruebas: `node tools/movimiento/pruebas.mjs` (física), `node tools/movimiento/servidor.mjs` (daño por caída) y `node tools/movimiento/juego.mjs` (con las teclas, en el navegador).
 - `public/js/main.js`: el juego en sí (cámara en tercera persona, física, disparo, red).
-- `public/js/hud.js` y `public/hud.css`: la pantalla de la partida (vida, inventario, munición, golpes, números de daño, avisos, eliminado, victoria con tabla). `tools/hud/pruebas.mjs`: sus pruebas (`PARTE=servidor` o `PARTE=pantalla`, `CAPTURAS=carpeta`).
+- `public/js/pausa.js`: "Hacé clic para jugar" y la pausa, lo que se ve en la partida con el mouse suelto.
+- `public/js/hud.js` y `public/hud.css`: la pantalla de la partida (vida, inventario, munición, golpes, números de daño, avisos, eliminado, y la pantalla final con la tabla, los pavos ganados y cuánto subió el nivel). `tools/hud/pruebas.mjs`: sus pruebas (`PARTE=servidor` o `PARTE=pantalla`, `CAPTURAS=carpeta`).
 - `public/js/ambiente.js`: luz, cielo, nubes y tono de la imagen. `public/js/terreno.js`: materiales del terreno, las calles y el agua. `public/js/vegetacion.js`: árboles, arbustos, cactus y rocas. `public/js/pasto.js`: pasto, flores y juncos.
 - `public/js/calidad.js`: calidad gráfica según la compu, automática según los FPS, y recorte de lo que no se ve (lejos, fuera de la pantalla o tapado). `public/js/detalle.js`: detalle según la distancia de los modelos (LOD) sin que cambie lo que se ve. `public/js/rayos.js`: rayos rápidos con BVH. `public/js/fusion.js`: junta en pocas mallas los modelos de muchas piezas. `public/js/lucesLoot.js`: luces de cofres y loot en dos mallas. `tools/rendimiento/`: mediciones y pruebas del rendimiento (ver [Rendimiento](#rendimiento)).
 - `public/js/mapaHud.js`: minimapa que sigue al jugador, mapa grande (M), brújula y marcas (en el mapa y en el mundo, compartidas con la sala, o solo con tu equipo). Pinta la isla una vez por partida con los datos del mundo (relieve, agua, río, calles, casas). Estilos en `public/mapaHud.css`. Pruebas (Node, servidor y navegador): `node tools/mapaHud/pruebas.mjs`.
@@ -538,10 +659,13 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 - `tools/construccion/pruebas.mjs`: pruebas de la construcción. `tools/construccion/red.mjs`: el servidor rechaza piezas que no encajan.
 - `public/js/skins.js`: catálogo de skins, rarezas y precios (cliente y servidor). `public/js/tienda.js`: reglas de la tienda, cajas, apuestas y pavos por partida (cliente y servidor).
 - `public/js/aspecto.js`: cómo se ve cada skin (cuerpo, piezas que se esconden, prendas, shader de colores, patrones y efectos, accesorios colgados de los huesos). `public/js/piezas.js`: la tabla de piezas del personaje, que también leen los scripts de Blender. `public/models/skins.glb`: los accesorios, hechos con `tools/blender/skins_base.py`, `skins.py` y `skins_export.py`. `public/skins.html`: vitrina de todas las skins.
+- `public/js/cajasDibujo.js`: el dibujo de cada caja (SVG).
 - `public/js/menu.js`: el menú con cuentas (tienda, casillero, cajas, apuestas, admin) y quién lleva la vitrina a la sala de espera. `public/js/vitrina.js`: el personaje del menú, los de la sala de espera en 3D (modo sala) y las fotos de las tarjetas.
 - `public/fonts/`: la fuente Anton de los títulos y botones (licencia OFL en `OFL-anton.txt`). `public/menu.css`: todo el estilo de la pantalla de carga, el menú, la tienda, las cajas y la sala. `public/style.css`: lo que queda en común (base, miras, HUD del auto, configuración y ruleta de bailes).
 - `public/js/pirata.js` y `public/pirata.css`: la tienda pirata (medalla, cartel en la partida, pantalla de reclamar, tienda gratis).
+- `public/js/desafios.js`: catálogo de los desafíos del día. `servidor/desafios.js`: los sortea, los cuenta y paga el premio.
 - `servidor/cuentas.js`: cuentas, pavos, skins, tienda (y tienda pirata), cajas, apuestas y admin. `servidor/api.js`: la API `/api/*`. `servidor/almacenPg.js`: guardar en Postgres con `DATABASE_URL`. `servidor/nombres.js`: limpia los nombres y frena las malas palabras.
+- `servidor/trampas.js`: revisa que lo que manda cada navegador (moverse, tirar, el auto) sea posible.
 - `public/js/controles.js`: registro central de acciones y teclas (con contexto: siempre, combate, construcción o vehículo) y de las opciones del juego, guardados en `localStorage`. Cualquier control u opción nueva se agrega acá con `registrarAccion` / `registrarOpcion`.
 - `public/js/configuracion.js`: el panel de configuración (pestañas Juego, Video, Sonido y Controles).
 - `tools/controles/pruebas.mjs`: pruebas del registro de controles y opciones.
@@ -555,7 +679,13 @@ node tools/rendimiento/navegacion.mjs   # tiempo de las grillas de los bots y hu
 ![Tienda pirata: ¡Acceso a la tienda pirata desbloqueado! con el botón Reclamar](docs/pirata_desbloqueado.jpg)
 ![Tienda pirata: reclamado, todo gratis por 14 días](docs/pirata_reclamado.jpg)
 ![Tienda pirata activa: precios tachados, GRATIS y cuenta regresiva](docs/pirata_tienda.jpg)
+![Casillero: orden, filtro por rareza y las que faltan](docs/menu_casillero.jpg)
+
+![Las cinco cajas, cada una con su dibujo y sus probabilidades](docs/menu_cajas.jpg)
+
 ![Abriendo una caja: la ruleta en movimiento](docs/menu_caja.jpg)
+
+![Configuración por temas](docs/menu_config.jpg)
 ![Apuestas: cara o cruz y contrato](docs/menu_apuestas.jpg)
 ![Panel admin: dar pavos y skins](docs/menu_admin.jpg)
 ![Los 38 trajes: humanos, monstruos, animales y robots, todos del mismo tamaño](docs/skins_trajes.jpg)
