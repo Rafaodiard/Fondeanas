@@ -7,7 +7,7 @@ import { sesion } from '/cuenta/sesion.js';
 import { montarCuenta } from '/cuenta/panel.js';
 import { crearMundo, crearCorredor, mover, reaparecer, ponerCuerpo, pisoDebajo, choca, PIE, ZAMBULLIDA, GOLPEADO, APLASTADO, TREPA, empujar, MOV } from './fisica.js';
 import { crearRecorrido, RECORRIDOS, avance, fondo, mareaEn, memoEn, DIBUJOS } from './recorridos.js';
-import { ID, TOTALES, DIFICULTAD, TIEMPOS, LARGO, AIRE, AGARRA, FESTEJA, escribir, leer, aMundo, estadoDe } from './reglas.js';
+import { ID, TOTALES, DIFICULTAD, TIEMPOS, COLA, LARGO, AIRE, AGARRA, FESTEJA, escribir, leer, aMundo, estadoDe } from './reglas.js';
 import { crearMundoVisual } from './mundo.js';
 import { crearCalidad, NIVELES } from './calidad.js';
 import { Corredor, cargarTodo, prepararPersonajes, dibujarCorredores, GESTOS } from './corredores.js';
@@ -15,6 +15,7 @@ import { crearEntrada, AYUDA } from './entrada.js';
 import { crearSonido } from './sonido.js';
 import * as hud from './hud.js';
 import { dibujo } from './dibujos.js';
+import { crearColas } from './colas.js';
 
 const $ = (id) => document.getElementById(id), DT = 1 / 60, ATRASO = 0.16, ENVIOS = 1000 / 15;
 const suave = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
@@ -51,6 +52,7 @@ let fase = 'menu', yo = 0, sala = null;
 let R = null, M = null, t0 = 0, ronda = null;            // t0: hora del servidor en la que larga (0: todavía no se sabe)
 let j = null, tFis = 0, tramo = 0, punto = 0, corro = false, llegue = false, cai = false, antesFis = null;
 let lentoHasta = 0, tiraDe = null, ultimoEnvio = 0, ultimoAgarre = 0, mirando = null, cuenta = 99, cerrada = false, final = null, tFase = 0, ganados = null, orden = [], tCae = 0, llegadas = 0, ultimoPaso = 0;
+const colas = new Set(); let ponerColas = null;          // La Cola del Zorro: quiénes tienen una
 const gente = new Map();                                 // id → { v: Corredor, hist: [], vivo, llego, cayo, nombre, color }
 const camEst = { yaw: 0, pitch: 0.3, x: 0, y: 0, z: 0, libre: 0, dist: 7.2, golpe: 0, fov: 0 };
 const ahoraT = () => (t0 ? (red.ahora() - t0) / 1000 : -99);
@@ -70,7 +72,7 @@ function cortina(r) {
   if (!r) { c.classList.add('fuera'); setTimeout(() => { if (c.classList.contains('fuera')) c.hidden = true; }, 520); return; }
   const D = RECORRIDOS[r.id];
   $('cRonda').textContent = r.final ? 'La final' : `Ronda ${r.n + 1} de ${r.de}`; $('cNombre').textContent = D.nombre; $('cPista').textContent = D.pista;
-  $('cPasan').textContent = r.final ? 'Gana uno solo' : D.tipo === 'aguante' ? `Pasan los últimos ${r.clasifican} que queden en pie` : r.clasifican === 1 ? 'Pasa uno solo' : `Pasan los primeros ${r.clasifican}`;
+  $('cPasan').textContent = r.final ? 'Gana uno solo' : r.colas ? `Pasan los ${r.clasifican} que terminen con cola` : D.tipo === 'aguante' ? `Pasan los últimos ${r.clasifican} que queden en pie` : r.clasifican === 1 ? 'Pasa uno solo' : `Pasan los primeros ${r.clasifican}`;
   c.hidden = false; c.classList.remove('fuera');
   sonido.tocar('cortina');
 }
@@ -139,6 +141,7 @@ async function empezarRonda(r, foto = null) {
   for (const i of foto?.rotas || []) M.rotas.add(i);
   for (const [i, t] of foto?.caidas || []) M.caidas.set(i, t);
   W.nuevaRonda(); W.armar(R, M);
+  colas.clear(); for (const id of r.colas || []) colas.add(id);
   const corren = new Map(r.corren);
   for (const [id, g] of gente) if (!corren.has(id)) { g.v.sacar(); gente.delete(id); }
   corro = corren.has(yo); llegue = cai = false; festeja = 0; tramo = punto = 0; mirando = null; j = null; antesFis = null;
@@ -166,6 +169,7 @@ function largar() {
 }
 function clasificados() {
   const r = ronda; if (!r) return;
+  if (R?.cola) { $('hPasan').firstElementChild.textContent = 'Colas'; hud.poner('hCuantos', String(colas.size)); $('hBarra').style.setProperty('--k', `${(colas.size / Math.max(1, r.corren.length)) * 100}%`); return; }
   if (R?.tipo === 'aguante') { const en = [...gente.values()].filter((g) => g.vivo && !g.cayo).length; $('hPasan').firstElementChild.textContent = 'En pie'; hud.poner('hCuantos', String(en)); $('hBarra').style.setProperty('--k', `${(en / Math.max(1, r.corren.length)) * 100}%`); return; }
   $('hPasan').firstElementChild.textContent = r.final ? 'Gana el primero' : 'Clasificados'; hud.poner('hCuantos', `${llegadas}/${r.clasifican}`); $('hBarra').style.setProperty('--k', `${(llegadas / r.clasifican) * 100}%`);
 }
@@ -178,7 +182,7 @@ red.en('hola', (m) => {
   if (f.fase === 'podio') return verPodio(f.podio);
   if (!f.ronda) return;
   if (m.volvio && ronda && ronda.n === f.ronda.n && ronda.semilla === f.ronda.semilla && fase !== 'resultados') { // un corte corto: se sigue donde estaba
-    llegadas = f.llegaron.length;
+    llegadas = f.llegaron.length; colas.clear(); for (const id of f.ronda.colas || []) colas.add(id);
     for (const id of f.llegaron) { const g = gente.get(id); if (g) g.llego = true; } for (const id of f.cayeron) { const g = gente.get(id); if (g) { g.cayo = true; g.v.visible = false; } }
     for (const i of f.rotas) M.rotas.add(i); for (const [i, t] of f.caidas) if (!M.caidas.has(i)) M.caidas.set(i, t);
     if (f.t0 && !t0) { t0 = f.t0; largar(); }
@@ -208,6 +212,11 @@ red.en('cae', (m) => {
   if (m.sale) { hud.aviso(`${nombreCorto(g.nombre)} se fue`); g.vivo = false; } else if (m.id === yo) { cai = true; g.v.visible = false; hud.centro('¡Te caíste!', { clase: 'mal', dura: 2 }); sonido.tocar('afuera'); } else hud.aviso(`${nombreCorto(g.nombre)} se cayó`, 'mal');
   if (mirando === m.id) mirando = null;
   clasificados();
+});
+red.en('cola', (m) => {
+  colas.delete(m.de); colas.add(m.a);
+  if (m.a === yo) { hud.centro('¡Tenés una cola!', { chico: 'Que no te la saquen', clase: 'bien', dura: 1.3 }); sonido.tocar('punto'); } else if (m.de === yo) { hud.centro('¡Te la robaron!', { clase: 'mal', dura: 1.3 }); sonido.tocar('afuera', { vol: 0.55, vel: 1.3 }); camEst.golpe = 0.4; } else { const v = gente.get(m.a)?.v; if (v?.g.visible) sonido.tocar('agarra', { pos: v, max: 25 }); }
+  for (const id of [m.de, m.a]) { const v = gente.get(id)?.v; if (!v) continue; v.estira = id === m.a ? 0.8 : -0.8; if (id === m.de && v.g.visible) W.fx.papelitos(v.x, v.y + 1, v.z, 14, { abre: 3, sube: 4, tam: 0.13, colores: ['#ff8a2b', '#e8641b', '#fff3e0'] }); }
 });
 red.en('puerta', (m) => romperPuerta(m.i));
 red.en('agarrado', (m) => { lentoHasta = performance.now() + 280; const g = gente.get(m.por); tiraDe = g ? g.v : null; if (performance.now() - ultimoAgarre > 700) { ultimoAgarre = performance.now(); sonido.tocar('agarra'); } });
@@ -259,7 +268,7 @@ function pasoFisico(t) {
   ent.salta = pideSalto; ent.zambulle = pideZamb; pideSalto = pideZamb = false;
   antesFis = { x: j.x, y: j.y, z: j.z };
   const ahora = performance.now();
-  ent.lento = ahora < lentoHasta ? 0.5 : agarrando ? 0.72 : 1;
+  ent.lento = (ahora < lentoHasta ? 0.5 : agarrando ? 0.72 : 1) * (colas.has(yo) ? COLA.LENTO : 1);
   mover(M, j, ent, t, DT);
   // los demás ocupan lugar: se chocan y se pasan la velocidad
   for (const g of gente.values()) if (g.id !== yo && g.v.visible && g.vivo && !g.llego) empujar(j, g.v.x, g.v.y, g.v.z, g.v.vx || 0, g.v.vz || 0, g.v.modo);
@@ -274,7 +283,7 @@ function pasoFisico(t) {
     const f = fondo(R, tramo);
     if (j.y < f + 3 && !tCae) { tCae = t; sonido.tocar('cae'); }
     if (j.y < f && !llegue) volver();
-  } else if (j.y < -9 && !tCae && !M.recorrido.pisa) { tCae = t; sonido.tocar('cae'); }
+  } else if (R.cola) { if (j.y < -4 && !tCae) { tCae = t; sonido.tocar('cae'); } if (j.y < R.vacio - 2) { punto = Math.floor(Math.random() * R.puntos.length); volver(); } } else if (j.y < -9 && !tCae && !M.recorrido.pisa) { tCae = t; sonido.tocar('cae'); }
 }
 function volver() {
   const p = R.puntos[punto], x = p.p[0] + (Math.random() * 2 - 1) * p.a * 0.55;
@@ -329,10 +338,10 @@ function miTurno(t, dt) {
   } else if (corro && !cai) { entrada.salta(); entrada.zambulle(); }
 }
 function agarrar() {
-  let mejor = null, d0 = 1.9; const fx = -Math.sin(j.rumbo), fz = -Math.cos(j.rumbo);
-  for (const g of gente.values()) { if (g.id === yo || !g.v.visible || g.llego || !g.vivo) continue; const x = g.v.x - j.x, z = g.v.z - j.z, d = Math.hypot(x, z); if (d < d0 && Math.abs(g.v.y - j.y) < 1.5 && x * fx + z * fz > d * 0.25) { mejor = g; d0 = d; } }
-  if (!mejor || j.modo !== PIE) return;
-  agarrando = true;
+  let mejor = null, d0 = R.cola ? COLA.LEJOS : 1.9; const fx = -Math.sin(j.rumbo), fz = -Math.cos(j.rumbo);
+  for (const g of gente.values()) { if (g.id === yo || !g.v.visible || g.llego || !g.vivo || (R.cola && !colas.has(g.id))) continue; const x = g.v.x - j.x, z = g.v.z - j.z, d = Math.hypot(x, z); if (d < d0 && Math.abs(g.v.y - j.y) < 1.5 && x * fx + z * fz > d * 0.25) { mejor = g; d0 = d; } }
+  if (!mejor || j.modo !== PIE || (R.cola && colas.has(yo))) return;       // el que tiene cola no agarra: escapa
+  agarrando = !R.cola;
   const ahora = performance.now(); if (ahora - (agarrar.t || 0) > 190) { if (ahora - (agarrar.t || 0) > 900) sonido.tocar('agarra'); agarrar.t = ahora; red.mandar({ t: 'agarra', id: mejor.id }); }
 }
 
@@ -493,6 +502,7 @@ function paso(dt, ahora = performance.now()) {
   if (fase === 'carrera' && t > 0) for (const v of l) if (v.g.visible && !(v.d > 30)) W.fx.corredor(v, dt, { piso: !v.aire, corre: v.vel > 4, resbala: v.vel > 3 && !v.aire && (v.modo === ZAMBULLIDA || (v === propio && !!j?.resbala)), mareado: v.modo === GOLPEADO, propio: v === propio });
   W.actualizar(tMundo, dt, camara, foco || FOCO0);
   dibujarCorredores(l, dt, camara, renderer, calidad, propio);
+  if (fase !== 'menu' && fase !== 'sala') ponerColas(R?.cola && fase === 'carrera' ? l.filter((v) => colas.has(v.id)) : [], Math.max(0, t));
   // sombra redonda debajo de cada uno (con sombras de verdad queda para marcar dónde va a caer)
   manchas.length = 0; etiquetas.length = 0;
   for (const v of l) {
@@ -502,7 +512,7 @@ function paso(dt, ahora = performance.now()) {
   W.ponerManchas(manchas);
   if (fase === 'sala' || fase === 'podio' || fase === 'resultados' || (fase === 'carrera' && t > -3.2)) {
     const lejos = fase === 'carrera' ? 24 : 40;
-    for (const v of l) if (v.g.visible && v !== propio && v.d < lejos && v.nombre) etiquetas.push({ id: v.id, nombre: nombreCorto(v.nombre), x: v.x, y: v.y, z: v.z, yo: v.id === yo, grande: fase !== 'carrera', d: v.d, alto: 2.25 });
+    for (const v of l) if (v.g.visible && v !== propio && v.d < lejos && v.nombre) etiquetas.push({ id: v.id, nombre: nombreCorto(v.nombre), x: v.x, y: v.y, z: v.z, yo: v.id === yo, grande: fase !== 'carrera', d: v.d, alto: 2.25, cola: fase === 'carrera' && colas.has(v.id) });
     etiquetas.sort((a, b) => a.d - b.d); if (fase === 'carrera') etiquetas.length = Math.min(etiquetas.length, 9);
   }
   hud.nombres(etiquetas, camara, ancho, alto);
@@ -526,6 +536,10 @@ function hudCarrera(t) {
     if (!avisoMarea && t > R.marea.desde) { avisoMarea = true; hud.centro('¡Sube el caramelo!', { clase: 'mal', dura: 1.6 }); sonido.tocar('afuera', { vol: 0.5 }); }
     const cerca = corro && !llegue && !cai && j && t > 0 ? Math.max(0, Math.min(1, 1 - (j.y - mareaEn(R, t) - 1) / 6)) : 0, op = cerca.toFixed(1); if ($('marea').style.opacity !== op) $('marea').style.opacity = op;
   }
+  if (R.cola) {
+    const e = $('hPuesto'), mia = colas.has(yo), tx = corro && !cerrada && t > -3 ? (mia ? 'Tenés cola: ¡escapá!' : '¡Robá una cola!') : '';
+    if (e.textContent !== tx) { e.textContent = tx; e.className = `hPuesto cola${mia ? ' pasa' : ''}`; }
+  } else
   // en qué puesto va
   if (corro && !llegue && !cai && !cerrada && R.tipo === 'carrera' && t > 0) {
     const mio = avance(R, j.x, j.y, j.z, tramo)[0]; let p = 1;
@@ -577,10 +591,10 @@ const adornos = await cargarTodo((k) => { $('cargaBarra').style.width = `${Math.
 prepararPersonajes(renderer);
 const { U } = await import('./materiales.js'); U_fiesta = (v) => { U.uFiesta.value = v; };
 try { await Promise.race([document.fonts.load('100px Anton', 'SALIDA'), new Promise((r) => setTimeout(r, 1500))]); } catch { /* sigue con la de respaldo */ }
-W = crearMundoVisual({ renderer, modelos: adornos, calidad });
+W = crearMundoVisual({ renderer, modelos: adornos, calidad }); ponerColas = crearColas(W.escena);
 montarCuenta($('cuentaMenu')); montarCuenta($('cuentaSala'), { soloAmigos: true, texto: 'Invitar amigos' });
 irAlMenu();
-if (new URLSearchParams(location.search).has('pruebas')) window.__tropezon = { red, W, camara, renderer, calidad, sonido, entrada, camEst, gente, opciones, paso, ent, get fase() { return fase; }, get j() { return j; }, get R() { return R; }, get M() { return M; }, get t() { return ahoraT(); }, get yo() { return yo; }, get sala() { return sala; }, get punto() { return punto; }, empezarRonda, verPodio };
+if (new URLSearchParams(location.search).has('pruebas')) window.__tropezon = { red, W, camara, renderer, calidad, sonido, entrada, camEst, gente, opciones, paso, ent, get fase() { return fase; }, get j() { return j; }, get R() { return R; }, get M() { return M; }, get t() { return ahoraT(); }, get yo() { return yo; }, get sala() { return sala; }, get punto() { return punto; }, colas, empezarRonda, verPodio };
 else requestAnimationFrame(cuadro);
 document.body.classList.remove('cargando');
 if (window.__tropezon && !new URLSearchParams(location.search).has('quieto')) requestAnimationFrame(cuadro);

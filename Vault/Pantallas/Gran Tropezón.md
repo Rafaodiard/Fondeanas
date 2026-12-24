@@ -9,10 +9,11 @@ Carrera de obstáculos por eliminación en `/juegos/obstaculos/` (id `obstaculos
 En `public/juegos/obstaculos/js/`. Los tres primeros los usa también el servidor:
 
 - `fisica.js`: el corredor (correr, saltar, zambullirse, volar por un golpe, quedar aplastado, treparse a un borde, resbalar de panza y empujarse con otro, `empujar`) y los obstáculos. Todo lo que se mueve depende solo de la hora de la ronda, así que no viaja por la red.
-- `recorridos.js`: los once recorridos (`RECORRIDOS`) y `crearRecorrido(id, semilla)`. `mareaEn` (alto del caramelo en `marea`) y `memoEn` (en qué va el Memotest) dependen solo de la hora. `avance` dice cuánto lleva alguien y `fondo`, a qué altura ya se cayó.
+- `recorridos.js`: los doce recorridos (`RECORRIDOS`) y `crearRecorrido(id, semilla)`. `mareaEn` (alto del caramelo en `marea`) y `memoEn` (en qué va el Memotest) dependen solo de la hora. `avance` dice cuánto lleva alguien y `fondo`, a qué altura ya se cayó.
 - `reglas.js`: rondas (`planRondas`), qué recorridos tocan (`elegirRecorridos`), tiempos y las posiciones en binario (11 bytes por corredor).
 - `temas.js`, `materiales.js`, `mundo.js`: colores, cielo y paisaje de cada recorrido, dibujados en pocas mallas con patrones por shader, sin texturas.
 - `efectos.js`: los efectos, con el motor de [[particulas.js]] y estilos de [[estallidos.js]]. `mundo.js` lo crea y lo mueve (`W.fx`) y `main.js` lo llama cuando pasa algo: salto, aterrizaje según la fuerza, golpe con estrellas, mareo, topetazo, rebote, cama elástica, aplastado, trepada, puerta rota, galletita pisada, punto de control, vuelta a la carrera, llegada y fuegos artificiales. `W.caida` salpica en la marea, el agua o el caramelo. La cantidad sigue a `calidad.nivel.efectos`.
+- `colas.js`: las colas de La Cola del Zorro, una sola malla para todas. Quién tiene cola lo decide el servidor (`robar`, `soltarCola`); las distancias están en `COLA` de `reglas.js`.
 - `dibujos.js`: las ocho figuras del Memotest, dibujadas por código.
 - `corredores.js`: los personajes de Fortnine ([[models.js]], [[rig.js]], [[aspecto.js]]) con el traje de cada uno y sin armas.
 - `calidad.js`, `sonido.js`, `entrada.js`, `hud.js` y `main.js`: calidad automática, sonido y música ([[sonidos.js]], [[musicaFondo.js]]), controles, carteles y el flujo de pantallas.

@@ -40,7 +40,7 @@ export function nombres(lista, camara, w, h) {
     usados.add(q.id);
     let e = etiquetas.get(q.id);
     if (!e) { e = document.createElement('div'); $('nombres').append(e); etiquetas.set(q.id, e); }
-    const cl = (q.yo ? 'yo' : '') + (q.grande ? ' grande' : ''); if (e.className !== cl) e.className = cl;
+    const cl = (q.yo ? 'yo' : '') + (q.grande ? ' grande' : '') + (q.cola ? ' cola' : ''); if (e.className !== cl) e.className = cl;
     if (e.textContent !== q.nombre) e.textContent = q.nombre;
     e.style.transform = `translate(${((_v.x + 1) * w / 2).toFixed(1)}px, ${((1 - _v.y) * h / 2).toFixed(1)}px) translate(-50%, -100%)`;
     if (e.hidden) e.hidden = false;

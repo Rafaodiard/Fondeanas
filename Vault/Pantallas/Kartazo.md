@@ -10,7 +10,7 @@ En `public/juegos/karts/js/`. Estos los usa también el servidor:
 
 - `pista.js` y `pistas/*.js` (lista en `pistas.js`): cada pista es una curva con ancho, peralte, bordes, atajos y marcas (`F`: puente, túnel, hueco, rampa). `ubicar(x, z)` dice en qué metro y a qué distancia del centro está algo; de ahí salen el piso, las paredes y el avance.
 - `fisica.js`: el kart (motor, agarre, derrape con turbo de tres niveles, salto y truco, rebufo, choques, trompo, caída y vuelta a la pista). Paso fijo de 1/60. Contra la pared (`k.roza`) solo frena el primer toque y después resbala; al soltar el derrape, el 30 % del ángulo de costado (`angVis`) pasa a ser rumbo.
-- `piloto.js`: cómo manejan los rivales y las tres dificultades.
+- `piloto.js`: cómo manejan los rivales. `pensar` (15 veces por segundo) elige el carril: pasar, juntar rebufo, tapar, ir a una caja o flecha, meterse en un atajo; `manejar` lo convierte en volante y derrape. `DIFICULTADES` dice además cuántos metros adelante y atrás de la persona se reparten (`adelante`, `atras`) y `CARACTER` cómo corre cada animal. En el servidor, `conducir` calcula el `ritmo` de cada rival con eso; los que quedaron atrás reciben `k.extra` de velocidad.
 - `poderes.js`: los diez poderes, qué toca según el puesto, cómo se mueven los tiros y las posiciones en binario (21 bytes por kart).
 - `catalogo.js`: los ocho pilotos y los seis karts con sus características.
 

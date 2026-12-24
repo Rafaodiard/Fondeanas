@@ -4,7 +4,7 @@ import WebSocket from 'ws';
 import { levantar, espera } from '../util_servidor.mjs';
 import { pistaDe, PISTAS } from '../../public/juegos/karts/js/pistas.js';
 import { golpear, mover, nuevoKart, prestaciones, ubicarKart } from '../../public/juegos/karts/js/fisica.js';
-import { manejar, nuevaMente } from '../../public/juegos/karts/js/piloto.js';
+import { manejar, nuevaMente, pensar } from '../../public/juegos/karts/js/piloto.js';
 import { combinar } from '../../public/juegos/karts/js/catalogo.js';
 import { BYTES, LISTA, M, escribir, horaEntera, leer, marcasDe, moverTiro, nuevoTiro, sortear } from '../../public/juegos/karts/js/poderes.js';
 
@@ -41,6 +41,16 @@ console.log('Manejo');
   const p = pistaDe('costanera'), st = prestaciones(combinar('zorro', 'clasico')), peor = [];
   for (const g of [0.2, 0.5, 0.9, 1.4]) { const k = nuevoKart(st); ubicarKart(k, p, p.eje.punto(p.eje.metros(0.8))); k.bloqueado = false; k.v = 28; k.ang -= g; let m = 99; for (let i = 0; i < 180; i++) { mover(k, { acel: 1, freno: 0, dir: 0, salto: false }, 1 / 60, p); if (i > 90) m = Math.min(m, k.v); } peor.push(m); }
   ok(Math.min(...peor) > 10, `contra la pared se resbala, no queda clavado (${peor.map((v) => v.toFixed(0)).join(', ')} m/s)`);
+}
+
+console.log('Rivales');
+{
+  const p = pistaDe('costanera'), hacer = (s, d) => { const k = nuevoKart(prestaciones(combinar('zorro', 'clasico'))); ubicarKart(k, p, p.eje.punto(s, d)); k.v = 28; return k; };
+  const s0 = p.eje.metros(0.9), k = hacer(s0, 0), m = nuevaMente('normal', 'zorro'), lento = hacer(s0 + 8, 0.3); lento.v = 15;
+  pensar(k, m, p, 1 / 15, [k, lento]); ok(Math.abs(m.carril - lento.d) > 2, 'al que va lento adelante lo pasa por un costado');
+  lento.v = 28; pensar(k, m, p, 1 / 15, [k, lento]); ok(Math.abs(m.carril - lento.d) < 0.6, 'al que va igual primero se le pega atrás'); for (let i = 0; i < 20; i++) pensar(k, m, p, 1 / 15, [k, lento]); ok(k.rebufo === 1 && Math.abs(m.carril - lento.d) > 2, 'junta el rebufo y después sale a pasarlo');
+  const caja = p.cajas[2], q = hacer(caja.s - 20, caja.d + 1), mq = nuevaMente('normal', 'zorro'); pensar(q, mq, p, 1 / 15, [q], { cajaLista: () => true }); ok(p.cajas.some((c) => Math.abs(c.d - mq.carril) < 0.01), 'sin poder, va a buscar una caja');
+  const r = p.ramas[0], a = hacer(r.s0 - 30, 0), ma = nuevaMente('normal', 'zorro'); a.bloqueado = false; pensar(a, ma, p, 1 / 15, [a], { empuje: true }); ma.rama = r.id; let entro = false; for (let i = 0; i < 400 && !entro; i++) { mover(a, manejar(a, ma, p, 1 / 60), 1 / 60, p); entro = a.cor === r.id; } for (let i = 0; i < 1500 && a.cor === r.id; i++) mover(a, manejar(a, ma, p, 1 / 60), 1 / 60, p); ok(entro && a.cor === 0 && !a.caido, 'sabe meterse en el atajo y volver a la calle');
 }
 
 console.log('Carrera por la red');

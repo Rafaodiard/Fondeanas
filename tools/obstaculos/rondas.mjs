@@ -1,4 +1,4 @@
-// Las rondas que no son de correr (Memotest, Paredón) y La Marea Dulce: las reglas sueltas y una partida contra el servidor.
+// Las rondas que no son de correr (Memotest, Paredón, La Cola del Zorro) y La Marea Dulce: las reglas sueltas y dos partidas contra el servidor.
 //   node tools/obstaculos/rondas.mjs   (~40 s) → tiene que terminar con "todo OK"
 import { levantar } from '../util_servidor.mjs';
 import { crearMundo, crearCorredor, mover } from '../../public/juegos/obstaculos/js/fisica.js';
@@ -41,4 +41,19 @@ ok(r2, 'después viene el memotest');
 const pod = await a.hasta((m) => m.t === 'podio', 90000);
 ok(pod && pod.orden.length === 12, 'llega al podio con los doce ordenados');
 ok(!/Gran Tropezón:|Error/.test(s.salida), 'sin errores en el servidor'); if (/Error/.test(s.salida)) console.log(s.salida.slice(-800));
-s.cerrar(); console.log(mal ? `${mal} fallas` : 'todo OK'); process.exit(mal ? 1 : 0);
+s.cerrar();
+
+{ // La Cola del Zorro
+  const s = await levantar({ SF_TROPEZON_RAPIDO: '0.06', SF_TROPEZON: 'cola,merienda', SF_TROPEZON_AGUANTE: '22' }), a = await persona(s.PORT, { corre: false });
+  a.manda({ t: 'crear', nombre: 'Ana' }); await a.hasta((m) => m.t === 'hola');
+  a.manda({ t: 'opciones', total: 12, dif: 'normal' }); a.manda({ t: 'empezar' });
+  const r = await a.hasta((m) => m.t === 'ronda', 9000);
+  ok(r?.colas?.length === r?.clasifican && new Set(r.colas).size === r.colas.length, `hay tantas colas como lugares para pasar (${r?.colas?.length})`);
+  const fin = await a.hasta((m) => m.t === 'finRonda', 40000), tienen = new Set(r.colas), pasadas = a.de('cola');
+  let bien = true; for (const m of pasadas) { if (!tienen.delete(m.de) || tienen.has(m.a)) bien = false; tienen.add(m.a); }
+  ok(bien && pasadas.length > 4, `las colas pasan de mano en mano sin perderse ninguna (${pasadas.length} robos en 22 s)`);
+  ok(fin && fin.pasan.length === tienen.size && fin.pasan.every((id) => tienen.has(id)), 'pasan justo los que terminan con cola');
+  ok(!a.de('cae').length, 'nadie queda afuera antes de tiempo');
+  s.cerrar();
+}
+console.log(mal ? `${mal} fallas` : 'todo OK'); process.exit(mal ? 1 : 0);
