@@ -78,7 +78,7 @@ export function mover(k, e, dt, pista) {
   k.dir = hacia(k.dir, quiere, dt * (Math.abs(quiere) > Math.abs(k.dir) ? 6.5 : 9));
 
   // ---------- velocidad ----------
-  let tope = st.vmax * (1 + Math.min(10, k.alfajores) * 0.006);
+  let tope = st.vmax * (1 + Math.min(10, k.alfajores) * 0.006) * (k.extra || 1); // extra: envión de los rivales de la compu que quedaron atrás
   if (k.suelo && !enCalle && !protegido && k.turbo <= 0) tope *= Math.min(0.92, (FRENA_PISO[piso] || 0.56) * st.afuera);
   if (k.lento > 0 && !protegido) tope *= 0.72;
   if (k.murga > 0) tope *= 1.16;

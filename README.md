@@ -33,7 +33,7 @@ La página principal (`/`) es una lista de juegos: arriba el juego destacado gra
 4. Si es online con salas por código: su servidor va en `servidor/juegos/<id>.js` y se anota en `servidor/juegos/indice.js`. `servidor/juegos/salas.js` ya trae crear, unirse, partida rápida, anfitrión, chat, bots y volver después de un corte, y `public/juegos/comun/red.js` es la conexión del navegador (a `/ws/<id>`). Pruebas: `node tools/juegos/pruebas.mjs`.
 5. Para que use la cuenta: `montarCuenta(elemento)` de `public/cuenta/panel.js` pone el botón con usuario, pavos y amigos; y en el servidor, `premiar(sala, j, { partida, puesto, detras })` de `crearSalas` da los pavos al terminar.
 
-El nombre del sitio ("Pochoclo Arcade") y el lema se cambian en `SITIO`, en el mismo archivo; en el logo la última palabra del nombre va en dorado. La portada de Fortnine se saca del juego con `node tools/portada/captura.mjs`.
+El nombre del sitio ("Pochoclo Arcade") y el lema se cambian en `SITIO`, en el mismo archivo; en el logo la última palabra del nombre va en dorado. La portada de Fortnine (la tormenta en remolino, la isla, el bus y tres personajes) se arma con los modelos del juego: `node tools/portada/epica.mjs` la rehace en un minuto.
 
 ## Gran Tropezón (carrera de obstáculos)
 
@@ -73,6 +73,7 @@ El juego de karts de la portada, en `/juegos/karts/`. Hasta 12 corredores entre 
 - **Diez poderes** en las cajas: nitro, triple nitro, bombucha, triple bombucha, barrilete, dulce de leche, burbuja, nieve loca, murga y bondi expreso. A los que van últimos les tocan los mejores.
 - **Controles:** flechas o WASD, Espacio salta y derrapa, E o Shift usa el poder, C mira para atrás, Escape pausa. También anda con joystick y en el celular, con botones en la pantalla.
 - **Calidad:** se elige sola según la placa (Mínima, Baja, Media o Alta) y la resolución sube y baja durante la carrera para que ande fluido. Se puede fijar en Opciones. En Mínima y Baja los karts y el decorado se simplifican al cargar.
+- **Rivales:** buscan pasarte por el costado, se te pegan atrás para juntar rebufo, te cierran el paso, van a las cajas y a las flechas de turbo y se meten en los atajos cuando tienen un nitro. Cada animal corre distinto (el yaguareté pelea, el zorro busca atajos, el pingüino no se sale de la línea). Unos andan un poco adelante tuyo y otros atrás según la dificultad, y en la última vuelta se juntan.
 - **Cómo funciona:** cada persona mueve su kart con la misma física que usa el servidor para los rivales, y el servidor controla que el avance sea posible, reparte los poderes y decide la llegada. Las posiciones de todos van juntas en un mensaje binario 15 veces por segundo (21 bytes por kart: 1,9 KB/s por persona con 6 karts, medido). Si se corta la conexión, el kart sigue corriendo solo hasta que volvés.
 - **Código:** `public/juegos/karts/js/` (`pista.js`, `pistas/`, `fisica.js`, `piloto.js`, `poderes.js` y `catalogo.js` también los usa el servidor) y `servidor/juegos/karts.js`. Los modelos salen de `tools/blender/karts/`; los sonidos y la música se hacen por código.
 
@@ -80,6 +81,7 @@ El juego de karts de la portada, en `/juegos/karts/`. Hasta 12 corredores entre 
 node tools/karts/vueltas.mjs     # los rivales dan vueltas por cada pista: se puede terminar y cuánto tardan
 node tools/karts/pruebas.mjs     # poderes, red y una carrera entera contra el servidor de verdad (~1 min)
 node tools/karts/juego.mjs       # dos personas en el navegador, copa, cortes, teclado, celular y calidades (~3 min; CAPTURAS=carpeta)
+node tools/karts/efectos.mjs /tmp/efectos  # una tira de fotos de cada efecto (derrape, turbo, cajas, golpes, meta)
 node tools/karts/capturas.mjs    # rehace las imágenes de las pistas y la de la portada
 ```
 
