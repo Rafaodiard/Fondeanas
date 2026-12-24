@@ -1,6 +1,6 @@
 /* La Última Ficha: menú, sala, HUD, salón, casa y derrota. Las mesas están en mesas.css. */
 @font-face { font-family: 'Limelight'; src: url('/fonts/limelight.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Josefin Sans'; src: url('/fonts/josefin.woff2') format('woff2'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'Josefin Sans'; src: url('/fonts/josefin.woff2') format('woff2'); font-weight: 300 700; font-display: swap; unicode-range: U+0020-00D6, U+00D8-00FF, U+2013-2026, U+2212; /* sin el signo por, que queda muy chico */ }
 
 :root {
   --titulo: 'Limelight', 'Georgia', serif;
@@ -118,7 +118,7 @@ input::placeholder { color: rgba(255, 243, 217, .5); }
 .mesita .dib { align-self: center; } .mesita .dib svg { width: 132px; height: 99px; display: block; filter: drop-shadow(0 5px 5px rgba(0, 0, 0, .35)); }
 .mesita b { font: 400 24px/1.15 var(--titulo); } .mesita small { font-size: 16px; line-height: 1.25; color: var(--crema2); }
 .mesita em { font-style: normal; font-weight: 700; font-size: 15px; background: var(--bronce2); color: #2b1804; border-radius: 6px; padding: 5px 9px 2px; margin-top: 6px; }
-.mesita.nueva { border-color: #9a6a24; }
+.mesita.propia { border-color: #9a6a24; }
 .aca { position: absolute; top: 10px; right: 10px; display: flex; } .aca i { width: 30px; height: 30px; margin-left: -8px; border-radius: 50%; display: grid; place-items: center; padding-top: 3px; background: var(--c); color: #101010; font-style: normal; font-weight: 700; border: 2px solid var(--crema); }
 
 #lado { position: sticky; top: 68px; align-self: start; height: calc(100vh - 68px); height: calc(100dvh - 68px); display: flex; flex-direction: column; gap: 10px; padding: 14px; background: rgba(9, 19, 16, .9); border-left: 1px solid var(--linea); }
@@ -126,7 +126,7 @@ input::placeholder { color: rgba(255, 243, 217, .5); }
 #novedades { flex: 1; min-height: 60px; overflow-y: auto; border-top: 1px solid var(--linea); padding-top: 10px; font-size: 16px; } #novedades li { padding: 2px 0; overflow-wrap: anywhere; } #novedades b { color: var(--c); }
 #chat { display: flex; gap: 6px; } #chat input { min-height: 44px; min-width: 0; }
 
-#aviso, #corte { position: fixed; left: 50%; top: 84px; transform: translateX(-50%); z-index: 20; width: max-content; max-width: min(92vw, 560px); padding: 14px 22px 10px; border-radius: 12px; background: var(--crema); color: #2b1804; font-weight: 600; text-align: center; text-wrap: balance; box-shadow: 0 12px 30px rgba(0, 0, 0, .5); animation: entra .25s; }
+#aviso, #corte { position: fixed; left: 50%; top: 84px; transform: translateX(-50%); z-index: 20; width: max-content; max-width: min(92vw, 760px); padding: 12px 20px 8px; pointer-events: none; border-radius: 12px; background: var(--crema); color: #2b1804; font-weight: 600; text-align: center; text-wrap: balance; box-shadow: 0 12px 30px rgba(0, 0, 0, .5); animation: entra .25s; }
 #corte { background: var(--rojo); color: var(--crema); } @keyframes entra { from { opacity: 0; translate: 0 -12px; } }
 .vuela { position: fixed; left: 0; top: 0; z-index: 30; width: 26px; height: 26px; border-radius: 50%; background: var(--cf); border: 4px dashed #fff6df; pointer-events: none; }
 
@@ -143,3 +143,7 @@ input::placeholder { color: rgba(255, 243, 217, .5); }
   #fondo svg { opacity: .75; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }
+
+/* ---------- cada piso con sus colores ---------- */
+body[data-piso="2"] { --pano: #a03a24; --pano2: #6d2114; --alfombra: #1f4a52; --alfombra2: #183b42; }
+body[data-piso="3"] { --pano: #1d5270; --pano2: #113549; --alfombra: #6b3a14; --alfombra2: #57300f; }

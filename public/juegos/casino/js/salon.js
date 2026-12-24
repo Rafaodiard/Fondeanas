@@ -28,7 +28,7 @@ export function crearSalon({ alSentarse }) {
       lema.textContent = P.lema;
       mesas.replaceChildren(...JUEGOS.filter((j) => j.piso <= piso).sort((a, b) => b.piso - a.piso).map((j) => {
         const aca = gente.filter((g) => g.donde === j.id);
-        return h('li', {}, h(`button.mesita${j.piso === piso && piso > 1 ? '.nueva' : ''}`, { type: 'button', 'data-juego': j.id, onclick: () => alSentarse(j) },
+        return h('li', {}, h(`button.mesita${j.piso === piso && piso > 1 ? '.propia' : ''}`, { type: 'button', 'data-juego': j.id, onclick: () => alSentarse(j) },
           h('span.dib', { html: ICONO[j.id] }), h('b', {}, j.nombre), h('small', {}, j.lema),
           E.juegoNoche === j.id ? h('em', {}, 'Juego de la noche: +10 %') : null,
           aca.length ? h('span.aca', {}, ...aca.map((g) => h('i', { style: { '--c': g.color }, title: g.nombre }, g.nombre.slice(0, 1).toUpperCase()))) : null));

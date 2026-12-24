@@ -18,6 +18,16 @@ Solo en el navegador:
 
 En `servidor/juegos/casino.js`: la plata, los sorteos (`crypto`), las noches y los votos para volver.
 
+## Pisos
+
+| Piso | Se abre | Juegos propios |
+|---|---|---|
+| 1 Salón Clásico | noche 1 | ruleta, blackjack, tragamonedas, video póker (`poker`), dados, punto y banca (`bacara`) |
+| 2 La Kermés | noche 2 | `carpinchos`, `lluvia` (de fichas), `rueda` (de la fortuna) |
+| 3 Sala de los Nervios | noche 4 | `globo`, `baldosas`, `mayormenor` |
+
+Cada piso muestra también los juegos de los anteriores. En `globo` el momento de la explosión lo sabe solo el servidor, que usa `luego` para avisar.
+
 ## Fases
 
 `sala` → `casino` ⇄ `casa` → … → `derrota` → `casino` (otra partida).

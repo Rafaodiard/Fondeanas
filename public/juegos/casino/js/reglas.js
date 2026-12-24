@@ -14,6 +14,8 @@ export const APUESTA_SIEMPRE = 50;       // con tope, hasta acá se puede igual
 
 export const PISOS = [
   { n: 1, noche: 1, nombre: 'Salón Clásico', lema: 'Los de siempre: ruleta, cartas y dados.' },
+  { n: 2, noche: 2, nombre: 'La Kermés', lema: 'Juegos de feria: carpinchos, clavos y una rueda gigante.' },
+  { n: 3, noche: 4, nombre: 'Sala de los Nervios', lema: 'Acá siempre se puede seguir un poco más. Ese es el problema.' },
 ];
 export const JUEGOS = [
   { id: 'ruleta', piso: 1, nombre: 'Ruleta', lema: 'Un número, un color o una docena.' },
@@ -22,6 +24,12 @@ export const JUEGOS = [
   { id: 'poker', piso: 1, nombre: 'Video póker', lema: 'Guardá las buenas y cambiá el resto.' },
   { id: 'dados', piso: 1, nombre: 'Dados', lema: 'Con o contra el que tira.' },
   { id: 'bacara', piso: 1, nombre: 'Punto y banca', lema: 'Gana el que queda más cerca de 9.' },
+  { id: 'carpinchos', piso: 2, nombre: 'Carrera de carpinchos', lema: 'Elegí a tu carpincho y alentalo.' },
+  { id: 'lluvia', piso: 2, nombre: 'Lluvia de fichas', lema: 'Cae entre los clavos. Las puntas pagan más.' },
+  { id: 'rueda', piso: 2, nombre: 'Rueda de la fortuna', lema: 'Sol, luna, estrella, pez o corona.' },
+  { id: 'globo', piso: 3, nombre: 'El globo', lema: 'Cobrá antes de que explote.' },
+  { id: 'baldosas', piso: 3, nombre: 'Baldosas flojas', lema: 'Cada paso paga más, hasta que pisás mal.' },
+  { id: 'mayormenor', piso: 3, nombre: 'Mayor o menor', lema: '¿La próxima carta es más alta o más baja?' },
 ];
 export const juegoDe = (id) => JUEGOS.find((j) => j.id === id) || null;
 

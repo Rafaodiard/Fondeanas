@@ -54,6 +54,22 @@ export function crearMesa({ juego, red, estado, alGanar, alOcupar }) {
     actualizar() { mesa.alPlata?.(); },
     cerrar() { ronda = null; espera = null; mesa.limpiar?.(); el.remove(); },
 
+    /** Pone la barra y, en su lugar mientras dura la ronda, estos botones. Devuelve f(si): true = mostrar los botones. */
+    turnos(barra, ...botones) {
+      const acciones = h('div.acciones', {}, ...botones);
+      const ver = (si) => { barra.el.hidden = si; acciones.hidden = !si; };
+      pie.append(barra.el, acciones);
+      ver(false);
+      return ver;
+    },
+    /** Botones para elegir a qué se apuesta: [[valor, título, detalle, color?]…]. Devuelve { el, valor, trabar(si), marcar(valor) }. */
+    opciones(lista, alElegir) {
+      const o = { valor: lista[0][0], el: h('div.elecciones'), trabar(si) { for (const b of this.el.children) b.disabled = si; }, marcar(v) { this.valor = v; lista.forEach(([x], i) => this.el.children[i].setAttribute('aria-pressed', String(x === v))); alElegir?.(v); } };
+      o.el.append(...lista.map(([v, t, d, color]) => h('button.eleccion', { type: 'button', style: color ? { '--c': color } : {}, 'data-color': !!color, onclick: () => { o.marcar(v); sonido.tocar('boton'); } }, h('b', {}, t), h('small', {}, d))));
+      o.marcar(o.valor);
+      return o;
+    },
+
     /** La barra de apuesta de una sola cantidad. Devuelve { el, trabar(si), monto }. */
     barra({ boton = 'Jugar', alJugar, extra = null }) {
       const cuanto = h('output.monto', { 'aria-label': 'Apuesta' });

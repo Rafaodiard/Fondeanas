@@ -36,6 +36,18 @@ export const corto = (n) => (n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1000 
 export const colorFicha = (n) => COLOR_FICHA[Object.keys(COLOR_FICHA).map(Number).filter((v) => v <= n).pop() || 1];
 export const ficha = (n, cls = '') => h(`span.ficha${cls}`, { style: { '--cf': colorFicha(n) } }, h('i', {}, corto(n)));
 
+/** Un carpincho de costado con su manta y su número. Las patas (.pa, .pb) se mueven con CSS. */
+export const carpincho = (color, n) => `<svg class="carpi" viewBox="0 0 120 76" aria-hidden="true"><g fill="#6d4424"><path class="pa" d="M30 48h11v22H30z"/><path class="pb" d="M78 48h11v22H78z"/></g><g fill="#8a5a32"><path class="pb" d="M40 48h11v24H40z"/><path class="pa" d="M68 48h11v24H68z"/><path d="M12 40c0-18 16-26 38-26 14 0 24 2 32 6l4-8 7 1 1 7c12 1 20 6 21 14 1 9-6 13-17 13-3 9-12 13-30 13H40C22 60 12 54 12 40z"/></g><path d="M112 27c4 2 5 9 1 13-4 1-7-2-7-6s2-8 6-7z" fill="#5a3518"/><circle cx="96" cy="26" r="2.600" fill="#1c120a"/><path d="M38 14c10-1 22-1 32 1v31H38z" fill="${color}"/><path d="M38 14c10-1 22-1 32 1v5c-10-2-22-2-32-1zM38 42h32v4H38z" fill="#fff3d9"/><text x="54" y="38" text-anchor="middle" font-family="Limelight,serif" font-size="20" fill="#fff3d9">${n}</text></svg>`;
+
+/** Los dibujos de la rueda de la fortuna, sobre 64×64. */
+export const FIGURA = {
+  sol: `${Array.from({ length: 8 }, (_, i) => `<path d="M32 3l5 13H27z" fill="#fff3d9" transform="rotate(${i * 45} 32 32)"/>`).join('')}<circle cx="32" cy="32" r="14" fill="#fff3d9"/>`,
+  luna: '<path d="M42 8a25 25 0 1 0 14 34A21 21 0 0 1 42 8z" fill="#fff3d9"/>',
+  estrella: '<path d="M32 5l8 18 20 2-15 13 5 20-18-11-18 11 5-20L4 25l20-2z" fill="#fff3d9"/>',
+  pez: '<path d="M4 18l15 11C26 17 48 16 60 32 48 48 26 47 19 35L4 46c4-9 4-19 0-28z" fill="#fff3d9"/><circle cx="48" cy="29" r="3" fill="#1f5c4f"/>',
+  corona: '<path d="M6 16l14 13L32 9l12 20 14-13-6 36H12z" fill="#f2d27c"/>',
+};
+
 // íconos de los juegos, todos sobre 96×72
 const I = (x) => `<svg viewBox="0 0 96 72" aria-hidden="true">${x}</svg>`;
 const naipe = (x, y, giro, t, rojo) => `<g transform="translate(${x} ${y}) rotate(${giro})"><rect x="-14" y="-20" width="28" height="40" rx="4" fill="#fff8e8" stroke="#00000033"/><text y="8" text-anchor="middle" font-family="Limelight,serif" font-size="22" fill="${rojo ? '#c3202e' : '#1c2421'}">${t}</text></g>`;
@@ -46,4 +58,10 @@ export const ICONO = {
   poker: I([[-30, 26, 46, '10'], [-15, 37, 40, 'J'], [0, 48, 38, 'Q'], [15, 59, 40, 'K'], [30, 70, 46, 'A']].map(([g, x, y, t]) => `<g transform="translate(${x} ${y}) rotate(${g})"><rect x="-11" y="-24" width="22" height="36" rx="3" fill="#fff8e8" stroke="#00000044"/><text y="-7" text-anchor="middle" font-family="Limelight,serif" font-size="14" fill="#c3202e">${t}</text></g>`).join('')),
   dados: I('<g transform="translate(34 40) rotate(-14)"><rect x="-17" y="-17" width="34" height="34" rx="7" fill="#dc3341"/><circle cx="-8" cy="-8" r="3.500" fill="#fff"/><circle cx="8" cy="8" r="3.500" fill="#fff"/><circle cx="8" cy="-8" r="3.500" fill="#fff"/><circle cx="-8" cy="8" r="3.500" fill="#fff"/></g><g transform="translate(66 31) rotate(18)"><rect x="-15" y="-15" width="30" height="30" rx="6" fill="#dc3341"/><circle cx="-7" cy="-7" r="3" fill="#fff"/><circle r="3" fill="#fff"/><circle cx="7" cy="7" r="3" fill="#fff"/></g>'),
   bacara: I(naipe(30, 36, -4, '9', true) + naipe(66, 36, 4, '8', false) + '<circle cx="48" cy="36" r="9" fill="#e3b554"/><text x="48" y="41" text-anchor="middle" font-family="Limelight,serif" font-size="12" fill="#1c2421">9</text>'),
+  carpinchos: `<svg viewBox="-4 -10 128 96" aria-hidden="true"><path d="M-4 78h128" stroke="#fff3d9" stroke-width="3" stroke-dasharray="10 7" opacity=".7"/>${carpincho('#d9862b', 1).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>`,
+  lluvia: I(`${[0, 1, 2, 3, 4].flatMap((f) => Array.from({ length: f + 1 }, (_, i) => `<circle cx="${48 + (i - f / 2) * 16}" cy="${12 + f * 12}" r="3" fill="#f2d27c"/>`)).join('')}<circle cx="59" cy="29" r="7.500" fill="#c3202e" stroke="#fff6df" stroke-width="2.500" stroke-dasharray="4 3"/>`),
+  rueda: I(`<path d="M48 36L30 70h36z" fill="#6b431d"/><circle cx="48" cy="34" r="31" fill="#8d5423"/>${Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5, b = a + Math.PI / 5, p = (t) => `${(48 + 27 * Math.sin(t)).toFixed(1)} ${(34 - 27 * Math.cos(t)).toFixed(1)}`; return `<path d="M48 34L${p(a)}A27 27 0 0 1 ${p(b)}z" fill="${['#e9a63a', '#3f6fa8', '#e9a63a', '#c3202e', '#2f8f7a'][i % 5]}"/>`; }).join('')}<circle cx="48" cy="34" r="6" fill="#fff3d9"/><path d="M42 0h12l-6 12z" fill="#fff3d9"/>`),
+  globo: I('<path d="M48 54c-5 7 5 9 0 17" stroke="#fff3d9" stroke-width="2" fill="none"/><path d="M48 2c15 0 25 11 25 25S58 50 51 54h-6C38 50 23 41 23 27S33 2 48 2z" fill="#d8402f"/><path d="M34 14c-3 3-5 8-4 13" stroke="#ffb9a6" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M44 54h8l3 5H41z" fill="#a82a1d"/>'),
+  baldosas: I(`${[0, 1, 2].flatMap((y) => [0, 1, 2].map((x) => { const f = x === 2 && y === 1, b = (x + y) % 2 === 0 && !f && y > 0; return `<rect x="${15 + x * 23}" y="${3 + y * 23}" width="20" height="20" rx="4" fill="${f ? '#10181b' : b ? '#f2d27c' : '#c9d4d6'}"${f ? ' stroke="#d8402f" stroke-width="2"' : ''}/>`; })).join('')}`),
+  mayormenor: I(naipe(34, 38, -5, '7', false) + '<g transform="translate(68 36)"><path d="M0-26l13 17H5v7H-5v-7h-8z" fill="#8fd9a0"/><path d="M0 26L13 9H5V2H-5v7h-8z" fill="#ff9d8a"/></g>'),
 };
