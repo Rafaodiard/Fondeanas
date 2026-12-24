@@ -19,7 +19,7 @@ Archivo: `public/js/aspecto.js` (2026-11-26, cuerpo por piezas 2026-12-23). Hace
 - **Patrones** en el espacio de la malla: camuflaje, rayas, cuadros, manchas, escamas, vendas, circuito, pelaje, lunares, degradé y llamas.
 - **Efectos animados** (emisivos): holo, lava, galaxia, neón y pulso. El tiempo lo avanza `avanzarAspecto(dt)` desde [[main.js]].
 - **Acabados metálicos**: oro y cromo.
-- **Corte de cabeza**: con un traje de cabeza entera (`cab_*`) se descarta la piel por encima de `CORTE_CABEZA` (1,615, el cuello lo pone el accesorio) y todo lo de la cara; con sombrero, el pelo por encima de `ALTO_PELO`.
+- **Corte de cabeza**: con un traje de cabeza entera (`cab_*`) se descarta la piel por encima de `CORTE_CABEZA` (1,615, el cuello lo pone el accesorio) y todo lo de la cara; las cabezas salen de `cabezas.glb` ([[Pipeline de skins]]); con sombrero, el pelo por encima de `ALTO_PELO`.
 - El GLB del héroe viene cuantizado (posiciones de -1 a 1, la escala quedó en las inversas de los huesos): `deqDe(material)` saca esa matriz del esqueleto en reposo y el shader la usa para tener la posición en metros (`vSfPos`).
 
 ## Funciones
