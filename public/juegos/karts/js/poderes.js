@@ -69,11 +69,13 @@ export const tocaCharco = (c, k, id, ahora) => !(c.de === id && ahora - c.nace <
 // ---------- estado de cada kart en la red ----------
 // Un kart son 21 bytes, los mismos de ida y de vuelta. En la vuelta van todos juntos en un solo mensaje por sala.
 export const M = { SUELO: 1, DER_I: 2, DER_D: 4, NIVEL1: 8, NIVEL2: 16, TURBO: 32, TROMPO: 64, VUELA: 128, BURBUJA: 256, MURGA: 512, BONDI: 1024, LENTO: 2048, CAIDO: 4096, ESPUMA: 8192, LLEGO: 16384, INMUNE: 32768 };
+// los dos bits de derrape prendidos a la vez = va planeando con el barrilete
+export const planeaDe = (m) => (m & 6) === 6, derrapeDe = (m) => ((m & 6) === M.DER_I ? -1 : (m & 6) === M.DER_D ? 1 : 0);
 export const BYTES = 21;
 const i16 = (v) => Math.max(-32768, Math.min(32767, Math.round(v))), i8 = (v) => Math.max(-127, Math.min(127, Math.round(v)));
 const vuelta = (a) => { a %= Math.PI * 2; if (a > Math.PI) a -= Math.PI * 2; if (a < -Math.PI) a += Math.PI * 2; return a; };
 export function marcasDe(k) {
-  return (k.suelo ? M.SUELO : 0) | (k.derrape < 0 ? M.DER_I : k.derrape > 0 ? M.DER_D : 0) | ((k.nivel & 1) ? M.NIVEL1 : 0) | ((k.nivel & 2) ? M.NIVEL2 : 0) | (k.turbo > 0 ? M.TURBO : 0)
+  return (k.suelo ? M.SUELO : 0) | (k.planea ? M.DER_I | M.DER_D : k.derrape < 0 ? M.DER_I : k.derrape > 0 ? M.DER_D : 0) | ((k.nivel & 1) ? M.NIVEL1 : 0) | ((k.nivel & 2) ? M.NIVEL2 : 0) | (k.turbo > 0 ? M.TURBO : 0)
     | (k.golpe > 0 ? (k.tipoGolpe === 2 ? M.VUELA : M.TROMPO) : 0) | (k.burbuja > 0 ? M.BURBUJA : 0) | (k.murga > 0 ? M.MURGA : 0) | (k.bondi > 0 ? M.BONDI : 0) | (k.lento > 0 ? M.LENTO : 0) | (k.caido > 0 ? M.CAIDO : 0) | (k.espuma > 0 ? M.ESPUMA : 0) | (k.llego ? M.LLEGO : 0) | (k.inmune > 0 && k.golpe <= 0 ? M.INMUNE : 0);
 }
 /** Escribe un kart en un DataView. k = kart de fisica.js (o un estado leído). hora: ms del servidor. */

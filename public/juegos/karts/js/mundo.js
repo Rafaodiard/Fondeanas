@@ -74,7 +74,7 @@ export class Mundo {
       }
     }
     for (let j = 0; j <= N; j++) for (let k = 0; k <= N; k++) {
-      const q = j * M + k, x = k * CELDA - LADO / 2, z = j * CELDA - LADO / 2, nat = tema.alto(x, z);
+      const q = j * M + k, x = k * CELDA - LADO / 2, z = j * CELDA - LADO / 2, nat0 = tema.alto(x, z), nat = nat0 > 0 ? nat0 * (this.pista.def.escala ?? 1) : nat0;
       if (dist[q] > 1e8) { h[q] = nat; continue; }
       const t = Math.min(1, Math.max(0, (dist[q] - 1.2) / 24)), s = t * t * (3 - 2 * t);
       h[q] = dist[q] < CELDA * 1.05 ? yc[q] - 0.45 : lerp(yc[q] - 0.25, nat, s);
@@ -82,7 +82,7 @@ export class Mundo {
     // debajo de los puentes el suelo nunca puede asomar
     for (const c of this.pista.corredores) for (let i = 0; i < c.n; i++) if (c.f[i] & (F.PUENTE | F.HUECO)) {
       const R = c.w[i] + 4, i0 = Math.max(0, Math.floor((c.x[i] - R + LADO / 2) / CELDA)), j0 = Math.max(0, Math.floor((c.z[i] - R + LADO / 2) / CELDA)), n = Math.ceil(2 * R / CELDA) + 1;
-      for (let j = j0; j <= Math.min(N, j0 + n); j++) for (let k = i0; k <= Math.min(N, i0 + n); k++) { const q = j * M + k; if (dist[q] > CELDA * 1.05) h[q] = Math.min(h[q], c.y[i] - 1.3); }
+      for (let j = j0; j <= Math.min(N, j0 + n); j++) for (let k = i0; k <= Math.min(N, i0 + n); k++) { const q = j * M + k; if (dist[q] > CELDA * 1.05) h[q] = Math.min(h[q], c.y[i] - (c.f[i] & F.HUECO ? (this.pista.def.hondo ?? 7) + 3 : 1.3)); }
     }
   }
   altura(x, z) {

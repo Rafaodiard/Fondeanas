@@ -43,6 +43,17 @@ console.log('Manejo');
   ok(Math.min(...peor) > 10, `contra la pared se resbala, no queda clavado (${peor.map((v) => v.toFixed(0)).join(', ')} m/s)`);
 }
 
+console.log('Saltos con barrilete');
+for (const d of PISTAS) {
+  const p = pistaDe(d.id), r = p.rampas.find((q) => q.planeo), bien = [];
+  for (const [cil, v] of [['tranqui', 10], ['normal', 29], ['rapido', 40]]) for (const lado of [-5, 0, 5]) {
+    const k = nuevoKart(prestaciones(combinar('zorro', 'clasico'), cil)), m = nuevaMente('normal', 'pinguino'); ubicarKart(k, p, p.eje.punto(r.s - 14, lado)); k.bloqueado = false; k.v = v;
+    let vuela = false, cayo = false; for (let i = 0; i < 420; i++) { mover(k, manejar(k, m, p, 1 / 60), 1 / 60, p); vuela ||= k.planea; cayo ||= k.caido > 0; } bien.push(vuela && !cayo);
+  }
+  const k = nuevoKart(prestaciones(combinar('zorro', 'clasico'))); ubicarKart(k, p, p.eje.punto(r.s - 4)); k.bloqueado = false; k.sBien = r.s; k.corBien = 0; k.caido = 0.1; k.yFondo = k.y; const antes = k.avance; for (let i = 0; i < 60; i++) mover(k, { acel: 0, freno: 0, dir: 0, salto: false }, 1 / 60, p);
+  ok(bien.every(Boolean) && k.suelo && !k.caido && k.avance > antes + 25, `${d.id}: se cruza a cualquier velocidad y quien se cae vuelve del otro lado`);
+}
+
 console.log('Rivales');
 {
   const p = pistaDe('costanera'), hacer = (s, d) => { const k = nuevoKart(prestaciones(combinar('zorro', 'clasico'))); ubicarKart(k, p, p.eje.punto(s, d)); k.v = 28; return k; };

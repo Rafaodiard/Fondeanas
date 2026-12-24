@@ -26,14 +26,14 @@ export function prestaciones(c, cilindrada = 'normal') {
 
 export const nuevoKart = (st) => ({
   st, x: 0, y: 0, z: 0, ang: 0, v: 0, lat: 0, vy: 0, suelo: true, dir: 0,
-  derrape: 0, carga: 0, nivel: 0, brinco: false, aprieta: false, angVis: 0, pend: 0, rol: 0, aire: 0, truco: 0,
+  derrape: 0, carga: 0, nivel: 0, brinco: false, aprieta: false, angVis: 0, pend: 0, rol: 0, aire: 0, truco: 0, planea: false, planeo: 0,
   turbo: 0, fuerza: 0, golpe: 0, tipoGolpe: 0, inmune: 0, choque: 0, roza: 0, lento: 0, murga: 0, bondi: 0, rebufo: 0, alfajores: 0,
   cor: 0, corte: null, s: 0, d: 0, avance: 0, sEje: 0, contramano: 0, caido: 0, bloqueado: true, eventos: [],
 });
 
 /** Lo pone en un lugar de la pista mirando para adelante. */
 export function ubicarKart(k, pista, p) {
-  k.x = p.x; k.y = p.y; k.z = p.z; k.ang = p.ang; k.v = 0; k.lat = 0; k.vy = 0; k.suelo = true; k.derrape = 0; k.carga = 0; k.nivel = 0; k.golpe = 0; k.turbo = 0; k.dir = 0; k.caido = 0; k.aire = 0; k.angVis = 0;
+  k.x = p.x; k.y = p.y; k.z = p.z; k.ang = p.ang; k.v = 0; k.lat = 0; k.vy = 0; k.suelo = true; k.derrape = 0; k.carga = 0; k.nivel = 0; k.golpe = 0; k.turbo = 0; k.dir = 0; k.caido = 0; k.aire = 0; k.angVis = 0; k.planea = false; k.planeo = 0;
   k.cor = 0; k.corte = null;
   const o = pista.ubicar(k.x, k.z, k.y, k);
   k.s = o.s; k.d = o.d; k.sEje = pista.avance(o.c, o.s);
@@ -53,7 +53,7 @@ const hacia = (a, b, m) => (a < b ? Math.min(b, a + m) : Math.max(b, a - m));
 
 /**
  * Un paso de manejo. e = { acel 0..1, freno 0..1, dir -1..1, salto bool }. Los sucesos (para sonidos y efectos) van a
- * k.eventos: { t: 'salto' | 'aterriza' | 'nivel' | 'turbo' | 'choque' | 'truco' | 'cae' | 'vuelve' | 'pad', … }.
+ * k.eventos: { t: 'salto' | 'aterriza' | 'nivel' | 'turbo' | 'choque' | 'truco' | 'planea' | 'cae' | 'vuelve' | 'pad', … }.
  */
 export function mover(k, e, dt, pista) {
   const st = k.st, ev = k.eventos;
@@ -63,7 +63,7 @@ export function mover(k, e, dt, pista) {
   if (k.caido > 0) {
     k.caido -= dt; k.vy -= G * dt; k.y = Math.max(k.y + k.vy * dt, k.yFondo - 6);
     if (k.caido <= 0) {
-      const p = pista.corredores[k.corBien || 0].punto(k.sBien, 0);
+      const p = pista.corredores[k.corBien || 0].punto(pista.dondeVuelve(k.corBien || 0, k.sBien), 0);
       const av = k.avance, se = k.sEje; ubicarKart(k, pista, p); k.avance = av; k.sEje = se; k.cor = k.corBien || 0;
       k.y += 2.2; k.suelo = false; k.inmune = 2; k.caido = 0; ev.push({ t: 'vuelve' });
     }
@@ -101,7 +101,7 @@ export function mover(k, e, dt, pista) {
   const aprieta = !!e.salto && anda && !k.bondi, recien = aprieta && !k.aprieta;
   k.aprieta = aprieta;
   if (recien && k.suelo && k.v > 4) { k.vy = 5.2; k.suelo = false; k.brinco = true; k.aire = 0; ev.push({ t: 'salto' }); }
-  else if (recien && !k.suelo && !k.brinco && k.aire > 0.06 && !k.truco) { k.truco = 0.01; ev.push({ t: 'truco' }); }
+  else if (recien && !k.suelo && !k.brinco && k.aire > 0.06 && k.aire < (k.planea ? 0.5 : 9) && !k.truco) { k.truco = 0.01; ev.push({ t: 'truco' }); }
   if (k.derrape) {
     if (!aprieta || k.v < st.vmax * 0.34 || !anda) {
       if (k.nivel && anda) { darTurbo(k, TURBO_DERRAPE[k.nivel - 1], 1.25 + 0.05 * k.nivel); ev.push({ t: 'turbo', nivel: k.nivel }); }
@@ -120,7 +120,7 @@ export function mover(k, e, dt, pista) {
   let giro;
   if (k.derrape) giro = k.derrape * (0.62 + 0.52 * k.dir * k.derrape) * st.giro * 1.06;
   else giro = k.dir * st.giro * vr * 0.8 * (k.v < 0 ? -1 : 1);
-  if (!k.suelo) giro *= k.brinco ? 0.9 : 0.4;
+  if (!k.suelo) giro *= k.brinco ? 0.9 : k.planea ? 0.85 : 0.4;
   if (k.golpe > 0) giro = 0;
   k.ang -= giro * dt; // volante a la derecha = ang baja
   k.giro = giro;
@@ -135,7 +135,7 @@ export function mover(k, e, dt, pista) {
   o = pista.ubicar(k.x, k.z, k.y, k);
 
   // ---------- paredes ----------
-  if (o.lim > 0 && !o.abierto && k.y < o.y + 5) {
+  if (o.lim > 0 && !o.abierto && (k.planea || k.y < o.y + 5)) {
     const l = o.ladoLim, nx = o.tz * l, nz = -o.tx * l; // normal hacia adentro
     k.x += nx * o.lim; k.z += nz * o.lim;
     let vx = sn * k.v + cs * k.lat, vz = cs * k.v - sn * k.lat;
@@ -158,14 +158,17 @@ export function mover(k, e, dt, pista) {
   // ---------- altura ----------
   const h = pista.piso(o);
   if (k.suelo) {
+    if (o.planeo) k.planeo = o.planeo;
     const cae = k.y - h, sube = (h - k.y) / dt;
     // si el piso baja más rápido que la gravedad (cresta o fin de rampa) sigue volando con la velocidad que traía
-    if (cae > 0.05 + Math.max(0, -k.vyPiso || 0) * dt + 0.5 * G * dt * dt + 0.06) { k.suelo = false; k.brinco = false; k.vy = Math.min(13, Math.max(0, k.vyPiso || 0)); k.aire = 0; k.truco = 0; } else {
-      k.y = h; k.vyPiso = (k.vyPiso || 0) * 0.5 + Math.max(-20, Math.min(16, sube)) * 0.5; k.vy = 0;
+    if (cae > 0.05 + Math.max(0, -k.vyPiso || 0) * dt + 0.5 * G * dt * dt + 0.06) { k.suelo = false; k.brinco = false; k.vy = Math.min(13, Math.max(0, k.vyPiso || 0)); k.aire = 0; k.truco = 0;
+      if (k.planeo) { k.planea = true; k.vy = k.planeo; k.v = Math.max(k.v, st.vmax * 0.96); k.derrape = 0; k.nivel = 0; k.carga = 0; ev.push({ t: 'planea' }); }
+    } else {
+      k.planeo = o.planeo || 0; k.y = h; k.vyPiso = (k.vyPiso || 0) * 0.5 + Math.max(-20, Math.min(16, sube)) * 0.5; k.vy = 0;
     }
   }
   if (!k.suelo) {
-    k.aire += dt; k.vy -= G * dt; k.y += k.vy * dt;
+    k.aire += dt; k.vy = k.planea ? Math.max(-11, k.vy - G * (0.28 + 0.6 * freno) * dt) : k.vy - G * dt; k.y += k.vy * dt; // frenar en el planeo = bajar antes
     if (k.truco) k.truco += dt;
     if (k.y <= h && k.vy <= Math.max(0, k.vyPiso || 0) + 0.5) {
       const caida = -k.vy;
@@ -177,9 +180,9 @@ export function mover(k, e, dt, pista) {
         if (k.truco && k.golpe <= 0) { darTurbo(k, 1.0, 1.32); ev.push({ t: 'turbo', nivel: 1, truco: true }); }
         if (k.derrape === 0 && aprieta && Math.abs(k.dir) > 0.25 && k.v > st.vmax * 0.4) { k.derrape = Math.sign(k.dir); k.carga = 0; ev.push({ t: 'derrape' }); }
       }
-      k.vy = 0; k.brinco = false; k.truco = 0; k.aire = 0;
+      k.vy = 0; k.brinco = false; k.truco = 0; k.aire = 0; k.planea = false;
     } else if (k.y < o.y - (pista.def.hondo ?? 7)) {
-      k.caido = 1.25; k.yFondo = k.y; ev.push({ t: 'cae' }); k.v = 0; k.lat = 0; k.derrape = 0; k.nivel = 0; k.carga = 0; k.turbo = 0; k.golpe = 0; k.alfajores = Math.max(0, k.alfajores - 3);
+      k.caido = 1.25; k.yFondo = k.y; k.planea = false; ev.push({ t: 'cae' }); k.v = 0; k.lat = 0; k.derrape = 0; k.nivel = 0; k.carga = 0; k.turbo = 0; k.golpe = 0; k.alfajores = Math.max(0, k.alfajores - 3);
     }
   }
   if (k.suelo && !(o.f & 2) && Math.abs(o.d) < o.w) { k.sBien = o.s; k.corBien = o.c.id; }
@@ -196,7 +199,7 @@ export function mover(k, e, dt, pista) {
   const se = pista.avance(o.c, o.s);
   let da = se - k.sEje;
   if (da > pista.largo / 2) da -= pista.largo; else if (da < -pista.largo / 2) da += pista.largo;
-  if (Math.abs(da) < 60) k.avance += da;
+  if (Math.abs(da) < 95) k.avance += da;
   k.sEje = se;
   const alReves = Math.cos(angDif(k.ang, Math.atan2(o.tx, o.tz))) < -0.3 && k.v > 3;
   k.contramano = alReves ? k.contramano + dt : 0;
