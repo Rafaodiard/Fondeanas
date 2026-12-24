@@ -1,6 +1,6 @@
 # particulas.js
 
-Volver a [[Inicio]] · lo usan [[efectos.js]], [[estallidos.js]] y [[Kartazo]] · pedido en [[Memoria/Efectos visuales y tormenta|Efectos visuales y tormenta]]
+Volver a [[Inicio]] · lo usan [[efectos.js]], [[estallidos.js]], [[Kartazo]] y [[Gran Tropezón]] · pedido en [[Memoria/Efectos visuales y tormenta|Efectos visuales y tormenta]]
 
 Archivo: `public/js/particulas.js` (solo cliente, 2026-12-23). Motor de partículas sin nada propio de Fortnine, para que lo usen los tres juegos.
 

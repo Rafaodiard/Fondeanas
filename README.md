@@ -46,6 +46,7 @@ El segundo juego de la portada, en `/juegos/obstaculos/`. Hasta 24 corredores la
 - **Controles:** WASD o flechas para correr, Espacio salta, Shift, F o clic se zambulle, E o clic derecho agarra a otro, 1 a 8 gestos, Enter chat. También anda con joystick y en el celular, parado o acostado.
 - **Movimiento:** si un salto queda corto, el corredor se agarra del borde y trepa; zambullirse cuesta abajo o en hielo lo hace resbalar de panza (llega a 12 m/s, corriendo son 7,6) y saltando se sale; dos que se chocan se pasan la velocidad, y una zambullida empuja al otro.
 - **Bots:** Fácil, Normal o Difícil cambia cuánto piensan cada paso y cuánto corren: los menos hábiles van hasta un 16 % más lento.
+- **Efectos** (`public/juegos/obstaculos/js/efectos.js`, con el motor de partículas que comparten los tres juegos): polvo al correr, saltar y resbalar, golpes con destello y estrellas, estrellitas sobre el que quedó mareado, ondas en las camas elásticas, puertas que se hacen astillas, salpicaduras en el agua y el caramelo, y papelitos y fuegos artificiales en la meta y el podio. En calidad baja salen menos partículas.
 - **Calidad:** se elige sola según la compu (Mínima, Muy baja, Baja, Media o Alta) y baja o sube según los cuadros por segundo. Se puede fijar en Opciones.
 - **Cómo funciona:** los obstáculos no viajan por la red: se calculan con la hora de la ronda, así que todos los ven en el mismo lugar. Cada persona mueve a su corredor y el servidor decide quién llegó, quién cayó y quién pasa. Cada persona baja 1,3 KB/s con 8 corredores (medido) y unos 4 con 24 (calculado).
 - **Código:** `public/juegos/obstaculos/js/` (`fisica.js`, `recorridos.js` y `reglas.js` también los usa el servidor), `servidor/juegos/obstaculos.js` y `obstaculosBots.js`. Los modelos (`tropezon.glb`) salen de `tools/blender/tropezon.py`.
@@ -57,6 +58,7 @@ node tools/obstaculos/rondas.mjs      # Memotest, Paredón, La Cola del Zorro y 
 node tools/obstaculos/servidor.mjs    # una partida entera contra el servidor de verdad (~1 min)
 node tools/obstaculos/navegador.mjs   # dos personas en el navegador, de la sala al podio (~1 min; CAPTURAS=carpeta)
 node tools/obstaculos/captura.mjs     # rehace la imagen de la portada
+node tools/obstaculos/efectos.mjs /tmp/efectos  # una tira de fotos de cada efecto (salto, golpe, caída, meta, fuegos artificiales)
 ```
 
 Para probar: `SF_TROPEZON=molinos,merienda` fija los recorridos, `SF_TROPEZON_RAPIDO=0.1` acorta las esperas y `SF_TROPEZON_AGUANTE=20` pone un tope de segundos a las rondas de aguantar.

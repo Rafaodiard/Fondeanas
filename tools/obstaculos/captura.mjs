@@ -32,7 +32,7 @@ await p.evaluate(async () => {
   const c = T.camara; c.clearViewOffset(); c.fov = 43.5; c.position.set(-1.2, 1.55, 3.4); c.lookAt(0.1, 1.95, -8); c.updateProjectionMatrix(); c.updateMatrixWorld();
   for (let k = 0; k < 20; k++) {
     T.W.actualizar(4.7, 0.03, c, { x: 0, y: 0, z: -6 });
-    if (k === 11) for (const x of [-6, 6]) T.W.papelitos(x, 3, -9, 50);
+    if (k === 11) for (const x of [-6, 6]) T.W.fx.papelitos(x, 3, -9, 50);
     for (const v of l) if (v.modo === F.GOLPEADO) v.tumbo = 0.6;
     dibujarCorredores(l, 0.03, c, T.renderer, T.calidad);
   }
