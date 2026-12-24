@@ -38,7 +38,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[iconos.js]] | `public/js/iconos.js` | Fotos de las armas y objetos para la barra de items, sacadas de sus modelos 3D |
 | [[rig.js]] | `public/js/rig.js` | Esqueleto y animaciones del personaje por capas, paracaídas colgado de los hombros |
 | [[eliminacion.js]] | `public/js/eliminacion.js` | El eliminado cae, llega el dron y se lo lleva deshecho en puntitos |
-| [[colgantes.js]] | `public/js/colgantes.js` | Capas, colas, alas y antenas que se mueven solas |
+| [[colgantes.js]] | `public/js/colgantes.js` | Capas, colas y alas que se mueven solas |
 | [[cuerpoVivo.js]] | `public/js/cuerpoVivo.js` | Capas por código sobre los clips: dirección de las piernas, ladeo, caída, golpes |
 | [[interpolar.js]] | `public/js/interpolar.js` | Movimiento parejo de los demás jugadores con cualquier conexión |
 | [[movimiento.js]] | `public/js/movimiento.js` | Moverse a pie: sprint con energía, agacharse, saltar, trepar, daño por caída |
@@ -125,7 +125,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 
 - [[Modelos GLB]]: los archivos de `public/models` y quién los usa.
 - [[Pipeline del héroe]]: scripts de Blender del personaje (malla, ropa, rig, clips, export).
-- [[Pipeline de skins]]: accesorios de las skins (`skins.glb`) y cómo se ven en el juego.
+- [[Pipeline de skins]]: accesorios de las skins (`accesorios.glb` y `skins.glb`) y cómo se ven en el juego.
 - [[Pipeline del loot]]: scripts de Blender del cofre y los objetos del piso.
 - [[Pipeline de armas]]: scripts de Blender de las armas (modelado, horneado, recargas, export).
 - [[Pipeline del bus]]: script de Blender del bus volador (modelado, fotos y export).

@@ -1,4 +1,5 @@
-# Accesorios del personaje: sombreros, cascos y lentes, equipo de cada traje y mochilas rígidas (public/models/accesorios.glb).
+# Accesorios del personaje: sombreros, cascos, lentes, cuello y hombreras de piel (public/models/accesorios.glb). El equipo de cada
+# traje está en accesorios_equipo.py y las mochilas rígidas en accesorios_mochilas.py.
 # Cada función con @acc('id') arma el nodo acc_<id>; el prefijo del id dice de qué hueso cuelga (huesoDe en public/js/aspecto.js):
 # sin prefijo = cabeza, pecho_ = Spine2, cad_ = Hips, hombro_ / hombreras_ = UpperArm, antebrazo_, muslo_, pierna_... + _L / _R.
 # Se cargan después de accesorios_base.py. Las medidas salen de los trajes vestidos (Cuerpo), así todo apoya donde tiene que apoyar.

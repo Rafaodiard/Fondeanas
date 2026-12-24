@@ -24,7 +24,7 @@ Archivo: `public/js/aspecto.js` (2026-11-26, cuerpo por piezas 2026-12-23). Hace
 
 ## Funciones
 
-- `vestir(personaje, sk, color)`: arma el cuerpo, pone los materiales del traje (cacheados por traje) y las prendas, cuelga los accesorios del hueso que les toca (cabeza, columna, cadera o brazos, con la inversa de la pose de reposo), cuelga la mochila y pinta el paracaídas. La llama `createCharacter` de [[models.js]].
+- `vestir(personaje, sk, color)`: arma el cuerpo, pone los materiales del traje (cacheados por traje) y las prendas, cuelga los accesorios del hueso que les toca según el prefijo del nodo (tabla `HUESOS`: cabeza, columna, cadera, brazos, piernas; con la inversa de la pose de reposo; primero busca en `accesorios.glb` y si no en `skins.glb`), saltea los `espalda_` y `lumbar_` del traje si hay mochila puesta, cuelga la mochila y pinta el paracaídas. La llama `createCharacter` de [[models.js]].
 - `modeloPico(id)`, `envolver(arma, id)`, `modeloMochila(id)`: para la mano y para las fotos de [[vitrina.js]].
 - `avanzarAspecto(dt)`, `TIEMPO`.
 
@@ -36,4 +36,4 @@ Se revisa con [[skins.html]], `node tools/skins/pruebas.mjs` y las fotos de `nod
 
 ## Lo que se mueve solo (2026-12-23)
 
-`colgar` ablanda las capas, colas, alas y antenas con `ablandar` de [[colgantes.js]] y las anota en `userData.blandos`; [[rig.js]] las mueve.
+`colgar` ablanda las capas, colas y alas con `ablandar` de [[colgantes.js]] y las anota en `userData.blandos`; [[rig.js]] las mueve.
