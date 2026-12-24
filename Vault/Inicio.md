@@ -55,7 +55,10 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[configuracion.js]] | `public/js/configuracion.js` | Panel de configuración: Juego, Video, Sonido y Controles |
 | [[autos.js]] | `public/js/autos.js` | Autos: medidas, asientos, física de manejo, choques y estado de red (compartido) |
 | [[mapaHud.js]] | `public/js/mapaHud.js` | Minimapa que sigue al jugador, mapa grande (M), brújula y marcas en el mapa y en el mundo |
-| [[efectos.js]] | `public/js/efectos.js` | Efectos visuales: partículas, estelas de balas, fogonazos, explosiones, indicadores en pantalla y cómo se ve y se siente la tormenta |
+| [[efectos.js]] | `public/js/efectos.js` | Junta los efectos visuales: estelas de balas, indicadores en pantalla y cómo se ve y se siente la tormenta |
+| [[particulas.js]] | `public/js/particulas.js` | Motor de partículas que se calculan en la placa de video |
+| [[estallidos.js]] | `public/js/estallidos.js` | Catálogo de efectos sueltos de Fortnine: tiros, impactos, explosiones, loot, autos |
+| [[escombros.js]] | `public/js/escombros.js` | Pedazos 3D y vainas que rebotan |
 | [[cajasDibujo.js]] | `public/js/cajasDibujo.js` | Dibujo SVG de cada caja |
 | [[pausa.js]] | `public/js/pausa.js` | "Hacé clic para jugar" y la pausa de la partida |
 | [[hud.js]] | `public/js/hud.js` | HUD de la partida: vida, inventario, munición, golpes, avisos, eliminado y pantalla final |
@@ -116,6 +119,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 - [[visor.html]]: visor del personaje para revisar animaciones.
 - [[mapa.html]]: visor del mapa para recorrer la isla.
 - [[loot.html]]: vitrina del loot (cofres, armas por rareza y objetos).
+- [[efectos.html]]: vitrina de los efectos visuales.
 - [[skins.html]]: vitrina de todas las skins como se ven en el juego.
 
 ## Sistemas del juego

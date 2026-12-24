@@ -148,7 +148,7 @@ function deMensaje(m) {
   return null;
 }
 
-export function crearGolpes({ scene, camera, me, getWorld, ui, sfx, cons, rayo, mirar, addDmgNum, sparks }) {
+export function crearGolpes({ scene, camera, me, getWorld, ui, sfx, cons, rayo, mirar, addDmgNum, critico }) {
   // ---------- Grietas ----------
   const capas = new Map(); // 'pz12' / 'sKEY' -> { mats: [...], meshes: [...], dano, flash, base (malla de la construcción) }
   const clave = (o) => (o.tipo === 'pz' ? `pz${o.id}` : `s${o.id}`);
@@ -365,8 +365,7 @@ export function crearGolpes({ scene, camera, me, getWorld, ui, sfx, cons, rayo, 
     aro.renderOrder = 6;
     scene.add(aro);
     aros.push({ aro, vida: 0.32 });
-    sparks(at, '#7fe3ff', 12);
-    sparks(at, '#ffffff', 5);
+    critico(at, n);
   }
 
   // ---------- Golpe de pico propio (predicción: el servidor confirma con pzHp/structHp/debil) ----------
