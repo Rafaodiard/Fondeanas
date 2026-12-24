@@ -19,7 +19,7 @@ Solo en el navegador:
 - `main.js`: menú, sala, carrera, resultados y opciones. `carrera.js`: la carrera (kart propio, los demás extrapolados, cámara, poderes). La cámara llega tarde al giro en el derrape, se corre hacia adentro de la curva (`lado`), da un empujón al arrancar cada turbo (`empuje`) y tiene un resorte para las caídas (`hunde`); la carrocería usa resortes (`ladeo`, `cabeceo`). `garaje.js`: la escena del menú, la sala y el podio. `hud.js`, `entrada.js` (teclado, joystick y táctil), `fotos.js` (retratos sacados de los modelos).
 - `mundo.js`, `temas.js`, `texturas.js`, `luz.js`: dibujo de la pista, el terreno, el cielo y el decorado. La sombra se calcula una sola vez.
 - `kart3d.js` y `modelos.js`: cada kart con su piloto es una sola malla con 10 huesos y tres versiones según la distancia (`aliviar` junta vértices por celda).
-- `efectos.js` (humo, chispas, huellas, sombras, tiros), `sonido.js` (motores, efectos y música por código), `calidad.js` (niveles y resolución que se ajusta sola).
+- `efectos.js` (chispas y humo del derrape con el color de cada nivel, arranque y cintas de luz del turbo, rayitas de aire, cajas que se rompen, golpes de cada poder, fuegos artificiales en la meta, huellas, sombras y tiros; desde el 2026-12-24 usa el motor de [[particulas.js]] y los estilos de [[estallidos.js]]), `sonido.js` (motores, efectos y música por código), `calidad.js` (niveles y resolución que se ajusta sola).
 
 En `servidor/juegos/karts.js`: fases, poderes, rivales, orden de llegada, copa y pavos. `kartsBots.js` tiene los nombres de los rivales.
 
@@ -39,6 +39,6 @@ En `servidor/juegos/karts.js`: fases, poderes, rivales, orden de llegada, copa y
 
 ## Pruebas
 
-`tools/karts/`: `vueltas.mjs`, `pruebas.mjs` y `juego.mjs`. La página deja `window.KZ` para las pruebas; `SF_PRUEBAS=1` acorta las esperas del servidor. En la largada con 12 karts, `juego.mjs` controla las llamadas de dibujo y los triángulos de cada calidad (2026-12-23: 94 llamadas y unos 400 mil triángulos en Mínima, 710 mil en Alta).
+`tools/karts/`: `vueltas.mjs`, `pruebas.mjs` y `juego.mjs`. `efectos.mjs carpeta [escena…]` saca una tira de fotos de cada efecto. La página deja `window.KZ` para las pruebas; `SF_PRUEBAS=1` acorta las esperas del servidor. En la largada con 12 karts, `juego.mjs` controla las llamadas de dibujo y los triángulos de cada calidad (2026-12-23: 94 llamadas y unos 400 mil triángulos en Mínima, 710 mil en Alta).
 
 Ningún sonido fue escuchado por una persona al 2026-12-23: están afinados por números.
