@@ -18,7 +18,7 @@ const GIRO_VOLANTE = 2.1;      // vueltas del volante (rad) con la dirección a 
 const MANO_I = new THREE.Vector3(-0.172, 0.07, 0.035), MANO_D = new THREE.Vector3(0.172, 0.07, 0.035);
 // Caños de escape (para la llama del turbo), en coordenadas del auto.
 const NO_SUBE = { lleno: 'El auto está lleno', lejos: 'Acercate más al auto', roto: 'Ese auto está destruido', estado: 'Para subir tenés que estar parado en el piso' };
-const ESCAPES = [[-0.55, 0.34, 2.26], [-0.42, 0.34, 2.26]];
+export const ESCAPES = [[-0.55, 0.34, 2.26], [-0.42, 0.34, 2.26]];
 
 // vida(o): vida que se conoce de una cosa del mapa ({ pz } | { key } | { res, idx }), para predecir si el auto la rompe.
 export function crearManejo({ scene, camera, me, getWorld, getMyId, sendMsg, ui, sfx, others, explosion, alSubir, alBajar, feed = () => {}, vida = null }) {

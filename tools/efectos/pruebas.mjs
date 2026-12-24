@@ -80,7 +80,7 @@ async function capturas() {
           const fin = base.clone().addScaledVector(der, -3 + Math.random() * 6).add(new V(0, 1 + Math.random() * 1.5, 0));
           fx.fogonazo(boca, fin.clone().sub(boca).normalize(), 'rifle');
           fx.estela(boca, fin, 'rifle');
-          fx.impacto(fin, cam.clone().negate(), '#b8b0a2');
+          fx.impacto(fin, cam.clone().negate(), '#b8b0a2', ['piedra', 'madera', 'metal'][i]);
         }
       }, 120);
       fx.explosion(base.clone().addScaledVector(der, 6).add(new V(0, 1, 6)), '#ff9a3c', 1);
@@ -231,9 +231,9 @@ try {
     avanzar(1);
     return { lleno, despues, ms, estelas, estelasDespues: fx.estelas, max: fx.MAX, sac: fx.sacudida };
   });
-  ok(part.lleno.suma === part.max.suma && part.lleno.normal === part.max.normal, `con 400 explosiones juntas las partículas llegan al tope y no pasan (${part.lleno.suma}/${part.max.suma}, ${part.lleno.normal}/${part.max.normal})`);
+  ok(part.lleno.particulas === part.max.particulas && part.lleno.marcas === part.max.marcas && part.lleno.trozos <= part.max.trozos, `con 400 explosiones juntas las partículas llegan al tope y no pasan (${part.lleno.particulas}/${part.max.particulas}, marcas ${part.lleno.marcas}/${part.max.marcas}, pedazos ${part.lleno.trozos}/${part.max.trozos})`);
   ok(part.ms < 4, `actualizar todo al tope tarda poco (${part.ms.toFixed(2)} ms por cuadro, en un navegador sin placa de video)`);
-  ok(part.despues.suma === 0 && part.despues.normal === 0, `las partículas se apagan solas (${part.despues.suma + part.despues.normal} vivas a los 5 s)`);
+  ok(part.despues.particulas === 0 && part.despues.trozos === 0, `las partículas y los pedazos se apagan solos (${part.despues.particulas + part.despues.trozos} vivos a los 5 s)`);
   ok(part.estelas === part.max.estelas && part.estelasDespues === 0, `estelas con tope (${part.estelas}) que terminan solas`);
 
   // daño direccional: el que pega desde la derecha marca a la derecha
@@ -274,7 +274,7 @@ try {
     fx.reiniciar(); fx.explosion(p); const pocos = fx.cuenta();
     fijarOpcion('efectos', 'altos');
     fx.reiniciar();
-    return { altos: altos.suma + altos.normal, pocos: pocos.suma + pocos.normal };
+    return { altos: altos.particulas, pocos: pocos.particulas };
   });
   ok(bajos.pocos < bajos.altos * 0.6, `con "Bajos" salen menos partículas (${bajos.pocos} contra ${bajos.altos})`);
 
