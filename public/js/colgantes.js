@@ -1,4 +1,4 @@
-// Lo que cuelga del personaje y se mueve solo: capas, colas, alas y antenas (accesorios de skins.glb).
+// Lo que cuelga del personaje y se mueve solo: capas, colas y alas (accesorios de skins.glb).
 // El modelo viene rígido: acá se le arma una cadenita de huesos propia (3 a 5) y cada cuadro se la simula con inercia,
 // peso, viento de la carrera y choques contra la cola y las piernas. aspecto.js lo ablanda al vestir y rig.js lo mueve.
 import * as THREE from 'three';
@@ -16,7 +16,6 @@ const COLGANTES = {
   acc_cola_gato: { ...COLA, peso: 0.05, menea: [0.8, 0.4], cadenas: [[[0, 0.98, -0.16], [0, 0.89, -0.3], [0.02, 1.03, -0.43], [0.03, 1.15, -0.49], [0.05, 1.31, -0.5]]] },
   acc_cola_dragon: { ...COLA, duro: 1.8, menea: [0.5, 0.3], radio: 0.06, cadenas: [[[0, 1, -0.17], [0, 0.85, -0.33], [0.03, 0.66, -0.44], [0.08, 0.4, -0.5], [0.14, 0.1, -0.54]]] },
   acc_cola_diablo: { ...COLA, peso: 0.05, menea: [0.9, 0.45], cadenas: [[[0, 0.97, -0.16], [0, 0.86, -0.3], [0.03, 0.9, -0.42], [0.1, 1.1, -0.48]]] },
-  acc_antenas: { duro: 3, sigue: 0.75, freno: 0.05, peso: 0, tope: 0.5, radio: 0, cadenas: [[[-0.05, 1.98, 0.08], [-0.1, 2.09, 0.1]], [[0.05, 1.98, 0.08], [0.1, 2.09, 0.1]]] },
   acc_mochila_alas_dragon: { duro: 3, sigue: 0.75, freno: 0.12, peso: 0.05, tope: 0.35, radio: 0, menea: [0.25, 0.35], aletea: 0.35, abanico: true,
     cadenas: [[[-0.1, 1.5, -0.27], [-0.3, 1.55, -0.32], [-0.6, 1.6, -0.4]], [[0.1, 1.5, -0.27], [0.3, 1.55, -0.32], [0.6, 1.6, -0.4]]] },
 };

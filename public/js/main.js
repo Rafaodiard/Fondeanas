@@ -99,7 +99,7 @@ await loadAssets((k) => {
 // niveles de detalle según la distancia (detalle.js): se calculan de a poco mientras se está en el menú
 {
   const t0 = performance.now();
-  window.__detalleListo = precalcularDeAPoco([...['cofre', 'armas', 'objetos', 'personaje', 'cuerpos', 'ropa', 'skins', 'cabezas'].map((n) => ASSETS[n]), ...modelosJuntos()])
+  window.__detalleListo = precalcularDeAPoco([...['cofre', 'armas', 'objetos', 'personaje', 'cuerpos', 'ropa', 'skins', 'cabezas', 'accesorios'].map((n) => ASSETS[n]), ...modelosJuntos()])
     .then(() => { window.__detalleMs = performance.now() - t0; });
 }
 MODEL.clone = cloneAsset; MODEL.cofre = createChest; MODEL.abrirCofre = abrirCofre; MODEL.cofrePirata = cofrePirata;

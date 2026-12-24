@@ -25,7 +25,8 @@ Carpeta `public/models/`. Los carga [[assets.js]]; si alguno falla, [[models.js]
 | `suministro.glb` | Caja de suministros (`suministro_caja`, `suministro_tapa` con pivote en la bisagra) y su globo (`globo`) | [[suministros.js]] | `BrilloCofre` |
 | `casa.glb` | Casa (vieja) | nadie: ya no se carga, las casas del mapa salen de [[planos.js]] | |
 | `cofre.glb` | Cofre: `cofre_cuerpo` y `cofre_tapa` (pivote en la bisagra, abre girando sobre X) | [[loot.js]] | `BrilloCofre` (se clona para apagarlo por cofre) |
-| `skins.glb` | Accesorios de las skins: `acc_*` (sombreros y cascos, colas, hombreras, mochilas) y `pico_*` | [[aspecto.js]] | todos (cada skin pinta `A`, `B`, `C`, `D`, `Ojo`, `Luz`, `Metal`, `Vidrio`) |
+| `accesorios.glb` | Sombreros, cascos, lentes, equipo de cada traje y mochilas rígidas (`acc_*`), con color por vértice | [[aspecto.js]] | todos (cada skin pinta las ranuras) |
+| `skins.glb` | Accesorios de las skins: `acc_*` (colas, capa y alas de dragón) y `pico_*` | [[aspecto.js]] | todos (cada skin pinta `A`, `B`, `C`, `D`, `Ojo`, `Luz`, `Metal`, `Vidrio`) |
 | `cabezas.glb` | Las 18 cabezas enteras de las skins: `acc_cab_<nombre>`, con color por vértice (`COLOR_0`) y sin texturas (2026-12-24) | [[aspecto.js]] | todos, igual que `skins.glb`, más `Pinta` |
 
 Los árboles y las rocas ya no son GLB: los arma [[vegetacion.js]] (2026-12-23).
@@ -42,6 +43,7 @@ Los árboles y las rocas ya no son GLB: los arma [[vegetacion.js]] (2026-12-23).
 - `animaciones_caida.glb`: `heroe_caida.py` (`exportar_caida`) → [[Pipeline del héroe]].
 - `animaciones_movimiento.glb` y `animaciones_acciones.glb`: `heroe_movimiento.py` y `heroe_acciones.py` → [[Pipeline del héroe]].
 - `animaciones_bailes.glb`: `heroe_bailes.py` (`exportar_bailes`) → [[Pipeline del héroe]].
+- `accesorios.glb`: `accesorios_base.py` + `accesorios.py`, `accesorios_equipo.py`, `accesorios_mochilas.py` (`accesorios_export.py`) → [[Pipeline de skins]].
 - `skins.glb`: `skins_base.py` + `skins.py` (`skins_export.py`) → [[Pipeline de skins]].
 - `cabezas.glb`: `cabezas_base.py` + `cabezas.py` (`cabezas_export.py`) → [[Pipeline de skins]].
 - `paracaidas.glb`: `paracaidas.py` (`hacer_paracaidas`, `exportar_paracaidas`) → [[Pipeline del héroe]].

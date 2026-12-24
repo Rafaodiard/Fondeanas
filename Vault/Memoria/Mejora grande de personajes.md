@@ -36,4 +36,4 @@ El pedido se repartió en cuatro threads: personajes y animaciones (esta nota), 
 **2026-12-23 · Claude (segunda pasada)**
 
 - Orden elegido, de lo que más se ve jugando a lo que menos: 1) moverse en ocho direcciones y transiciones, 2) caras, peinados y parpadeo, 3) cabezas de animales y robots, 4) sombreros y equipo de los trajes, 5) menos llamadas de dibujo por personaje, 6) telas y trajes que reaccionan.
-- Hechos 1 y 2 ([[rig.js]], [[cuerpoVivo.js]], [[Pipeline del héroe]]).
+- Hechos 1 y 2 ([[rig.js]], [[cuerpoVivo.js]], [[Pipeline del héroe]]) y, el 24/12, 3, 4 y 5 ([[Pipeline de skins]], [[fundirAcc.js]]).

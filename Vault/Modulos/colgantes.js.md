@@ -2,7 +2,7 @@
 
 Volver a [[Inicio]] · [[Arquitectura]]
 
-Archivo: `public/js/colgantes.js` (2026-12-23). Capas, colas, alas de dragón y antenas: se mueven con la carrera, el viento, los giros y el peso. Es solo para mirar, no cambia la hitbox.
+Archivo: `public/js/colgantes.js` (2026-12-23). Capas, colas y alas de dragón: se mueven con la carrera, el viento, los giros y el peso. Es solo para mirar, no cambia la hitbox.
 
 - La tabla `COLGANTES` dice qué accesorios de `skins.glb` son blandos: por dónde pasa la cadena (`cadenas`, en metros y en la pose de reposo) y cómo se comporta (`duro`, `sigue`, `freno`, `peso`, `tope`, `menea`, `aletea`, `choca`; explicados en el archivo).
 - `ablandar(obj, nombre)` cambia las mallas rígidas por `SkinnedMesh` con 2 a 4 huesos propios de cada personaje. Los pesos salen solos, del tramo de cadena más cercano a cada vértice, y la geometría es compartida.
