@@ -192,9 +192,9 @@ export class Carrera {
   }
   puesto() { const i = this.orden.findIndex((r) => r === this.mio); return i < 0 ? 1 : i + 1; }
   ordenar() {
-    const antes = this.mio && this.orden.length ? this.puesto() : 0;
+    const antes = this.mio && this.orden.length ? this.puesto() : 0, delante = antes ? new Set(this.orden.slice(0, antes)) : null;
     this.orden = this.karts.slice().sort((a, b) => (this.llegaron.get(a.id)?.lugar || 99) - (this.llegaron.get(b.id)?.lugar || 99) || b.avance - a.avance);
-    if (antes && !this.llegue && this.ahora > this.larga + 2500) { const n = this.puesto(); if (n < antes) sfx.pasa(true); else if (n > antes) sfx.pasa(false); }
+    if (antes && !this.llegue && this.ahora > this.larga + 2500) { const n = this.puesto(); if (n < antes) sfx.pasa(true); else if (n > antes) { sfx.pasa(false); for (const r of this.orden.slice(0, n - 1)) if (!delante.has(r) && r.lejos < 25) r.saluda = 1.3; } } // el que te pasa te saluda
   }
 
   // ---------- cuadro ----------
@@ -244,7 +244,7 @@ export class Carrera {
       K.cuerpo.rotation.set(r.cab - (m & M.TURBO ? 0.05 : 0) + r.cabeceo + Math.sin(tb) * bache * 0.5 + (r.volteo || 0), r.giroVis, r.lad + r.ladeo + Math.sin(tb * 0.73 + 1) * bache * 0.6, 'YXZ'); const an = 1 + r.aplasta * 0.4 - r.estira * 0.4; K.cuerpo.scale.set(an, ap, an); K.cuerpo.position.y = Math.abs(Math.sin(tb * 0.6)) * bache * 0.8;
       const achica = m & M.CAIDO ? 0.85 : 1; K.raiz.scale.setScalar(achica);
       const dl = this.calidad.detalle; if (lejos < dl) cerca++; K.detalle(propio || (lejos < dl && cerca <= this.calidad.enteros) ? 0 : lejos < dl * 2.6 + 8 ? 1 : 2);
-      if (propio || lejos < 90) K.posar(dt, { v: r.v, dir: r.dir || 0, aire: !suelo, golpe: golpe ? 1 : 0, turbo: !!(m & M.TURBO), festejo: !!(m & M.LLEGO) && (this.llegaron.get(r.id)?.lugar || 9) <= 3 || r.salto > 0, mira: propio && this.e2?.mira ? 1.2 : 0 });
+      if (propio || lejos < 90) K.posar(dt, { v: r.v, dir: r.dir || 0, aire: !suelo, golpe: golpe ? 1 : 0, turbo: !!(m & M.TURBO), festejo: !!(m & M.LLEGO) && (this.llegaron.get(r.id)?.lugar || 9) <= 3 || r.salto > 0 || (r.saluda = Math.max(0, (r.saluda || 0) - dt)) > 0, mira: propio && this.e2?.mira ? 1.2 : 0 });
       // el bondi tapa al kart
       if (bondi && !r.bondi) { r.bondi = new THREE.Mesh(this.fx.modelos.bondi, this.modBondi); r.bondi.scale.setScalar(0.1); K.raiz.add(r.bondi); this.fx.papelitos(r.x, r.y + 1, r.z, 20); } else if (!bondi && r.bondi) { r.bondi.removeFromParent(); r.bondi = null; this.fx.papelitos(r.x, r.y + 1, r.z, 20); }
       if (r.bondi) { r.bondi.scale.setScalar(Math.min(0.82, r.bondi.scale.x + dt * 4)); r.bondi.rotation.set(r.cab, 0, r.lad + Math.sin(this.t * 14) * 0.012); }
