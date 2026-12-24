@@ -33,7 +33,7 @@ La página principal (`/`) es una lista de juegos: arriba el juego destacado gra
 4. Si es online con salas por código: su servidor va en `servidor/juegos/<id>.js` y se anota en `servidor/juegos/indice.js`. `servidor/juegos/salas.js` ya trae crear, unirse, partida rápida, anfitrión, chat, bots y volver después de un corte, y `public/juegos/comun/red.js` es la conexión del navegador (a `/ws/<id>`). Pruebas: `node tools/juegos/pruebas.mjs`.
 5. Para que use la cuenta: `montarCuenta(elemento)` de `public/cuenta/panel.js` pone el botón con usuario, pavos y amigos; y en el servidor, `premiar(sala, j, { partida, puesto, detras })` de `crearSalas` da los pavos al terminar.
 
-El nombre del sitio ("Pochoclo Arcade") y el lema se cambian en `SITIO`, en el mismo archivo; en el logo la última palabra del nombre va en dorado. La portada de Fortnine se saca del juego con `node tools/portada/captura.mjs`.
+El nombre del sitio ("Pochoclo Arcade") y el lema se cambian en `SITIO`, en el mismo archivo; en el logo la última palabra del nombre va en dorado. La portada de Fortnine (la tormenta en remolino, la isla, el bus y tres personajes) se arma con los modelos del juego: `node tools/portada/epica.mjs` la rehace en un minuto.
 
 ## Gran Tropezón (carrera de obstáculos)
 

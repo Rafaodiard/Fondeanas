@@ -15,3 +15,4 @@ Volver a [[Índice de memoria]] · resultado en [[Portada de juegos]], [[salto-f
 - **2026-12-03, Rafael:** "otro nombte" (otro nombre random). Claude eligió **"Pochoclo Arcade"**: logo POCHOCLO + ARCADE y pestaña "Pochoclo Arcade". Es el nombre vigente.
 - Al final de la lista va siempre una tarjeta *Más juegos en camino*.
 - [[render.yaml]] no cambió: el health check sigue en `/salud` y el servicio es el mismo.
+- **2026-12-23, Rafael:** "Cambia la portada de Fortnite, pone algo más épico". Claude lo tomó como la imagen de Fortnine en la lista de juegos: antes era una captura del recluta de espaldas en Altoplaza y ahora es una escena armada con los personajes, la isla y el bus del juego (`tools/portada/epica.mjs`). También se corrigió el dorado del nombre, que se veía apagado porque la sombra se pintaba encima.
