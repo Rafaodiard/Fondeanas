@@ -6,7 +6,7 @@ Cómo se hacen las skins (2026-11-26). Una skin no es otro personaje: es el hér
 
 ## Accesorios nuevos: `public/models/accesorios.glb` (2026-12-24)
 
-- Sombreros, cascos, lentes, equipo propio de cada traje y mochilas rígidas (89 nodos `acc_*` contando por pieza, unos 65 mil triángulos en total, menos de 1 MB). Sin texturas: ranuras de color (`A`, `B`, `C`, `D`, `Ojo`, `Luz`, `Metal`, `Vidrio`) por `COLOR_0`, que trae los degradés, la oclusión con rayos y los filos gastados.
+- Sombreros, cascos, lentes, equipo propio de cada traje y mochilas rígidas (89 accesorios en 100 nodos `acc_*`, unos 65 mil triángulos en total, menos de 1 MB). Sin texturas: ranuras de color (`A`, `B`, `C`, `D`, `Ojo`, `Luz`, `Metal`, `Vidrio`) por `COLOR_0`, que trae los degradés, la oclusión con rayos y los filos gastados.
 - Scripts en `tools/blender/`: `accesorios_base.py` (torno, barrido, placa, `fundir` para esculpir, medidas del cuerpo, normales y oclusión), `accesorios.py` (cabeza, cuello y hombreras de piel), `accesorios_equipo.py` (lo de cada traje), `accesorios_mochilas.py`, `accesorios_export.py` y `accesorios_juntar.mjs` (junta los datos de todos los nodos en una vista por tipo: 22 % menos de archivo).
 - Correr: `node tools/blender/accesorios_maniqui.mjs $TALLER/maniqui.json` (vuelca los trajes vestidos; hay que repetirlo si cambian cabezas, cuerpos o ropa) y `TALLER=/carpeta python3 tools/blender/accesorios_export.py [ids...]` (con ids va a `$TALLER/prueba.glb`). Avisa con `PASADO` lo que supera su tope de triángulos.
 - Las piezas se apoyan con rayos sobre el traje vestido (`Cuerpo`, `correa`, `cuello`, `pegar`, `flanco`, `miembro`). Una pieza hecha para un cuerpo no calza en otro: cada traje tiene la suya.
