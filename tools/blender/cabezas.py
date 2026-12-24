@@ -157,7 +157,7 @@ def _mecha():
         v = cruza(0.01, np.abs(p[:, 2] - 1.795 - 0.10 * q[:, 0]) - 0.026, p[:, 1] + 0.045)          # franja del visor, hundida
         return np.maximum(resta(0.004, d, np.maximum(v, -(craneo(p) + 0.016))), 1.645 - p[:, 2])
     z = Piel(adentro)
-    ms = z.mallas({0: ('C', lambda V, N: mezcla('#23262d', '#0e0f13', suave(0.3, -0.6, N[:, 2])))}, 300)
+    ms = z.mallas({0: ('C', lambda V, N: mezcla('#23262d', '#0e0f13', suave(0.3, -0.6, N[:, 2])))}, 280)
     bl, som = '#f2f6fb', '#aab6c6'
     def gris(V):
         c = mezcla(bl, '#c3cede', suave(1.86, 1.68, V[:, 2])); return mezcla(c, som, 0.5 * suave(0.03, 0.12, V[:, 1]))
@@ -186,7 +186,7 @@ def _mecha():
     # nuca: guarda roja y dos toberas
     ms.append(P([(-150, -20), (-180, -20), (-210, -20), (-207, -38), (-180, -44), (-153, -38)], al=0.006, bi=0.004, col=rojo, m='B'))
     for s in (-1, 1):
-        ms.append(torno([(0.017, 0, '#8d95a0'), (0.0165, 0.012, '#d5dbe3'), (0.012, 0.012, '#3a3f47'), (0.010, 0.004, '#15161b'), (0, 0.004, '#15161b')], 9, c=(s * 0.040, 0.108, 1.758), eje=(s * 0.2, 1, -0.25)))
+        ms.append(torno([(0.017, 0, '#8d95a0'), (0.0165, 0.012, '#d5dbe3'), (0.012, 0.012, '#3a3f47'), (0.010, 0.004, '#15161b'), (0, 0.004, '#15161b')], 9, c=(s * 0.040, 0.124, 1.758), eje=(s * 0.2, 1, -0.25)))
     ms += E2([(27, -42), (48, -42), (74, -31), (100, -17), (100, -30), (70, -46), (30, -54)], al=0.004, col='#8a94a3', m='Metal')
     for k in range(3):                                                 # rejilla de la boca
         ms.append(P([(-13 + k * 1.5, -17.5 - k * 4.6), (13 - k * 1.5, -17.5 - k * 4.6), (12 - k * 1.5, -20 - k * 4.6), (-12 + k * 1.5, -20 - k * 4.6)], al=0.0052, bi=0.0004, col='#15161b', m='C', hundir=0))
@@ -579,4 +579,287 @@ def _gallo():
     ms += gorguera([(a, 0.066, 1.655, 0.125, 0.044) for a in range(-160, 200, 40)], do, 'D')
     ms += gorguera([(a, 0.072, 1.700, 0.110, 0.042) for a in range(-140, 200, 40)], bl)
     ms += gorguera([(a, 0.074, 1.745, 0.095, 0.036) for a in (-105, -65, -28, 28, 65, 105)], ('#f0d8ae', '#ffffff'), fuera=0.25)
+    return ms
+
+
+def calco(poli, f, alto=0.002, bisel=0.001, paso=0.035, m='C', col='#ffffff', hundir=0.002, borde=0.55, filo=35):
+    # chapita recortada [(x, z)] apoyada sobre el frente y = f(x, z), con el canto biselado
+    P = np.asarray(poli, float); n = len(P)
+    if 0.5 * np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1]) < 0: P = P[::-1]
+    tg = np.roll(P, -1, 0) - np.roll(P, 1, 0); ni = np.stack([-tg[:, 1], tg[:, 0]], 1); ni /= np.maximum(np.linalg.norm(ni, axis=1, keepdims=True), 1e-9)
+    I = P + ni * bisel; lo, hi = I.min(0), I.max(0)
+    def dentro(q):
+        s = False
+        for i in range(n):
+            (x1, y1), (x2, y2) = I[i], I[(i + 1) % n]
+            if (y1 > q[1]) != (y2 > q[1]) and q[0] < (x2 - x1) * (q[1] - y1) / (y2 - y1) + x1: s = not s
+        return s
+    g = [(x, y) for x in np.arange(lo[0] + paso * 0.6, hi[0], paso) for y in np.arange(lo[1] + paso * 0.6, hi[1], paso)]
+    g = [q for q in g if dentro(q) and np.linalg.norm(I - q, axis=1).min() > paso * 0.4]
+    r = delaunay_2d_cdt([Vector(q) for q in I] + [Vector(q) for q in g], [(i, (i + 1) % n) for i in range(n)], [list(range(n))], 1, 1e-7)
+    uv = np.array([(q.x, q.y) for q in r[0]]); T = [(t[0], t[k], t[k + 1]) for t in r[2] for k in range(1, len(t) - 1)]; k1 = len(uv); k0 = k1 + n
+    y = lambda q: np.array([f(*a) for a in q]); V = np.concatenate([np.stack([uv[:, 0], y(uv) - alto, uv[:, 1]], 1), np.stack([P[:, 0], y(P) - alto + bisel * 0.8, P[:, 1]], 1), np.stack([P[:, 0], y(P) + hundir, P[:, 1]], 1)])
+    ii = [int(np.argmin(np.linalg.norm(uv - q, axis=1))) for q in I]
+    for i in range(n):
+        j = (i + 1) % n; T += [(k1 + i, k1 + j, ii[j]), (k1 + i, ii[j], ii[i]), (k0 + i, k0 + j, k1 + j), (k0 + i, k1 + j, k1 + i)]
+    C = col(V) if callable(col) else np.tile(hx(col), (len(V), 1)); C = np.array(C, float); C[k1:] *= borde
+    return planos(Malla(V, np.array([t for t in T if len(set(t)) == 3]), None, C, m), filo)
+
+
+def redondo(cx, cz, rx, rz, n=12, a0=0, a1=360, e=2.0):
+    # contorno de óvalo (e = 2), de rectángulo de puntas redondas (e = 4) o un arco de él
+    A = np.radians(np.linspace(a0, a1, n, endpoint=a1 - a0 < 360)); c, s = np.cos(A), np.sin(A)
+    return [(cx + rx * np.sign(u) * abs(u) ** (2 / e), cz + rz * np.sign(v) * abs(v) ** (2 / e)) for u, v in zip(c, s)]
+
+
+# ===========================================================================================================
+@cabeza('robot', bajar=0.026, escala=1.07, A='#ffa24a', B='#3a3d44', C='#1c1e23', D='#9a4a1c', Metal='#ffffff', Luz='#eaffff')
+def _robot():
+    def cuerpo(p):
+        q = sim(p); d = caja(p, (0, 0.000, 1.815), (0.112, 0.102, 0.084), 0.030)
+        d = suma(0.020, d, caja(p, (0, 0.004, 1.885), (0.070, 0.066, 0.030), 0.022))
+        d = suma(0.016, d, caja(q, (0.052, -0.080, 1.866), (0.048, 0.034, 0.011), 0.009, rot(0, 9, 0)))                # visera de chapa sobre los faros
+        d = suma(0.004, d, caja(p, (0, 0.004, 1.770), (0.1155, 0.106, 0.006), 0.005))                              # costilla de refuerzo
+        for c, r in (((0.128, -0.045, 1.850), 0.030), ((-0.040, -0.030, 1.940), 0.036), ((-0.130, 0.050, 1.815), 0.034), ((0.060, 0.125, 1.840), 0.040), ((-0.095, -0.122, 1.745), 0.020), ((0.105, 0.020, 1.905), 0.026)):
+            d = resta(0.014, d, elip(p, c, r))                                                                     # abolladuras
+        return d
+    def quijada(p):
+        d = caja(p, (0.004, -0.014, 1.706), (0.090, 0.090, 0.030), 0.018, rot(0, 2.5, 0)); return resta(0.012, d, elip(p, (-0.095, -0.080, 1.690), 0.024))
+    def nucleo(p):
+        return caja(p, (0, 0.0, 1.735), (0.078, 0.080, 0.025), 0.01)
+    piel = lambda p: suma(0.003, cuerpo(p), quijada(p), nucleo(p))
+    borde = lambda p: ruido(p, 34) + 0.45 * ruido(p, 90, 3)
+    oxido = lambda p: 0.60 + 2.2 * np.clip(np.abs(p[:, 2] - 1.790) - 0.05, -0.05, 0.02) * -10 * 0.6 - borde(p)
+    zs = Piel(piel, simetrica=False, paso=0.0042)
+    zs.cortar(lambda p: np.maximum(p[:, 2] - 1.7385, 0.0) + quijada(p) - 0.0012, 1).cortar(lambda p: np.maximum(nucleo(p) - 0.001, -np.minimum(cuerpo(p), quijada(p)) + 0.001), 2, (0, 1))
+    zs.cortar(oxido, 3).cortar(lambda p: 0.25 - ruido(p, 34) - 0.45 * ruido(p, 90, 3) + oxido(p) * 0 + 0.72, 4, (3,))
+    def nar(V, N):
+        c = mezcla('#ff9a3c', '#d9661a', suave(1.86, 1.74, V[:, 2])); c = mezcla(c, '#b04a14', 0.55 * suave(0.02, 0.10, V[:, 1])); return mezcla(c, '#7a3412', 0.55 * suave(0.05, 0.5, -oxido(V.astype(F)) + 0.1) + 0.4 * suave(1.76, 1.735, V[:, 2]))
+    ms = zs.mallas({0: ('A', nar), 1: ('Metal', lambda V, N: mezcla('#c9d0d9', '#7d7f86', suave(1.73, 1.68, V[:, 2]))), 2: ('B', '#23252a'),
+                    3: ('D', lambda V, N: mezcla('#8a4218', '#5a2a14', suave(-0.3, 0.6, ruido(V, 120)))), 4: ('Metal', '#a5a7ab')}, 1150, pc=0.35)
+    # faros: uno grande y sano, el otro más chico, con el párpado de chapa caído
+    for x, z, r, lu, ab in ((0.050, 1.812, 0.043, ('#a8fbff', '#2fc4de'), 128), (-0.052, 1.808, 0.036, ('#8ff0fa', '#1f9fba'), 168)):
+        c = (x, -0.094, z); e = (0.10 if x > 0 else -0.16, -1, -0.02)
+        ms.append(torno([(r * 1.10, 0, '#6d747e'), (r * 1.14, 0.012, '#dfe5ec'), (r * 1.06, 0.020, '#ffffff'), (r * 0.90, 0.020, '#8a919b'), (r * 0.84, 0.010, '#2a2d33')], 16, c=c, eje=e, arriba=(0, 0, 1)))
+        ms.append(torno([(r * 0.86, 0.0100, '#0e2a33'), (r * 0.62, 0.0150, lu[1]), (r * 0.30, 0.0185, lu[0]), (0, 0.0195, '#eaffff')], 14, m='Luz', c=c, eje=e, arriba=(0, 0, 1), filo=80)); ms[-1].ao = 0.2
+        B = base_de(e, (0, 0, 1)); a0, a1 = math.radians(90 - ab / 2), math.radians(90 + ab / 2); n = 8; V, C = [], []
+        gi = math.radians(8 if x > 0 else -14)
+        for g, k in ((0.021, '#ffa24a'), (0.028, '#ff9a3c'), (0.012, '#7a3412')):                                   # párpado: medio disco con canto
+            for i in range(n + 1):
+                a = a0 + (a1 - a0) * i / n + gi; V.append(np.asarray(c) + B @ np.array([math.cos(a) * r * (1.12 if g != 0.028 else 0.98), math.sin(a) * r * (1.12 if g != 0.028 else 0.98), g])); C.append(hx(k))
+        T = [(n + 1, n + 1 + i, n + 2 + i) for i in range(1, n)]
+        for i in range(n): T += [(i, i + 1, n + 2 + i), (i, n + 2 + i, n + 1 + i)]
+        T += [(n + 1, 2 * n + 1, 2 * n + 2), (n + 1, 2 * n + 2, 3 * n + 2)]
+        o = Malla(V, T, None, np.array(C), 'A'); f = np.cross(o.V[o.T[:, 1]] - o.V[o.T[:, 0]], o.V[o.T[:, 2]] - o.V[o.T[:, 0]]); o.T = np.where(((f @ np.asarray(e)) < 0)[:, None], o.T[:, ::-1], o.T); ms.append(planos(o, 30))
+    # boca: parrilla torcida, con una barra que falta
+    fr = lambda x, z: -0.1035 + 0.0 * x
+    ms.append(calco([(-0.058, 1.722), (0.055, 1.727), (0.066, 1.716), (0.058, 1.694), (-0.050, 1.690), (-0.062, 1.700)], fr, 0.0012, 0.0008, 0.09, 'C', '#141519'))
+    for k in range(8):
+        x = -0.047 + k * 0.0145
+        if k != 2: ms.append(calco([(x - 0.0042, 1.6935 + k * 0.0004), (x + 0.0042, 1.6935 + k * 0.0004), (x + 0.0042 + (0.002 if k == 5 else 0), 1.7205 + k * 0.0006), (x - 0.0042 + (0.002 if k == 5 else 0), 1.7205 + k * 0.0006)], fr, 0.0060, 0.0018, 0.09, 'Metal', '#e6ebf1'))
+    # parche atornillado en la frente, remaches, bulones en las orejas, escape y antena torcida
+    ms.append(panel(cuerpo, (0, 0, 1.80), [(-58, 28), (-26, 30), (-22, 46), (-52, 44)], 0.004, 0.0015, m='Metal', col='#aeb5be', paso=30))
+    for u, v in ((-53, 30.5), (-29, 32), (-27, 43.5), (-49, 41.5), (16, 40), (50, 36), (-80, 0), (80, 0), (-80, -10), (80, -10), (180, 12), (150, 12), (-150, 12)):
+        d = dirs([(u, v)])[0]; o = np.array([0, 0, 1.80]); b = o + d * rayo(cuerpo, o, [d])[0]; n_ = unidad(grad(cuerpo, b[None], 0.004))[0]; ms.append(torno([(0.0066, 0.0002, '#7d848e'), (0.0050, 0.0045 + 0.002 * (v > 25 and u < 0), '#e6ebf1'), (0, 0.0060 + 0.002 * (v > 25 and u < 0), '#ffffff')], 6, c=b, eje=n_, filo=60))
+    for s in (-1, 1):
+        ms.append(torno([(0.034, 0, '#5c5f66'), (0.034, 0.012, '#aeb5be'), (0.026, 0.016, '#c9d0d9'), (0.026, 0.026, '#c9d0d9'), (0.020, 0.030, '#ffffff'), (0, 0.030, '#dfe5ec')], 6 if s > 0 else 10, c=(s * 0.106, 0.006, 1.812), eje=(s, 0, 0)))
+    ms.append(torno([(0.013, 0, '#5c4a3c'), (0.013, 0.050, '#a5a7ab'), (0.016, 0.052, '#c9d0d9'), (0.016, 0.060, '#8a6a50'), (0.011, 0.060, '#1c1e23'), (0.010, 0.045, '#0e0f12'), (0, 0.045, '#0e0f12')], 8, c=(-0.070, 0.062, 1.880), eje=(-0.18, 0.35, 1)))
+    ms.append(torno([(0.016, 0, '#5c5f66'), (0.015, 0.012, '#c9d0d9'), (0.007, 0.016, '#8a919b')], 8, c=(0.040, 0.020, 1.908), eje=(0.1, 0, 1)))
+    ms.append(tubo([(0.040, 0.020, 1.915), (0.046, 0.022, 1.955), (0.034, 0.024, 1.980), (0.056, 0.026, 2.020)], [0.0042, 0.0038, 0.0036, 0.0034], 5, '#aeb5be', 'Metal', tapas=False))
+    ms.append(torno([(0.004, -0.013, '#3aa0b0'), (0.0125, -0.006, '#7df9ff'), (0.0140, 0.002, '#b8ffff'), (0.009, 0.011, '#eaffff'), (0, 0.014, '#ffffff')], 8, m='Luz', c=(0.060, 0.026, 2.030), eje=(0.35, 0, 1), filo=80)); ms[-1].ao = 0
+    return ms + cuello_mec(c1='#8a9099', r=0.058)
+
+
+# ===========================================================================================================
+@cabeza('androide', bajar=0.020, escala=1.07, A='#ffd76a', B='#1a1b22', C='#0c0d12', Metal='#fff3c4', Luz='#d8ffff')
+def _androide():
+    def craneo(p):
+        q = sim(p)
+        d = suma(0.05, elip(p, (0, 0.002, 1.818), (0.098, 0.118, 0.100)), cono(p, (0, -0.052, 1.775), (0, -0.082, 1.698), 0.072, 0.030))
+        d = suma(0.025, d, elip(q, (0.050, -0.086, 1.764), (0.030, 0.030, 0.018), rot(0, 28, 0)))                      # pómulos
+        d = suma(0.016, d, cinta(p, [(0, -0.126, 1.800), (0, -0.138, 1.762)], [0.007, 0.0105]))                    # nariz
+        d = suma(0.007, d, elip(p, (0, -0.119, 1.7325), (0.0185, 0.011, 0.0050)), elip(p, (0, -0.117, 1.7225), (0.0155, 0.011, 0.0055)))   # labios
+        d = suma(0.014, d, elip(p, (0, -0.101, 1.698), (0.016, 0.012, 0.010)))
+        return suma(0.016, d, cinta(q, [(0.012, -0.124, 1.836), (0.052, -0.110, 1.842), (0.090, -0.060, 1.836)], [0.006, 0.010, 0.006]))
+    def alas(p):                                                       # dos aletas que peinan hacia atrás y la cresta
+        q = sim(p); a = cono(q, (0.094, 0.004, 1.806), (0.112, 0.150, 1.912), 0.027, 0.003, ((1, 0, 0), 0.34)); b = cono(q, (0.092, 0.010, 1.784), (0.108, 0.122, 1.826), 0.018, 0.002, ((1, 0, 0), 0.40))
+        c = cinta(p, [(0, -0.098, 1.880), (0, -0.040, 1.918), (0, 0.040, 1.925), (0, 0.140, 1.935)], [0.004, 0.016, 0.020, 0.002], ((1, 0, 0), 0.42)); return suma(0.006, suma(0.008, a, b), c)
+    def visor(p):
+        x, y, z = sim(p).T; return np.maximum(np.maximum(np.abs(z - 1.7985 - 0.16 * x) - 0.0175 + 0.05 * np.maximum(x - 0.07, 0) + 0.10 * np.maximum(0.018 - x, 0), y + 0.022), x - 0.12)
+    cuello = lambda p: suma(0.02, cono(p, (0, 0.012, 1.50), (0, 0.004, 1.74), 0.048, 0.050), cono(p, (0, 0.012, 1.50), (0, 0.010, 1.60), 0.062, 0.050))
+    LI = [sobre(craneo, l) for l in ([(0.0, -0.115, 1.868), (0.022, -0.110, 1.872), (0.050, -0.085, 1.880), (0.075, -0.030, 1.880), (0.080, 0.040, 1.868), (0.060, 0.090, 1.850)],
+                                     [(0.072, -0.070, 1.782), (0.066, -0.080, 1.756), (0.045, -0.095, 1.728), (0.040, -0.085, 1.700)], [(0.0, 0.118, 1.800), (0.050, 0.100, 1.790), (0.090, 0.050, 1.775), (0.088, 0.0, 1.750)])]
+    lineas = lambda p: np.minimum(np.minimum(cinta(sim(p), LI[0], [0.0032] * 6), cinta(sim(p), LI[1], [0.0032] * 4)), cinta(sim(p), LI[2], [0.0032] * 4))
+    def piel(p):
+        d = suma(0.008, craneo(p), alas(p)); d = resta(0.003, d, np.maximum(visor(p), -(craneo(p) + 0.0055))); d = resta(0.003, d, lineas(p)); return suma(0.004, d, cuello(p))
+    peso = lambda P: 1 + 1.0 * (P[:, 1] < -0.07) * (P[:, 2] < 1.84) - 0.3 * (P[:, 1] > 0.05)
+    zs = Piel(piel)
+    zs.cortar(lambda p: np.maximum(visor(p) - 0.0008, craneo(p) + 0.0022), 1).cortar(lambda p: np.maximum(cuello(p) - 0.0012, -(np.minimum(craneo(p), alas(p)) - 0.0005)), 2)
+    zs.cortar(lambda p: lineas(p) - 0.0002, 3)
+    zs.cortar(lambda p: np.maximum(-p[:, 1] + 0.012 - 0.5 * (p[:, 2] - 1.76), p[:, 2] - 1.768), 4)                      # nuca y quijada negras
+    oro = lambda V, N: mezcla(mezcla('#ffe08a', '#dca63c', suave(1.86, 1.69, V[:, 2])), '#fff3c4', 0.7 * suave(0.35, 0.95, N[:, 2]))
+    ms = zs.mallas({0: ('Metal', oro), 1: ('C', '#0c0d12'), 2: ('B', lambda V, N: mezcla('#1a1b22', '#0e0f14', suave(1.68, 1.60, V[:, 2]))), 3: ('Luz', '#19a9c4'), 4: ('B', '#1a1b22')}, 1900, peso)
+    # la mirada: dos trazos de luz adentro del visor, y una línea fina que los une
+    dv = lambda p: craneo(p) + 0.0050; O = (0, -0.02, 1.79); Pz = lambda poli, al, col: panel(dv, O, poli, al, 0.0008, paso=22, m='Luz', col=col, redondeo=1.6)
+    for s in (-1, 1): ms.append(Pz([(s * u, v) for u, v in ((9, 3.2), (24, 1.6), (44, 5.2), (50, 9.0), (28, 8.2), (12, 5.6))], 0.0026, '#4fdcf2')); ms[-1].ao = 0
+    # vértebras doradas en el cuello, discos en las sienes y rombo en la frente
+    for k in range(4):
+        z = 1.590 + k * 0.026; ms.append(torno([(0.0545, 0, '#c98a2a'), (0.0585, 0.005, '#ffe08a'), (0.0545, 0.010, '#c98a2a')], 14, c=(0, 0.010 - k * 0.002, z), filo=80))
+    for s in (-1, 1):
+        ms.append(torno([(0.028, -0.004, '#c98a2a'), (0.028, 0.008, '#ffe08a'), (0.022, 0.012, '#fff3c4'), (0.017, 0.012, '#1a1b22'), (0.015, 0.008, '#1a1b22')], 14, c=(s * 0.094, -0.002, 1.803), eje=(s, 0, 0)))
+        ms.append(torno([(0.014, 0.0085, '#1a9cb8'), (0.009, 0.012, '#4fdcf2'), (0, 0.013, '#b8ffff')], 10, m='Luz', c=(s * 0.094, -0.002, 1.803), eje=(s, 0, 0), filo=80)); ms[-1].ao = 0
+    ms.append(panel(craneo, O, [(-4.2, 26), (0, 18), (4.2, 26), (0, 38)], 0.0035, 0.0015, paso=30, m='Luz', col='#4fdcf2')); ms[-1].ao = 0
+    return ms
+
+
+# ===========================================================================================================
+@cabeza('tele', bajar=0.022, escala=1.06, A='#fff3d6', B='#5a4030', C='#5c5f66', D='#d08050', Metal='#ffffff', Luz='#ffffff', Vidrio='#2a6a62')
+def _tele():
+    Y0 = -0.100; CX = -0.024
+    def caja_(p):
+        d = caja(p, (0, -0.005, 1.812), (0.142, 0.095, 0.108), 0.030); d = suma(0.030, d, caja(p, (0, 0.085, 1.808), (0.095, 0.062, 0.075), 0.034))
+        d = suma(0.006, d, caja(p, (CX, -0.094, 1.812), (0.103, 0.016, 0.093), 0.014))                                # marco de la pantalla
+        return suma(0.006, d, caja(p, (0.112, -0.094, 1.812), (0.021, 0.012, 0.088), 0.010))                         # tablero de las perillas
+    hueco = lambda p: caja(p, (CX, -0.112, 1.812), (0.090, 0.020, 0.079), 0.019)
+    piel = lambda p: resta(0.005, caja_(p), hueco(p))
+    zs = Piel(piel, simetrica=False, paso=0.0044)
+    zs.cortar(lambda p: np.maximum(hueco(p) - 0.002, -(p[:, 1] + 0.1085)), 1)
+    zs.cortar(lambda p: np.maximum(-(np.abs(p[:, 0]) - 0.1280), np.maximum(np.abs(p[:, 1] - 0.000) - 0.070, np.abs(p[:, 2] - 1.812) - 0.082)), 2)       # costados de madera
+    def crema(V, N):
+        c = mezcla('#efdcb4', '#c9a877', suave(1.90, 1.71, V[:, 2])); c = mezcla(c, '#b08a5a', 0.6 * suave(0.05, 0.13, V[:, 1])); return mezcla(c, '#fff3d6', 0.6 * suave(0.4, 0.95, N[:, 2]))
+    ms = zs.mallas({0: ('A', crema), 1: ('C', '#24262c'), 2: ('D', lambda V, N: mezcla('#a85f2e', '#7a3f1c', 0.5 + 0.5 * np.sin(V[:, 2] * 260 + 5 * np.sin(V[:, 1] * 30))))}, 900, pc=0.3)
+    ms += [caja_malla((0, 0.1462, 1.768 + 0.020 * k), (0.052 - 0.004 * abs(k - 2), 0.0016, 0.0045), None, '#2a1d16', 'B') for k in range(5)]
+    # vidrio panzón: más claro al medio
+    def fv(x, z):
+        u, v = (x - CX) / 0.094, (z - 1.812) / 0.083; return -0.0960 - 0.0215 * max(0, 1 - 0.75 * u * u - 0.75 * v * v)
+    def verde(V):
+        k = np.clip(((V[:, 0] - CX) / 0.090) ** 2 + ((V[:, 2] - 1.812) / 0.080) ** 2, 0, 1); return mezcla('#2a6a62', '#071a1e', suave(0.05, 0.95, k))
+    ms.append(calco(redondo(CX, 1.812, 0.0885, 0.0775, 24, e=5), fv, 0.0, 0.0004, 0.030, 'Vidrio', verde, borde=0.6, filo=80)); ms[-1].ao = 0.3
+    # la cara prendida: ojos altos, uno guiña; sonrisa abierta con lengua, cachetes
+    Lz = lambda poli, col, al=0.0022, pa=0.05: (ms.append(calco(poli, fv, al, 0.0008, pa, 'Luz', col, borde=0.8)), setattr(ms[-1], 'ao', 0))
+    me = lambda V: mezcla('#1fc878', '#6fffb4', suave(1.77, 1.86, V[:, 2]))
+    Lz(redondo(CX - 0.036, 1.838, 0.0135, 0.0225, 14), me); Lz(redondo(CX - 0.040, 1.846, 0.0045, 0.0065, 8), '#0a3a34', 0.0030)
+    arco = lambda cx, cz, r, g, a0, a1, n: redondo(cx, cz, r, r * 0.85, n, a0, a1) + redondo(cx, cz - 0.002, r - g, (r - g) * 0.85, n, a0, a1)[::-1]
+    Lz(arco(CX + 0.036, 1.824, 0.021, 0.0075, 12, 168, 9), me, pa=0.2)
+    Lz([(CX - 0.042, 1.806), (CX - 0.020, 1.801), (CX, 1.7995), (CX + 0.022, 1.803), (CX + 0.046, 1.812), (CX + 0.041, 1.788), (CX + 0.024, 1.769), (CX + 0.002, 1.762), (CX - 0.020, 1.768), (CX - 0.036, 1.785)], me, pa=0.026)
+    Lz([(CX - 0.018, 1.7765), (CX + 0.002, 1.7825), (CX + 0.024, 1.7785), (CX + 0.020, 1.7705), (CX + 0.002, 1.7650), (CX - 0.016, 1.7710)], '#e8406a', 0.0030)
+    Lz([(CX - 0.055, 1.870), (CX - 0.045, 1.876), (CX - 0.026, 1.876), (CX - 0.027, 1.8705), (CX - 0.044, 1.8700), (CX - 0.052, 1.8655)], me); Lz([(CX + 0.020, 1.866), (CX + 0.036, 1.8705), (CX + 0.054, 1.867), (CX + 0.053, 1.861), (CX + 0.036, 1.8645), (CX + 0.021, 1.860)], me)
+    for s in (-1, 1): Lz(redondo(CX + s * 0.063, 1.796, 0.0095, 0.0060, 8), '#e8507a')
+    # reflejo pintado en la esquina del vidrio
+    ms.append(calco([(CX + 0.050, 1.880), (CX + 0.078, 1.876), (CX + 0.080, 1.850), (CX + 0.073, 1.868)], fv, 0.0016, 0.0005, 0.2, 'Metal', '#ffffff')); ms[-1].ao = 0
+    # perillas, parlante, antenas
+    for z, r, g in ((1.866, 0.0155, 40), (1.824, 0.0155, -25)):
+        ms.append(torno([(r * 1.15, 0, '#3a3d44'), (r * 1.15, 0.004, '#8a919b'), (r, 0.005, '#f2f5f8'), (r * 0.88, 0.017, '#d8dde4'), (0, 0.018, '#ffffff')], 10, c=(0.112, -0.105, z), eje=(0, -1, 0), arriba=(0, 0, 1)))
+        a = math.radians(g); ms.append(caja_malla((0.112 - math.sin(a) * r * 0.45, -0.1235, z + math.cos(a) * r * 0.45), (0.0016, 0.0016, r * 0.45), rot(0, -g, 0), '#a8281e', 'D'))
+    for k in range(4):
+        z = 1.790 - k * 0.0125; ms.append(calco([(0.100, z - 0.0032), (0.124, z - 0.0032), (0.124, z + 0.0032), (0.100, z + 0.0032)], lambda x, z_: -0.1060, 0.0008, 0.0004, 0.2, 'C', '#2a1d16'))
+    ms.append(torno([(0.034, -0.004, '#24262c'), (0.031, 0.012, '#4a4d55'), (0.020, 0.018, '#5c5f66'), (0, 0.020, '#5c5f66')], 12, m='C', c=(0, 0.015, 1.918)))
+    for s, pts in ((-1, [(-0.010, 0.015, 1.930), (-0.060, 0.022, 2.000), (-0.105, 0.030, 2.062)]), (1, [(0.010, 0.015, 1.930), (0.052, 0.018, 1.990), (0.070, 0.020, 2.028), (0.112, 0.020, 2.040)])):
+        ms.append(tubo(pts, [0.0044, 0.0036, 0.0030, 0.0030][:len(pts)], 5, '#d8dde4', 'Metal', tapas=False))
+        ms.append(torno([(0.004, -0.010, '#d9303a'), (0.0110, -0.003, '#ff5a5a'), (0.0100, 0.005, '#ff7a70'), (0, 0.011, '#ffb0a0')], 8, m='A', c=pts[-1], eje=(s * 0.6, 0, 0.7), filo=80))
+    for s in (-1, 1): ms.append(torno([(0.012, 0.0, '#3a2a20'), (0.015, 0.016, '#5a4030')], 6, m='B', c=(s * 0.100, -0.030, 1.694)))
+    return ms + cuello_mec(c1='#8a9099')
+
+
+def caja_malla(c, m, R=None, col='#ffffff', ran='A'):
+    V = np.array([(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float) * m; R = np.eye(3) if R is None else R
+    T = [(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)]
+    return planos(Malla(V @ R.T + np.asarray(c), T, None, col, ran), 30)
+
+
+# ===========================================================================================================
+@cabeza('alien', bajar=0.020, escala=1.05, A='#d2ff9e', C='#1f4a1a', Ojo='#ffffff')
+def _alien():
+    CO = np.array([0.057, -0.098, 1.792]); RE = np.array([0.038, 0.027, 0.054]); RO_ = rot(0, 30, 0) ; RO_ = rot(8, 0, 26) @ RO_
+    def cuerpo(p):
+        q = sim(p)
+        d = suma(0.05, elip(p, (0, 0.018, 1.855), (0.136, 0.142, 0.108)), elip(q, (0.050, -0.030, 1.880), (0.078, 0.090, 0.070)))      # cerebro de dos lóbulos
+        d = suma(0.05, d, cono(p, (0, -0.040, 1.785), (0, -0.092, 1.692), 0.082, 0.028))
+        d = suma(0.022, d, elip(q, (0.056, -0.080, 1.736), (0.026, 0.028, 0.018)))                                   # pómulos
+        d = suma(0.020, d, cinta(q, [(0.012, -0.112, 1.812), (0.044, -0.116, 1.848), (0.100, -0.076, 1.856)], [0.008, 0.015, 0.008]))        # ceño blando
+        d = suma(0.012, d, elip(p, (0, -0.122, 1.746), (0.013, 0.012, 0.016)), elip(p, (0, -0.116, 1.712), (0.024, 0.012, 0.009)))
+        d = suma(0.05, d, suma(0.03, cono(p, (0, 0.010, 1.50), (0, 0.004, 1.74), 0.040, 0.044), cono(p, (0, 0.010, 1.48), (0, 0.010, 1.585), 0.066, 0.044)))
+        for a in (0.0,):
+            d = resta(0.020, d, cinta(p, [(0, -0.130, 1.880), (0, -0.090, 1.955), (0, 0.020, 1.985), (0, 0.130, 1.940), (0, 0.170, 1.860)], [0.004, 0.012, 0.014, 0.012, 0.004]))      # surco
+        d = resta(0.012, d, elip(q, CO + np.array([0, -0.004, 0]), RE * 1.0, RO_)); return resta(0.004, d, elip(q, (0.0055, -0.136, 1.742), (0.0025, 0.008, 0.0048), rot(0, -18, 0)))
+    BO = sobre(cuerpo, [(-0.026, -0.110, 1.7145), (-0.012, -0.120, 1.7115), (0.004, -0.122, 1.7115), (0.020, -0.116, 1.7155), (0.034, -0.100, 1.7245)])
+    boca = lambda p: cinta(p, BO, [0.0022, 0.0034, 0.0038, 0.0036, 0.0022])
+    piel = lambda p: resta(0.004, cuerpo(p), boca(p))
+    oj = lambda p: elip(sim(p), CO, RE * 1.12, RO_)
+    def pecas(p):                                                      # manchas del cráneo
+        q = sim(p); d = None
+        for c, r in (((0.066, 0.020, 1.958), 0.021), ((0.105, 0.062, 1.915), 0.017), ((0.072, 0.120, 1.905), 0.019), ((0.112, -0.028, 1.908), 0.013)):
+            c = sobre(cuerpo, [c])[0]; e = elip(q, c, r); d = e if d is None else np.minimum(d, e)
+        return d
+    zs = Piel(piel, lo=(-0.2, -0.26, 1.48), hi=(0.2, 0.22, 2.05), simetrica=False, paso=0.0040)
+    zs.cortar(pecas, 1).cortar(lambda p: boca(p) - 0.0010, 2)
+    def verde(V, N):
+        c = mezcla('#9cf07a', '#4fb04a', suave(1.84, 1.97, V[:, 2])); c = mezcla(c, '#3f9a48', 0.6 * suave(0.03, 0.14, V[:, 1])); c = mezcla(c, '#d2ff9e', 0.6 * suave(1.78, 1.70, V[:, 2]) * (V[:, 1] < -0.05))
+        c = mezcla(c, '#2f7a3a', 0.85 * (1 - suave(0.0, 0.020, oj(V.astype(F))))); return mezcla(c, '#5fc23a', suave(1.67, 1.615, V[:, 2]))
+    ms = zs.mallas({0: ('A', verde), 1: ('A', '#3f9a4a'), 2: ('C', '#16351a')}, 1650, lambda P: 1 + 2.0 * (np.abs(pecas(P.astype(F))) < 0.003) + 1.0 * (oj(P.astype(F)) < 0.02) + 0.8 * (P[:, 1] < -0.09) * (P[:, 2] < 1.77))
+    for s in (1, -1):                                                  # ojos: negro con un fondo violeta y el brillo grande
+        for o in ojo((0, 0, 0), 1.0, (0, -1, 0), ('#0a0812', '#5a3fb8'), blanco='#0a0812', pupila=0.55, tam=0.90, borde='#0d0a18', seg=18, brillo=0.0, abertura=110, sombra=0.2, pup_col='#050408'):
+            V = o.V * RE; N = o.N / RE; N /= np.linalg.norm(N, axis=1, keepdims=True); R = RO_; o.V, o.N = V @ R.T + CO, N @ R.T
+            if s < 0: o = o.espejo()
+            ms.append(o)
+        for (u, w, a, b) in ((-0.30, 0.46, 0.0105, 0.0145), (0.26, -0.42, 0.0045, 0.0065)):                             # el brillo va del mismo lado en los dos
+            u = u * s if s < 0 else u; d = np.array([u, -math.sqrt(1 - u * u - w * w), w]); n = 10
+            P = np.array([d * RE * 1.03] + [(d * RE * 1.02 + np.array([math.cos(t) * a, 0, math.sin(t) * b])) for t in 2 * np.pi * np.arange(n) / n]); P[1:, 1] = -np.sqrt(np.maximum(1 - (P[1:, 0] / RE[0]) ** 2 - (P[1:, 2] / RE[2]) ** 2, 0)) * RE[1] * 1.03
+            nn = d / RE; nn /= np.linalg.norm(nn); V = P @ RO_.T + CO; o = Malla(V, [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)], np.tile(RO_ @ nn, (n + 1, 1)), '#ffffff', 'Ojo', ao=0); ms.append(o if s > 0 else o.espejo())
+    return ms
+
+
+# ===========================================================================================================
+@cabeza('calavera', bajar=0.012, escala=1.04, A='#fff8ea', B='#ff4fa8', C='#1a1016', D='#ff8a1e', Pinta='#19c2b0', Ojo='#fffdf2', Luz='#ff5fb0')
+def _calavera():
+    OC, OR = np.array([0.0465, -0.118, 1.7830]), np.array([0.0315, 0.040, 0.0285]); OG = rot(0, 10, 0)
+    orb = lambda p: elip(sim(p), OC, OR, OG)
+    nar = lambda p: suma(0.004, cono(sim(p), (0.0065, -0.140, 1.7385), (0.0015, -0.140, 1.7580), 0.0072, 0.0030))
+    def hueso(p):
+        q = sim(p)
+        d = suma(0.03, elip(p, (0, -0.030, 1.808), (0.108, 0.112, 0.096)), elip(p, (0, -0.075, 1.765), (0.070, 0.055, 0.048)))
+        d = suma(0.016, d, cinta(q, [(0.036, -0.112, 1.748), (0.066, -0.092, 1.752), (0.094, -0.046, 1.764)], [0.014, 0.0165, 0.011]))      # pómulo
+        d = suma(0.018, d, cinta(q, [(0.010, -0.128, 1.818), (0.048, -0.122, 1.826), (0.084, -0.082, 1.818)], [0.010, 0.0135, 0.009]))      # arco de la ceja
+        d = suma(0.014, d, cono(p, (0, -0.082, 1.750), (0, -0.090, 1.722), 0.052, 0.045))                             # maxilar
+        j = cinta(q, [(0.088, -0.026, 1.752), (0.078, -0.036, 1.700), (0.050, -0.088, 1.676), (0.0, -0.106, 1.672)], [0.013, 0.0165, 0.0185, 0.0235]); d = suma(0.006, d, j)
+        d = suma(0.010, d, elip(p, (0, -0.070, 1.706), (0.048, 0.046, 0.030)))                                      # el fondo oscuro de la boca
+        d = resta(0.018, d, elip(q, (0.116, -0.062, 1.795), (0.018, 0.034, 0.026))); d = resta(0.014, d, elip(q, (0.078, -0.082, 1.716), (0.018, 0.030, 0.013)))
+        ve = np.sin((p[:, 2] - 1.60) * 2 * math.pi / 0.028); d = suma(0.008, d, cono(p, (0, 0.004, 1.50), (0, 0.000, 1.75), 0.046, 0.042) - 0.0042 * ve)         # vértebras
+        return d
+    piel = lambda p: resta(0.004, resta(0.006, hueso(p), np.maximum(orb(p), -(hueso(p) + 0.030))), np.maximum(nar(p), -(hueso(p) + 0.014)))
+    def pol(p, c, G=None):
+        q = sim(p); x, z = q[:, 0] - c[0], q[:, 2] - c[1]
+        return np.sqrt(x * x + z * z), np.arctan2(z, x)
+    fr = lambda p: p[:, 1] + 0.035
+    def petalos(p):                                                    # corona de pétalos alrededor de cada cuenca
+        q = loc(sim(p), OC, OG); e = np.sqrt((q[:, 0] / OR[0]) ** 2 + (q[:, 2] / OR[2]) ** 2); a = np.arctan2(q[:, 2] / OR[2], q[:, 0] / OR[0]); return np.maximum((e - 1.17 - 0.20 * np.abs(np.cos(a * 4.5 + 0.4)) ** 0.7) * 0.028, fr(p))
+    def flor(p, c, r, n, h=0.35, g=0.0):
+        rr, a = np.sqrt((p[:, 0] - c[0]) ** 2 + (p[:, 2] - c[1]) ** 2), np.arctan2(p[:, 2] - c[1], p[:, 0] - c[0]); return np.maximum(rr - r * (1 - h + h * np.abs(np.cos((a + g) * n / 2))), fr(p))
+    HC = (0, 1.8235)
+    rulo = [sobre(hueso, [(x, y, z) for x, y, z in l]) for l in ([(0.052, -0.110, 1.734), (0.070, -0.090, 1.731), (0.086, -0.066, 1.739), (0.089, -0.058, 1.752), (0.080, -0.075, 1.756)],
+                                                                 [(0.024, -0.118, 1.681), (0.040, -0.104, 1.676), (0.056, -0.086, 1.681), (0.060, -0.078, 1.692), (0.053, -0.085, 1.697)])]
+    def lineas(p):
+        q = sim(p); return np.minimum(cinta(q, rulo[0], [0.0014, 0.0030, 0.0030, 0.0026, 0.0014]), cinta(q, rulo[1], [0.0014, 0.0028, 0.0028, 0.0024, 0.0014]))
+    boc = lambda p: np.maximum(np.maximum(np.abs(p[:, 2] - 1.7030 - 1.2 * p[:, 0] ** 2) - 0.0150, fr(p) + 0.020), np.abs(p[:, 0]) - 0.058)
+    puntos = lambda p: np.minimum.reduce([np.maximum(np.sqrt((np.abs(p[:, 0]) - x) ** 2 + (p[:, 2] - z) ** 2) - r, fr(p)) for x, z, r in ((0.0, 1.7985, 0.0042), (0.014, 1.688 - 0.028, 0.0034), (0.090, 1.808, 0.0040), (0.094, 1.794, 0.0032))])
+    zs = Piel(piel, paso=0.0030)
+    zs.cortar(petalos, 1).cortar(lambda p: flor(p, HC, 0.0205, 5, 0.42, 0.31), 2).cortar(lambda p: flor(p, HC, 0.0070, 9, 0.0), 1, (2,)).cortar(lambda p: flor(p, (0, 1.6700), 0.0165, 4, 0.55, 0.785), 5).cortar(puntos, 2, (0,)).cortar(lineas, 5)
+    zs.cortar(boc, 3, (0, 1, 2, 5)).cortar(lambda p: np.minimum(orb(p), nar(p)) - 0.0022, 3, (0, 1, 2, 5))
+    def marfil(V, N):
+        c = mezcla('#fff8ea', '#d9c3a0', suave(1.75, 1.63, V[:, 2]) * 0.8); return mezcla(c, '#cdb08a', 0.6 * suave(0.0, 0.08, V[:, 1]))
+    def peso(P):
+        p = P.astype(F); b = np.minimum.reduce([np.abs(f) for f in (petalos(p), flor(p, HC, 0.0205, 5, 0.42, 0.31), flor(p, (0, 1.6700), 0.0165, 4, 0.55, 0.785), puntos(p), lineas(p))])
+        return 1 + 3.0 * (b < 0.0022) * (P[:, 1] < -0.04) + 0.8 * (P[:, 1] < -0.08) * (P[:, 2] < 1.83) - 0.85 * (P[:, 2] > 1.875) - 0.4 * (P[:, 1] > 0.02)
+    ms = zs.mallas({0: ('A', marfil), 1: ('D', lambda V, N: mezcla('#ff8a1e', '#ffd23f', suave(1.785, 1.815, V[:, 2]))), 2: ('B', '#ff4fa8'), 3: ('C', '#120a0e'), 5: ('Pinta', '#19c2b0')}, 2560, peso, pc=1.0)
+    # dientes redondeados, dos hileras que siguen el arco
+    for z0, z1, n, R1, cy in ((1.7225, 1.7036, 8, 0.0590, -0.0790), (1.6860, 1.7018, 8, 0.0540, -0.0700)):
+        for k in range(n):
+            t = math.radians((k - (n - 1) / 2) * 17.5); d = np.array([math.sin(t), -math.cos(t), 0]); l = np.array([math.cos(t), math.sin(t), 0]); w = R1 * math.radians(17.5) * 0.47; up = 1.2 * (d[0] * R1) ** 2
+            c = np.array([0, cy, 0]) + d * R1; V, C = [], []
+            for f, u, dd, co in ((0.0, 0.86, 0, '#d9c49c'), (0.0, 0.7, -0.010, '#b89a70'), (0.35, 1.0, 0.0030, '#fffdf2'), (0.9, 0.92, 0.0022, '#ffffff'), (1.0, 0.75, -0.003, '#e8dcc0')):
+                for s in (-1, 1): V.append(c + l * w * u * s + d * dd + np.array([0, 0, z0 + (z1 - z0) * f + up])); C.append(hx(co))
+            T = [(0, 1, 5), (0, 5, 4), (4, 5, 7), (4, 7, 6), (6, 7, 9), (6, 9, 8), (0, 4, 2), (4, 8, 2), (4, 6, 8), (1, 3, 5), (5, 3, 9), (5, 9, 7)]
+            o = Malla(V, T, None, np.array(C), 'Ojo'); f = np.cross(o.V[o.T[:, 1]] - o.V[o.T[:, 0]], o.V[o.T[:, 2]] - o.V[o.T[:, 0]]); m_ = o.V[o.T].mean(1) - (c - d * 0.008 + np.array([0, 0, (z0 + z1) / 2 + up])); o.T = np.where(((f * m_).sum(1) < 0)[:, None], o.T[:, ::-1], o.T); o.N = normales(o.V, o.T); ms.append(o)
+    # brasa rosa en el fondo de cada cuenca
+    for s in (-1, 1): ms.append(torno([(0.0125, 0, '#5a0a35'), (0.0085, 0.0030, '#e8207a'), (0.004, 0.0050, '#ff5fb0'), (0, 0.0055, '#ffffff')], 10, m='Luz', c=(s * 0.0440, -0.094, 1.7815), eje=(s * 0.08, -1, 0.0), filo=80)); ms[-1].ao = 0
     return ms

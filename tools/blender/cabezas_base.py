@@ -391,7 +391,7 @@ def base_de(d, arriba=(0, 0, 1)):
     d = np.asarray(d, float); d = d / np.linalg.norm(d)
     a = np.asarray(arriba, float); x = np.cross(a, d)
     if np.linalg.norm(x) < 1e-4:
-        x = np.cross((0, 1, 0), d)
+        x = np.cross((0, 1, 0) if abs(d[1]) < 0.9 else (1, 0, 0), d)
     x /= np.linalg.norm(x)
     return np.stack([x, np.cross(d, x), d], 1)
 

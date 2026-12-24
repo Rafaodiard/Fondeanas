@@ -158,13 +158,13 @@ const TRAJES = [
     complexion: 'fino', ocultar: ['tactico', 'cargo'], mangas: 'largas', manga: '#c0c6cc',
     piel: '#7ddc5a', camisa: '#c0c6cc', ruedos: '#7ddc5a', pantalon: '#c0c6cc', guantes: '#7ddc5a', botas: '#3a3a4a', suelas: '#7ddc5a', cordones: '#3a3a4a', cinturon: '#7ddc5a', metal: '#3a3a4a',
     acabado: { tipo: 'cromo', en: ['camisa', 'pantalon'] },
-    acc: { cab_alien: { A: '#7ddc5a', Vidrio: '#050505', C: '#2a5a1a' } } } },
+    acc: { cab_alien: { A: '#d2ff9e', C: '#1f4a1a', Ojo: '#ffffff' } } } },
   { id: 'calavera', nombre: 'Calavera de Carnaval', rareza: 3, tag: 'monstruo', desc: 'La fiesta sigue después del final.', look: {
     cuerpo: 'f', ocultar: ['tactico', 'cargo'],
     piel: '#efe9dc', pantalon: '#1a1a1a', camisa: '#efe9dc', guantes: '#ff3fa4', cinturon: '#ff7b00', botas: '#1a1a1a', cordones: '#ff3fa4', suelas: '#ff7b00',
     ropa: { tapado: { A: '#1a1a1a', B: '#ff3fa4', Metal: '#ffd23f' } },
     patron: { tipo: 'lunares', a: '#1a1a1a', b: '#ff3fa4', esc: 10, en: ['prenda'] },
-    acc: { cab_calavera: { A: '#efe9dc', C: '#111111', Ojo: '#efe9dc', Luz: '#ff3fa4', D: '#ff7b00' },
+    acc: { cab_calavera: { A: '#fff8ea', B: '#ff4fa8', C: '#1a1016', D: '#ff8a1e', Pinta: '#19c2b0', Ojo: '#fffdf2', Luz: '#ff5fb0' },
       galera: { A: '#111111', B: '#ff3fa4', Ojo: '#ffffff', D: '#ffd23f' } } } },
   { id: 'lobo', nombre: 'Lobo de Luna Llena', rareza: 3, tag: 'monstruo', desc: 'Aúlla cuando cierra la tormenta.', look: {
     complexion: 'robusto', ocultar: ['tactico', 'guantes'], piel: '#6b5a4a', camisa: '#3d3f47', ruedos: '#2c2e35', pantalon: '#3a4a66', cuero: '#3a2f26',
@@ -229,12 +229,12 @@ const TRAJES = [
     ropa: { armadura: { A: '#c9752a', B: '#4a4d54' } },
     patron: { tipo: 'manchas', a: '#c9752a', b: '#7a3a12', esc: 8, en: ['prenda'] },
     acabado: { tipo: 'cromo', en: ['piel', 'pantalon'] },
-    acc: { cab_robot: { A: '#c9752a', Metal: '#9aa0a8', Vidrio: '#102030', Luz: '#7df9ff', B: '#333333', C: '#111111', D: '#7a3a12' } } } },
+    acc: { cab_robot: { A: '#ffa24a', B: '#3a3d44', C: '#1c1e23', D: '#9a4a1c', Metal: '#ffffff', Luz: '#eaffff' } } } },
   { id: 'tele', nombre: 'Tele Cabezona', rareza: 2, tag: 'robot', desc: 'Siempre está en el canal de las partidas.', look: {
     complexion: 'fino', ocultar: ['arnes', 'bufanda', 'rodilleras', 'funda', 'cargo', 'guantes'], mangas: 'largas', manga: '#d9c7a3', piel: '#555555', chaleco: '#7a4a2a', ribete: '#d9c7a3', pantalon: '#3a3a44', camisa: '#d9c7a3', botas: '#4a2a18', cinturon: '#4a2a18', cordones: '#9effc9',
     ropa: { recto: { A: '#5a4632', B: '#3d2e20' } },
     patron: { tipo: 'rayas', a: '#7a4a2a', b: '#b5652b', esc: 18, en: ['chaleco'] },
-    acc: { cab_tele: { A: '#d9c7a3', Metal: '#888888', Luz: '#9effc9', C: '#111111' } } } },
+    acc: { cab_tele: { A: '#fff3d6', B: '#5a4030', C: '#5c5f66', D: '#d08050', Metal: '#ffffff', Luz: '#ffffff', Vidrio: '#2a6a62' } } } },
   { id: 'mecha', nombre: 'Mecha Carmesí', rareza: 3, tag: 'robot', incluye: 'alas_mecha', desc: 'Prototipo de combate con alas de acero.', look: {
     cuerpo: 'f', ocultar: ['tactico', 'cargo'], mangas: 'largas', manga: '#cfd8e3', piel: '#cfd8e3', pantalon: '#2a2f3a', camisa: '#2a2f3a', guantes: '#ff3b3b', rodilleras: '#ff3b3b', correas: '#2a2f3a', bolsillos: '#e8eef5', cinturon: '#ff3b3b', botas: '#e8eef5', suelas: '#ff3b3b', cordones: '#2a2f3a',
     ropa: { armadura: { A: '#e8eef5', B: '#ff3b3b' } },
@@ -245,7 +245,7 @@ const TRAJES = [
     ocultar: ['tactico', 'cargo'], mangas: 'largas', manga: '#d4af37', pantalon: '#d4af37', camisa: '#b8942a', cuero: '#b8942a', piel: '#d4af37', guantes: '#111111', suelas: '#111111', cordones: '#7df9ff',
     acabado: { tipo: 'oro', en: ['piel', 'camisa', 'pantalon', 'cuero'] },
     brillo: { tipo: 'neon', color: '#7df9ff', fuerza: 1.4, esc: 9, en: ['camisa', 'pantalon'] },
-    acc: { cab_androide: { A: '#d4af37', Metal: '#d4af37', Luz: '#7df9ff', B: '#111111', C: '#111111' } } } },
+    acc: { cab_androide: { B: '#1a1b22', C: '#0c0d12', Metal: '#fff3c4', Luz: '#d8ffff' } } } },
 ];
 
 // ---------------------------------------------------------------------------------------------------------------
