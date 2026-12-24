@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { World, makeStructMesh, MODEL } from './world.js';
+import { PUERTA, alcanza, aperturaPara, centroDe, distanciaVano } from './puertas.js';
 import { loadAssets, cloneAsset, ASSETS } from './assets.js';
 import { createChest, abrirCofre, cofrePirata, animarLoot, dibujarLucesLoot, luzLoot, modelosJuntos } from './loot.js';
 import { createCharacter, animateCharacter, createBus, createNameTag, createItemMesh, setHeld, weaponAction, stopWeaponAction, weaponShot, vestirPersonaje } from './models.js';
 import { avanzarAspecto } from './aspecto.js';
-import { iniciarMenu, sesion, ponerCuenta, avisoPavos, abrirSobreSala, colorDelJugador, salaEnVitrina, fotoSkin } from './menu.js';
+import { iniciarMenu, sesion, ponerCuenta, avisoPavos, avanzoDesafio, abrirSobreSala, colorDelJugador, salaEnVitrina, fotoSkin } from './menu.js';
 import { clipBaile, EQUIPO_INICIAL } from './skins.js';
 import { crearRuleta } from './ruletaBailes.js';
+import { crearPausa } from './pausa.js';
 import { musica } from './musica.js';
 import { crearMusicaFondo } from './musicaFondo.js';
 import { hallazgo } from './pirata.js';
@@ -28,12 +30,15 @@ import { BOT_TOTALES, BOT_DIFICULTADES, BOT_TOTAL_DEF, cuantosBots } from './opc
 import { tamanoMapa } from './zonaJuego.js';
 import { abrirConfig, cerrarConfig, abierto as configAbierta } from './configuracion.js';
 import { crearConstruccion } from './construir.js';
+import { cajaPieza, piezaLarga } from './construccion.js';
 import { crearManejo } from './manejar.js';
 import { crearGolpes, objetivoDe, aMensaje } from './golpes.js';
 import { crearMapa } from './mapaHud.js';
 import { crearEfectos } from './efectos.js';
 import { crearPunteria } from './punteria.js';
 import { crearGranadas } from './granadas.js';
+import { TRAMPOLIN, enZona, objetivoTrampa } from './pinchos.js';
+import { crearTrampas3d } from './pinchos3d.js';
 import { crearEliminaciones } from './eliminacion.js';
 import { crearSuministros } from './suministros3d.js';
 import { crearEquipo } from './equipoJuego.js';
@@ -42,10 +47,11 @@ import { crearProyectiles } from './proyectiles.js';
 import { MOV, estadoPie, agacharse, empujar, moverPie } from './movimiento.js';
 import { BOLA } from './lanzables.js';
 import { crearPista } from './interpolar.js';
+import { crearLector } from './estados.js';
 import { crearHud } from './hud.js';
 import { acelerar as acelerarRayos } from './rayos.js';
 import { precalcularDeAPoco, actualizarDetalle, sinDetalle, estadisticas as detalleStats, DETALLE } from './detalle.js';
-import { detectarEquipo, nivelInicial, crearCalidad, NIVELES } from './calidad.js';
+import { detectarEquipo, nivelInicial, crearCalidad, texturasALaMitad, matricesDeLoVisible, NIVELES } from './calidad.js';
 import { crearAmbiente, prepararTono } from './ambiente.js';
 
 const SWIM_Y = MOV.AGUA;
@@ -78,11 +84,17 @@ const CONSEJOS = [
   'Los sonidos dicen de dónde vienen: con auriculares se escuchan los pasos de cada lado.',
   'Mantené B para abrir tu ruleta de bailes.',
 ];
-$('cargaDato').textContent = CONSEJOS[Math.floor(Math.random() * CONSEJOS.length)];
+let consejo = Math.floor(Math.random() * CONSEJOS.length);
+const otroConsejo = () => { $('cargaDato').textContent = CONSEJOS[consejo++ % CONSEJOS.length]; };
+otroConsejo();
+const relojConsejos = setInterval(otroConsejo, 6000);
+// Qué compu es (calidad.js): con eso arranca la calidad automática y se elige el tamaño de las texturas.
+const placa = detectarEquipo();
+const nivelArranque = NIVELES[opcion('calidad')] ? opcion('calidad') : nivelInicial(placa);
 await loadAssets((k) => {
   $('cargaBarra').style.transform = `scaleX(${k.toFixed(3)})`;
   $('cargaTxt').textContent = `Cargando la isla… ${Math.round(k * 100)} %`;
-});
+}, { mitad: texturasALaMitad(nivelArranque, placa) });
 // niveles de detalle según la distancia (detalle.js): se calculan de a poco mientras se está en el menú
 {
   const t0 = performance.now();
@@ -93,17 +105,15 @@ MODEL.clone = cloneAsset; MODEL.cofre = createChest; MODEL.abrirCofre = abrirCof
 btns.forEach((b) => { b.disabled = false; });
 await iniciarMenu(); // cuentas, tienda y vitrina (menu.js)
 $('carga').classList.add('fuera');
+clearInterval(relojConsejos);
 setTimeout(() => $('carga').classList.add('hidden'), 450);
 $('btnSkinsSala').onclick = abrirSobreSala;
 function storageGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function storageSet(k, v) { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } }
 
 // ---------- Three.js ----------
-// Qué compu es (calidad.js): con eso arranca la calidad automática. El suavizado de bordes (antialias) solo se puede
-// elegir al crear el dibujante: se prende si se arranca en calidad media o alta. 'high-performance' le pide al navegador
-// la placa de video buena en las notebooks que tienen dos.
-const placa = detectarEquipo();
-const nivelArranque = NIVELES[opcion('calidad')] ? opcion('calidad') : nivelInicial(placa);
+// El suavizado de bordes (antialias) solo se puede elegir al crear el dibujante: se prende si se arranca en calidad media o
+// alta. 'high-performance' le pide al navegador la placa de video buena en las notebooks que tienen dos.
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: nivelArranque === 'alta' || nivelArranque === 'media', powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -114,6 +124,7 @@ prepararIconos(renderer); // fotos de las armas y objetos para la barra de items
 renderer.localClippingEnabled = true; // las construcciones se llenan de abajo hacia arriba mientras se levantan
 
 const scene = new THREE.Scene();
+matricesDeLoVisible(scene);
 const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 3000);
 const ambiente = crearAmbiente(scene); // luces, niebla, cielo y nubes (ambiente.js)
 const { sol: sun, nubes } = ambiente;
@@ -179,6 +190,8 @@ const proyectiles = crearProyectiles({
     if (o && !b.def.rocket) golpes.mostrar(o);
   },
 });
+// Trampas de pinchos y trampolines (pinchos3d.js).
+const trampas3d = crearTrampas3d({ scene, getWorld: () => world });
 // Granadas (granadas.js) y suministros que caen en globo (suministros3d.js).
 const granadas = crearGranadas({ scene, camera, me, getWorld: () => world, sfx, sendMsg: (m) => sendMsg(m) });
 const suministros = crearSuministros({ scene, camera, me, getWorld: () => world, now: () => now(), fx, sfx, anunciar: (a, b) => fx.anunciar(a, b, 'suministro') });
@@ -219,15 +232,24 @@ const mapa = crearMapa({
   scene, camera, me, hud: ui.hud, minimapa: ui.minimap, others, autos, sendMsg, sfx,
   getWorld: () => world, getRoom: () => room, getBus: () => bus, getMyId: () => myId,
   rayo: (o, d, r) => castRay(o, d, r, 0.5).dist, suministros: () => suministros.lista.map((e) => e.s), equipo: () => equipo.enMapa(),
-  textoTormenta: () => $('stormInfo').parentNode.innerText.replace(/\s+/g, ' ').trim(),
-  alAbrir: () => { document.exitPointerLock?.(); ui.click.classList.add('hidden'); },
+  textoTormenta: () => {
+    const que = $('stormInfo').parentNode.querySelector('small').textContent, t = $('stormInfo').textContent;
+    return que && t ? `Tormenta: ${que} ${t}` : '';
+  },
+  alAbrir: () => { document.exitPointerLock?.(); pausa.mostrar(false); },
   alCerrar: () => {
     if (PLAYING.includes(me.state)) tomarMouse();
-    ui.click.classList.toggle('hidden', locked || !PLAYING.includes(me.state));
+    pausa.mostrar(!locked && PLAYING.includes(me.state));
   },
 });
+// "Hacé clic para jugar" y la pausa: lo que se ve con el mouse suelto (pausa.js).
+const pausa = crearPausa({
+  caja: ui.click, sesion, sfx, seguir: () => { sfx.unlock(); if (PLAYING.includes(me.state)) tomarMouse(); },
+  config: () => abrirConfigDesdeJuego(), abrirMapa: () => mapa.abrir(),
+  salir: () => { saliendo = true; location.assign(location.pathname); },
+});
 // Compañeros de equipo: su vida, sus nombres en el mundo, el cartel de derribado y levantar (equipoJuego.js).
-const equipo = crearEquipo({ me, others, camera, hud: ui.hud, getRoom: () => room, getMyId: () => myId, nameOf: (id) => nameOf(id), sendMsg: (m) => sendMsg(m), sfx });
+const equipo = crearEquipo({ me, others, camera, hud: ui.hud, getRoom: () => room, getMyId: () => myId, nameOf: (id) => nameOf(id), sendMsg: (m) => sendMsg(m), sfx, now: () => now() });
 // Pasos, recargas, cofres que zumban, bus, ambiente… (sonidoJuego.js): mira lo que pasa y lo hace sonar.
 const sonido = crearSonidoJuego({ me, others, camera, sfx, getWorld: () => world, getRoom: () => room, getBus: () => bus, nivel: () => calidad.nivel });
 me.cancelUse = () => { if (me.use) cancelUse(); };
@@ -241,7 +263,13 @@ function connect(onOpen) {
   saliendo = false;
   const s = ws = new WebSocket(`${proto}://${location.host}`);
   s.onopen = onOpen;
-  s.onmessage = (e) => { sinNoticias = 0; if (ws === s) handle(JSON.parse(e.data)); };
+  s.binaryType = 'arraybuffer';
+  s.onmessage = (e) => {
+    sinNoticias = 0;
+    if (ws !== s) return;
+    if (typeof e.data === 'string') handle(JSON.parse(e.data));
+    else for (const m of leerBinario(e.data)) handle(m); // posiciones y tiros (estados.js)
+  };
   s.onclose = () => {
     if (ws !== s || saliendo) return;
     if (corte) corte.proximo = performance.now() + 1000; // no se pudo: prueba de nuevo en un segundo
@@ -251,6 +279,7 @@ function connect(onOpen) {
 }
 // ---------- Volver después de un corte ----------
 // El servidor guarda el personaje 20 s. Mientras tanto queda quieto; al volver se acomoda lo que cambió (volvi).
+const leerBinario = crearLector(); // uno solo para todas las conexiones: sigue el reloj de cada jugador después de un corte
 let vuelta = null, corte = null, sinNoticias = 0;
 function perdiConexion() {
   corte = { desde: performance.now(), proximo: 0, fin: false };
@@ -262,7 +291,7 @@ function reintentar() {
   if (corte.fin || t < corte.proximo) return;
   if (t - corte.desde > 25000) { corte.fin = true; showCenter('Se perdió la conexión con el servidor', 'Recargá la página para volver a entrar'); return; }
   corte.proximo = t + 6000; // si en este rato no contesta, prueba con otra
-  connect(() => sendMsg({ t: 'volver', code: room.code, vuelta }));
+  connect(() => sendMsg({ t: 'volver', code: room.code, vuelta, bin: 1 }));
 }
 // Si la partida sigue pero hace rato que no llega nada, la conexión está muerta aunque el navegador no se haya enterado
 // (cambió de red, se durmió la compu): se corta y se vuelve a entrar.
@@ -290,7 +319,7 @@ function volvi(m) {
     if (me.state !== 'bus') { me.pos.fromArray(m.yo.p); me.vel.set(0, 0, 0); me.minVy = 0; }
     showCenter('');
     feed('Volviste a la partida', '#5ad65a');
-    if (!locked) ui.click.classList.remove('hidden');
+    if (!locked) pausa.mostrar(true);
   } else if (me.state !== 'dead') {
     me.state = 'dead'; me.hp = 0;
     startSpectating();
@@ -324,7 +353,6 @@ function salirDeSala() {
   history.replaceState(null, '', location.pathname); // sin ?sala=…, para no volver a la misma al recargar
 }
 $('btnSalirSala').onclick = salirDeSala;
-$('btnSalirPartida').onclick = (e) => { e.stopPropagation(); saliendo = true; location.assign(location.pathname); };
 function sendMsg(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
 
 // conBots: "Jugar con bots" crea la sala con bots y la empieza enseguida.
@@ -339,7 +367,7 @@ function enter(type, conBots = false) {
   // la sala nueva arranca con los bots de Configuración (o con los de "Jugar con bots")
   alCrear = type === 'create' ? { total: conBots ? opcion('botsTotal') || BOT_TOTAL_DEF : opcion('botsTotal'), dif: opcion('botsDificultad'), modo: conBots ? 'solos' : opcion('modoEquipos'), empezar: conBots } : null;
   saliendo = false;
-  const go = () => sendMsg({ t: type, name, code, token: sesion.token || undefined });
+  const go = () => sendMsg({ t: type, name, code, token: sesion.token || undefined, bin: 1 });
   if (ws && ws.readyState === 1) go(); else connect(go);
 }
 $('btnCreate').onclick = () => enter('create');
@@ -369,6 +397,13 @@ function resumenMenuBots() {
   mDif.value = opcion('botsDificultad');
   ui.botsResumenMenu.textContent = `Contra bots, empieza ya · ${total} jugadores`;
 }
+// flechas a los costados de cada lista
+for (const b of document.querySelectorAll('.j-pasos button')) b.onclick = () => {
+  const lista = b.parentNode.querySelector('select'), i = lista.selectedIndex + Number(b.dataset.paso);
+  if (i < 0 || i >= lista.options.length) return;
+  lista.selectedIndex = i;
+  lista.dispatchEvent(new Event('change'));
+};
 resumenMenuBots();
 alCambiar((tipo, id) => { if (tipo === 'opcion' && (!id || id.startsWith('bots'))) resumenMenuBots(); });
 ui.code.addEventListener('keydown', (e) => { if (e.key === 'Enter') enter('join'); });
@@ -384,7 +419,7 @@ ui.roomCode.onclick = () => {
 let enlaceT = 0;
 $('btnEnlace').onclick = () => {
   const url = `${location.origin}${location.pathname}?sala=${room.code}`, b = $('btnEnlace');
-  const decir = (t) => { b.textContent = t; clearTimeout(enlaceT); enlaceT = setTimeout(() => { b.textContent = 'Copiar enlace para invitar'; }, 2200); };
+  const decir = (t) => { b.textContent = t; clearTimeout(enlaceT); enlaceT = setTimeout(() => { b.textContent = 'Copiar enlace'; }, 2200); };
   // sin permiso para el portapapeles (o sin https) se muestra para copiarlo a mano
   if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => decir('¡Enlace copiado!'), () => decir(url)); else decir(url);
 };
@@ -409,7 +444,8 @@ function handle(m) {
   switch (m.t) {
     case 'error': ui.menuError.textContent = m.message; sfx.error(); break;
     case 'cuenta': ponerCuenta(m.cuenta); break;
-    case 'pavos': avisoPavos(m); break;
+    case 'pavos': hud.premio(avisoPavos(m)); break;
+    case 'desafio': if (m.cuenta) ponerCuenta(m.cuenta); avanzoDesafio(m); hud.desafio(m); break; // desafíos del día
     // tienda pirata: a vos te tocó el acceso (cartel grande) / alguien abrió el cofre que lo tenía (haz dorado)
     case 'pirata': ponerCuenta(m.cuenta); hallazgo(); break;
     case 'cofrePirata': world?.cofrePirata(m.idx); break;
@@ -429,7 +465,7 @@ function handle(m) {
         if (alCrear.empezar) sendMsg({ t: 'start' });
         alCrear = null;
       }
-      ensureWorld(!!world?.usado); // (al volver a entrar a una partida empezada, el mundo ya estaba jugado)
+      ensureWorld(!!world?.usado, room.phase === 'lobby' ? null : room.mapa?.isla); // (al volver a entrar a una partida empezada, el mundo ya estaba jugado)
       if (room.phase === 'lobby') showLobby();
       else {
         setupMatch(m.snap);
@@ -441,7 +477,7 @@ function handle(m) {
     case 'volviste': volvi(m); break;
     case 'noVuelve':
       // ya no estaba su lugar: si la sala sigue, entra de nuevo (a mirar, o a la sala de espera)
-      if (m.sala) sendMsg({ t: 'join', name: ui.name.value.trim() || 'Jugador', code: room.code, token: sesion.token || undefined });
+      if (m.sala) sendMsg({ t: 'join', name: ui.name.value.trim() || 'Jugador', code: room.code, token: sesion.token || undefined, bin: 1 });
       else { corte = { fin: true }; showCenter('La partida se cerró', 'Recargá la página para volver a entrar'); }
       break;
     case 'ausente': {
@@ -453,9 +489,12 @@ function handle(m) {
       setRoom(m.room);
       if (room.phase === 'lobby') showLobby();
       break;
+    case 'armando': // el servidor está terminando de armar la isla de esta partida
+      ui.btnStart.disabled = true; ui.btnStart.textContent = 'Armando la isla…'; ui.waitHost.textContent = 'Armando la isla…';
+      break;
     case 'matchStart':
       setRoom(m.room);
-      ensureWorld(!!world?.usado); // el que se armó al entrar a la sala todavía está sin jugar
+      ensureWorld(!!world?.usado, room.mapa?.isla); // el que se armó al entrar a la sala todavía está sin jugar (si es la misma isla)
       setupMatch(m.snap);
       break;
     case 'phase': room.phase = m.phase; break;
@@ -516,7 +555,9 @@ function handle(m) {
       { const o = m.id === myId ? me : others.get(m.id); if (o?.mesh?.visible) { fx.curar(o.mesh.position, false); if (o.mesh.position.distanceTo(me.pos) < 30) sfx.heal(); } }
       break;
     case 'levantando': case 'equipo': equipo.mensaje(m); break;
-    case 'equipoFuera': if (m.ids.includes(myId)) hud.equipoFuera(m); break;
+    case 'equipoFuera': for (const id of m.ids) equipo.vuelve(id, 0); if (m.ids.includes(myId)) hud.equipoFuera(m); break;
+    case 'vuelve': equipo.vuelve(m.id, m.en); break;
+    case 'reaparece': onReaparece(m); break;
     case 'hitConfirm':
       musicaFondo.pelea();
       hud.golpe(m.mato || m.cayo ? 'baja' : m.head ? 'cabeza' : m.shield ? 'escudo' : 'cuerpo', m.roto);
@@ -532,12 +573,32 @@ function handle(m) {
     case 'resHit': world.shakeResource(m.res, m.idx); sonarRecurso(m, false); break;
     case 'resGone': sonarRecurso(m, true); world.destroyResource(m.res, m.idx); golpes.alRomper({ tipo: m.res, id: m.idx }); break;
     case 'structAdd':
+      if (m.c) m.s = piezaLarga(m.c);
       if (cons.confirmar(m.s)) break; // es mía y ya estaba puesta
       world.addStruct(m.s);
       cons.alAgregar(m.s);
       if (m.s.dano) golpes.vidaStruct(world.structs.get(m.s.key), m.s.dano, false);
       piezaPuesta(m.s);
       break;
+    case 'trampa': {
+      const s = world.structs.get(m.key);
+      if (!s) break;
+      s.tr = m.tr; trampas3d.colgar(s);
+      const c = centroPieza(s);
+      sfx.trampaPone(m.tr.own === myId ? null : c);
+      if (me.pos.distanceTo(c) < 60) fx.construir(c.setY(s.y), CONSUMABLES[m.tr.c].color, 3);
+      break;
+    }
+    case 'trampaSalta': {
+      const v = trampas3d.accionar(m.key);
+      if (v) sfx.trampaSalta(centroPieza(v.s));
+      break;
+    }
+    case 'rebote': {
+      const v = trampas3d.accionar(m.key);
+      if (v && m.id !== myId) sfx.trampolin(centroPieza(v.s));
+      break;
+    }
     case 'buildNo': cons.rechazar(m.n); break;
     case 'structDel': {
       // la pieza rota y las que se cayeron por quedar sin apoyo
@@ -574,6 +635,7 @@ function handle(m) {
       if (suena) sfx.structBreak(suena.mat, suena.pos);
       break;
     }
+    case 'puerta': puertaMovida(m); break;
     case 'chestMove': world.moveChest(m.idx, m.y); break;
     case 'pzHp': for (let i = 0; i < m.ids.length; i++) golpes.vidaPieza(m.ids[i], m.hp[i]); break;
     case 'debil': golpes.alDebil(m); break;
@@ -680,8 +742,10 @@ function markJumped(id) {
   o.seen = true;
 }
 
-function ensureWorld(fresh = false) {
-  if (world && !fresh) return; // la isla es la misma en todas las salas
+// isla: la isla chica de la partida (room.mapa.isla, ver zonaJuego.js) o null para la isla entera.
+const claveIsla = (isla) => (isla ? `${isla.x},${isla.z},${isla.r}` : 'entera');
+function ensureWorld(fresh = false, isla = null) {
+  if (world && !fresh && world.clave === claveIsla(isla)) return; // la isla entera es la misma en todas las salas
   if (world) {
     // Partida nueva en la misma sala: rehacer el mundo para resetear árboles, cofres y construcciones.
     const keep = new Set([sun, sun.target, bus, me.mesh, ...[...others.values()].map((o) => o.mesh)]);
@@ -690,7 +754,8 @@ function ensureWorld(fresh = false) {
     for (const it of items.values()) scene.remove(it.mesh);
     items.clear();
   }
-  world = new World(room.seed, room.islandSize);
+  world = new World(room.seed, room.islandSize, isla);
+  world.clave = claveIsla(isla);
   world.build(scene);
   calidad.prepararMundo(world);
   { const t0 = performance.now(); acelerarRayos(world.solidMeshes); window.__bvhMs = performance.now() - t0; } // rayos.js
@@ -717,6 +782,13 @@ function removeItem(id) {
 // ---------- Modo de la sala: solos, dúos o escuadrones ----------
 const modoBotones = MODOS.map((m) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.modo = m.id; b.textContent = m.nombre; b.title = m.ayuda; return b; });
 $('modoSala').append(...modoBotones);
+// lo mismo en el menú: con qué modo se crea la sala con amigos
+const modosMenu = modoBotones.map((m) => m.cloneNode(true));
+$('jModos').append(...modosMenu);
+const marcarModoMenu = () => { for (const b of modosMenu) { const si = b.dataset.modo === modoDe(opcion('modoEquipos')).id; b.classList.toggle('elegido', si); b.setAttribute('aria-pressed', si); } };
+for (const b of modosMenu) b.onclick = () => fijarOpcion('modoEquipos', b.dataset.modo);
+marcarModoMenu();
+alCambiar((tipo, id) => { if (tipo === 'opcion' && (!id || id === 'modoEquipos')) marcarModoMenu(); });
 $('modoSala').onclick = (e) => {
   const modo = e.target.dataset?.modo;
   if (!modo || room?.hostId !== myId || modo === room.modo) return;
@@ -785,6 +857,7 @@ function showLobby() {
   salaEnVitrina(personas.map((p) => ({ id: p.id, nombre: p.name, color: p.color, sk: p.sk, yo: p.id === myId, host: p.id === room.hostId })));
   const host = room.hostId === myId;
   ui.btnStart.classList.toggle('hidden', !host);
+  ui.btnStart.disabled = false; ui.waitHost.textContent = 'Esperando a que el anfitrión empiece…'; // (ver 'armando')
   ui.waitHost.classList.toggle('hidden', host);
   mostrarModo(host, personas, nBots);
   ui.btnStart.textContent = nBots ? `Empezar con ${nBots} ${nBots === 1 ? 'bot' : 'bots'}` : personas.length > 1 ? (soloUnEquipo(personas) ? 'Explorar la isla juntos' : 'Empezar partida') : 'Explorar la isla solo';
@@ -812,7 +885,7 @@ function setupMatch(snap) {
     reloading: 0, reloadSlot: -1, use: null, slots: Array(SLOTS).fill(null), mats: { madera: 0, piedra: 0, metal: 0 }, ammo: {},
   });
   nTiro = 0; tirosEnViaje.length = 0;
-  punteria.reiniciar(); proyectiles.reiniciar(); granadas.reiniciar();
+  punteria.reiniciar(); proyectiles.reiniciar(); granadas.reiniciar(); trampas3d.reiniciar(); planeo = null;
   me.vel.set(0, 0, 0);
   me.yaw = Math.atan2(-(room.bus.to[0] - room.bus.from[0]), -(room.bus.to[2] - room.bus.from[2]));
   if (me.mesh) scene.remove(me.mesh);
@@ -834,17 +907,20 @@ function setupMatch(snap) {
   sonido.reiniciar();
   updateHp(); updateSlots();
   showCenter('');
-  if (!locked) ui.click.classList.remove('hidden');
+  pausa.reiniciar();
+  if (locked) pausa.jugando(); else pausa.mostrar(true);
 }
 // Lo que ya pasó en la partida: cofres abiertos, árboles, rocas y piezas rotas, construcciones.
 function aplicarSnap(snap) {
   for (const i of snap.chests) world.openChest(i);
   for (const i of snap.trees) world.destroyResource('tree', i);
   for (const i of snap.rocks) world.destroyResource('rock', i);
-  for (const s of snap.structs) { world.addStruct(s); cons.alAgregar(s); if (s.dano) golpes.vidaStruct(world.structs.get(s.key), s.dano, false); }
+  for (const s of snap.structs) { world.addStruct(s); trampas3d.colgar(s); cons.alAgregar(s); if (s.dano) golpes.vidaStruct(world.structs.get(s.key), s.dano, false); }
   for (const id of snap.piezas || []) world.romperPieza(id);
   for (const [id, hp] of snap.pzHp || []) golpes.vidaPieza(id, hp, false);
   for (const [i, y] of snap.cofresMovidos || []) world.moveChest(i, y);
+  for (const [id, a] of snap.puertas || []) world.puertas.poner(id, a);
+  world.puertas3d.asentar();
 }
 
 function showCenter(titulo, sub = '') { hud.decir(titulo, sub); }
@@ -881,7 +957,7 @@ function onDerribo(m) {
   hud.derribo(m, myId);
   const o = m.id === myId ? me : others.get(m.id);
   if (m.id === myId) { me.hp = DERRIBADO.vida; me.shield = 0; me.caido = false; alPiso(); updateHp(); sfx.hurt(); }
-  else if (m.by === myId) { sfx.elim(); hud.golpe('baja'); hud.eliminaste(m, 'Derribaste a'); }
+  else if (m.by === myId) { hud.golpe('baja'); sfx.elim(hud.eliminaste(m, 'Derribaste a')); }
   else if (o?.aliado) { sfx.error(); hud.aviso(`Derribaron a ${nameOf(m.id)}: levantalo`, '#ff8a7d'); }
 }
 /** Corta todo lo que se estaba haciendo. */
@@ -918,9 +994,9 @@ function onDeath(m) {
     const o = others.get(p.id);
     if (o) o.info = p;
   }
-  equipo.sacar(m.id);
+  equipo.sacar(m.id); equipo.vuelve(m.id, m.vuelve);
   hud.anotar(m, myId);
-  if (m.by === myId && m.id !== myId) { sfx.elim(); hud.golpe('baja'); hud.eliminaste(m); }
+  if (m.by === myId && m.id !== myId) { hud.golpe('baja'); sfx.elim(hud.eliminaste(m)); }
   if (m.id === myId) {
     me.state = 'dead'; me.hp = 0; me.shield = 0; updateHp();
     cons.cancelar(); me.auto = null; me.use = null;
@@ -934,6 +1010,39 @@ function onDeath(m) {
     if (o) o.state = 'dead'; // el cuerpo lo esconde updateOthers, y lo sigue mostrando eliminacion.js mientras cae
     if (me.spectate === m.id) { me.pos.copy(o.mesh.position); me.spectate = null; mirarDespues = { t: 1.9, id: m.by }; }
   }
+}
+
+// Un eliminado que vuelve: cae del cielo cerca de un compañero en pie (servidor/equipos.js).
+function onReaparece(m) {
+  for (const p of m.players) { const o = others.get(p.id); if (o) o.info = p; }
+  equipo.vuelve(m.id, 0);
+  const pos = v3arr(m.p);
+  if (m.id !== myId) {
+    const o = others.get(m.id);
+    if (!o) return;
+    eliminaciones.cortar(o.mesh);
+    Object.assign(o, { state: 'falling', caido: false, estado: null, seen: true });
+    o.pista.reiniciar();
+    o.mesh.position.copy(pos);
+    if (o.aliado) { hud.aviso(`${nameOf(m.id)} vuelve a la partida`, '#7cf27c'); sfx.heal(); }
+    return;
+  }
+  eliminaciones.cortar(me.mesh);
+  mirarDespues = null;
+  Object.assign(me, {
+    state: 'falling', spectate: null, sel: -1, build: null, ...estadoCaida(), ...estadoPie(), reloading: 0, reloadSlot: -1, use: null, desliz: null, trepa: null, caido: false, dance: false, hp: 100, shield: 0,
+  });
+  tirosEnViaje.length = 0; mouseDown = false; rmbDown = false; tira = null; planeo = null;
+  punteria.reiniciar();
+  me.pos.copy(pos); me.vel.set(0, -10, 0); me.minVy = 0;
+  const s = room.storm && stormAt(now()); // mirando a la zona, un poco para abajo
+  if (s && Math.hypot(s.x - pos.x, s.z - pos.z) > 5) me.yaw = Math.atan2(-(s.x - pos.x), -(s.z - pos.z));
+  me.pitch = -0.5;
+  me.mesh.visible = true;
+  me.mesh.position.copy(pos);
+  hud.volver();
+  updateHp(); updateSlots();
+  hud.aviso('¡Volviste a la partida!', '#7cf27c'); sfx.glider();
 }
 
 function onMatchEnd(m) {
@@ -997,26 +1106,29 @@ canvas.addEventListener('click', () => {
   if (me.state === 'dead') { hud.cerrarEliminado(); startSpectating(); return; }
   if (!locked && PLAYING.includes(me.state)) tomarMouse();
 });
-// Captura el mouse. Sin aceleración si el navegador lo permite (si no, como siempre).
-function tomarMouse() {
+// Captura el mouse. Sin aceleración si el navegador lo permite (si no, como siempre). Justo después de Esc el navegador
+// no deja capturarlo por un segundo: se prueba una vez más, así el clic en "Seguir jugando" no queda en la nada.
+function tomarMouse(otraVez = true) {
   const p = canvas.requestPointerLock(opcion('mouseCrudo') ? { unadjustedMovement: true } : undefined);
-  p?.catch?.((e) => { if (e?.name === 'NotSupportedError') canvas.requestPointerLock()?.catch?.(() => {}); });
+  p?.catch?.((e) => {
+    if (e?.name === 'NotSupportedError') canvas.requestPointerLock()?.catch?.(() => {});
+    else if (otraVez) setTimeout(() => { if (!locked && !mapa.abierto && !configAbierta() && PLAYING.includes(me.state)) tomarMouse(false); }, 1300);
+  });
 }
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === canvas;
-  if (!locked) soltarEntradas();
-  ui.click.classList.toggle('hidden', locked || !PLAYING.includes(me.state) || mapa.abierto);
+  if (locked) pausa.jugando(); else soltarEntradas();
+  pausa.mostrar(!locked && PLAYING.includes(me.state) && !mapa.abierto && !configAbierta());
 });
-$('btnPausaConfig').addEventListener('click', (e) => { e.stopPropagation(); abrirConfigDesdeJuego(); });
 $('btnConfigMenu').addEventListener('click', () => abrirConfig());
 $('btnConfigSala').addEventListener('click', () => abrirConfig());
 function abrirConfigDesdeJuego() {
   document.exitPointerLock?.();
-  ui.click.classList.add('hidden');
+  pausa.mostrar(false);
   abrirConfig(() => {
     // al cerrar con un clic o una tecla se vuelve a capturar el mouse
     if (PLAYING.includes(me.state)) tomarMouse();
-    ui.click.classList.toggle('hidden', locked || !PLAYING.includes(me.state));
+    pausa.mostrar(!locked && PLAYING.includes(me.state));
   });
 }
 document.addEventListener('mousemove', (e) => {
@@ -1130,7 +1242,7 @@ function hacer(a, e) {
 // ---------- Bailes: ruleta (ruletaBailes.js) y música (musica.js) ----------
 // Mantener B abre la ruleta con los 6 bailes del casillero; al soltar se baila el elegido. Un toque corto repite el
 // último (o el primero de la ruleta) y B mientras se baila lo corta. Moverse, saltar o tirar también lo cortan.
-const ruleta = crearRuleta($('ruletaBailes'), { foto: fotoSkin });
+const ruleta = crearRuleta($('ruletaBailes'), { alElegir: () => sfx.tic(), foto: fotoSkin });
 const TOQUE_BAILE = 220; // ms: más que esto con B apretada abre la ruleta
 const OIDO_BAILE = 30;   // m: hasta acá se escucha la música de otro que baila
 let bApretada = 0, ultimoBaile = null;
@@ -1252,7 +1364,8 @@ function dropHeld() {
 
 // ---------- Interacción (agarrar / abrir) ----------
 function findInteract() {
-  if (me.state !== 'ground' || me.caido) return null;
+  if (me.state !== 'ground') return null;
+  if (me.caido) return puertaCerca(); // derribado solo puede abrir y cerrar puertas
   const aliado = equipo.cercano(); // levantar a un compañero va antes que cualquier otra cosa
   if (aliado) return { kind: 'levantar', id: aliado.id };
   let best = null, bd = PICKUP_RANGE;
@@ -1273,17 +1386,66 @@ function findInteract() {
   });
   const caja = suministros.cercano();
   if (caja && !cofrePedido(`s${caja.id}`) && caja.d - 1 < bd) { bd = caja.d - 1; best = { kind: 'suministro', id: caja.id }; }
+  const puerta = puertaCerca();
+  if (puerta && puerta.v < bd) { bd = puerta.v; best = puerta; }
   // autos: lo que está al lado gana (un arma tirada al lado del auto se agarra primero)
   const auto = autos.cercano();
   if (auto && (!best || auto.d < bd)) best = { kind: 'auto', i: auto.i, maneja: auto.maneja };
   return best;
 }
 function doInteract() {
-  if (!interact || me.caido) return;
+  if (!interact) return;
+  if (interact.kind === 'puerta') { usarPuerta(interact.d); return; }
+  if (me.caido) return;
   if (interact.kind === 'levantar') { if (me.use) cancelUse(); if (me.reloadSlot >= 0) { me.reloading = 0; me.reloadSlot = -1; stopWeaponAction(me.mesh); } mouseDown = false; equipo.empezar(interact.id); return; }
   if (interact.kind === 'item') sendMsg({ t: 'pickup', id: interact.id, slot: me.sel });
   else if (interact.kind === 'auto') autos.subir(interact.i);
   else empezarCofre(interact);
+}
+
+// Puertas: un toque de la tecla de interactuar las abre o las cierra. Corriendo contra una cerrada se abre sola.
+// Se mueve en el momento y el servidor avisa a los demás; si no la acepta, manda cómo quedó de verdad.
+const _aPuerta = new THREE.Vector3();
+function puertaCerca() {
+  let mejor = null;
+  camera.getWorldDirection(_dirPuerta);
+  world.puertas.cerca(me.pos.x, me.pos.z, PUERTA.ALCANCE + 0.5, (d) => {
+    if (!alcanza(d, me.pos)) return;
+    // la que se está mirando: el centro del vano o la hoja, lo que quede más de frente
+    let cos = -1;
+    for (const a of d.a ? [0, d.a] : [0]) { const c = centroDe(d, a); cos = Math.max(cos, _aPuerta.set(c.x - camera.position.x, c.y - camera.position.y, c.z - camera.position.z).normalize().dot(_dirPuerta)); }
+    if (cos < 0.55) return;
+    const v = distanciaVano(d, me.pos.x, me.pos.z) - cos * 0.6 + 0.3;
+    if (!mejor || v < mejor.v) mejor = { kind: 'puerta', d, v };
+  });
+  return mejor;
+}
+const _dirPuerta = new THREE.Vector3();
+let tPuerta = 0;
+function usarPuerta(d, corriendo = false) {
+  const t = performance.now();
+  if (t < tPuerta) return;
+  tPuerta = t + 220;
+  const a = d.a ? 0 : aperturaPara(d, me.pos.x, me.pos.z);
+  world.puertas.poner(d.id, a);
+  sfx.puertaCasa(!!a, corriendo, materialPuerta(d));
+  sendMsg({ t: 'puerta', id: d.id, a, c: corriendo ? 1 : 0 });
+}
+const materialPuerta = (d) => (d.key !== undefined ? d.mat : d.mat.includes('metal') || d.mat.includes('chapa') ? 'metal' : 'madera');
+function puertaMovida(m) {
+  const d = world.puertas.poner(m.id, m.a);
+  if (d && m.por !== myId) sfx.puertaCasa(!!m.a, !!m.c, materialPuerta(d), v3(centroDe(d, 0)));
+}
+function embestirPuertas() {
+  const v = Math.hypot(me.vel.x, me.vel.z);
+  if (!me.sprint || !me.onGround) return;
+  world.puertas.cerca(me.pos.x, me.pos.z, 1.6, (d) => {
+    if (d.a || distanciaVano(d, me.pos.x, me.pos.z) > PUERTA.EMBESTIR || !alcanza(d, me.pos)) return;
+    // de frente y queriendo pasar (al chocar la velocidad cae: manda hacia dónde se aprieta)
+    const c = centroDe(d, 0), dx = c.x - me.pos.x, dz = c.z - me.pos.z, l = Math.hypot(dx, dz) || 1;
+    const fx = v > 1 ? me.vel.x / v : -Math.sin(me.yaw), fz = v > 1 ? me.vel.z / v : -Math.cos(me.yaw);
+    if ((dx * fx + dz * fz) / l > 0.7) usarPuerta(d, true);
+  });
 }
 
 // Cofres: se abren manteniendo la tecla de interactuar CHEST_HOLD segundos, con una barra que se llena.
@@ -1328,6 +1490,7 @@ function updatePrompt() {
   if (!interact) hud.interaccion(null);
   else if (interact.kind === 'levantar') hud.interaccion({ tecla, icono: 'vida', color: '#ff5a4a', sub: 'Compañero derribado', titulo: `Mantené para levantar a ${nameOf(interact.id)}` });
   else if (interact.kind === 'chest') hud.interaccion({ tecla, icono: 'cofre', color: '#ffd23f', titulo: 'Mantené para abrir el cofre' });
+  else if (interact.kind === 'puerta') hud.interaccion({ tecla, icono: 'puerta', titulo: interact.d.a ? 'Cerrar puerta' : 'Abrir puerta' });
   else if (interact.kind === 'suministro') hud.interaccion({ tecla, icono: 'cofre', color: '#5fc4ff', titulo: 'Mantené para abrir el suministro' });
   else if (interact.kind === 'auto') hud.interaccion({ tecla, icono: 'auto', titulo: interact.maneja ? 'Manejar' : 'Subir al auto' });
   else {
@@ -1392,6 +1555,7 @@ function normalDe(h, dir) {
 
 // Primer impacto a lo largo del rayo: { dist, n (normal de la cara), pid, head, key, res, idx, pz, auto }
 // conmigo: también puede pegarme a mí (las balas que viajan de los demás).
+const DE_LA_ISLA = (d) => d.key === undefined;
 const _cabeza = new THREE.Vector3(), CABEZA = 0.16, CUERPO = [0.18, 0.44, 0.72]; // centro de la cabeza sobre su hueso; y del piso a la cabeza
 function castRay(origin, dir, range, near, conmigo = false) {
   let best = { dist: range };
@@ -1421,6 +1585,9 @@ function castRay(origin, dir, range, near, conmigo = false) {
     best = { dist: h.distance };
     break;
   }
+  // hojas de las puertas de la isla (las de las construcciones son parte de su malla): el tiro daña la pared que las sostiene
+  const pu = world.puertas.rayo(origin, dir, near, best.dist, false, DE_LA_ISLA);
+  if (pu) best = { dist: pu.dist, n: new THREE.Vector3(...pu.n), ...(pu.d.pz >= 0 && !world.piezas[pu.d.pz].fija ? { pz: pu.d.pz } : {}) };
   const tt = world.rayTerrain(origin, dir, best.dist);
   if (tt < best.dist) best = { dist: tt };
   const ra = autos.rayo(origin, dir, near, best.dist);
@@ -1468,6 +1635,51 @@ function tryUseHeld() {
   if (tira && (tira.slot !== me.sel || !CONSUMABLES[it?.c]?.tira)) tira = null;
   usarMano();
   if (!tira) granadas.apuntar(null);
+  usarTrampa(CONSUMABLES[it?.c]?.pone ? it : null);
+}
+// Trampas y trampolines: con una en la mano se ve dónde va y el clic la pone (en una construcción, o con un piso nuevo).
+let tPone = 0, avisoPone = 0;
+function usarTrampa(it) {
+  let t = null;
+  if (it) {
+    camera.getWorldDirection(_dirPuerta);
+    const o = camera.position, near = Math.max(0, headDepth(_dirPuerta) - 0.8);
+    t = objetivoTrampa(world, me, it.c, o, _dirPuerta, near, world.rayTerrain(o, _dirPuerta, near + 9));
+  }
+  trampas3d.apuntar(it?.c, t);
+  if (!it || !mouseClicked) return;
+  const ahora = performance.now();
+  if (!t.s) { if (ahora - avisoPone > 900) { avisoPone = ahora; feed(t.motivo, '#ff9f1c'); sfx.noEncaja(); } return; }
+  if (ahora - tPone < 450) return;
+  tPone = ahora;
+  me.dance = false;
+  weaponAction(me.mesh, 'colocar');
+  sendMsg({ t: 'trampa', slot: me.sel, cara: t.cara, ...(t.nueva ? { piso: [t.s.i, t.s.j, t.s.y] } : { key: t.s.key }) });
+}
+// Pisar un trampolín manda para arriba; al empezar a bajar se abre el paracaídas.
+let planeo = null, tRebote = 0;
+function trampolines() {
+  const ahora = performance.now();
+  if (planeo && (me.state !== 'ground' || (me.onGround && ahora - planeo > 300))) planeo = null;
+  if (planeo && me.vel.y < 1 && alturaSuelo() > 5) {
+    planeo = null;
+    me.caida = 0; me.freno = 0;
+    abrirParacaidas(me); sfx.glider();
+    return;
+  }
+  if (me.caido || me.trepa || ahora - tRebote < TRAMPOLIN.CADA) return;
+  for (const { s } of trampas3d.vivas.values()) {
+    if (s.tr.c !== 'trampolin' || !enZona(s, me.pos)) continue;
+    tRebote = planeo = ahora;
+    if (me.desliz) terminarDeslizar(me);
+    if (me.use) cancelUse();
+    me.dance = false; me.agachado = false;
+    empujar(me, [me.vel.x * 0.6, TRAMPOLIN.VEL, me.vel.z * 0.6]);
+    sendMsg({ t: 'rebote', key: s.key });
+    trampas3d.accionar(s.key);
+    sfx.trampolin(); fx.aterrizar(me.pos, false, 1);
+    return;
+  }
 }
 function usarMano() {
   if (me.state !== 'ground' || me.trepa || me.caido || equipo.levantando) return;
@@ -1475,6 +1687,7 @@ function usarMano() {
   const it = heldItem();
   if (!it) { if (mouseDown) trySwing(); return; }
   if (CONSUMABLES[it.c]?.tira) { usarGranada(it); return; }
+  if (CONSUMABLES[it.c]?.pone) return; // usarTrampa
   if (it.kind === 'consumable') { if (mouseClicked) startUse(); return; }
   const def = WEAPONS[it.w], t = performance.now() / 1000;
   if (it.mag > 0 && punteria.enRafaga(it.w, t)) { // los tiros que faltan de la ráfaga salen solos
@@ -1573,7 +1786,7 @@ function tryShoot(it, def, sigue = false) {
     for (const e of tally.values()) { const o = objetivoDe(e); if (o) { golpes.mostrar(o); break; } }
     sendMsg({ t: 'shoot', n: nTiro, slot: me.sel, from: cm(muzzle), to: cm(mainEnd), hits: [...tally.values()] });
   }
-  sfx.shot(it.w);
+  sfx.shot(it.w, { queda: it.mag / WEAPONS[it.w].mag });
   musicaFondo.pelea();
   punteria.tiro(it.w, t, sigue);
   updateSlots();
@@ -1581,6 +1794,7 @@ function tryShoot(it, def, sigue = false) {
 }
 
 // Una construcción que aparece (propia o ajena): sonido y polvo.
+const centroPieza = (s) => { const b = cajaPieza(s); return new THREE.Vector3((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2); };
 function piezaPuesta(s) {
   const c = new THREE.Vector3(s.i * GRID + GRID / 2, s.y, s.j * GRID + GRID / 2);
   const quien = s.owner === myId ? me.mesh : others.get(s.owner)?.mesh;
@@ -1668,7 +1882,7 @@ function stormAt(t) {
 
 // ---------- Bucle principal ----------
 const clock = new THREE.Clock();
-let sendTimer = 0;
+let sendTimer = 0, mirando = null;
 
 function updateBus(t) {
   if (!room?.bus || !bus) return;
@@ -1728,6 +1942,8 @@ function updateMe(dt) {
       if (!swimming && activa('deslizar') && !ent.corre) me.agachado = true;
     });
     if (ev.salto) me.dance = false;
+    embestirPuertas();
+    trampolines();
     if (ev.trepa) { me.dance = false; sfx.trepar?.(); }
     // aterrizaje: polvo (o salpicadura en el agua) según lo rápido que venía cayendo. El daño por caída lo pone el servidor.
     if (ev.cayo < -7) fx.aterrizar(me.pos, me.pos.y <= SWIM_Y + 0.01, Math.min(-ev.cayo, 40) / 20);
@@ -1759,7 +1975,7 @@ function updateMe(dt) {
   const cy = Math.cos(me.mesh.rotation.y), sy = Math.sin(me.mesh.rotation.y);
   animateCharacter(me.mesh, me.state, hs, dt, armado,
     { air: !me.onGround, vy: me.vel.y, vx: me.vel.x * cy - me.vel.z * sy, vz: -me.vel.x * sy - me.vel.z * cy, pitch: me.pitch, dance: clipBaile(me.dance), caida: me.caida, giro: me.giro, freno: me.freno, desliz: !!me.desliz, agachado: me.agachado, trepando: me.trepa ? me.trepa.t / me.trepa.dur : 0, trepaAlto: me.trepa ? me.trepa.a.y - me.trepa.de.y : 0,
-      nada: nadando(), usando: me.use?.c, edita: !!cons.editando, abreCofre: !!abriendo, tirando: !!tira, derribado: !!me.caido, reviviendo: !!equipo.levantando });
+      suelo, nada: nadando(), usando: me.use?.c, edita: !!cons.editando, abreCofre: !!abriendo, tirando: !!tira, derribado: !!me.caido, reviviendo: !!equipo.levantando });
   sfx.viento(me.state === 'falling' ? Math.min(1, -me.vel.y / 70) : me.state === 'glider' ? 0.25 : 0);
   if (me.desliz) sfx.deslizar(hs / DESLIZ.MAX); else sfx.deslizar(0);
   if (me.state === 'ground' && me.mesh.userData.headG) me.mesh.userData.headG.rotation.x = me.pitch * 0.5;
@@ -1788,6 +2004,7 @@ function intentarDeslizar() {
 
 // Lo que se está haciendo, en bits (campo k del mensaje 'state').
 const K_USA = 1, K_EDITA = 2, K_COFRE = 4, K_AIRE = 8, K_NADA = 16, K_AGACHADO = 32, K_TREPA = 64;
+const suelo = (x, z, y) => world.groundHeight(x, z, y); // para acomodar los pies (cuerpoVivo.js, vidaPiso)
 const nadando = () => me.state === 'ground' && !me.trepa && me.pos.y <= SWIM_Y + 0.1 && world.groundHeight(me.pos.x, me.pos.z, me.pos.y) < SWIM_Y;
 function estadoBits() {
   if (me.state !== 'ground') return 0;
@@ -1853,7 +2070,7 @@ function updateOthers(dt) {
     const k = o.k || 0;
     // en el aire: lo dice el jugador (k); los clientes viejos no lo mandan y se adivina por lo rápido que sube o baja
     const aire = o.k !== undefined ? !!(o.k & K_AIRE) : Math.abs(o.vy) > 1.6;
-    animateCharacter(o.mesh, o.state, o.speed, o.animDt, o.aiming, { air: !x.desliz && aire, vy: o.vy, vx: o.vx, vz: o.vz, pitch: o.pitch, dance: clipBaile(o.dance), agachado: !!(k & K_AGACHADO),
+    animateCharacter(o.mesh, o.state, o.speed, o.animDt, o.aiming, { air: !x.desliz && aire, vy: o.vy, vx: o.vx, vz: o.vz, pitch: o.pitch, dance: clipBaile(o.dance), agachado: !!(k & K_AGACHADO), suelo: d2 < 400 ? suelo : null,
       usando: k & K_USA ? o.enMano : null, edita: !!(k & K_EDITA), abreCofre: !!(k & K_COFRE), nada: !!(k & K_NADA), derribado: !!o.caido, reviviendo: equipo.ayudando(id), victoria: ganadores.has(id),
       trepando: k & K_TREPA ? (o.tTrepa = Math.min(1, (o.tTrepa || 0) + o.animDt / 0.45)) : (o.tTrepa = 0), ...x });
     o.animDt = 0;
@@ -1927,6 +2144,8 @@ function updateCamera(dt, t) {
     _camLista.length = 0; _camLista.push(...world.camMeshes, ...world.structMeshes);
     const hits = camRay.intersectObjects(_camLista, true);
     if (hits.length) len = Math.min(len, Math.max(0.2, hits[0].distance - 0.35));
+    const pu = world.puertas.rayo(focus, _cd, 0, want + 0.35, true, DE_LA_ISLA);
+    if (pu) len = Math.min(len, Math.max(0.2, pu.dist - 0.35));
     const tt = world.rayTerrain(focus, _cd, want + 0.35);
     if (tt < Infinity) len = Math.min(len, Math.max(0.2, tt - 0.35));
     camArm = camArm === null || len < camArm ? len : camArm + (len - camArm) * (1 - Math.exp(-dt * 6));
@@ -2024,6 +2243,7 @@ function frame() {
     if (mirarDespues && (mirarDespues.t -= dt) <= 0) startSpectating(mirarDespues.id);
     updateItems(t);
     world.updateStructs();
+    world.puertas3d.actualizar(dt);
     golpes.update(dt, me.state === 'ground' && (!!me.build || cons.editando || me.sel === -1));
     tormentaAhora = updateStorm(t);
     mapa.update(dt, t, tormentaAhora, NIVELES[calidad.nivel].miniHz);
@@ -2031,6 +2251,9 @@ function frame() {
     hud.update(dt);
     equipo.update(dt);
     sonido.update(dt, t, tormentaAhora);
+    // eliminado: el servidor manda más seguido lo que está cerca del que se mira
+    if (me.state !== 'dead') mirando = null;
+    else if (me.spectate !== mirando) { mirando = me.spectate; if (mirando) sendMsg({ t: 'mira', id: mirando }); }
     sendTimer -= dt;
     if (sendTimer <= 0 && ['falling', 'glider', 'ground', 'auto'].includes(me.state)) {
       sendTimer = Math.max(0, sendTimer + 1 / 15); // sin perder el resto: 15 por segundo parejos a cualquier FPS
@@ -2042,7 +2265,7 @@ function frame() {
   }
   actualizarBailes();
   if (me.state !== 'ground' && tira) { tira = null; granadas.apuntar(null); }
-  if (world) { proyectiles.update(dt); granadas.update(dt); suministros.update(dt); }
+  if (world) { proyectiles.update(dt); granadas.update(dt); suministros.update(dt); trampas3d.update(); }
   updateEffects(dt);
   const jugando = ['falling', 'glider', 'ground', 'auto'].includes(me.state);
   const hs = Math.hypot(me.vel.x, me.vel.z);
@@ -2060,7 +2283,7 @@ function frame() {
   camera.updateMatrixWorld();
   { const q = NIVELES[calidad.nivel]; world?.actualizarVista(camera.position, { arboles: q.arboles, pasto: q.pasto, jugador: me.pos }); }
   calidad.recortar(world, enPartida ? gruposRecorte : []);
-  if (world) { dibujarLucesLoot(scene, items, world.chestMeshes, t, camera); world.detalleFino(camera, renderer.getDrawingBufferSize(_tamDibujo).y); }
+  if (world) { dibujarLucesLoot(scene, items, world.chestMeshes, t, camera); world.detalleFino(camera, renderer.getDrawingBufferSize(_tamDibujo).y, NIVELES[calidad.nivel].fino); }
   DETALLE.UMBRAL_PX = NIVELES[calidad.nivel].umbral;
   if (world) actualizarDetalle(camera, renderer, raicesDetalle());
   calidad.antesDeDibujar(enPartida);
@@ -2073,8 +2296,8 @@ const listaLoot = { *[Symbol.iterator]() { for (const e of items.values()) yield
 const listaOtros = { *[Symbol.iterator]() { for (const o of others.values()) yield o.mesh; } };
 const listaAutos = { *[Symbol.iterator]() { for (const e of autos.autos) yield e.mesh; } };
 const gruposRecorte = [
-  { lista: { [Symbol.iterator]: () => (world?.chestMeshes || [])[Symbol.iterator]() }, lejos: 'cofres', radio: 1.2, alto: 1.1, tapar: true, propio: false },
-  { lista: listaLoot, lejos: 'loot', radio: 0.9, alto: (o) => o.userData.loot?.haz || 0.9, tapar: true, propio: true, sombra: 'sombraLoot' },
+  { lista: { [Symbol.iterator]: () => (world?.chestMeshes || [])[Symbol.iterator]() }, lejos: 'cofres', radio: 1.2, alto: 1.1, tapar: true, propio: false, sinMatriz: true },
+  { lista: listaLoot, lejos: 'loot', radio: 0.9, alto: (o) => o.userData.loot?.haz || 0.9, tapar: true, propio: true, sombra: 'sombraLoot', sinMatriz: true },
   { lista: listaAutos, lejos: 'autos', radio: 3, alto: 1.6, tapar: true, propio: true },
   { lista: listaOtros, lejos: 2000, radio: 1.3, alto: 2, tapar: true, propio: true },
 ];
@@ -2085,10 +2308,13 @@ function avisoSinPlaca(eq) {
   try { if (sessionStorage.getItem('sf-aviso-placa')) return; sessionStorage.setItem('sf-aviso-placa', '1'); } catch { /* igual se avisa */ }
   const el = document.createElement('div');
   el.id = 'avisoPlaca';
+  // cada navegador tiene su página de ajustes; no se puede abrir desde un enlace, así que va para copiar
+  const ua = navigator.userAgent, nav = navigator.brave ? 'brave' : /Edg\//.test(ua) ? 'edge' : /OPR\//.test(ua) ? 'opera' : /Chrome\//.test(ua) ? 'chrome' : '';
+  const donde = nav ? `Escribí <code>${nav}://settings/system</code> en la barra de direcciones, prendé la aceleración gráfica (o "por hardware")`
+    : 'Prendé la aceleración por hardware en los ajustes del navegador';
   el.innerHTML = `<b>Tu navegador está dibujando el juego sin la placa de video</b>
-    <span>Por eso va lento. Prendé la aceleración por hardware: en Chrome o Edge, Configuración → Sistema →
-    "Usar aceleración de gráficos cuando esté disponible", y reiniciá el navegador. Mientras tanto el juego queda en
-    calidad mínima.</span><button type="button">Entendido</button>`;
+    <span>Por eso va lento, aunque la compu sea buena y la calidad esté en Mínima. ${donde} y reiniciá el navegador.</span>
+    <button type="button">Entendido</button>`;
   el.querySelector('button').onclick = () => el.remove();
   document.body.appendChild(el);
 }
@@ -2108,8 +2334,8 @@ import * as ITEMS from "./items.js";
 window.__WEAPONS = ITEMS.WEAPONS;
 window.__game = {
   calidad: () => calidad, fijarOpcion,
-  detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, fx, stormAt: (t) => (room?.storm ? stormAt(t ?? now()) : null), selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, autos, golpes, castRay, mapa, hud,
-  ruleta, empezarBaile, musica, musicaFondo, punteria, proyectiles, granadas, suministros, updateMe, eliminaciones, equipo,
+  detalle: { stats: detalleStats, DETALLE, actualizar: () => actualizarDetalle(camera, renderer, raicesDetalle()), sin: () => sinDetalle(raicesDetalle()) }, me, others, items, camera, sendMsg, fx, stormAt: (t) => (room?.storm ? stormAt(t ?? now()) : null), selectSlot, setBuild, doInteract, findInteract, trySwing, tryShoot, updateSlots, renderer, scene, cons, pulsar, liberar, pausa, autos, golpes, castRay, mapa, hud,
+  ruleta, empezarBaile, musica, musicaFondo, punteria, proyectiles, granadas, suministros, trampas3d, updateMe, eliminaciones, equipo,
   get ws() { return ws; }, get corte() { return corte; },
   get room() { return room; }, get world() { return world; }, get abriendo() { return abriendo; },
 };

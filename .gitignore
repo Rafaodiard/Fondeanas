@@ -3,3 +3,5 @@ Vault/graphify-out/cache/
 Vault/.obsidian/workspace*.json
 __pycache__/
 datos/
+
+.comprimidos/

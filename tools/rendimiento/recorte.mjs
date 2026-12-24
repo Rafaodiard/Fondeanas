@@ -133,12 +133,12 @@ try {
       piezas++;
       let mal = false;
       for (const [k, v0, v1] of L.rangos.get(id) || []) {
-        const p = L.mallas[k].geometry.attributes.position;
-        for (let i = v0; i < v1 && !mal; i++) if (p.getX(i) < c[0] - 0.3 || p.getX(i) > c[3] + 0.3 || p.getY(i) < c[1] - 0.3 || p.getY(i) > c[4] + 0.3 || p.getZ(i) < c[2] - 0.3 || p.getZ(i) > c[5] + 0.3) mal = true;
+        const p = L.mallas[k].geometry.attributes.position, I = L.mallas[k].geometry.index;
+        for (let q = v0, i; q < v1 && !mal; q++) if (i = I.getX(q), p.getX(i) < c[0] - 0.3 || p.getX(i) > c[3] + 0.3 || p.getY(i) < c[1] - 0.3 || p.getY(i) > c[4] + 0.3 || p.getZ(i) < c[2] - 0.3 || p.getZ(i) > c[5] + 0.3) mal = true;
       }
       if (mal) malas++;
     }
-    Object.assign(r, { piezas, malas });
+    Object.assign(r, { piezas, malas, listas: [...new Set(w.lotePz.values()), ...w.lotesChoque].filter((L) => L.b).length });
     // de lejos: con y sin el detalle fino se ve casi igual y se dibuja bastante menos
     const R = g.renderer, gl = R.getContext(), t = R.getDrawingBufferSize(new (g.camera.position.constructor)());
     const foto = () => { R.shadowMap.needsUpdate = true; R.info.reset(); R.render(g.scene, g.camera); const b = new Uint8Array(t.x * t.y * 4); gl.readPixels(0, 0, t.x, t.y, gl.RGBA, gl.UNSIGNED_BYTE, b); return [b, R.info.render.triangles]; };
@@ -156,6 +156,7 @@ try {
   ok(jun.armas > 0 && jun.arma <= 2, `un arma del piso son ${jun.arma} mallas (${jun.armas} armas)`);
   ok(jun.luces === 2, 'las luces de todo el loot y los cofres son dos mallas');
   ok(jun.piezas > 1000 && jun.malas === 0, `las ${jun.piezas} piezas rompibles tienen sus vértices en su lugar${jun.malas ? ` (${jun.malas} no)` : ''}`);
+  ok(jun.listas === 0, 'al terminar de armar el mapa no quedan guardadas las listas con las que se armó');
   ok(jun.ta < jun.tb && jun.dif < 0.6, `detalle fino de lejos: ${Math.round(jun.tb / 1000)}k → ${Math.round(jun.ta / 1000)}k triángulos, cambia el ${jun.dif.toFixed(3)} % de los píxeles`);
 
   // Calidad automática: con FPS bajos baja de nivel sola, con FPS altos sube
@@ -171,10 +172,14 @@ try {
     for (let i = 0; i < 200; i++) if (c.medir(0.1, true)) pasos.push(c.nivel);
     const bajo = c.nivel;
     for (let i = 0; i < 20 * 60 * 2; i++) if (c.medir(1 / 60, true)) pasos.push(c.nivel);
+    // a 32 FPS (por poco) primero baja la nitidez y recién después el nivel
+    c.fijarAuto('baja'); const porPoco = [];
+    for (let i = 0; i < 32 * 14 && porPoco.length < 2; i++) if (c.medir(1 / 32, true)) porPoco.push([c.nivel, c.nitidez]);
     g.fijarOpcion('calidad', antes);
-    return { pasos, bajo, final: c.nivel, historial: c.historial.slice(-5) };
+    return { porPoco, pasos, bajo, final: c.nivel, historial: c.historial.slice(-5) };
   });
   ok(auto.bajo === 'minima', `a 10 FPS baja de a un nivel hasta mínima (${auto.pasos.join(' → ')})`);
+  ok(JSON.stringify(auto.porPoco) === '[["baja",0.8],["muybaja",1]]', `a 32 FPS baja primero la nitidez y después el nivel (${JSON.stringify(auto.porPoco)})`);
   ok(auto.final !== 'minima', `a 60 FPS vuelve a subir (${auto.final})`);
   ok(!errores.length, `sin errores en la página${errores.length ? ': ' + errores.slice(0, 3).join(' | ') : ''}`);
 } finally {

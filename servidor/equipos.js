@@ -1,6 +1,6 @@
 // Equipos en el servidor: quién es compañero de quién, el derribado que pierde vida en el piso y levantarlo. Las reglas y
 // los tiempos están en public/js/equipos.js; server.js decide el daño, las eliminaciones y quién gana.
-import { DERRIBADO, alLado, claveEquipo, mismoEquipo, modoDe, repartirEquipos } from '../public/js/equipos.js';
+import { DERRIBADO, VUELTA, alLado, hayVuelta, claveEquipo, mismoEquipo, modoDe, repartirEquipos } from '../public/js/equipos.js';
 
 const LISTA_MS = 400; // cada cuánto se revisa si cambió la vida de alguien del equipo
 
@@ -61,6 +61,29 @@ export function soltar(room, p, ctx) {
   ctx.broadcast(room, { t: 'levantando', id: q.id, by: null });
 }
 
+// ---------- Volver ----------
+/** Lo acaban de eliminar y su equipo sigue: ¿vuelve? Guarda cuándo en p.vuelve (0 = no). */
+export function anotarVuelta(room, p, now) { p.vuelve = !p.bot && hayVuelta(room.modo, room.storm, now) ? now + VUELTA.espera * 1000 : 0; }
+/** Una eliminación de `p` acerca la vuelta de sus compañeros. */
+export function acercarVuelta(room, p, now, ctx) {
+  const eq = deEquipo(room, p);
+  for (const q of eq) {
+    if (!q.vuelve || q.alive) continue;
+    q.vuelve = Math.min(q.vuelve, Math.max(now + VUELTA.minimo * 1000, q.vuelve - VUELTA.baja * 1000));
+    for (const x of eq) ctx.enviar(x, { t: 'vuelve', id: q.id, en: q.vuelve });
+  }
+}
+/** Dónde aparece: cerca de un compañero en pie y adentro de la zona. null = todavía no hay al lado de quién. */
+export function lugarVuelta(room, p, zona, rand = Math.random) {
+  const cerca = enPie(room, p).filter((q) => q.state !== 'bus').sort((a, b) => (b.state === 'ground') - (a.state === 'ground'))[0];
+  if (!cerca) return null;
+  const ang = rand() * Math.PI * 2, d = VUELTA.lejos[0] + rand() * (VUELTA.lejos[1] - VUELTA.lejos[0]);
+  let x = cerca.pos[0] + Math.sin(ang) * d, z = cerca.pos[2] + Math.cos(ang) * d;
+  const r = Math.hypot(x - zona.x, z - zona.z), max = Math.max(0, zona.r * 0.85);
+  if (r > max) { x = zona.x + (x - zona.x) * max / r; z = zona.z + (z - zona.z) * max / r; }
+  return [x, Math.max(0, room.world.groundHeight(x, z, 400)) + VUELTA.alto, z];
+}
+
 /** En cada tick. seg: lo que pasó desde el anterior. ctx suma `morir(room, p)`: se quedó sin vida en el piso. */
 export function avanzar(room, now, seg, ctx) {
   if (modoDe(room.modo).tam === 1) return;
@@ -82,6 +105,11 @@ export function avanzar(room, now, seg, ctx) {
     p.hp -= DERRIBADO.sangra * seg;
     if (p.hp <= 0) { ctx.morir(room, p); if (room.phase !== 'playing') return; continue; }
     if (now - (c.aviso || 0) >= 480) { c.aviso = now; ctx.inventario(p); }
+  }
+  for (const p of room.players.values()) {
+    if (!p.vuelve || p.alive || !p.ws || now < p.vuelve) continue; // sin conexión espera a que vuelva
+    const pos = lugarVuelta(room, p, ctx.zona(room, now));
+    if (pos) ctx.reaparecer(room, p, pos, now);
   }
   if (now - (room.tEquipos || 0) < LISTA_MS) return;
   room.tEquipos = now;

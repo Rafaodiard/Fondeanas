@@ -14,6 +14,9 @@ import { SKINS, SKIN, RAREZAS, TIPOS, ORDEN_TIPOS, OPCIONALES, EQUIPO_INICIAL, R
 import { CAJAS, CAJA, probabilidades, poolCaja, MONEDA, CONTRATO, PAVOS_INICIALES, precioVenta } from './tienda.js';
 import { crearVitrina } from './vitrina.js';
 import { iconoPirata, pantallaDesbloqueo, faltaPirata } from './pirata.js';
+import { DESAFIO, BONO_DESAFIOS } from './desafios.js';
+import { dibujoCaja } from './cajasDibujo.js';
+import { ICONOS } from './hud.js';
 import { sfx } from './audio.js';
 import { sesion as comun } from '../cuenta/sesion.js'; // la misma sesión que la portada y los demás juegos
 import { montarCuenta, abrirCambiarClave } from '../cuenta/panel.js';
@@ -128,9 +131,9 @@ function contarPavos(de, a) {
 }
 
 // ---------- quién sos (pestaña Jugar): nivel y números de la cuenta ----------
-// El nivel es solo para mostrar: sale de las partidas, eliminaciones y victorias que ya guarda la cuenta.
+// El nivel es solo para mostrar: sale de las partidas, eliminaciones, victorias y desafíos que ya guarda la cuenta.
 export function nivelDe(st = {}) {
-  let xp = (st.partidas || 0) * 40 + (st.kills || 0) * 25 + (st.victorias || 0) * 150, nivel = 1, falta = 120;
+  let xp = (st.partidas || 0) * 40 + (st.kills || 0) * 25 + (st.victorias || 0) * 150 + (st.xp || 0), nivel = 1, falta = 120;
   while (xp >= falta) { xp -= falta; nivel++; falta = Math.min(600, 120 + (nivel - 1) * 30); }
   return { nivel, xp, falta };
 }
@@ -138,6 +141,8 @@ function dibujarPerfil() {
   const n = $('mNivel'), el = $('jCuenta');
   n.classList.toggle('hidden', !cuenta);
   $('jNivel').parentElement.classList.toggle('hidden', !cuenta);
+  dibujarDesafios();
+  dibujarDestacada();
   if (!cuenta) {
     el.innerHTML = `<div class="j-invitado"><span>Estás como invitado. Con una cuenta arrancás con ${fmt(PAVOS_INICIALES)} pavos, ganás más en cada partida y guardás tus skins.</span><button type="button" class="chico">Crear cuenta</button></div>`;
     el.querySelector('button').onclick = () => mostrarLogin('crear');
@@ -149,6 +154,47 @@ function dibujarPerfil() {
   el.innerHTML = `<div class="j-xp"><i style="transform:scaleX(${(xp / falta).toFixed(3)})"></i></div>
     <div class="j-xptxt"><span>${fmt(xp)} de ${fmt(falta)} XP</span><span>Nivel ${nivel + 1}</span></div>
     <div class="j-numeros"><span><b>${fmt(st.victorias)}</b>Victorias</span><span><b>${fmt(st.kills)}</b>Eliminaciones</span><span><b>${fmt(st.partidas)}</b>Partidas</span></div>`;
+}
+
+// ---------- desafíos del día (servidor/desafios.js) ----------
+// cuánto falta para que cambien la tienda y los desafíos: "5 h 12 min"
+function faltaPara(cambia) {
+  const min = Math.max(0, Math.ceil((cambia - (Date.now() + comun.desfase)) / 60000));
+  return min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`;
+}
+function dibujarDesafios() {
+  const el = $('jDesafios'), d = cuenta?.desafios;
+  el.classList.toggle('hidden', !d);
+  if (!d) return;
+  const hechos = d.lista.filter((x) => x.n >= DESAFIO[x.id]?.meta).length;
+  el.innerHTML = `<div class="j-tit"><h3>Desafíos del día</h3><span title="A esa hora cambian">${faltaPara(d.cambia)}</span></div>
+    ${d.lista.map((x) => {
+      const def = DESAFIO[x.id];
+      if (!def) return '';
+      const listo = x.n >= def.meta;
+      return `<div class="j-desafio n${def.nivel}${listo ? ' listo' : ''}"><i class="ico">${ICONOS[def.icono] || ''}</i>
+        <div><b>${esc(def.texto)}</b>${listo ? '<small>Cumplido</small>' : `<span class="j-avance"><i style="transform:scaleX(${(x.n / def.meta).toFixed(3)})"></i></span><small>${fmt(x.n)} de ${fmt(def.meta)}</small>`}</div>
+        <span class="j-premio">${listo ? '✔' : precioHtml(def.pavos)}</span></div>`;
+    }).join('')}
+    <div class="j-bono${d.bono ? ' listo' : ''}"><span>${d.bono ? '¡Los tres cumplidos!' : `Los tres: ${hechos} de ${d.lista.length}`}</span>${d.bono ? '' : `<span>+${precioHtml(BONO_DESAFIOS)}</span>`}</div>`;
+}
+/** El servidor avisó que un desafío avanzó en la partida: { id, n } */
+export function avanzoDesafio({ id, n }) {
+  const x = cuenta?.desafios?.lista.find((y) => y.id === id);
+  if (x) { x.n = n; dibujarDesafios(); }
+}
+// lo más llamativo de la tienda de hoy que todavía no tenés: lleva a su ficha
+function dibujarDestacada() {
+  const el = $('jDestacada'), t = cuenta?.tienda;
+  const id = t && [...t.destacados, ...t.diarios].filter((x) => !tiene(x)).sort((a, b) => (SKIN[b].tipo === 'personaje') - (SKIN[a].tipo === 'personaje') || SKIN[b].rareza - SKIN[a].rareza)[0];
+  el.classList.toggle('hidden', !id);
+  if (!id || el.dataset.id === id) return;
+  const s = SKIN[id];
+  el.dataset.id = id;
+  el.className = `j-destacada r${s.rareza}`;
+  el.innerHTML = `<img alt=""><span><small>Hoy en la tienda</small><b>${esc(s.nombre)}</b><em>${TIPOS[s.tipo].uno} · ${RAREZAS[s.rareza].name}</em>${precioHtml(precio(s))}</span>`;
+  el.onclick = () => { abrir('tienda'); elegir(id); };
+  ponerFoto(el.querySelector('img'), id, true);
 }
 
 // ---------- entrar / crear cuenta ----------
@@ -177,6 +223,16 @@ async function enviarLogin(e) {
 }
 
 // ---------- popover de la cuenta ----------
+const ICONO_MOV = { partida: 'baja', desafio: 'reloj', caja: 'cofre', contrato: 'cofre', admin: 'gente', cuenta: 'gente' };
+const ICONO_BOLSA = '<svg viewBox="0 0 24 24"><path d="M8 7a4 4 0 0 1 8 0h4l1 15H3L4 7zm2 0h4a2 2 0 0 0-4 0z" fill="currentColor" fill-rule="evenodd"/></svg>';
+function haceCuanto(t) {
+  const min = Math.floor((Date.now() + comun.desfase - t) / 60000);
+  if (!(min >= 1)) return 'Recién';
+  if (min < 60) return `Hace ${min} min`;
+  if (min < 1440) return `Hace ${Math.floor(min / 60)} h`;
+  const d = Math.floor(min / 1440);
+  return d === 1 ? 'Ayer' : `Hace ${d} días`;
+}
 function menuCuenta() {
   const m = $('cuentaMenu');
   if (!cuenta) { mostrarLogin('entrar'); return; }
@@ -185,9 +241,9 @@ function menuCuenta() {
   m.innerHTML = `
     <div class="cm-cab"><i class="m-nivel">${nivelDe(st).nivel}</i><b>${esc(cuenta.usuario)}</b>${cuenta.admin ? '<span class="chip adm">ADMIN</span>' : ''}</div>
     <div class="cm-stats"><span><b>${fmt(st.partidas)}</b>partidas</span><span><b>${fmt(st.victorias)}</b>victorias</span><span><b>${fmt(st.kills)}</b>eliminaciones</span><span><b>${fmt(st.ganados)}</b>pavos ganados</span></div>
-    <div class="cm-hist">${(cuenta.historial || []).map((h) => `<div><span>${esc(h.texto)}</span>${h.pavos ? `<b class="${h.pavos > 0 ? 'mas' : 'menos'}">${h.pavos > 0 ? '+' : ''}${fmt(h.pavos)}</b>` : ''}</div>`).join('') || '<div>Sin movimientos todavía.</div>'}</div>
-    <button id="cmClave" class="chico">Cambiar contraseña</button>
-    <button id="cmSalir" class="chico" data-son="volver">Cerrar sesión</button>`;
+    <h3>Últimos movimientos</h3>
+    <div class="cm-hist">${(cuenta.historial || []).map((h) => `<div><i class="ico">${h.tipo === 'pirata' ? iconoPirata() : ICONOS[ICONO_MOV[h.tipo]] || ICONO_BOLSA}</i><span>${esc(h.texto)}<small>${haceCuanto(h.t)}</small></span>${h.pavos ? `<b class="${h.pavos > 0 ? 'mas' : 'menos'}">${h.pavos > 0 ? '+' : ''}${fmt(h.pavos)}</b>` : ''}</div>`).join('') || '<p class="hint">Todavía no hay nada. Jugá una partida o pasá por la tienda.</p>'}</div>
+    <div class="cm-pie"><button id="cmClave" class="chico">Cambiar contraseña</button><button id="cmSalir" class="chico" data-son="volver">Cerrar sesión</button></div>`;
   m.classList.remove('hidden');
   $('cmClave').onclick = () => { m.classList.add('hidden'); abrirCambiarClave(); };
   $('cmSalir').onclick = async () => { m.classList.add('hidden'); await comun.salir(); };
@@ -280,7 +336,10 @@ function dibujarDetalle() {
   const d = $('detalle');
   const s = seleccion && SKIN[seleccion];
   if (!s) {
-    d.innerHTML = '<p class="hint">Tocá una skin para probártela. Arrastrá para girar.</p>';
+    const puestas = pestana === 'casillero' && cuenta ? ORDEN_TIPOS.filter((t) => t !== 'baile' && SKIN[cuenta.equipo[t]]) : [];
+    d.innerHTML = `${puestas.length ? `<div class="d-puesto"><b>Llevás puesto</b>${puestas.map((t) => { const q = SKIN[cuenta.equipo[t]]; return `<button type="button" class="r${q.rareza}" data-ir="${t}"><small>${TIPOS[t].uno}</small>${esc(q.nombre)}</button>`; }).join('')}</div>` : ''}
+      <p class="hint">Tocá una skin para probártela. Arrastrá para girar.</p>`;
+    for (const b of d.querySelectorAll('[data-ir]')) b.onclick = () => { tipoCasillero = b.dataset.ir; ranuraBaile = null; dibujar(); elegir(cuenta.equipo[b.dataset.ir]); };
     return;
   }
   const mia = tiene(s.id), puesta = estaPuesta(cuenta?.equipo, s);
@@ -304,7 +363,11 @@ function dibujarDetalle() {
       acciones += `<span class="precio d-precio"><i class="pavo"></i>${fmt(precio(s))}</span>` + (faltan > 0
         ? `<button class="primary" disabled>Te faltan ${fmt(faltan)} pavos</button><p class="hint">Ganás pavos jugando partidas, con cada eliminación y con cada victoria.</p>`
         : '<button class="primary mantener" data-acc="comprar" data-son=""><span>Mantené para comprar</span></button>');
-    } else acciones += '<span class="chip">No la tenés</span>';
+    } else {
+      const { cajas } = dondeConsigo(s);
+      acciones += `<span class="chip">No la tenés</span><p class="hint">${s.gratis ? '' : `Puede aparecer en tu tienda del día${cajas.length ? ` o salir en: ${cajas.map((c) => esc(c.nombre)).join(', ')}` : ''}.`}</p>`;
+      if (cajas.length) acciones += '<button class="chico" data-ir="cajas">Ir a las cajas</button>';
+    }
   }
   const mochila = s.incluye && SKIN[s.incluye];
   const incluye = mochila ? `<div class="d-incl"><img alt=""><span>Viene con la mochila <b>${esc(mochila.nombre)}</b></span></div>`
@@ -314,6 +377,8 @@ function dibujarDetalle() {
     <div class="d-cab">${esc(s.nombre)}</div>
     <p class="d-desc">${esc(s.desc || '')}</p>${incluye}<div class="d-acc">${acciones}</div><p id="dError" class="error" role="alert"></p>`;
   if (mochila) ponerFoto(d.querySelector('.d-incl img'), mochila.id);
+  const ir = d.querySelector('[data-ir]');
+  if (ir) ir.onclick = () => abrir(ir.dataset.ir);
   const volver = d.querySelector('.d-volver');
   if (volver) volver.onclick = () => elegir(null);
   for (const b of d.querySelectorAll('[data-acc]')) {
@@ -386,35 +451,68 @@ function dibujarTienda(el) {
 }
 
 // ---------- casillero ----------
+const ICONO_TIPO = { // lo que se ve cuando no hay nada puesto
+  mochila: '<svg viewBox="0 0 32 32"><path d="M11 7a5 5 0 0 1 10 0M7 14a7 7 0 0 1 7-7h4a7 7 0 0 1 7 7v13H7zM11 18h10v9H11zM11 22h10"/></svg>',
+  envoltorio: '<svg viewBox="0 0 32 32"><path d="M4 6h17v8H4zM21 10h7v7H15v5M12.5 22h5v7h-5z"/></svg>',
+  baile: '<svg viewBox="0 0 32 32"><path d="M12 23V7l14-3v16M12 23a4 4 0 1 1-4-4 4 4 0 0 1 4 4zM26 20a4 4 0 1 1-4-4 4 4 0 0 1 4 4z"/></svg>',
+};
+const CANDADO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H5v12h14V10h-2V7a5 5 0 0 0-5-5zm-2 8V7a2 2 0 0 1 4 0v3z" fill="currentColor"/></svg>';
+const ORDENES = [['rareza', 'Rareza'], ['ultimas', 'Últimas'], ['nombre', 'Nombre']];
+// cómo se mira el casillero: queda guardado en este navegador
+const vistaCas = { orden: 'rareza', rareza: -1, faltan: false };
+try { Object.assign(vistaCas, JSON.parse(localStorage.getItem('sf-casillero') || '{}')); } catch { /* guardado roto: como viene de fábrica */ }
+
+/** Dónde se consigue una skin que no tenés: { tienda: true } o { cajas: [...] } (la más barata primero) */
+function dondeConsigo(s) {
+  if ([...cuenta.tienda.destacados, ...cuenta.tienda.diarios].includes(s.id)) return { tienda: true, cajas: [] };
+  return { tienda: false, cajas: CAJAS.filter((c) => salenDe(c).includes(s)).sort((a, b) => a.precio - b.precio) };
+}
 function dibujarCasillero(el) {
   if (!cuenta) return sinCuenta(el, 'guardar y equipar skins');
   // cada pestaña muestra lo que llevás puesto de ese tipo
   const puestaDe = (t) => (t === 'baile' ? (cuenta.equipo.bailes || []).find(Boolean) : cuenta.equipo[t]);
   const total = (t) => SKINS.filter((s) => s.tipo === t).length;
   const mias = (t) => SKINS.filter((s) => s.tipo === t && tiene(s.id));
+  const pasa = (s) => vistaCas.rareza < 0 || s.rareza === vistaCas.rareza;
+  const orden = {
+    rareza: (a, b) => b.rareza - a.rareza || a.nombre.localeCompare(b.nombre), nombre: (a, b) => a.nombre.localeCompare(b.nombre),
+    ultimas: (a, b) => cuenta.skins.indexOf(b.id) - cuenta.skins.indexOf(a.id),
+  }[vistaCas.orden] || (() => 0);
   el.innerHTML = `<div class="m-cab"><h2>Casillero</h2><span class="hint">${cuenta.skins.length} de ${SKINS.length} skins</span></div>
-    <div class="subpest">${ORDEN_TIPOS.map((t) => `<button type="button" data-t="${t}" class="${SKIN[puestaDe(t)] ? `r${SKIN[puestaDe(t)].rareza}` : ''} ${t === tipoCasillero ? 'on' : ''}" title="${TIPOS[t].nombre}: ${esc(SKIN[puestaDe(t)]?.nombre || 'nada puesto')}"><img alt=""><span>${TIPOS[t].nombre} <small>${mias(t).length}/${total(t)}</small></span></button>`).join('')}</div>
+    <div class="subpest">${ORDEN_TIPOS.map((t) => `<button type="button" data-t="${t}" class="${SKIN[puestaDe(t)] ? `r${SKIN[puestaDe(t)].rareza}` : 'vacia'} ${t === tipoCasillero ? 'on' : ''}" title="${TIPOS[t].nombre}: ${esc(SKIN[puestaDe(t)]?.nombre || 'nada puesto')}">${puestaDe(t) ? '<img alt="">' : `<i class="s-ico">${ICONO_TIPO[t] || ''}</i>`}<span>${TIPOS[t].nombre} <small>${mias(t).length}/${total(t)}</small></span></button>`).join('')}</div>
+    <div class="cas-barra"><div class="c-seg" role="group" aria-label="Orden">${ORDENES.map(([v, n]) => `<button type="button" data-o="${v}" aria-pressed="${v === vistaCas.orden}">${n}</button>`).join('')}</div>
+      <div class="c-seg c-rar" role="group" aria-label="Rareza">${RAREZAS.map((r, i) => `<button type="button" data-f="${i}" class="r${i}" aria-pressed="${i === vistaCas.rareza}" title="Solo ${r.name}"><i></i></button>`).join('')}</div>
+      <button type="button" class="c-faltan" id="cFaltan" aria-pressed="${vistaCas.faltan}">Ver las que me faltan</button></div>
     <div class="grilla" id="cGrilla"></div>`;
   for (const b of el.querySelectorAll('.subpest [data-t]')) b.onclick = () => { tipoCasillero = b.dataset.t; ranuraBaile = null; elegir(null); dibujar(); };
   for (const b of el.querySelectorAll('.subpest [data-t]')) if (puestaDe(b.dataset.t)) ponerFoto(b.querySelector('img'), puestaDe(b.dataset.t));
+  const mirar = (cambio) => { Object.assign(vistaCas, cambio); localStorage.setItem('sf-casillero', JSON.stringify(vistaCas)); dibujar(); };
+  for (const b of el.querySelectorAll('[data-o]')) b.onclick = () => mirar({ orden: b.dataset.o });
+  for (const b of el.querySelectorAll('[data-f]')) b.onclick = () => mirar({ rareza: vistaCas.rareza === Number(b.dataset.f) ? -1 : Number(b.dataset.f) });
+  $('cFaltan').onclick = () => mirar({ faltan: !vistaCas.faltan });
   const g = $('cGrilla');
-  if (tipoCasillero === 'baile') g.before(ruletaCasillero());
+  if (tipoCasillero === 'baile') el.querySelector('.cas-barra').before(ruletaCasillero());
   if (OPCIONALES.has(tipoCasillero)) {
     const nada = document.createElement('button');
     nada.type = 'button';
     nada.className = `tarjeta nada ${cuenta.equipo[tipoCasillero] ? '' : 'puesta'}`;
-    nada.innerHTML = `<div class="t-foto"><span>∅</span></div><div class="t-info"><b>Nada</b><small>Sin ${TIPOS[tipoCasillero].uno.toLowerCase()}</small></div>`;
+    nada.innerHTML = `<div class="t-foto"><i class="s-ico">${ICONO_TIPO[tipoCasillero]}</i></div><div class="t-info"><b>Nada</b><small>Sin ${TIPOS[tipoCasillero].uno.toLowerCase()}</small></div>`;
     nada.onclick = async () => { elegir(null); sfx.equipar(); await api('equipar', { tipo: tipoCasillero, id: null }); };
     g.append(nada);
   }
-  const lista = mias(tipoCasillero).sort((a, b) => b.rareza - a.rareza || a.nombre.localeCompare(b.nombre));
+  const lista = mias(tipoCasillero).filter(pasa).sort(orden);
   for (const s of lista) {
     const puesta = estaPuesta(cuenta.equipo, s);
     const c = tarjeta(s.id, { clase: puesta ? 'puesta' : '', marca: puesta ? (s.tipo === 'baile' ? `Lugar ${cuenta.equipo.bailes.indexOf(s.id) + 1}` : 'Puesta') : '' });
     c.ondblclick = () => { if (!estaPuesta(cuenta.equipo, s)) accion('equipar', s); }; // doble clic: equipar directo
     g.append(c);
   }
-  if (!lista.length) g.insertAdjacentHTML('beforeend', `<p class="hint">Todavía no tenés ${TIPOS[tipoCasillero].nombre.toLowerCase()}. Conseguilas en la tienda o en las cajas.</p>`);
+  const de = vistaCas.rareza < 0 ? '' : ` de rareza ${RAREZAS[vistaCas.rareza].name}`;
+  if (!lista.length) g.insertAdjacentHTML('beforeend', `<p class="hint">Todavía no tenés ${TIPOS[tipoCasillero].nombre.toLowerCase()}${de}. Se consiguen en la tienda y en las cajas.</p>`);
+  if (!vistaCas.faltan) return;
+  const faltan = SKINS.filter((s) => s.tipo === tipoCasillero && !tiene(s.id) && pasa(s)).sort((a, b) => dondeConsigo(b).tienda - dondeConsigo(a).tienda || a.rareza - b.rareza || a.nombre.localeCompare(b.nombre));
+  el.insertAdjacentHTML('beforeend', `<h3 class="c-tit">${faltan.length ? `Te faltan ${faltan.length}` : 'No te falta ninguna'}</h3><div class="grilla" id="cFaltantes"></div>`);
+  for (const s of faltan) $('cFaltantes').append(tarjeta(s.id, { clase: 'falta', marca: dondeConsigo(s).tienda ? 'En la tienda' : CANDADO }));
 }
 
 // La ruleta de bailes en el casillero: los RANURAS_BAILE lugares. Tocar un lugar lo elige (el próximo baile que se
@@ -454,11 +552,12 @@ function dibujarCajas(el) {
     el2.style.setProperty('--c', c.color);
     el2.style.setProperty('--i', i);
     const alcanza = cuenta.pavos >= c.precio;
-    el2.innerHTML = `<div class="caja-ico">${dibujoCaja()}</div>
+    el2.innerHTML = `<div class="caja-ico"><div class="caja-skins">${asomadas(c).map((s) => `<img alt="" data-foto="${s.id}">`).join('')}</div>${dibujoCaja(c.id)}</div>
       <b>${esc(c.nombre)}</b><p class="hint">${esc(c.desc)} ${salenDe(c).length} skins distintas.</p>
       <div class="caja-barra">${pr.map((p, r) => (p > 0 ? `<i class="r${r}" style="flex:${p.toFixed(4)}"></i>` : '')).join('')}</div>
       <div class="caja-prob">${pr.map((p, r) => (p > 0 ? `<span class="r${r}"><i></i>${RAREZAS[r].name} <b>${porciento(p)}</b></span>` : '')).join('')}</div>
       <div class="caja-pie"><button class="primary" data-abrir data-son="" ${alcanza ? '' : 'disabled title="No te alcanzan los pavos"'}>Abrir ${precioHtml(c.precio)}</button><button class="chico" data-ver>Ver qué trae</button></div>`;
+    for (const f of el2.querySelectorAll('[data-foto]')) ponerFoto(f, f.dataset.foto);
     el2.querySelector('[data-abrir]').onclick = (e) => abrirCaja(c, e.currentTarget);
     el2.querySelector('[data-ver]').onclick = () => verCaja(c);
     $('cjLista').append(el2);
@@ -467,13 +566,13 @@ function dibujarCajas(el) {
 // lo que de verdad puede salir: sin las rarezas que en esa caja tienen 0 %
 const salenDe = (c) => poolCaja(c).filter((s) => c.pesos[s.rareza] > 0);
 const porciento = (p) => `${(p * 100).toLocaleString('es-AR', { maximumFractionDigits: 1 })} %`;
-// cajón de madera reforzado del color de la caja (SVG: pesa nada y la tapa se levanta al pasar el mouse)
-const dibujoCaja = () => `<svg viewBox="0 0 200 190" aria-hidden="true">
-    <path d="M100 178 20 142V74l80 34Z" fill="color-mix(in srgb, var(--c) 62%, #0b1238)"/><path d="m100 178 80-36V74l-80 34Z" fill="color-mix(in srgb, var(--c) 82%, #0b1238)"/>
-    <path d="M20 96v14l80 35v-14Zm160 0v14l-80 35v-14Z" fill="#fff" opacity=".22"/><path d="M52 88v68l12 5V93Zm96 0v68l-12 5V93Z" fill="#0b1238" opacity=".28"/>
-    <path d="m84 118 16 7 16-7v24l-16 9-16-9Z" fill="#ffd23f"/><path d="m100 125 16-7v24l-16 9Z" fill="#c98a00"/>
-    <g class="tapa"><path d="M100 26 12 62v14l88 38 88-38V62Z" fill="color-mix(in srgb, var(--c) 58%, #0b1238)"/><path d="M100 26 12 62l88 38 88-38Z" fill="color-mix(in srgb, var(--c) 78%, #fff)"/>
-      <path d="m100 114 88-38V62l-88 38Z" fill="color-mix(in srgb, var(--c) 88%, #0b1238)"/><path d="m56 44 88 37 12-5-88-37Z" fill="#fff" opacity=".45"/><path d="m144 44-88 37-12-5 88-37Z" fill="#fff" opacity=".45"/></g></svg>`;
+// las tres más llamativas que puede dar, asomadas atrás del cajón; cada caja arranca de otro lugar para no repetir
+function asomadas(c) {
+  const l = salenDe(c).sort((a, b) => b.rareza - a.rareza || (b.tipo === 'personaje') - (a.tipo === 'personaje'));
+  const top = l.filter((s) => s.rareza === l[0].rareza), trajes = top.filter((s) => s.tipo === 'personaje');
+  const de = trajes.length >= 3 ? trajes : top.length >= 3 ? top : l, desde = CAJAS.indexOf(c);
+  return [0, 1, 2].map((k) => de[de === l ? k : (desde + k) % de.length]).filter(Boolean);
+}
 
 function verCaja(c) {
   const capa = $('ruleta');
@@ -499,7 +598,7 @@ async function abrirCaja(c, boton) {
   contarPavos(cuenta.pavos, cuenta.pavos - c.precio);
   const capa = $('ruleta');
   capa.className = 'screen capa';
-  capa.innerHTML = `<div class="ruleta-caja"><h2>${esc(c.nombre)}</h2><div class="cinta-marco"><div class="cinta" id="cinta"></div><div class="cinta-flecha"></div></div>
+  capa.innerHTML = `<div class="ruleta-caja"><div class="rc-caja" id="rcCaja">${dibujoCaja(c.id)}</div><h2>${esc(c.nombre)}</h2><div class="cinta-marco"><div class="cinta" id="cinta"></div><div class="cinta-flecha"></div></div>
     <button id="rlSaltar" class="chico">Saltar</button></div>`;
   const cinta = $('cinta');
   for (const id of j.cinta) {
@@ -522,6 +621,7 @@ async function abrirCaja(c, boton) {
     listo = true;
     cinta.style.transform = `translateX(${-final}px)`;
     cinta.children[j.pos].classList.add('gano');
+    $('rcCaja').classList.add('abierta', `r${SKIN[j.premio].rareza}`);
     $('rlSaltar').disabled = true;
     setTimeout(() => mostrarPremio(j), enseguida ? 0 : 750);
   };
@@ -723,14 +823,18 @@ function avisar(texto, extra = '') {
   avisoT = setTimeout(() => a.classList.remove('ver'), 4500);
 }
 // mensaje del servidor { t: 'pavos', ganados, detalle, cuenta }
+// Devuelve lo ganado con el nivel de antes y el de ahora, para la pantalla final de la partida (hud.js).
 export function avisoPavos(m) {
+  const antes = cuenta && nivelDe(cuenta.stats);
   if (m.cuenta) ponerCuenta(m.cuenta);
   const d = m.detalle || {};
   const partes = [];
   if (d.partida) partes.push(`partida +${d.partida}`);
   if (d.kills) partes.push(`eliminaciones +${d.kills}`);
   if (d.victoria) partes.push(`victoria +${d.victoria}`);
+  if (m.tope) partes.push('llegaste al máximo de hoy, mañana seguís sumando');
   avisar(`+${fmt(m.ganados)} pavos`, partes.join(' · '));
+  return m.cuenta ? { ganados: m.ganados, detalle: d, tope: !!m.tope, antes: antes || nivelDe(m.cuenta.stats), ahora: nivelDe(m.cuenta.stats) } : null;
 }
 
 // el color del jugador en la sala (para el chaleco del Recluta)

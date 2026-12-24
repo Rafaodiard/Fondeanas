@@ -79,6 +79,35 @@ if (PARTE !== 'servidor') {
     const slots = await page.evaluate(() => ({ n: document.querySelectorAll('#slots .slot').length, a: [...document.querySelectorAll('#slots .slot .a')].map((e) => e.textContent) }));
     ok(slots.n === 6, `el inventario tiene ${slots.n} lugares (${slots.a.join(' ')})`);
 
+    // con el mouse suelto: primero "Hacé clic para jugar" y, si ya se jugó, la pausa
+    const pausa = await page.evaluate(() => {
+      const g = window.__game, c = document.getElementById('clickToPlay'), ver = (q) => c.querySelector(q).getClientRects().length > 0, r = {};
+      c.style.display = '';
+      r.clic = ver('.p-clic') && !ver('.p-panel');
+      g.pausa.jugando(); g.pausa.mostrar(true);
+      r.panel = !ver('.p-clic') && ver('.p-panel'); r.desafios = c.querySelectorAll('.p-desafio').length; r.teclas = c.querySelectorAll('.p-teclas kbd').length;
+      const salir = document.getElementById('btnSalirPartida');
+      salir.click(); r.seguro = salir.textContent;
+      document.getElementById('btnPausaMapa').click(); r.mapa = g.mapa.abierto && c.classList.contains('hidden'); r.volvio = salir.textContent;
+      g.mapa.cerrar(); r.vuelve = !c.classList.contains('hidden');
+      g.pausa.mostrar(false);
+      return r;
+    });
+    ok(pausa.clic && pausa.panel && pausa.teclas >= 8, `"Hacé clic para jugar" y después la pausa (${pausa.teclas} teclas, ${pausa.desafios} desafíos)`);
+    ok(/Seguro/.test(pausa.seguro) && !/Seguro/.test(pausa.volvio), `salir de la partida pide confirmar: "${pausa.seguro}"`);
+    ok(pausa.mapa && pausa.vuelve, 'el mapa se abre desde la pausa y al cerrarlo vuelve la pausa');
+
+    // brújula: al girar se corre la cinta, sin volver a dibujarla
+    const br = await page.evaluate(async () => {
+      const g = window.__game, c = document.querySelector('#brujula canvas'), ctx = c.getContext('2d');
+      let dibujos = 0; const f = ctx.fillText; ctx.fillText = function (...a) { dibujos++; return f.apply(this, a); };
+      const t = [];
+      for (const yaw of [0, -Math.PI / 2]) { g.me.yaw = yaw; g.mapa.update(0.016, performance.now(), null, 0); t.push(Number(/\((-?[\d.]+)px/.exec(c.style.transform)[1])); }
+      ctx.fillText = f;
+      return { t, dibujos, paso: (document.querySelector('.br-caja').clientWidth / 112) * 90 };
+    });
+    ok(br.dibujos === 0 && Math.abs(Math.abs(br.t[1] - br.t[0]) - br.paso) < 2, `la brújula gira corriendo la cinta (${br.t.join(' → ')} px, ${br.dibujos} dibujos)`);
+
     // vida y escudo
     const barras = await page.evaluate(() => { const m = (q) => document.querySelector(q); window.__inv({ hp: 20, shield: 60, sel: 1 }); return { v: m('#hpbar .num').textContent, e: m('#shieldbar .num').textContent, poca: m('#hpbar').classList.contains('poca'), t: m('#hpbar .lleno').style.transform }; });
     ok(barras.v === '20' && barras.e === '60' && barras.poca && barras.t === 'scaleX(0.2)', `vida ${barras.v} (en rojo) y escudo ${barras.e}`);
@@ -161,11 +190,14 @@ if (PARTE !== 'servidor') {
         const tabla = otros.map(([k, o], i) => ({ id: k, name: o.info.name, puesto: i + (gane ? 2 : 1), kills: 5 - i, danio: 520 - i * 90, tiros: 60, aciertos: 20, seg: 700 - i * 30 }));
         const yo = { id, name: g.me.name, puesto: gane ? 1 : 9, kills: 6, danio: 731, tiros: 90, aciertos: 41, seg: 742 };
         if (gane) tabla.unshift(yo); else tabla.push(yo);
+        g.hud.premio({ ganados: gane ? 185 : 60, detalle: { partida: 20, kills: 40, victoria: gane ? 125 : 0 }, antes: { nivel: 3, xp: 150, falta: 180 }, ahora: gane ? { nivel: 4, xp: 130, falta: 210 } : { nivel: 3, xp: 170, falta: 180 } });
         g.hud.fin({ winner: gane ? id : otros[0][0], tabla, vuelveMs: 9000 }, id); g.hud.update(0.01);
         return { t: document.getElementById('fin').innerText.replace(/\s+/g, ' ').trim(), filas: document.querySelectorAll('#fin .fila:not(.tit)').length };
       }, gane);
       ok((gane ? /último en pie/i : /ganó la partida/i).test(f.t) && /Volvés a la sala en \d/.test(f.t) && f.filas === (gane ? 5 : 6), `${gane ? 'victoria' : 'derrota'}: ${f.filas} filas, "${f.t.slice(0, 60)}…"`);
-      await espera(1200);
+      await espera(2600);
+      const pr = await page.evaluate(() => { window.__game.hud.update(0.01); const e = document.querySelector('#fin .premio'); return { ancho: e?.querySelector('.gan-barra i').offsetWidth, t: e?.innerText.replace(/\s+/g, ' '), x: e?.querySelector('.gan-barra i').style.transform }; });
+      ok(pr.ancho > 50 && (gane ? /\+185/.test(pr.t) && /Subiste al nivel 4/.test(pr.t) && /Victoria \+125/.test(pr.t) : /\+60/.test(pr.t) && /170 de 180 XP/.test(pr.t) && !/Victoria/.test(pr.t)), `lo ganado: "${pr.t}" (${pr.x})`);
       await captura(gane ? '5-victoria' : '6-derrota');
     }
 

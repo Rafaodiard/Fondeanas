@@ -49,6 +49,9 @@ export const CONSUMABLES = {
   // dmg y struct: daño a jugadores y a construcciones; splash: radio; empuja: m/s con que manda a volar (sin daño).
   granada: { name: 'Granada', color: '#ff9f43', stack: 6, pickup: 3, tira: { mecha: 2.6, dmg: 100, struct: 375, splash: 4 } },
   impulso: { name: 'Granada de impulso', color: '#4fd8ff', stack: 6, pickup: 2, tira: { mecha: 3, contacto: 0.3, empuja: 25, splash: 5 } },
+  // Lo que se pone sobre una construcción (pinchos.js)
+  trampa: { name: 'Trampa de pinchos', color: '#ffb21e', stack: 4, pickup: 2, pone: true },
+  trampolin: { name: 'Trampolín', color: '#16c7b7', stack: 2, pickup: 1, pone: true },
 };
 
 export const MATERIALS = {
@@ -98,7 +101,7 @@ export function randomWeapon(chest, rand = Math.random) {
 
 export function randomConsumable(rand = Math.random) {
   const r = rand();
-  const c = r < 0.27 ? 'venda' : r < 0.47 ? 'frasco' : r < 0.63 ? 'bidon' : r < 0.76 ? 'botiquin' : r < 0.9 ? 'granada' : 'impulso';
+  const c = r < 0.24 ? 'venda' : r < 0.43 ? 'frasco' : r < 0.58 ? 'bidon' : r < 0.7 ? 'botiquin' : r < 0.82 ? 'granada' : r < 0.89 ? 'impulso' : r < 0.96 ? 'trampa' : 'trampolin';
   return { kind: 'consumable', c, count: CONSUMABLES[c].pickup };
 }
 

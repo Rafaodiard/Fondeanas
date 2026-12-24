@@ -1,7 +1,7 @@
 // Luz, cielo y nubes de la isla. Lo comparten el juego (main.js) y el visor del mapa (mapa.html), así los dos se ven igual.
 // Dirección de arte propia de Fortnine: tarde clara, sol cálido y bajo, sombras azuladas y nubes gordas de panza plana.
 //
-// - Cielo: una cúpula que se dibuja detrás de todo. El horizonte tiene siempre el color de la niebla (la isla y el mar
+// - Cielo: una cúpula en el fondo de la profundidad, que se dibuja después de todo lo opaco. El horizonte tiene siempre el color de la niebla (la isla y el mar
 //   se funden con él) y las nubes lejanas salen de una sola textura armada al cargar: cuesta una lectura por píxel, así
 //   que se ve en todas las calidades.
 // - Nubes de cerca: bollos instanciados que flotan sobre la isla (calidad media y alta).
@@ -102,7 +102,8 @@ function crearCupula() {
       }`,
   });
   const cupula = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), mat);
-  cupula.frustumCulled = false; cupula.renderOrder = -10; cupula.userData.keep = true; cupula.name = 'cielo';
+  // al final de lo opaco: solo se pintan los píxeles donde no hay nada adelante
+  cupula.frustumCulled = false; cupula.renderOrder = 10; cupula.userData.keep = true; cupula.name = 'cielo';
   cupula.raycast = () => {};
   return { cupula, U };
 }

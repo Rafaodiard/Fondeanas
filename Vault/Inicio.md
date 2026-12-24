@@ -7,7 +7,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 - Repo: https://github.com/Rafaodiard/Fondeanas
 - Stack: Node (`server.js` con `ws`) + Three.js 0.170 como ES modules sin bundler. `npm start` levanta todo en el puerto 3000 (`PORT` lo cambia).
 - Desde el 2026-12-02 la página principal es la [[Portada de juegos]] (lista de juegos) y Fortnine está en `/salto-final` (rama `claude/project-thread-0khy5m`).
-- Vault actualizado con la optimización para compus flojas (rama `claude/project-thread-bceccq`, 2026-12-01, ver [[calidad.js]] y [[Rendimiento]]), la tienda pirata (rama `claude/project-thread-wqlje4`, 2026-11-29, ver [[Tienda pirata]]), el mapa que se agranda o se achica según cuántos juegan (rama `claude/project-thread-jbe1c0`, 2026-11-29, ver [[Mapa según los jugadores]]), los bailes de la tienda (rama `claude/project-thread-kwn98o`, 2026-11-28, ver [[Bailes]]), los efectos visuales y la tormenta que se nota (rama `claude/project-thread-92r3dm`, 2026-11-29, ver [[efectos.js]]), la optimización del juego (rama `claude/project-thread-gyw9g2`, 2026-11-28, ver [[Rendimiento]]), las cuentas, la tienda y las skins (rama `claude/project-thread-aj77ft`, 2026-11-26), el hosting en Render gratis (rama `claude/project-thread-f5a861`, 2026-11-26, ver [[Jugar online]]), el mapa abrible, el minimapa con zoom, la brújula y las marcas (rama `claude/project-thread-gkrms5`, 2026-11-26), las fotos de las armas en la barra de items (rama `claude/project-thread-re7eeo`, 2026-11-26), los bots (rama `claude/project-thread-jzsanm`, 2026-11-26), el daño visible y el punto débil del pico (rama `claude/project-thread-rrpo2j`, 2026-11-26), los autos manejables, además de la construcción estilo battle royale, el cofre y los objetos del piso modelados, y la caída libre, el paracaídas y deslizarse. El grafo de graphify no se regeneró en esta tanda (ver [[Graphify de la PC de Rafael]]).
+- Vault actualizado con la optimización para compus flojas (rama `claude/project-thread-bceccq`, 2026-12-01, ver [[calidad.js]] y [[Rendimiento]]), la tienda pirata (rama `claude/project-thread-wqlje4`, 2026-11-29, ver [[Tienda pirata]]), el mapa que se agranda o se achica según cuántos juegan (rama `claude/project-thread-jbe1c0`, 2026-11-29; desde 2026-12-23 la isla es físicamente más chica, ver [[Mapa según los jugadores]]), los bailes de la tienda (rama `claude/project-thread-kwn98o`, 2026-11-28, ver [[Bailes]]), los efectos visuales y la tormenta que se nota (rama `claude/project-thread-92r3dm`, 2026-11-29, ver [[efectos.js]]), la optimización del juego (rama `claude/project-thread-gyw9g2`, 2026-11-28, ver [[Rendimiento]]), las cuentas, la tienda y las skins (rama `claude/project-thread-aj77ft`, 2026-11-26), el hosting en Render gratis (rama `claude/project-thread-f5a861`, 2026-11-26, ver [[Jugar online]]), el mapa abrible, el minimapa con zoom, la brújula y las marcas (rama `claude/project-thread-gkrms5`, 2026-11-26), las fotos de las armas en la barra de items (rama `claude/project-thread-re7eeo`, 2026-11-26), los bots (rama `claude/project-thread-jzsanm`, 2026-11-26), el daño visible y el punto débil del pico (rama `claude/project-thread-rrpo2j`, 2026-11-26), los autos manejables, además de la construcción estilo battle royale, el cofre y los objetos del piso modelados, y la caída libre, el paracaídas y deslizarse. El grafo de graphify no se regeneró en esta tanda (ver [[Graphify de la PC de Rafael]]).
 
 ## Cómo está armado
 
@@ -55,11 +55,17 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[autos.js]] | `public/js/autos.js` | Autos: medidas, asientos, física de manejo, choques y estado de red (compartido) |
 | [[mapaHud.js]] | `public/js/mapaHud.js` | Minimapa que sigue al jugador, mapa grande (M), brújula y marcas en el mapa y en el mundo |
 | [[efectos.js]] | `public/js/efectos.js` | Efectos visuales: partículas, estelas de balas, fogonazos, explosiones, indicadores en pantalla y cómo se ve y se siente la tormenta |
+| [[cajasDibujo.js]] | `public/js/cajasDibujo.js` | Dibujo SVG de cada caja |
+| [[pausa.js]] | `public/js/pausa.js` | "Hacé clic para jugar" y la pausa de la partida |
 | [[hud.js]] | `public/js/hud.js` | HUD de la partida: vida, inventario, munición, golpes, avisos, eliminado y pantalla final |
 | [[golpes.js]] | `public/js/golpes.js` | Grietas de lo dañado, barra de vida de lo que golpeás o mirás y punto débil del pico |
 | [[manejar.js]] | `public/js/manejar.js` | Los autos en el juego: manejar, autos de los demás, subir y bajar, gente sentada, HUD y sonidos |
 | [[opcionesBots.js]] | `public/js/opcionesBots.js` | Totales y dificultades de los bots (compartido) |
 | [[bots.js]] | `servidor/bots.js` | Los bots: salto, caída, loot, pelea, construcción, curación y tormenta (solo servidor) |
+| [[estados.js]] | `public/js/estados.js` | Posiciones y tiros en binario (compartido) |
+| [[reparto.js]] | `servidor/reparto.js` | Qué posiciones recibe cada uno y cada cuánto (solo servidor) |
+| [[islas.js]] | `servidor/islas.js` | Arma las islas chicas de a poco, sin frenar a las demás salas (solo servidor) |
+| [[cdn.js]] | `servidor/cdn.js`, `public/juegos/comun/cdn.js` | Modelos y sonidos desde jsDelivr para no gastar los datos de Render |
 | [[hosting.js]] | `servidor/hosting.js` | Qué página sirve cada dirección (portada y juegos), archivos con ETag y gzip, `/salud`, latido de los WebSocket y tope de bots para el hosting (solo servidor) |
 | [[Salas de los juegos]] | `servidor/juegos/salas.js`, `servidor/juegos/indice.js`, `public/juegos/comun/red.js` | Salas por código y conexión para los juegos de la portada que no son el battle royale |
 | [[punteria.js]] | `public/js/punteria.js` | Dispersión, retroceso, cadencia y cambio de arma |
@@ -71,7 +77,11 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[equipos.js]] | `public/js/equipos.js` | Solos, dúos y escuadrones, y las reglas del derribado (compartido) |
 | [[equipos.js (servidor)]] | `servidor/equipos.js` | Compañeros, derribar, levantar y puestos por equipo (solo servidor) |
 | [[equipoJuego.js]] | `public/js/equipoJuego.js` | Compañeros en pantalla, cartel de derribado y levantar |
+| [[puertas.js]] | `public/js/puertas.js`, `public/js/puertas3d.js` | Puertas que se abren y se cierran: reglas (compartido) y dibujo |
+| [[pinchos.js]] | `public/js/pinchos.js`, `servidor/pinchos.js`, `public/js/pinchos3d.js` | Trampas de pinchos y trampolines: reglas, servidor y dibujo |
 | [[validar.js]] | `servidor/validar.js` | Valida lo que mandan los clientes y pone los límites (cadencia, mensajes, movimiento) |
+| [[desafios.js]] | `public/js/desafios.js`, `servidor/desafios.js` | Desafíos del día: catálogo, sorteo, cuenta y premios |
+| [[trampas.js]] | `servidor/trampas.js` | Revisa que moverse, tirar y manejar sea posible (solo servidor) |
 | [[nombres.js]] | `servidor/nombres.js` | Limpia los nombres y frena las malas palabras |
 | [[navegacion.js]] | `servidor/navegacion.js` | Grillas de lugares pisables y rutas para que los bots caminen por el mapa (solo servidor) |
 | [[skins.js]] | `public/js/skins.js` | Catálogo de las 95 skins (84 cosméticas y 11 bailes), rarezas y precios (compartido) |
@@ -92,13 +102,15 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 | [[derivadas.js]] | `public/js/derivadas.js` | Qué mallas de personaje salen de otra, para no calcular dos veces su detalle |
 | [[fusion.js]] | `public/js/fusion.js` | Junta en pocas mallas los autos, el bus y las armas del piso |
 | [[lucesLoot.js]] | `public/js/lucesLoot.js` | Luces de los cofres y del loot, todas en dos mallas |
-| [[zonaJuego.js]] | `public/js/zonaJuego.js` | Tamaño del mapa según cuántos juegan: zona de juego, bus y fases de la tormenta (compartido) |
+| [[zonaJuego.js]] | `public/js/zonaJuego.js` | Tamaño del mapa según cuántos juegan: qué isla chica toca, bus y fases de la tormenta (compartido) |
 | [[rayos.js]] | `public/js/rayos.js` | Rayos rápidos con BVH (pico, disparos, cámara) |
 | [[calidad.js]] | `public/js/calidad.js` | Calidad gráfica según la compu, automática según los FPS, y recorte de lo que no se ve |
 
 ## Pantallas
 
 - [[Portada de juegos]]: la página principal (`/`) con la lista de juegos (`public/index.html` + `public/portada/`).
+- [[Gran Tropezón]]: la carrera de obstáculos, en `/juegos/obstaculos/`.
+- [[Kartazo]]: las carreras de karts, en `/juegos/karts/`.
 - [[salto-final.html]]: el juego en `/salto-final`: menú, sala de espera y HUD.
 - [[visor.html]]: visor del personaje para revisar animaciones.
 - [[mapa.html]]: visor del mapa para recorrer la isla.
@@ -107,7 +119,7 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 
 ## Sistemas del juego
 
-- [[Mapa de la isla]] · [[Mapa según los jugadores]] · [[Mapa y marcas]] · [[Estructuras rompibles]] · [[Daño visible y punto débil]] · [[Salas y partidas]] · [[Equipos y derribado]] · [[Bus, caída y paracaídas]] · [[Red y cortes de conexión]] · [[Moverse a pie]] · [[Deslizarse]] · [[Tormenta]] · [[Loot y rarezas]] · [[Armas y disparo]] · [[Granadas]] · [[Suministros]] · [[Construcción]] · [[Autos]] · [[Bots]] · [[Pico y recursos]] · [[Curación y escudo]] · [[Configuración y controles]] · [[Jugar online]] · [[Cuentas, tienda y skins (sistema)]] · [[Cuenta única y amigos]] · [[Tienda pirata]] · [[Rendimiento]] · [[Bailes]]
+- [[Muchos jugadores a la vez]] · [[Mapa de la isla]] · [[Mapa según los jugadores]] · [[Mapa y marcas]] · [[Estructuras rompibles]] · [[Daño visible y punto débil]] · [[Salas y partidas]] · [[Equipos y derribado]] · [[Bus, caída y paracaídas]] · [[Red y cortes de conexión]] · [[Moverse a pie]] · [[Deslizarse]] · [[Tormenta]] · [[Loot y rarezas]] · [[Armas y disparo]] · [[Granadas]] · [[Suministros]] · [[Construcción]] · [[Puertas]] · [[Trampas de pinchos y trampolines]] · [[Autos]] · [[Bots]] · [[Pico y recursos]] · [[Curación y escudo]] · [[Configuración y controles]] · [[Jugar online]] · [[Cuentas, tienda y skins (sistema)]] · [[Cuenta única y amigos]] · [[Tienda pirata]] · [[Rendimiento]] · [[Bailes]]
 
 ## Arte y herramientas
 
@@ -119,6 +131,8 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 - [[Pipeline del bus]]: script de Blender del bus volador (modelado, fotos y export).
 - [[Pipeline del auto]]: script de Blender del auto (carrocería paramétrica, ruedas, interior, fotos y export).
 - `tools/autos/pruebas.mjs`: pruebas de los autos (ver [[autos.js]]). `tools/autos/embestidas.mjs` y `tools/autos/servidor.mjs`: pruebas de los autos que rompen lo que chocan según la velocidad (física y contra el servidor, ver [[Autos]]).
+- `tools/obstaculos/`: pruebas, lámina de modelos y captura de [[Gran Tropezón]].
+- `tools/karts/`: pruebas y capturas de [[Kartazo]]; sus modelos salen de `tools/blender/karts/`.
 - `tools/bots/pruebas.mjs` y `tools/bots/partida.mjs`: pruebas de los bots y una partida entera solo con bots (ver [[Bots]]).
 - `tools/bailes/pruebas.mjs` y `tools/bailes/pruebas_navegador.mjs`: pruebas de los bailes (catálogo, clips, música, ruleta, tienda, red) y en el navegador (ver [[Bailes]]).
 - `tools/iconos/pruebas.mjs`: pruebas de las fotos de la barra de items en el navegador (ver [[iconos.js]]).
@@ -129,9 +143,12 @@ Battle royale 3D para navegador con cuentas, pavos y 95 skins, 11 de ellas baile
 - `tools/red/interpolar.mjs`, `servidor.mjs`, `juego.mjs` y `otra_partida.mjs`: pruebas de la red, los cortes y dos partidas seguidas (ver [[Red y cortes de conexión]]).
 - `tools/movimiento/pruebas.mjs`, `servidor.mjs` y `juego.mjs`: pruebas de moverse a pie y del daño por caída (ver [[movimiento.js]]).
 - `tools/granadas/pruebas.mjs` y `navegador.mjs`: pruebas de las granadas, los suministros y las explosiones (ver [[Granadas]]).
-- `tools/equipos/pruebas.mjs` y `navegador.mjs`: pruebas de los equipos, el derribado y levantar (ver [[Equipos y derribado]]).
+- `tools/equipos/pruebas.mjs`, `navegador.mjs`, `volver.mjs` y `volver_navegador.mjs`: pruebas de los equipos, el derribado, levantar y volver a la partida (ver [[Equipos y derribado]]).
+- `tools/puertas/pruebas.mjs` y `navegador.mjs`: pruebas de las puertas (ver [[Puertas]]).
+- `tools/pinchos/pruebas.mjs` y `navegador.mjs`: pruebas de las trampas y los trampolines (ver [[Trampas de pinchos y trampolines]]).
 - `tools/caida/pruebas.mjs`: pruebas de la caída libre, el paracaídas y deslizarse (ver [[caida.js]]).
 - `tools/controles/pruebas.mjs`: pruebas del registro de controles y opciones (ver [[controles.js]]).
+- `tools/carga/jugadores.mjs`: simula muchos jugadores contra el servidor de verdad con los límites de Render gratis (ver [[Muchos jugadores a la vez]]).
 - [[render.yaml]]: el Blueprint de Render (plan gratis) y sus variables. Pruebas: `node tools/hosting/pruebas.mjs` (ver [[hosting.js]]).
 - [[Pruebas de construcción]]: piezas editadas, apoyo, derrumbes, vida y que lo que se ve coincida con lo que se pisa.
 - [[Pruebas del loot]]: el loot de cofres, jugadores y construcciones nunca atraviesa paredes y queda apoyado; los cofres se abren manteniendo y la munición y los materiales se agarran solos (`tools/loot/recoger.mjs`).

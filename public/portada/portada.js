@@ -1,6 +1,7 @@
 // Portada de juegos: arma el juego destacado y la lista a partir de juegos.js. No hay que tocar este archivo para
 // sumar un juego: se agrega en juegos.js.
 import { JUEGOS, SITIO } from './juegos.js';
+import '../juegos/comun/cdn.js'; // prueba si los modelos pueden bajar de jsDelivr, para cuando entre a un juego
 import { montarCuenta } from '../cuenta/panel.js';
 
 const $ = (id) => document.getElementById(id);

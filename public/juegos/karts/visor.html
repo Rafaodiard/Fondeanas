@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Kartazo · visor de modelos</title>
+<style>body{margin:0;background:#8fb7d8}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }</script></head>
+<body><script type="module">
+// Muestra los karts, los pilotos o los decorados en fila. ?q=karts | pilotos | cabezas | decorado_playa | poderes  &ang=30 &alto=15 &solo=id
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { Kart3D, prepararKarts } from './js/kart3d.js';
+import { cargar, material } from './js/modelos.js';
+import { PILOTOS, KARTS } from './js/catalogo.js';
+import { entorno } from './js/luz.js';
+const Q = new URLSearchParams(location.search), q = Q.get('q') || 'karts', solo = Q.get('solo');
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; document.body.append(r.domElement);
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+const e = new THREE.Scene(); e.background = new THREE.Color('#9cc4e4'); e.environment = entorno(r); e.environmentIntensity = 0.5;
+e.add(new THREE.HemisphereLight('#dff0ff', '#b9a583', 1.1));
+const sol = new THREE.DirectionalLight('#fff2d8', 2.6); sol.position.set(6, 10, 7); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); e.add(sol);
+const piso = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: '#c9c2b4' })); piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; e.add(piso);
+const cosas = [], COL = ['#ff4b4b', '#2f8cff', '#ffc21f', '#36b84c', '#a45bff', '#ff8a1f', '#12b5b0', '#f0529c'];
+let paso = 2.6, col = 4;
+if (q === 'karts' || q === 'pilotos') {
+  await prepararKarts();
+  const lista = Q.has('caras') ? PILOTOS.map((p) => ({ piloto: p.id, kart: 'clasico' })) : q === 'karts' ? KARTS.map((k, i) => ({ kart: k.id, piloto: PILOTOS[(i * 3 + 0) % 8].id })) : PILOTOS.map((p, i) => ({ piloto: p.id, kart: Q.get('kart') || 'clasico' }));
+  lista.filter((x) => !solo || x.kart === solo || x.piloto === solo).forEach((x, i) => { const k = new Kart3D({ ...x, color: COL[i % 8] }); k.malla.castShadow = true; k.posar(0.01, { dir: Number(Q.get('dir') || 0) }); for (let j = 0; j < 40; j++) k.posar(0.03, { dir: Number(Q.get('dir') || 0), festejo: Q.has('festejo') }); cosas.push(k.raiz); });
+  if (q === 'karts') col = 3;
+} else {
+  const g = await cargar(q), m = material({ tinte: Q.get('tinte') || '#ff4b4b' });
+  paso = 0; for (const n in g) paso = Math.max(paso, g[n].boundingBox.max.x - g[n].boundingBox.min.x, 1);
+  paso = Math.min(paso * 1.1, Number(Q.get('paso') || 14)); col = Number(Q.get('col') || 6);
+  for (const n in g) if (!solo || n === solo) { const o = new THREE.Mesh(g[n], m); o.castShadow = o.receiveShadow = true; o.name = n; cosas.push(o); }
+}
+if (Q.has('caras')) { paso = 1.5; col = 4; }
+const ang = Number(Q.get('ang') || 35) * Math.PI / 180;
+cosas.forEach((o, i) => { o.position.set(-((i % col) - (Math.min(col, cosas.length) - 1) / 2) * paso, 0, (Math.floor(i / col) - (Math.ceil(cosas.length / col) - 1) / 2) * paso * 1.05); o.rotation.y = ang; e.add(o); });
+const caja = new THREE.Box3(); cosas.forEach((o) => caja.expandByObject(o));
+const cam = new THREE.PerspectiveCamera(26, innerWidth / innerHeight, 0.1, 900), centro = caja.getCenter(new THREE.Vector3()), t = caja.getSize(new THREE.Vector3());
+const al = Number(Q.get('alto') || 16) * Math.PI / 180, d = Math.max(t.x / cam.aspect, t.y + t.z * Math.sin(al)) / (2 * Math.tan(13 * Math.PI / 180)) * Number(Q.get('lejos') || 1.05) + t.z / 2;
+cam.position.set(centro.x, centro.y + Math.sin(al) * d, centro.z + Math.cos(al) * d);
+const orb = new OrbitControls(cam, r.domElement); orb.target.copy(centro); orb.update();
+r.render(e, cam); window.LISTO = true;
+if (!Q.has('foto')) r.setAnimationLoop(() => { orb.update(); r.render(e, cam); });
+</script></body></html>

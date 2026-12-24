@@ -9,9 +9,10 @@ import crypto from 'crypto';
 import { SKIN, SKINS, GRATIS, EQUIPO_INICIAL, OPCIONALES, RANURAS_BAILE, equipoValido, precio } from '../public/js/skins.js';
 import {
   PAVOS_INICIALES, TIENDA, CAJA, MONEDA, diaDe, proximoCambio, costoReroll, rotacion, hash, tirarCaja, cintaCaja,
-  contratoValido, tirarContrato, precioVenta, reintegroRepetida, premioPartida, premioJuego, PREMIOS_JUEGO, PIRATA,
+  contratoValido, tirarContrato, precioVenta, reintegroRepetida, premioPartida, premioJuego, PREMIOS, PREMIOS_JUEGO, PIRATA,
 } from '../public/js/tienda.js';
 import { nombreFeo } from './nombres.js';
+import { desafiosPublicos } from './desafios.js';
 
 const SCRYPT = { N: 16384, r: 8, p: 1, len: 64 };
 const SESION_DIAS = 30;
@@ -235,7 +236,7 @@ export class Cuentas {
     return {
       usuario: u.usuario, pavos: u.pavos, admin: !!u.admin, skins: [...GRATIS, ...u.skins], equipo: equipoValido(u.equipo, (id) => this.tiene(u, id)),
       tienda: { destacados: t.destacados, diarios: t.diarios, rerolls: t.rerolls, costoReroll: costoReroll(t.rerolls), cambia: proximoCambio(this.ahora()) },
-      stats: u.stats, juegos: u.juegos || {}, historial: u.historial.slice(-15).reverse(), pirata: this.pirataPublica(u),
+      stats: u.stats, juegos: u.juegos || {}, historial: u.historial.slice(-15).reverse(), pirata: this.pirataPublica(u), desafios: desafiosPublicos(this, u),
     };
   }
 
@@ -434,7 +435,11 @@ export class Cuentas {
 
   // ---------- partidas ----------
   premiar(u, datos) {
-    const p = premioPartida(datos);
+    const p = premioPartida(datos), dia = diaDe(this.ahora());
+    if (u.partidasHoy?.dia !== dia) u.partidasHoy = { dia, pavos: 0 };
+    const queda = Math.max(0, PREMIOS.maxDia - u.partidasHoy.pavos);
+    if (p.total > queda) { p.total = queda; p.tope = true; }
+    u.partidasHoy.pavos += p.total;
     this.sumar(u, p.total);
     u.stats.partidas++;
     if (datos.gano) u.stats.victorias++;
