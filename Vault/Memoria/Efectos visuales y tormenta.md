@@ -20,5 +20,5 @@ Volver a [[Índice de memoria]] · resultado en [[efectos.js]] y [[Tormenta]]
 **2026-12-23 · Claude (al hacer ese pedido)**
 
 - Los efectos son propios; de los juegos reales se tomó cómo están armados: capas con centésimas de diferencia, destello de pocos cuadros, fuego que frena, humo que se deshace, y que la forma y el color digan qué pasó (celeste con vidrios = escudo, estrella amarilla = cabeza).
-- Un solo motor para los tres juegos ([[particulas.js]]), calculado en la placa, para que ande en compus flojas. Va en partes: primero Fortnine, después Kartazo y Gran Tropezón.
+- Un solo motor para los tres juegos ([[particulas.js]]), calculado en la placa, para que ande en compus flojas. Fue en tres partes: Fortnine (PR #99), Kartazo (PR #102) y Gran Tropezón (2026-12-24).
 - La vitrina `/efectos.html` queda para mirar y retocar cada efecto sin jugar.

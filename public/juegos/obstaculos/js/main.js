@@ -141,7 +141,7 @@ async function empezarRonda(r, foto = null) {
   W.nuevaRonda(); W.armar(R, M);
   const corren = new Map(r.corren);
   for (const [id, g] of gente) if (!corren.has(id)) { g.v.sacar(); gente.delete(id); }
-  corro = corren.has(yo); llegue = cai = false; tramo = punto = 0; mirando = null; j = null; antesFis = null;
+  corro = corren.has(yo); llegue = cai = false; festeja = 0; tramo = punto = 0; mirando = null; j = null; antesFis = null;
   for (const [id, lugar] of corren) {
     const p = jugador(id); if (!p) continue;
     const g = entraGente(p), s = R.salidas[lugar];
@@ -199,12 +199,12 @@ red.en('llega', (m) => {
   if (m.id === yo) {
     llegue = true; const f = ronda.final;
     hud.centro(f ? '¡Es tuyo!' : '¡Clasificaste!', { chico: f ? '' : `Llegaste ${m.puesto}.º`, clase: f ? 'oro' : 'bien', dura: 2.4 });
-    sonido.tocar('clasifica'); sonido.tocar('papelitos'); W.papelitos(j.x, j.y + 2, j.z, 110, { abre: 7, sube: 11 }); U_fiesta(1);
-  } else { hud.aviso(`${nombreCorto(g.nombre)} ${ronda.final ? 'tocó el pochoclo de oro' : 'clasificó'}`, 'bien'); sonido.tocar('llega'); if (camara.position.distanceTo(g.v.g.position) < 45) { W.papelitos(g.v.x, g.v.y + 2, g.v.z, 26); } }
+    sonido.tocar('clasifica'); sonido.tocar('papelitos'); W.fx.llega(j.x, j.y + 2, j.z, true); festeja = 3; U_fiesta(1);
+  } else { hud.aviso(`${nombreCorto(g.nombre)} ${ronda.final ? 'tocó el pochoclo de oro' : 'clasificó'}`, 'bien'); sonido.tocar('llega'); if (camara.position.distanceTo(g.v.g.position) < 45) W.fx.llega(g.v.x, g.v.y + 2, g.v.z, false); }
 });
 red.en('cae', (m) => {
   const g = gente.get(m.id); if (!g) return;
-  g.cayo = true; if (m.id !== yo) g.v.visible = false;
+  g.cayo = true; if (!m.sale && g.v.visible) W.caida(g.v.x, g.v.y, g.v.z, ahoraT()); if (m.id !== yo) g.v.visible = false;
   if (m.sale) { hud.aviso(`${nombreCorto(g.nombre)} se fue`); g.vivo = false; } else if (m.id === yo) { cai = true; g.v.visible = false; hud.centro('¡Te caíste!', { clase: 'mal', dura: 2 }); sonido.tocar('afuera'); } else hud.aviso(`${nombreCorto(g.nombre)} se cayó`, 'mal');
   if (mirando === m.id) mirando = null;
   clasificados();
@@ -217,7 +217,7 @@ red.en('finRonda', (m) => {
   cerrada = true; final = m; sonido.apurar(false);
   hud.ver('espectar', false);
   if (!corro) return hud.centro(m.gana ? `Ganó ${nombreCorto(jugador(m.gana)?.nombre || '')}` : '¡Fin de la ronda!', { dura: 3 });
-  if (m.gana === yo) { hud.centro('¡Ganaste!', { clase: 'oro', dura: 3 }); sonido.tocar('gana'); if (j) W.papelitos(j.x, j.y + 2, j.z, 160, { abre: 8, sube: 12 }); } else if (m.pasan.includes(yo)) { if (!llegue) { hud.centro('¡Clasificaste!', { clase: 'bien', dura: 3 }); sonido.tocar('clasifica'); } } else { hud.centro('Quedaste afuera', { chico: m.motivo === 'tiempo' ? 'Se acabó el tiempo' : '', clase: 'mal', dura: 3 }); sonido.tocar('afuera'); }
+  if (m.gana === yo) { hud.centro('¡Ganaste!', { clase: 'oro', dura: 3 }); sonido.tocar('gana'); festeja = 6; if (j) W.fx.llega(j.x, j.y + 2, j.z, true); } else if (m.pasan.includes(yo)) { if (!llegue) { hud.centro('¡Clasificaste!', { clase: 'bien', dura: 3 }); sonido.tocar('clasifica'); } } else { hud.centro('Quedaste afuera', { chico: m.motivo === 'tiempo' ? 'Se acabó el tiempo' : '', clase: 'mal', dura: 3 }); sonido.tocar('afuera'); }
 });
 red.en('resultados', () => verResultados());
 red.en('podio', (m) => verPodio(m));
@@ -225,7 +225,7 @@ red.en('pavos', (m) => { ganados = m; listaPavos(); });
 red.en('error', (m) => { if (fase === 'menu') { $('error').textContent = m.error; ocupado(false); } });
 red.en('corte', () => hud.ver('corte', true));
 red.en('perdido', () => irAlMenu('Se cortó la conexión y no se pudo volver. Probá de nuevo.'));
-let U_fiesta = () => {};
+let U_fiesta = () => {}, festeja = 0;                       // festeja: segundos de fuegos artificiales que quedan
 
 // las posiciones de los demás (obstaculos.js, mandarEstados)
 red.en('binario', (buf) => {
@@ -240,13 +240,12 @@ red.en('binario', (buf) => {
   }
   const p = v.getUint8(o++); for (let k = 0; k < p; k++, o += 4) { const i = v.getUint16(o, true); if (!M.caidas.has(i)) pisada(i, v.getUint16(o + 2, true) / 100); }
 });
-function pisada(i, t) { M.caidas.set(i, t); const c = M.cuerpos[i].p; sonido.tocar('crujido', { pos: { x: c[0], y: c[1], z: c[2] }, max: 30, junto: 0.04 }); }
+function pisada(i, t) { M.caidas.set(i, t); const c = M.cuerpos[i].p; W.pisada(i); sonido.tocar('crujido', { pos: { x: c[0], y: c[1], z: c[2] }, max: 30, junto: 0.04 }); }
 function romperPuerta(i) {
   if (!M?.cuerpos[i]?.puerta) return;
   M.rotas.add(i); const c = M.cuerpos[i], p = { x: c.p[0], y: c.p[1] + 1.8, z: c.p[2] };
-  sonido.tocar('puerta', { pos: p, max: 70 }); W.papelitos(p.x, p.y, p.z, 26, { abre: 4, sube: 5, dura: 1.2, tam: 0.24, colores: COL_PUERTA });
+  sonido.tocar('puerta', { pos: p, max: 70 }); W.fx.puerta(p.x, p.y, p.z, ['#ff9d5c', '#2ec4ff', '#ffffff']);
 }
-const COL_PUERTA = ['#ff9d5c', '#2ec4ff', '#ffffff'].map((c) => new THREE.Color(c));
 
 // ---------- mi corredor ----------
 const ent = { x: 0, z: 0, salta: false, zambulle: false, aprieta: false, lento: 1 }, buf = new ArrayBuffer(4 + LARGO), vista = new DataView(buf);
@@ -270,8 +269,8 @@ function pasoFisico(t) {
   if (R.tipo === 'carrera') {
     tramo = avance(R, j.x, j.y, j.z, tramo)[1];
     const s = R.puntos[punto + 1];
-    if (s && j.piso && j.z < s.p[2] && j.z > s.p[2] - 25 && Math.abs(j.y - s.p[1]) < 14) { punto++; sonido.tocar('punto'); hud.aviso('Punto de control', 'bien'); W.papelitos(j.x, j.y + 1.6, j.z, 16); }
-    if (R.marea && !llegue && j.y < mareaEn(R, t)) { if (!tCae) { tCae = t; sonido.tocar('cae'); } return; }
+    if (s && j.piso && j.z < s.p[2] && j.z > s.p[2] - 25 && Math.abs(j.y - s.p[1]) < 14) { punto++; sonido.tocar('punto'); hud.aviso('Punto de control', 'bien'); W.fx.punto(j.x, j.y + 1.6, j.z); }
+    if (R.marea && !llegue && j.y < mareaEn(R, t)) { if (!tCae) { tCae = t; sonido.tocar('cae'); W.caida(j.x, j.y, j.z, t); } return; }
     const f = fondo(R, tramo);
     if (j.y < f + 3 && !tCae) { tCae = t; sonido.tocar('cae'); }
     if (j.y < f && !llegue) volver();
@@ -282,23 +281,23 @@ function volver() {
   reaparecer(j, x, p.p[1] + 1.4, p.p[2] - 0.4, 0); tCae = 0; antesFis = null; tramo = Math.max(0, tramo - 6);
   tramo = tramoDe(p.p[2]);
   const v = gente.get(yo).v; v.tumbo = 0; v.gira = 0; v.estira = 1.4;
-  sonido.tocar('vuelve'); W.polvo(x, p.p[1] + 0.2, p.p[2] - 0.4, 0.8);
+  sonido.tocar('vuelve'); W.fx.vuelve(x, p.p[1] + 0.1, p.p[2] - 0.4);
   Object.assign(camEst, { x: j.x, y: j.y, z: j.z, yaw: 0, pitch: R.mira?.pitch ?? 0.3, libre: 0 });
 }
 const tramoDe = (z) => { let k = 0; for (let i = 0; i < R.ruta.length; i++) if (R.ruta[i][2] >= z - 0.5) k = i; return k; };
 function eventos() {
   const v = gente.get(yo).v, l = j.ev;
   for (let k = 0; k < l.length; k++) switch (l[k]) {
-    case 'salto': sonido.tocar('salto'); v.estira = 1; W.polvo(j.x, j.y, j.z, 0.15); break;
+    case 'salto': sonido.tocar('salto'); v.estira = 1; W.fx.salto(j.x, j.y, j.z); break;
     case 'zambulle': sonido.tocar('zambulle'); v.estira = 0.5; break;
-    case 'piso': { const f = l[k + 1]; sonido.tocar('piso', { vol: 0.4 + f }); v.estira = -0.6 - f; W.polvo(j.x, j.y, j.z, f * 0.6); break; }
-    case 'golpe': { const f = l[k + 1]; sonido.tocar('golpe', { vol: 0.6 + f * 0.5 }); W.chispas(j.x, j.y + 1, j.z); v.gx = j.giraX; v.gz = j.giraZ; v.tumbo = 0; camEst.golpe = 0.5 + f * 0.5; break; }
-    case 'rebote': sonido.tocar('rebote'); W.golpear(l[k + 1]); v.estira = -1; camEst.golpe = 0.25; break;
-    case 'trepa': sonido.tocar('agarra', { vol: 0.8 }); break;
+    case 'piso': { const f = l[k + 1]; sonido.tocar('piso', { vol: 0.4 + f }); v.estira = -0.6 - f; W.fx.aterriza(j.x, j.y, j.z, f); break; }
+    case 'golpe': { const f = l[k + 1]; sonido.tocar('golpe', { vol: 0.6 + f * 0.5 }); W.fx.golpe(j.x, j.y + 1, j.z, f, j.giraX, j.giraZ); v.gx = j.giraX; v.gz = j.giraZ; v.tumbo = 0; camEst.golpe = 0.5 + f * 0.5; break; }
+    case 'rebote': sonido.tocar('rebote'); W.golpear(l[k + 1]); W.fx.rebote(j.x, j.y + 0.9, j.z, j.vx, j.vz); v.estira = -1; camEst.golpe = 0.25; break;
+    case 'trepa': sonido.tocar('agarra', { vol: 0.8 }); W.fx.trepa(j.x - Math.sin(j.rumbo) * 0.45, j.y + 1.5, j.z - Math.cos(j.rumbo) * 0.45); break;
     case 'resbala': sonido.tocar('zambulle', { vol: 0.5, vel: 0.7 }); break;
-    case 'choca': { const f = l[k + 1]; sonido.tocar('tope', { vol: 0.35 + f * 0.7 }); v.estira = -0.4 * f; camEst.golpe = Math.max(camEst.golpe, f * 0.35); break; }
-    case 'trampolin': sonido.tocar('trampolin'); W.golpear(l[k + 1]); v.estira = 1.6; break;
-    case 'aplasta': sonido.tocar('aplasta'); W.polvo(j.x, j.y, j.z, 1); camEst.golpe = 0.8; break;
+    case 'choca': { const f = l[k + 1]; sonido.tocar('tope', { vol: 0.35 + f * 0.7 }); W.fx.choca(j.x - Math.sin(j.rumbo) * 0.5, j.y + 1.1, j.z - Math.cos(j.rumbo) * 0.5, f); v.estira = -0.4 * f; camEst.golpe = Math.max(camEst.golpe, f * 0.35); break; }
+    case 'trampolin': sonido.tocar('trampolin'); W.golpear(l[k + 1]); W.fx.trampolin(j.x, j.y, j.z); v.estira = 1.6; break;
+    case 'aplasta': sonido.tocar('aplasta'); W.fx.aplasta(j.x, j.y, j.z); camEst.golpe = 0.8; break;
     case 'puerta': romperPuerta(l[k + 1]); red.mandar({ t: 'puerta', i: l[k + 1] }); break;
     case 'pisa': if (R.pisa && !cerrada) { const i = l[k + 1]; pisada(i, tFis + R.pisa); red.mandar({ t: 'pisa', i }); } break;
     default:
@@ -351,11 +350,11 @@ function losDemas(t, dt) {
     const dr = Math.atan2(Math.sin(b.rumbo - a.rumbo), Math.cos(b.rumbo - a.rumbo));
     const e = f > 0.5 ? b : a, vy = b === a ? 0 : (B[1] - A[1]) / Math.max(0.03, b.t - a.t);
     const modo = e.marcas & 7, aire = !!(e.marcas & AIRE), pos = { x, y, z }, cerca = v.g.visible;
-    if (salto) { if (cerca) W.polvo(x, y, z, 0.5); v.tumbo = 0; v.gira = 0; }
-    if (modo === GOLPEADO && g.modoAntes !== GOLPEADO) { const l = Math.hypot(x - v.x, z - v.z) || 1; v.gx = (x - v.x) / l; v.gz = (z - v.z) / l; v.tumbo = 0; if (cerca) { sonido.tocar('golpe', { pos, vol: 0.8 }); W.chispas(x, y + 1, z); } }
+    if (salto) { if (cerca) W.fx.vuelve(x, y, z); v.tumbo = 0; v.gira = 0; }
+    if (modo === GOLPEADO && g.modoAntes !== GOLPEADO) { const l = Math.hypot(x - v.x, z - v.z) || 1; v.gx = (x - v.x) / l; v.gz = (z - v.z) / l; v.tumbo = 0; if (cerca) { sonido.tocar('golpe', { pos, vol: 0.8 }); W.fx.golpe(x, y + 1, z, 0.5, v.gx, v.gz); } }
     if (cerca && modo === ZAMBULLIDA && g.modoAntes !== ZAMBULLIDA) sonido.tocar('zambulle', { pos, vol: 0.6, max: 25 });
-    if (cerca && modo === APLASTADO && g.modoAntes !== APLASTADO) sonido.tocar('aplasta', { pos, max: 45 });
-    if (cerca && aire && !g.aireAntes && vy > 3) { sonido.tocar('salto', { pos, vol: 0.45, max: 18 }); v.estira = 1; } if (!aire && g.aireAntes) v.estira = -0.8;
+    if (cerca && modo === APLASTADO && g.modoAntes !== APLASTADO) { sonido.tocar('aplasta', { pos, max: 45 }); W.fx.aplasta(x, y, z); }
+    if (cerca && aire && !g.aireAntes && vy > 3) { sonido.tocar('salto', { pos, vol: 0.45, max: 18 }); v.estira = 1; if (v.d < 30) W.fx.salto(x, y, z); } if (!aire && g.aireAntes) { v.estira = -0.8; if (cerca && v.d < 30) W.fx.aterriza(x, y, z, Math.min(0.5, -(v.vy || 0) / 22)); }
     g.modoAntes = modo; g.aireAntes = aire;
     if (b !== a && !salto) { v.vx = (B[0] - A[0]) / Math.max(0.03, b.t - a.t); v.vz = (B[2] - A[2]) / Math.max(0.03, b.t - a.t); } else v.vx = v.vz = 0;
     v.poner(x, y, z, a.rumbo + dr * f); v.modo = modo; v.aire = aire; v.vy += (vy - v.vy) * Math.min(1, dt * 14); v.vel = a.vel + (b.vel - a.vel) * f;
@@ -422,9 +421,9 @@ function cuadroResultados(t) {
   const n = R.cuerpos.length - 1, filas = Math.ceil(n / (n > 16 ? 8 : n > 8 ? 6 : 5));
   for (const g of gente.values()) {
     if (!g.trampa || !g.lugar) continue; const h = M.caidas.get(g.trampa), d = t - h;
-    if (!g.pasa && d > 0) { if (!g.sono) { g.sono = true; sonido.tocar('cae', { vol: 0.8, junto: 0.1 }); } g.v.aire = true; g.v.pose = null; g.v.vy = -14 * d; g.v.y = g.lugar[1] - 14 * d * d; if (d > 1.7) g.v.visible = false; } else if (g.pasa && t > 3.7) g.v.pose = 'Victoria'; else if (!g.pasa && d > -1.1) { g.v.pose = null; }
+    if (!g.pasa && d > 0) { if (!g.sono) { g.sono = true; sonido.tocar('cae', { vol: 0.8, junto: 0.1 }); W.fx.polvo(g.lugar[0], g.lugar[1], g.lugar[2], 0.6); } g.v.aire = true; g.v.pose = null; g.v.vy = -14 * d; g.v.y = g.lugar[1] - 14 * d * d; if (d > 1.7) g.v.visible = false; } else if (g.pasa && t > 3.7) g.v.pose = 'Victoria'; else if (!g.pasa && d > -1.1) { g.v.pose = null; }
   }
-  if (t > 3.6 && !tFase.fiesta && final?.pasan.length) { if (!cuadroResultados.hizo || cuadroResultados.hizo !== tFase) { cuadroResultados.hizo = tFase; sonido.tocar('papelitos'); for (const g of gente.values()) if (g.pasa) W.papelitos(g.v.x, g.v.y + 2.4, g.v.z, 9); if (final.pasan.includes(yo)) sonido.tocar('gente'); } }
+  if (t > 3.6 && !tFase.fiesta && final?.pasan.length) { if (!cuadroResultados.hizo || cuadroResultados.hizo !== tFase) { cuadroResultados.hizo = tFase; sonido.tocar('papelitos'); for (const g of gente.values()) if (g.pasa) W.fx.papelitos(g.v.x, g.v.y + 2.4, g.v.z, 12); if (final.pasan.includes(yo)) { sonido.tocar('gente'); festeja = 3; } } }
   const k = suave(t / 5), an = camara.aspect < 1.2 ? 1.6 : 1;
   camara.position.set(Math.sin(0.3 - k * 0.55) * 9 * an, 3 + filas * 0.55, (8.6 + filas * 0.7) * an); camara.lookAt(0, 1.2 + filas * 0.45, -filas * 1.1);
 }
@@ -457,7 +456,7 @@ function listaPavos() {
 }
 const corroAlguna = () => orden.includes(yo);
 function cuadroPodio(t) {
-  if (t > (verPodio.tiro || 0)) { verPodio.tiro = t + 1.5; for (const s of [-1, 1]) W.papelitos(s * 6.4, 2, 2, 45, { abre: 4, sube: 13, dura: 4 }); if (t > 1) sonido.tocar('papelitos', { vol: 0.4 }); }
+  if (t > (verPodio.tiro || 0)) { verPodio.tiro = t + 1.5; for (const s of [-1, 1]) W.fx.papelitos(s * 6.4, 2, 2, 45, { abre: 4, sube: 13 }); if (t > 1) sonido.tocar('papelitos', { vol: 0.4 }); }
   const a = Math.sin(t * 0.22) * 0.28, d = (camara.aspect < 1.2 ? 21 : 13.6) - 1.5 * suave(t / 4); camara.position.set(Math.sin(a) * d, 4.3, Math.cos(a) * d); camara.lookAt(0, 3, 0);
 }
 
@@ -489,8 +488,10 @@ function paso(dt, ahora = performance.now()) {
   } else if (fase === 'resultados') { tMundo = (ahora - tFase) / 1000; cuadroResultados(tMundo); } else if (fase === 'podio') { tMundo = (ahora - tFase) / 1000; cuadroPodio(tMundo); }
   camara.updateMatrixWorld();
   const foco = propio || (mirando && gente.get(mirando)?.v) || null;
-  W.actualizar(tMundo, dt, camara, foco || FOCO0);
   const l = [...gente.values()].map((g) => g.v);
+  if (fase === 'podio') W.fx.fiesta(dt, 26, 5); else if (festeja > 0) { festeja -= dt; W.fx.fiesta(dt); }
+  if (fase === 'carrera' && t > 0) for (const v of l) if (v.g.visible && !(v.d > 30)) W.fx.corredor(v, dt, { piso: !v.aire, corre: v.vel > 4, resbala: v.vel > 3 && !v.aire && (v.modo === ZAMBULLIDA || (v === propio && !!j?.resbala)), mareado: v.modo === GOLPEADO, propio: v === propio });
+  W.actualizar(tMundo, dt, camara, foco || FOCO0);
   dibujarCorredores(l, dt, camara, renderer, calidad, propio);
   // sombra redonda debajo de cada uno (con sombras de verdad queda para marcar dónde va a caer)
   manchas.length = 0; etiquetas.length = 0;
