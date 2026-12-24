@@ -9,7 +9,7 @@
 //   gesto y las posiciones de todos en un mensaje binario por sala, 12 por segundo.
 import { crearSalas } from './salas.js';
 import { crearMundo, crearCorredor, mover, reaparecer, empujar, golpear, ponerCuerpo, PIE, GOLPEADO, APLASTADO } from '../../public/juegos/obstaculos/js/fisica.js';
-import { crearRecorrido, RECORRIDOS, avance, fondo } from '../../public/juegos/obstaculos/js/recorridos.js';
+import { crearRecorrido, RECORRIDOS, avance, fondo, mareaEn } from '../../public/juegos/obstaculos/js/recorridos.js';
 import { ID, MAX, TOTALES, TIEMPOS, ESTADOS_HZ, LARGO, AGARRA, FESTEJA, planRondas, elegirRecorridos, escribir, leer, aMundo, estadoDe } from '../../public/juegos/obstaculos/js/reglas.js';
 import { crearCerebro, nuevaRonda, pensar, DIFICULTADES } from './obstaculosBots.js';
 import { nombresBots } from '../bots.js';
@@ -196,6 +196,7 @@ export function crear(contexto) {
       if (w) empujar(q, p[0], p[1], p[2], w.vx, w.vz, w.modo); else if (e) empujar(q, p[0], p[1], p[2], -Math.sin(e.rumbo) * e.vel, -Math.cos(e.rumbo) * e.vel, e.marcas & 7);
     }
     seguir(sala, j, q.piso);
+    if (d.cayo) return;
     if (q.y < fondo(D.R, b.tramo) && D.R.tipo === 'carrera' && !d.llego) {
       const p = D.R.puntos[d.punto];
       reaparecer(q, p.p[0] + (Math.random() * 2 - 1) * p.a * 0.7, p.p[1] + 0.4, p.p[2] - 0.6);
@@ -207,6 +208,7 @@ export function crear(contexto) {
     const D = sala.datos, d = j.datos, R = D.R, [x, y, z] = d.p;
     if (d.llego || d.cayo || D.cerro) return;
     if (R.tipo === 'aguante') { if (y < R.vacio) caer(sala, j); return; }
+    if (R.marea && y < mareaEn(R, (Date.now() - D.t0 - (d.edad || 0)) / 1000)) return caer(sala, j);
     [d.metros, d.tramo] = avance(R, x, y, z, d.tramo);
     if (!j.bot && !PRUEBAS && d.metros > 25 + (14 * (Date.now() - D.t0)) / 1000) return;   // más rápido de lo que se puede correr: no cuenta
     const sig = R.puntos[d.punto + 1];
@@ -241,9 +243,9 @@ export function crear(contexto) {
     const D = sala.datos;
     if (D.fase !== 'carrera' || D.cerro) return;
     const en = sala.lista.filter((j) => j.datos.vivo && !j.datos.llego && !j.datos.cayo);
-    if (D.R.tipo === 'carrera') { if (D.llegaron.length >= D.clasifican || !en.length) cerrar(sala); } else if (en.length <= D.clasifican) cerrar(sala);
+    if (D.R.tipo === 'carrera') { if (D.llegaron.length >= D.clasifican || !en.length) return cerrar(sala); } else if (en.length <= D.clasifican) return cerrar(sala);
     // no queda ninguna persona corriendo ni clasificada: no se hace esperar a nadie por los bots
-    else if (!sala.personas.some((j) => j.datos.vivo && !j.datos.cayo)) cerrar(sala);
+    if (!sala.personas.some((j) => j.datos.vivo && !j.datos.cayo)) cerrar(sala);
   }
 
   function cerrar(sala, motivo = '') {

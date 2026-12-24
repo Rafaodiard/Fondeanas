@@ -6,7 +6,7 @@ import { crearRed } from '/juegos/comun/red.js';
 import { sesion } from '/cuenta/sesion.js';
 import { montarCuenta } from '/cuenta/panel.js';
 import { crearMundo, crearCorredor, mover, reaparecer, ponerCuerpo, pisoDebajo, choca, PIE, ZAMBULLIDA, GOLPEADO, APLASTADO, TREPA, empujar, MOV } from './fisica.js';
-import { crearRecorrido, RECORRIDOS, avance, fondo } from './recorridos.js';
+import { crearRecorrido, RECORRIDOS, avance, fondo, mareaEn, memoEn, DIBUJOS } from './recorridos.js';
 import { ID, TOTALES, DIFICULTAD, TIEMPOS, LARGO, AIRE, AGARRA, FESTEJA, escribir, leer, aMundo, estadoDe } from './reglas.js';
 import { crearMundoVisual } from './mundo.js';
 import { crearCalidad, NIVELES } from './calidad.js';
@@ -14,6 +14,7 @@ import { Corredor, cargarTodo, prepararPersonajes, dibujarCorredores, GESTOS } f
 import { crearEntrada, AYUDA } from './entrada.js';
 import { crearSonido } from './sonido.js';
 import * as hud from './hud.js';
+import { dibujo } from './dibujos.js';
 
 const $ = (id) => document.getElementById(id), DT = 1 / 60, ATRASO = 0.16, ENVIOS = 1000 / 15;
 const suave = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
@@ -124,7 +125,7 @@ function verSala() {
 }
 
 // ---------- rondas ----------
-let armando = 0;
+let armando = 0, pedido = -1, avisoMarea = false;
 async function empezarRonda(r, foto = null) {
   const turno = ++armando;
   fase = 'vuelo'; ronda = r; t0 = foto?.t0 || 0; cerrada = false; final = null; cuenta = 99; tFase = 0; llegadas = foto?.llegaron.length || 0; ganados = r.n === 0 ? null : ganados;
@@ -148,7 +149,8 @@ async function empezarRonda(r, foto = null) {
     g.v.poner(s[0], s[1], s[2], s[3] || 0); Object.assign(g.v, { pose: null, gesto: null, modo: PIE, aire: false, vel: 0, vy: 0, visible: !g.cayo, tumbo: 0, gira: 0 });
     if (id === yo) { j = crearCorredor(s[0], s[1], s[2], s[3] || 0); llegue = g.llego; cai = g.cayo; camEst.yaw = s[3] || 0; }
   }
-  Object.assign(camEst, { pitch: 0.3, libre: 0, golpe: 0 }); if (j) Object.assign(camEst, { x: j.x, y: j.y, z: j.z });
+  hud.ver('pedido', false); pedido = -1; avisoMarea = false; $('marea').style.opacity = 0;
+  Object.assign(camEst, { pitch: R.mira?.pitch ?? 0.3, libre: 0, golpe: 0 }); if (j) Object.assign(camEst, { x: j.x, y: j.y, z: j.z });
   hud.poner('hPuesto', ''); $('hPuesto').className = 'hPuesto'; clasificados();
   // se preparan los shaders con la cortina puesta, así no se traba al arrancar
   camara.position.set(0, 6, 14); camara.lookAt(0, 0, -20); camara.updateMatrixWorld();
@@ -269,6 +271,7 @@ function pasoFisico(t) {
     tramo = avance(R, j.x, j.y, j.z, tramo)[1];
     const s = R.puntos[punto + 1];
     if (s && j.piso && j.z < s.p[2] && j.z > s.p[2] - 25 && Math.abs(j.y - s.p[1]) < 14) { punto++; sonido.tocar('punto'); hud.aviso('Punto de control', 'bien'); W.papelitos(j.x, j.y + 1.6, j.z, 16); }
+    if (R.marea && !llegue && j.y < mareaEn(R, t)) { if (!tCae) { tCae = t; sonido.tocar('cae'); } return; }
     const f = fondo(R, tramo);
     if (j.y < f + 3 && !tCae) { tCae = t; sonido.tocar('cae'); }
     if (j.y < f && !llegue) volver();
@@ -280,7 +283,7 @@ function volver() {
   tramo = tramoDe(p.p[2]);
   const v = gente.get(yo).v; v.tumbo = 0; v.gira = 0; v.estira = 1.4;
   sonido.tocar('vuelve'); W.polvo(x, p.p[1] + 0.2, p.p[2] - 0.4, 0.8);
-  Object.assign(camEst, { x: j.x, y: j.y, z: j.z, yaw: 0, pitch: 0.3, libre: 0 });
+  Object.assign(camEst, { x: j.x, y: j.y, z: j.z, yaw: 0, pitch: R.mira?.pitch ?? 0.3, libre: 0 });
 }
 const tramoDe = (z) => { let k = 0; for (let i = 0; i < R.ruta.length; i++) if (R.ruta[i][2] >= z - 0.5) k = i; return k; };
 function eventos() {
@@ -374,8 +377,8 @@ function camaraDe(v, dt, { piso = true } = {}) {
   const e = camEst;
   if (e.libre > 0) e.libre -= dt; else if (v.vel > 2 && fase === 'carrera') {
     // sin tocar el mouse, la cámara se acomoda sola: en las carreras mira para adelante; en los aguantes, detrás del corredor
-    const q = R.tipo === 'carrera' ? 0 : v.rumbo, d = Math.atan2(Math.sin(q - e.yaw), Math.cos(q - e.yaw));
-    e.yaw += d * Math.min(1, dt * (R.tipo === 'carrera' ? 1.6 : Math.abs(d) > 2.4 ? 0 : 0.9)); e.pitch += (0.3 - e.pitch) * Math.min(1, dt * 0.8);
+    const fija = R.tipo === 'carrera' || !!R.mira, q = fija ? 0 : v.rumbo, d = Math.atan2(Math.sin(q - e.yaw), Math.cos(q - e.yaw));
+    e.yaw += d * Math.min(1, dt * (fija ? 1.6 : Math.abs(d) > 2.4 ? 0 : 0.9)); e.pitch += ((R.mira?.pitch ?? 0.3) - e.pitch) * Math.min(1, dt * 0.8);
   }
   const f = 1 - Math.exp(-dt * 22), fy = 1 - Math.exp(-dt * (v.aire && v.y > e.y - 1.5 ? 5 : 11));
   e.x += (v.x - e.x) * f; e.z += (v.z - e.z) * f; e.y += (v.y - e.y) * fy;
@@ -508,6 +511,20 @@ const FOCO0 = { x: 0, y: 0, z: 0 };
 function hudCarrera(t) {
   if (t > -3.05 && t < 1.5) { const c = t < 0 ? Math.ceil(-t) : 0; if (c !== cuenta && c <= 3) { cuenta = c; if (c) { hud.centro(String(c), { dura: 0.9 }); sonido.tocar('cuenta'); } else { hud.centro('¡Ya!', { clase: 'oro', dura: 0.8 }); sonido.tocar('ya'); } } }
   const queda = R.dura - Math.max(0, t); hud.poner('hReloj', hud.reloj(queda)); $('hReloj').classList.toggle('poco', queda < 15 && !cerrada); if (!cerrada) sonido.apurar(queda < 25 || (R.tipo === 'carrera' && !ronda.final && ronda.clasifican - llegadas <= 2 && ronda.clasifican > 3));
+  // El Memotest: qué hay que buscar y cuánto falta
+  if (R.memo && t > -1) {
+    const m = memoEn(R, Math.max(0, t)), clave = m ? `${m.turno.i}${m.etapa}${cai || cerrada}` : '';
+    if (clave !== pedido) {
+      pedido = clave; const e = $('pedido'); hud.ver('pedido', !!m && !cerrada && !cai && m.etapa !== 'cae');
+      if (m) { const busca = m.etapa === 'busca'; e.classList.toggle('busca', busca); e.firstElementChild.replaceChildren(...(busca ? [dibujo(m.turno.pide)] : [])); $('pedidoTxt').textContent = busca ? `¡${DIBUJOS[m.turno.pide][0].toUpperCase()}${DIBUJOS[m.turno.pide].slice(1)}!` : m.etapa === 'mira' ? 'Memorizá los dibujos' : 'Se taparon…'; if (!cai && !cerrada) sonido.tocar(busca ? 'ya' : m.etapa === 'cae' ? 'prensa' : 'punto', { vol: busca ? 0.7 : 0.6 }); }
+    }
+    if (m && !$('pedido').hidden) { $('pedidoBarra').style.transform = `scaleX(${Math.max(0, m.falta / (m.etapa === 'busca' ? m.turno.cae - m.turno.pregunta : m.etapa === 'mira' ? m.turno.tapa - m.turno.desde : 1.3)).toFixed(3)})`; }
+  }
+  // La Marea Dulce: avisa cuando empieza a subir y se tiñen los bordes cuando está cerca
+  if (R.marea) {
+    if (!avisoMarea && t > R.marea.desde) { avisoMarea = true; hud.centro('¡Sube el caramelo!', { clase: 'mal', dura: 1.6 }); sonido.tocar('afuera', { vol: 0.5 }); }
+    const cerca = corro && !llegue && !cai && j && t > 0 ? Math.max(0, Math.min(1, 1 - (j.y - mareaEn(R, t) - 1) / 6)) : 0, op = cerca.toFixed(1); if ($('marea').style.opacity !== op) $('marea').style.opacity = op;
+  }
   // en qué puesto va
   if (corro && !llegue && !cai && !cerrada && R.tipo === 'carrera' && t > 0) {
     const mio = avance(R, j.x, j.y, j.z, tramo)[0]; let p = 1;

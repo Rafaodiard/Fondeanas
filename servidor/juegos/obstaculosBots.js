@@ -1,9 +1,9 @@
-// Los bots de Gran Tropezón. No tienen reglas por obstáculo: cada tanto prueban en su cabeza qué pasaría en el próximo
+// Los bots de Gran Tropezón. Salvo en el Memotest y en Paredón, no tienen reglas por obstáculo: cada tanto prueban en su cabeza qué pasaría en el próximo
 // segundo si siguen derecho, esquivan, frenan o saltan (con la misma física que las personas, public/juegos/obstaculos/js/
 // fisica.js) y eligen lo que más avanza sin caerse. La habilidad (0 a 1) les cambia los reflejos,
 // cuánto se equivocan y un poco la velocidad (paso).
 import { mover, crearCorredor, pisoDebajo, PIE, GOLPEADO, APLASTADO } from '../../public/juegos/obstaculos/js/fisica.js';
-import { avance, fondo } from '../../public/juegos/obstaculos/js/recorridos.js';
+import { avance, fondo, mareaEn, memoEn } from '../../public/juegos/obstaculos/js/recorridos.js';
 
 const PASO = 1 / 20, HORIZONTE = 1.15;
 const ANGULOS = [0, 0.45, -0.45, 0.95, -0.95, 1.55, -1.55, 3.1];
@@ -17,7 +17,7 @@ export function crearCerebro(dificultad = 'normal') {
   return { hab, paso: 0.84 + 0.16 * hab, carril: Math.random() * 1.7 - 0.85, tramo: 0, metros: 0, dx: 0, dz: -1, salta: 0, piensa: 0, sale: 0.05 + Math.random() * 0.5, puerta: null, filaDe: -1, trabado: 0, mMax: 0 };
 }
 /** Volver a empezar una ronda con la misma habilidad. */
-export function nuevaRonda(b) { Object.assign(b, { tramo: 0, metros: 0, piensa: 0, salta: 0, puerta: null, filaDe: -1, trabado: 0, mMax: 0, dx: 0, dz: 0, sale: 0.05 + Math.random() * (0.9 - b.hab * 0.6), carril: Math.random() * 1.7 - 0.85 }); }
+export function nuevaRonda(b) { Object.assign(b, { tramo: 0, metros: 0, piensa: 0, salta: 0, puerta: null, filaDe: -1, trabado: 0, mMax: 0, dx: 0, dz: 0, muro: -1, mx: 0, turno: -1, sale: 0.05 + Math.random() * (0.9 - b.hab * 0.6), carril: Math.random() * 1.7 - 0.85 }); }
 
 function copiar(j) {
   const ev = prueba.ev;
@@ -29,7 +29,7 @@ function copiar(j) {
 function probar(M, R, b, j, t, dx, dz, cuando) {
   const p = copiar(j);
   let s = 0, salto = false;
-  const cae = R.tipo === 'aguante' ? j.y - 3.5 : fondo(R, b.tramo) + 4.2;
+  const cae = R.tipo === 'aguante' ? j.y - 3.5 : Math.max(fondo(R, b.tramo) + 4.2, R.marea ? mareaEn(R, t) + 0.8 : -Infinity);
   for (let k = 0; k * PASO < HORIZONTE; k++) {
     ent.x = dx; ent.z = dz; ent.zambulle = false; ent.aprieta = true; ent.lento = b.paso;
     ent.salta = cuando >= 0 && !salto && k * PASO >= cuando;
@@ -72,6 +72,37 @@ function elegirPuerta(M, b, f, j) {
   return lista.sort((p, q) => Math.abs(p.x - j.x) - Math.abs(q.x - j.x))[Math.min(lista.length - 1, Math.floor(Math.random() * 3))];
 }
 
+// Paredón: elige por dónde pasa la próxima pared y salta si le toca la parte baja
+function pasarMuro(R, b, j, t) {
+  let m = null, falta = 0;
+  for (const q of R.muros) { falta = (j.z + 9 + 0.9) / q.vel + q.llega - t; if (falta > 0) { m = q; break; } }
+  if (!m || falta > 1.6 + b.hab * 2.6) { b.salta = 0; const x = b.mx || 0; return Math.hypot(x - j.x, 1.5 - j.z) > 1.2 ? ir(b, Math.atan2(x - j.x, -(1.5 - j.z)), 0.5) : ir(b, 0, 0); }
+  if (b.muro !== m.cuerpo) {
+    b.muro = m.cuerpo; let mejor = Infinity;
+    for (const [x, v] of m.pasos) { const c = Math.abs(x - j.x) + v * 1.4 + Math.random() * (4 + (1 - b.hab) * 5); if (c < mejor) { mejor = c; b.mx = x; b.mbajo = v === 1; } }
+  }
+  const dx = b.mx - j.x, z = 2 + b.carril * 1.5, zm = -9 + m.vel * (t - m.llega), d = j.z - zm - 1.17;
+  if (b.mbajo && Math.abs(dx) < 1.1 && d < (m.vel + 6) * (0.16 + Math.random() * 0.1)) { b.salta = 0.001; return ir(b, Math.atan2(dx * 0.3, 1)); }
+  if (Math.abs(dx) > 0.35) ir(b, Math.atan2(dx, -(z - j.z) * 0.25)); else ir(b, j.z > z ? 0 : Math.PI, Math.abs(z - j.z) > 0.8 ? 0.6 : 0);
+}
+// Memotest: se acuerda (o no) de dónde estaba el dibujo que piden
+function buscarBaldosa(M, R, b, j, t) {
+  const m = memoEn(R, t); b.salta = 0;
+  if (!m) return ir(b, 0, 0);
+  const u = m.turno, lugar = (k) => M.cuerpos[R.memo.cuerpos[k]].p;
+  if (m.etapa === 'busca' && b.turno !== u.i) {
+    b.turno = u.i; b.duda = m.falta - 0.35 - (1 - b.hab) * 0.9 - Math.random() * 0.5;
+    const buenas = u.dibujos.flatMap((d, k) => (d === u.pide ? [k] : [])), sabe = Math.random() < 0.6 + b.hab * 0.42 - u.i * 0.025;
+    const lejos = new Map(buenas.map((k) => [k, Math.hypot(lugar(k)[0] - j.x, lugar(k)[2] - j.z) + Math.random() * 6]));   // no van todos a la misma
+    b.va = sabe ? buenas.sort((p, q) => lejos.get(p) - lejos.get(q))[0] : Math.floor(Math.random() * u.dibujos.length);
+    b.ox = Math.random() * 2.4 - 1.2; b.oz = Math.random() * 2.4 - 1.2;
+  }
+  let x = b.carril * 7, z = (b.ox || b.carril) * 4;
+  if (b.turno === u.i) { if (m.etapa === 'busca' && m.falta > b.duda) return ir(b, 0, 0); const p = lugar(b.va); x = p[0] + b.ox; z = p[2] + b.oz; } else if (m.etapa === 'cae') return ir(b, 0, 0);
+  const d = Math.hypot(x - j.x, z - j.z);
+  ir(b, Math.atan2(x - j.x, -(z - j.z)), d < 0.4 ? 0 : b.turno === u.i ? 1 : 0.45);
+}
+
 /** Piensa qué hacer y lo deja en `sale` = { x, z, salta, zambulle, aprieta }. */
 export function pensar(M, R, b, j, t, dt, sale) {
   sale.x = 0; sale.z = 0; sale.salta = false; sale.zambulle = false; sale.aprieta = true;
@@ -90,6 +121,8 @@ export function pensar(M, R, b, j, t, dt, sale) {
   return sale;
 }
 function decidir(M, R, b, j, t) {
+  if (R.muros) return pasarMuro(R, b, j, t);
+  if (R.memo) return buscarBaldosa(M, R, b, j, t);
   let ang = 0, esperado = 0;
   if (R.tipo === 'carrera') {
     // hacia dónde: el próximo punto de la ruta, por su carril

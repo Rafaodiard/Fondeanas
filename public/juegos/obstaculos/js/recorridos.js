@@ -278,6 +278,19 @@ class Obra {
     this.z -= l; this.y += sube;
     this.va(w / 2 - 2, this.x, this.y, this.z - 1.5);
   }
+  /** Escalones altos: se trepan. En cada uno hay un pedazo más bajo por donde se sube de un salto. */
+  escalones(n, alto = 2.5, { w = 18, l = 6.5 } = {}) {
+    this.va(w / 2 - 1.5);
+    for (let i = 0; i < n; i++) {
+      const bajo = this.az.signo() * (w / 2 - 2.2);
+      this.y += alto;
+      this.piso(this.x, this.y, this.z - l / 2, w, l, { h: alto + 1.4, pat: i % 2 ? 'damero' : 'rayas', c: i % 2 ? 'piso' : 'acento2', c2: i % 2 ? 'piso2' : 'blanco', b: 0.3 });
+      this.caja(this.x + bajo, this.y - alto * 0.75, this.z + 1.1, 3.4, alto * 0.5, 2.2, { c: 'acento', b: 0.3 });
+      this.va(w / 2 - 1.5, this.x, this.y, this.z - 1.6);
+      this.z -= l;
+    }
+    this.va(w / 2 - 1.5, this.x, this.y, this.z + 1);
+  }
   final_(w = 20) {
     const l = 15;
     this.piso(this.x, this.y, this.z - l / 2, w, l, { pat: 'damero', c2: 'blanco', c: 'acento' });
@@ -404,6 +417,77 @@ export const RECORRIDOS = {
       o.centro = [0, 0, 0, R]; o.vacio = -14;
     },
   },
+  marea: {
+    nombre: 'La Marea Dulce', tipo: 'carrera', tema: 'fabrica', dura: 125, dificil: 2,
+    pista: 'El caramelo sube y al que lo toca lo deja afuera. Trepá y no mires para abajo.',
+    armar(o) {
+      const { az } = o;
+      o.salida();
+      o.rampa(15, 5, { w: 18 }); o.escalones(3, 2.4); o.punto(8, o.z - 1); o.llano(3, 18);
+      if (az() < 0.5) { o.aspas(1, { vel: 1.5 }); o.camas(5.5); } else { o.camas(5.5); o.gomas(2); }
+      o.punto(8, o.z - 1.5); o.llano(3, 18);
+      o.escalones(2, 2.6); o.cuesta(32, 10, { carriles: 4, per: 6.8 }); o.llano(8, 18, { sinBordes: true }); o.punto(8, o.z + 2);
+      o.rodillos(3, { vel: 2.5 }); o.llano(3, 16); o.camas(6); o.punto(8, o.z - 1.5); o.llano(2, 18);
+      o.escalones(3, 2.6); if (az() < 0.5) o.prensas(2); else o.pendulos(2, { w: 6 }); o.escalones(2, 2.7);
+      o.final_();
+      o.marea = { y: -13, desde: 5, vel: 0.75, acel: 0.003 };
+    },
+  },
+  paredon: {
+    nombre: 'Paredón y Después', tipo: 'aguante', tema: 'playa', dura: 125, dificil: 2,
+    pista: 'Las paredes te llevan puesto. Buscá el hueco o saltá la parte baja.',
+    armar(o) {
+      const { az } = o, N = 10, a = 2.4, W = N * a, L = 17, alto = 4.4;
+      o.piso(0, 0, 0, W, L, { pat: 'damero', c2: 'piso2', h: 1.6, b: 0.3 });
+      for (const s of [-1, 1]) { o.caja(s * (W / 2 + 1.5), -0.9, -13, 1, 0.8, 74, { c: 'borde', b: 0.2 }); o.caja(s * (W / 2 + 0.75), -1.2, 0, 1.7, 0.6, L - 4, { c: 'pared', b: 0.2 }); }
+      // cada pared son columnas: 0 hueco, 1 baja (se salta), 2 entera
+      o.muros = [];
+      let t = 3.5;
+      for (let i = 0; t < 122; i++) {
+        const q = Math.min(1, i / 13), vel = 4.4 + q * 4.3, dura = 62 / vel, col = Array(N).fill(2);
+        const tipo = az();
+        if (i > 2 && tipo < 0.3) { col.fill(1); const k = Math.round(1 + q * 6); for (const c of az.mezclar([...Array(N).keys()]).slice(0, k)) col[c] = 2; }
+        else { const huecos = i < 3 ? 3 : q < 0.5 ? 2 : az() < 0.45 ? 2 : 1, ancho = q < 0.35 ? 2 : az() < 0.5 ? 2 : 1; for (let h = 0; h < huecos; h++) { const c = Math.floor(az() * (N - ancho + 1)); for (let k = 0; k < ancho; k++) col[c + k] = az() < 0.25 && i > 4 ? 1 : 0; } }
+        const partes = [];
+        for (let c = 0; c < N; c++) {
+          let f = c; while (f + 1 < N && col[f + 1] === col[c]) f++;
+          const x = ((c + f + 1) / 2 - N / 2) * a, w = (f - c + 1) * a, h = col[c] === 2 ? alto : 0.95;
+          if (col[c]) partes.push({ f: 'caja', p: [x, h / 2 + 0.04, 0], d: [w - 0.06, h, 1.5], c: col[c] === 1 ? 'acento2' : i % 2 ? 'peligro' : 'acento', pat: col[c] === 1 ? 'flechasLado' : 'rayas', c2: 'blanco', b: 0.3 });
+          c = f;
+        }
+        const cuerpo = o.cuerpo({ p: [0, 0, -44], mov: { tipo: 'pasa', desde: t - 35 / vel, dura, d: [0, 0, 62] }, partes, ruido: 'disco' });
+        o.muros.push({ cuerpo, llega: t, vel, pasos: col.flatMap((v, c) => (v < 2 ? [[(c + 0.5 - N / 2) * a, v]] : [])) });
+        t += 4.7 - q * 2.1;
+      }
+      for (let i = 0; i < 24; i++) o.salidas.push([((i % 8) - 3.5) * 2.7, 0, -1 + Math.floor(i / 8) * 2.6, 0]);
+      o.centro = [0, 0, 1, L / 2]; o.vacio = -12; o.mira = { yaw: 0, pitch: 0.42 };
+    },
+  },
+  memotest: {
+    nombre: 'El Memotest', tipo: 'aguante', tema: 'neon', dura: 140, dificil: 1,
+    pista: 'Mirá los dibujos antes de que se tapen. Cuando aparezca uno en la pantalla, corré a pararte en ese.',
+    armar(o) {
+      const { az } = o, N = 4, d = 4.7, paso = d + 0.25, turnos = 11, l = [];
+      o.memo = [];
+      let t = 1;
+      for (let i = 0; i < turnos; i++) {
+        const q = i / (turnos - 1), cuantos = Math.min(8, 2 + Math.floor(i * 0.75)), uso = az.mezclar([...Array(8).keys()]).slice(0, cuantos), pide = uso[0];
+        // la que se pide está cada vez en menos baldosas (de 6 a 1)
+        const buenas = Math.max(1, Math.round(6 - q * 5.2)), lugares = az.mezclar([...Array(N * N).keys()]), dibujos = Array(N * N);
+        lugares.forEach((b, k) => { dibujos[b] = k < buenas ? pide : uso[1 + (k % (cuantos - 1))]; });
+        const tapa = t + 4.6 - q * 1.2, pregunta = tapa + 1.3, cae = pregunta + 4.8 - q * 1.7, vuelve = cae + 2.6;
+        o.memo.push({ i, desde: t, tapa, pregunta, cae, vuelve, dibujos, pide });
+        t = vuelve + 0.5;
+      }
+      for (let b = 0; b < N * N; b++) {
+        const x = ((b % N) - (N - 1) / 2) * paso, z = (Math.floor(b / N) - (N - 1) / 2) * paso;
+        l.push(o.cuerpo({ p: [x, 0, z], mov: { tipo: 'falta', l: o.memo.filter((u) => u.dibujos[b] !== u.pide).map((u) => [u.cae, u.vuelve]) }, baldosa: b, partes: [{ f: 'caja', p: [0, -0.45, 0], d: [d, 0.9, d], c: (b + Math.floor(b / N)) % 2 ? 'acento' : 'acento2', b: 0.22 }] }));
+      }
+      o.memo.cuerpos = l;
+      for (let i = 0; i < 24; i++) { const f = Math.floor(i / 6); o.salidas.push([((i % 6) - 2.5) * 2.6, 0, 5.4 - f * 3.4, 0]); }
+      o.centro = [0, 0, 0, paso * 2]; o.vacio = -14; o.mira = { yaw: 0, pitch: 0.68 };
+    },
+  },
   merienda: {
     nombre: 'La Merienda', tipo: 'aguante', tema: 'merienda', dura: 170, dificil: 2, final: true,
     pista: 'Las galletitas se rompen cuando las pisás. No caigas a la chocolatada.',
@@ -421,6 +505,20 @@ export const RECORRIDOS = {
   },
 };
 
+/** Alto de la marea a la hora t (La Marea Dulce): al que lo alcanza queda afuera. */
+export function mareaEn(R, t) { const m = R.marea; return m ? m.y + Math.max(0, t - m.desde) * m.vel + Math.max(0, t - m.desde) ** 2 * m.acel : -Infinity; }
+
+/** El Memotest a la hora t: { turno, etapa: 'mira' | 'tapado' | 'busca' | 'cae', falta: segundos que quedan de la etapa }. */
+export function memoEn(R, t) {
+  for (const u of R.memo) {
+    if (t >= u.vuelve) continue;
+    const l = [['mira', u.tapa], ['tapado', u.pregunta], ['busca', u.cae], ['cae', u.vuelve]];
+    for (const [etapa, hasta] of l) if (t < hasta) return { turno: u, etapa, falta: hasta - t };
+  }
+  return null;
+}
+export const DIBUJOS = ['a la estrella', 'al corazón', 'al rayo', 'a la luna', 'a la gota', 'al pochoclo', 'a la flor', 'a la corona'];
+
 export function crearRecorrido(id, semilla = 1) {
   const D = RECORRIDOS[id];
   if (!D) return null;
@@ -434,6 +532,7 @@ export function crearRecorrido(id, semilla = 1) {
   const R = {
     id, semilla, nombre: D.nombre, pista: D.pista, tipo: D.tipo, tema: D.tema, dura: D.dura, final: !!D.final, cuerpos: o.cuerpos, zonas: o.zonas, ruta: o.ruta, hasta, largo,
     puntos: o.puntos, salidas: o.salidas, meta: o.meta || null, corona: !!o.corona, centro: o.centro || null, deco: o.deco, caidas: o.caidas, pisa: o.pisa || 0, vacio: o.vacio ?? y - 9,
+    marea: o.marea || null, muros: o.muros || null, memo: o.memo || null, mira: o.mira || null,
   };
   // filas de puertas: qué cuerpo es cada una
   R.filas = o.ruta.map((n, i) => (n[4] ? { nodo: i, z: n[4].zP, puertas: o.cuerpos.flatMap((c, k) => (c.puerta && Math.abs(c.p[2] - n[4].zP) < 0.1 ? [{ i: k, x: c.p[0], falsa: c.puerta.falsa }] : [])) } : null)).filter(Boolean);

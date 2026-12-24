@@ -21,13 +21,12 @@ export function planRondas(n) {
 export function elegirRecorridos(RECORRIDOS, plan, vistos = [], azar = Math.random) {
   const ids = Object.keys(RECORRIDOS).filter((k) => !RECORRIDOS[k].apagado), de = (l) => l[Math.floor(azar() * l.length)];
   const finales = ids.filter((k) => RECORRIDOS[k].final), comunes = ids.filter((k) => !RECORRIDOS[k].final);
-  const usados = [];
+  const usados = [], medias = plan.length - 2, distinta = 1 + Math.floor(azar() * medias); // entre la primera y la final, una que no es de correr
   const sacar = (l) => { const libres = l.filter((k) => !usados.includes(k)), nuevos = libres.filter((k) => !vistos.includes(k)); const k = de(nuevos.length ? nuevos : libres.length ? libres : l); usados.push(k); return k; };
   return plan.map((_, i) => {
     if (i === plan.length - 1) return sacar(finales);
     if (i === 0) return sacar(comunes.filter((k) => RECORRIDOS[k].tipo === 'carrera' && RECORRIDOS[k].dificil <= 2));
-    const aguante = usados.some((k) => RECORRIDOS[k].tipo === 'aguante');
-    return sacar(comunes.filter((k) => !aguante || RECORRIDOS[k].tipo === 'carrera'));
+    return sacar(comunes.filter((k) => (RECORRIDOS[k].tipo === 'aguante') === (i === distinta)));
   });
 }
 

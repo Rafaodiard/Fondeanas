@@ -9,9 +9,10 @@ Carrera de obstáculos por eliminación en `/juegos/obstaculos/` (id `obstaculos
 En `public/juegos/obstaculos/js/`. Los tres primeros los usa también el servidor:
 
 - `fisica.js`: el corredor (correr, saltar, zambullirse, volar por un golpe, quedar aplastado, treparse a un borde, resbalar de panza y empujarse con otro, `empujar`) y los obstáculos. Todo lo que se mueve depende solo de la hora de la ronda, así que no viaja por la red.
-- `recorridos.js`: los ocho recorridos (`RECORRIDOS`) y `crearRecorrido(id, semilla)`. `avance` dice cuánto lleva alguien y `fondo`, a qué altura ya se cayó.
+- `recorridos.js`: los once recorridos (`RECORRIDOS`) y `crearRecorrido(id, semilla)`. `mareaEn` (alto del caramelo en `marea`) y `memoEn` (en qué va el Memotest) dependen solo de la hora. `avance` dice cuánto lleva alguien y `fondo`, a qué altura ya se cayó.
 - `reglas.js`: rondas (`planRondas`), qué recorridos tocan (`elegirRecorridos`), tiempos y las posiciones en binario (11 bytes por corredor).
 - `temas.js`, `materiales.js`, `mundo.js`: colores, cielo y paisaje de cada recorrido, dibujados en pocas mallas con patrones por shader, sin texturas.
+- `dibujos.js`: las ocho figuras del Memotest, dibujadas por código.
 - `corredores.js`: los personajes de Fortnine ([[models.js]], [[rig.js]], [[aspecto.js]]) con el traje de cada uno y sin armas.
 - `calidad.js`, `sonido.js`, `entrada.js`, `hud.js` y `main.js`: calidad automática, sonido y música ([[sonidos.js]], [[musicaFondo.js]]), controles, carteles y el flujo de pantallas.
 
@@ -33,4 +34,4 @@ En `servidor/juegos/`: `obstaculos.js` (fases, quién llega, quién cae, quién 
 
 ## Pruebas
 
-`tools/obstaculos/`: `movimiento.mjs`, `bots.mjs`, `servidor.mjs` y `navegador.mjs`. La página acepta `?pruebas` (deja `window.__tropezon`) y `&quieto` (no dibuja sola). Variables: `SF_TROPEZON`, `SF_TROPEZON_RAPIDO`, `SF_TROPEZON_AGUANTE`.
+`tools/obstaculos/`: `movimiento.mjs`, `rondas.mjs`, `bots.mjs`, `servidor.mjs` y `navegador.mjs`. La página acepta `?pruebas` (deja `window.__tropezon`) y `&quieto` (no dibuja sola). Variables: `SF_TROPEZON`, `SF_TROPEZON_RAPIDO`, `SF_TROPEZON_AGUANTE`.

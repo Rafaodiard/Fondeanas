@@ -59,6 +59,8 @@ function giroEje(eje, a) {
 //                                                     | 'prensa' (espera arriba, cae, aplasta y sube)
 //   camino   { pts, per, fase, vel, gira: radio }     recorre una línea y al terminar vuelve a salir (bolas que ruedan)
 //   aparece  { per, fase, esta }                      existe una parte del ciclo (esta: 0 a 1) y avisa antes de irse
+//   pasa     { desde, dura, d: [x,y,z] }              pasa una sola vez, a la hora `desde`, y desaparece
+//   falta    { l: [[desde, hasta]…] }                 está siempre, menos en esos ratos (c.k: segundos que le quedan o que lleva sin estar)
 const DOSPI = Math.PI * 2;
 const frac = (x) => x - Math.floor(x);
 const suave = (k) => k * k * (3 - 2 * k);
@@ -117,6 +119,19 @@ export function ponerCuerpo(M, i, t) {
     case 'aparece': {
       const k = frac(t / m.per + m.fase);
       c.hay = k < m.esta; c.k = k / m.esta;                     // c.k: 0 a 1 de su vida (cerca de 1 titila)
+      break;
+    }
+    case 'pasa': {
+      const k = (t - m.desde) / m.dura;
+      c.hay = k >= 0 && k < 1;
+      if (!c.hay) { c.py = -500; break; }
+      c.px += m.d[0] * k; c.py += m.d[1] * k; c.pz += m.d[2] * k;
+      c.vx = m.d[0] / m.dura; c.vy = m.d[1] / m.dura; c.vz = m.d[2] / m.dura;
+      break;
+    }
+    case 'falta': {
+      c.k = 99;
+      for (const [a, b] of m.l) { if (t >= b) continue; c.hay = t < a; c.k = c.hay ? a - t : t - a; break; }
       break;
     }
   }
@@ -187,7 +202,7 @@ function anotar(M, c, s) {
     }
     return [x - ex, x + ex, z - ez, z + ez];
   };
-  if (!m || m.tipo === 'aparece') { const b = caja(c.B, c.p[0], c.p[2]); meter(M, s.idx, b[0] - G, b[1] + G, b[2] - G, b[3] + G); return; }
+  if (!m || m.tipo === 'aparece' || m.tipo === 'falta') { const b = caja(c.B, c.p[0], c.p[2]); meter(M, s.idx, b[0] - G, b[1] + G, b[2] - G, b[3] + G); return; }
   if (m.tipo === 'camino') {
     for (const T of m.tramos) {
       const n = Math.ceil((T.hasta - T.desde) / 3);
@@ -196,11 +211,11 @@ function anotar(M, c, s) {
     return;
   }
   const b = [Infinity, -Infinity, Infinity, -Infinity], N = 48;
-  const vueltas = m.tipo === 'gira' ? DOSPI / Math.max(0.01, Math.abs(m.vel)) : m.per;
+  const t0 = m.tipo === 'pasa' ? m.desde : 0, vueltas = m.tipo === 'pasa' ? m.dura * 0.9999 : m.tipo === 'gira' ? DOSPI / Math.max(0.01, Math.abs(m.vel)) : m.per;
   for (let k = 0; k <= N; k++) {
     c.t = NaN;
     const tipo = m.acel; m.acel = 0;                          // la vuelta entera, sin la aceleración
-    ponerCuerpo(M, c.i, (vueltas * k) / N);
+    ponerCuerpo(M, c.i, t0 + (vueltas * k) / N);
     m.acel = tipo;
     const e = caja(c.R, c.px, c.pz);
     b[0] = Math.min(b[0], e[0]); b[1] = Math.max(b[1], e[1]); b[2] = Math.min(b[2], e[2]); b[3] = Math.max(b[3], e[3]);
