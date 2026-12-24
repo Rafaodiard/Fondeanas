@@ -41,6 +41,8 @@ Se mueven a 20 Hz (`BOT_MS`, un `setInterval` aparte del tick) y mandan su estad
 | Rompe construcciones que tapan | no | sí | sí |
 | Persigue al que perdió de vista | no | 5 s | 9 s |
 
+En Fácil y Normal, a una persona le pegan menos apenas cae: la puntería y los tiros a la cabeza arrancan en el 35 % y llegan al total a los 75 s de tocar el piso, y son la mitad mientras no tenga un arma (`piedad`, 2026-12-24). Vale también al volver a la partida ([[Equipos y derribado]]).
+
 Los números exactos están en `DIFICULTAD` de [[bots.js]].
 
 ## Fin de la partida

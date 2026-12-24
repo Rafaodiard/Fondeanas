@@ -66,8 +66,10 @@ if (PARTE !== 'servidor') {
 
     // al piso, en un pueblo, sin que la tormenta ni los bots molesten: el resto se prueba con los mensajes que mandaría el servidor
     await page.waitForFunction(() => window.__game.room.phase === 'playing', null, { timeout: 60000 });
-    await page.evaluate(() => {
-      const g = window.__game, c = g.world.chestSpots.find((q) => q.y > 2) || g.world.chestSpots[0];
+    await page.evaluate(async () => {
+      const { alAlcance } = await import('/js/lugarLoot.js');
+      // un cofre sin pared en el medio desde donde se para (no se agarra nada a través de una pared)
+      const g = window.__game, c = g.world.chestSpots.find((q) => q.y > 2 && Math.abs(g.world.groundHeight(q.x + 1.2, q.z + 1.2, q.y + 0.5) - q.y) < 0.3 && !g.world.nearSolid(q.x + 1.2, q.z + 1.2, 0.6) && alAlcance(g.world, { x: q.x + 1.2, y: q.y, z: q.z + 1.2 }, q));
       window.__poner = () => { g.me.state = 'ground'; g.me.vel.set(0, 0, 0); g.me.pos.set(c.x + 1.2, c.y, c.z + 1.2); g.me.yaw = Math.PI / 4; g.me.pitch = -0.2; };
       g.sendMsg({ t: 'jump' }); window.__poner();
       document.getElementById('clickToPlay').style.display = 'none'; document.getElementById('avisoPlaca')?.remove();

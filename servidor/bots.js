@@ -794,6 +794,14 @@ function seguirMeta2(room, p, ctx, ux, uz) {
   return { x: -ux, z: -uz };
 }
 
+// A una persona que recién cayó o que todavía no tiene arma le pegan bastante menos (en Difícil no). 0 a 1.
+const PIEDAD = { desde: 0.35, seg: 75, sinArma: 0.5 };
+export function piedad(dif, e, now) {
+  if (e.bot || dif === 'dificil') return 1;
+  const t = clamp((now - (e.tPiso || 0)) / 1000 / PIEDAD.seg, 0, 1);
+  return (PIEDAD.desde + (1 - PIEDAD.desde) * t) * (e.slots?.some((s) => s?.kind === 'weapon') ? 1 : PIEDAD.sinArma);
+}
+
 function disparar(room, p, e, E, d, it, def, ctx) {
   const B = p.bot, D = B.D, now = ctx.now;
   const uso = ARMAS[it.w];
@@ -805,6 +813,8 @@ function disparar(room, p, e, E, d, it, def, ctx) {
   if (e.state === 'glider') pr *= 0.55;
   if (!B.onGround) pr *= 0.7;
   if (now - B.enemigo.desde < B.enemigo.reaccion + 400) pr *= 1.15; // primer tiro con calma
+  const afloja = piedad(B.dif, e, now), cabeza = D.cabeza * afloja;
+  pr *= afloja;
   const fx = -Math.sin(B.yaw), fz = -Math.cos(B.yaw);
   const from = [+(B.p.x + fx * 0.7).toFixed(2), +(B.p.y + 1.45).toFixed(2), +(B.p.z + fz * 0.7).toFixed(2)];
   let to, hits = [];
@@ -813,17 +823,17 @@ function disparar(room, p, e, E, d, it, def, ctx) {
     const err = (1 - pr) * 4;
     to = [E.x + azar(-err, err), E.y + 0.3, E.z + azar(-err, err)];
   } else if (def.pellets > 1) {
-    const pp = clamp(D.punteria * 1.7 * clamp(1.1 - d / uso.efectiva, 0, 1), 0, 0.95);
+    const pp = afloja * clamp(D.punteria * 1.7 * clamp(1.1 - d / uso.efectiva, 0, 1), 0, 0.95);
     let n = 0;
     for (let k = 0; k < def.pellets; k++) if (Math.random() < pp) n++;
     // de los que pegan, algunos van a la cabeza (nh)
     let nh = 0;
-    for (let k = 0; k < n; k++) if (Math.random() < D.cabeza * 0.6) nh++;
+    for (let k = 0; k < n; k++) if (Math.random() < cabeza * 0.6) nh++;
     if (n) hits.push({ pid: e.id, n, nh });
     to = [E.x + (n ? 0 : azar(-1.5, 1.5)), E.y + 1.1, E.z + (n ? 0 : azar(-1.5, 1.5))];
   } else {
     const pega = Math.random() < pr;
-    const head = pega && Math.random() < D.cabeza * (it.w === 'francotirador' ? 1.6 : 1);
+    const head = pega && Math.random() < cabeza * (it.w === 'francotirador' ? 1.6 : 1);
     if (pega) hits.push({ pid: e.id, n: 1, nh: head ? 1 : 0 });
     const m = pega ? 0 : azar(0.7, 2.2) * (Math.random() < 0.5 ? -1 : 1);
     to = [E.x - fz * m, E.y + (head ? 1.95 : pega ? 1.1 : azar(0.3, 2.4)), E.z + fx * m];

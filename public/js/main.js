@@ -2055,8 +2055,8 @@ function updateOthers(dt) {
     o.vis = vis;
     o.mesh.visible = vis;
     // al que mirás no le hace falta el nombre (está en la franja de abajo), y con el cartel del final taparía el resultado
-    // (los compañeros llevan el nombre de equipoJuego.js)
-    o.tag.visible = !o.aliado && me.state !== 'ended' && !(me.state === 'dead' && me.spectate === id);
+    // (los compañeros llevan el nombre de equipoJuego.js). Jugando, a los rivales no se les ve: los delataría.
+    o.tag.visible = !o.aliado && me.state === 'dead' && me.spectate !== id;
     if (!vis) continue;
     // sentado en un auto: va donde está el asiento (manejar.js)
     if (autos.sentarOtro(id, o.mesh, dt)) { o.speed = 0; o.vy = 0; continue; }
