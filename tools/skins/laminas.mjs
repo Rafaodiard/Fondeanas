@@ -1,6 +1,6 @@
 // Láminas de los personajes para revisarlos con los ojos, y medida de cuánto cuestan. No es una prueba: no dice OK ni falla.
 //   node tools/skins/laminas.mjs trajes|cara|torso|poses|medir salida.jpg [ids...]      (sin ids: los 38 trajes)
-// Un id puede llevar mochila: vaquero+katana. trajes: frente y espalda · cara: cuatro lados de cerca · torso: costados · poses: correr, apuntar, recargar, deslizarse,
+// Un id puede llevar mochila: vaquero+katana. ENERGIA=5: los trajes con brillo como con 5 eliminaciones. trajes: frente y espalda · cara: cuatro lados de cerca · torso: costados · poses: correr, apuntar, recargar, deslizarse,
 // saltar y bailar (para ver si asoma algo por debajo de la ropa) · medir: llamadas de dibujo y triángulos de cada traje,
 // de cerca y con el detalle por distancia (detalle.js) a 4, 12, 30 y 80 m. LADO=300 cambia el tamaño de cada cuadrito.
 import { spawn } from 'node:child_process';
@@ -29,11 +29,11 @@ await p.addInitScript(() => { window.requestAnimationFrame = () => 0; });       
 await p.route('**/visor.html', async (r) => { const q = await r.fetch(); await r.fulfill({ response: q, body: (await q.text()).replace('"imports": {', '"imports": { "meshoptimizer/": "/vendor/meshoptimizer/",') }); });
 await p.goto(`http://localhost:${PORT}/visor.html`);
 await p.waitForFunction(() => window.VISOR, null, { timeout: 60000, polling: 200 });
-const r = await p.evaluate(async ({ S, modo, pedidos, V }) => {
-  const M = await import('/js/models.js'), K = await import('/js/skins.js'), R = await import('/js/rig.js'), v = window.VISOR, err = [], tabla = [];
+const r = await p.evaluate(async ({ S, modo, pedidos, V, energia }) => {
+  const A = await import('/js/aspecto.js'), M = await import('/js/models.js'), K = await import('/js/skins.js'), R = await import('/js/rig.js'), v = window.VISOR, err = [], tabla = [];
   document.getElementById('panel').style.display = 'none'; v.scene.remove(v.pj); v.scene.fog = null; v.renderer.setPixelRatio(1); v.renderer.setSize(S, S);
   const ids = pedidos.length ? pedidos : K.SKINS.filter((s) => s.tipo === 'personaje').map((s) => s.id);
-  let pj = null; const nuevo = (id, mano) => { if (pj) v.scene.remove(pj); const [personaje, mochila] = id.split('+'); pj = M.createCharacter('#e0453a', mochila ? { personaje, mochila } : { personaje }); v.scene.add(pj); M.setHeld(pj, mano, '#4fa3ff'); };
+  let pj = null; const nuevo = (id, mano) => { if (pj) v.scene.remove(pj); const [personaje, mochila] = id.split('+'); pj = M.createCharacter('#e0453a', mochila ? { personaje, mochila } : { personaje }); v.scene.add(pj); if (energia) A.energizar(pj, energia); M.setHeld(pj, mano, '#4fa3ff'); };
   const paso = (n, dt, vel, apunta, x = {}) => { for (let i = 0; i < n; i++) M.animateCharacter(pj, 'ground', vel, dt, apunta, x); };
   const camara = (g, d, alto, mira, fov, asp = 1) => { const c = v.camera, a = g * Math.PI / 180; c.fov = fov; c.aspect = asp; c.updateProjectionMatrix(); c.position.set(Math.sin(a) * d, alto, -Math.cos(a) * d); c.lookAt(0, mira, 0); c.updateMatrixWorld(true); };
   if (modo === 'medir') {
@@ -59,7 +59,7 @@ const r = await p.evaluate(async ({ S, modo, pedidos, V }) => {
     } catch (e) { err.push(`${id}: ${e.stack.slice(0, 300)}`); }
   }
   return { foto: cv.toDataURL('image/jpeg', 0.88), err };
-}, { S, modo, pedidos, V: VISTAS[modo] });
+}, { S, modo, pedidos, V: VISTAS[modo], energia: +(process.env.ENERGIA || 0) });
 await b.close();
 r.err.forEach((e) => console.log('ERROR', e));
 if (r.tabla) {

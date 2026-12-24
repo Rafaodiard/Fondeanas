@@ -18,6 +18,7 @@
 //   vestir(personaje, equipo, color)   después de createCharacter (models.js lo llama solo)
 //   modeloPico(id)                     el pico para la mano
 //   envolver(obj, id)                  aplica un envoltorio a un arma
+//   energizar(personaje, eliminaciones, dt)   los trajes con brillo reaccionan (una vez por cuadro)
 //   avanzarAspecto(dt)                 una vez por cuadro (anima los efectos)
 import * as THREE from 'three';
 import { ASSETS } from './assets.js';
@@ -71,7 +72,7 @@ uniform float uSfRef;
 uniform vec3 uSfMas;
 uniform int uSfPat; uniform vec3 uSfPA; uniform vec3 uSfPB; uniform vec3 uSfPC; uniform float uSfPE;
 uniform int uSfBri; uniform vec3 uSfBC; uniform float uSfBF; uniform float uSfBE;
-uniform vec3 uSfAC; uniform float uSfAR; uniform float uSfDis;
+uniform vec3 uSfAC; uniform float uSfAR; uniform float uSfDis; uniform float uSfEn;
 float sfH(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float sfN(vec3 x) {
   vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -143,7 +144,7 @@ vec3 sfBrillo(vec3 p, float linea, inout vec3 col) {
   }
   if (uSfBri == 2) {
     float n = sfF(p * e * 0.6 + vec3(0.0, -uSfT * 0.2, 0.0));
-    float g = 1.0 - smoothstep(0.0, 0.05, abs(n - 0.5));
+    float g = 1.0 - smoothstep(0.0, 0.05 + 0.03 * uSfEn, abs(n - 0.5));       // con energía las grietas se abren
     float puls = 0.7 + 0.3 * sin(uSfT * 2.0 + p.y * 4.0);
     col *= 0.45; return uSfBC * g * uSfBF * puls;
   }
@@ -161,9 +162,19 @@ vec3 sfBrillo(vec3 p, float linea, inout vec3 col) {
     float puls = 0.7 + 0.3 * sin(uSfT * 3.0 + p.y * 6.0);
     col = mix(col, uSfBC, l * 0.8); return uSfBC * l * uSfBF * puls;
   }
-  if (uSfBri == 5) return uSfBC * uSfBF * (0.5 + 0.5 * sin(uSfT * 2.5));
+  if (uSfBri == 5) return uSfBC * uSfBF * (0.5 + 0.5 * sin(uSfT * 2.5) + 0.8 * min(uSfEn, 0.9));
   return vec3(0.0);
 }
+`;
+
+// Luz de borde: el contorno de arriba del personaje agarra la luz del cielo y lo despega del fondo
+const GLSL_BORDE = /* glsl */`#if defined(SF_PIEZA) || defined(SF_SUP)
+{
+  float sfBor = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+  float sfArr = 0.5 + 0.5 * dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+  totalEmissiveRadiance += (diffuseColor.rgb * 0.75 + vec3(0.035, 0.045, 0.06)) * (sfBor * sfBor * sfBor * sfArr * 0.55);
+}
+#endif
 `;
 
 // vSfPz: rgb = por cuánto se multiplica la textura (lineal), a = efectos de esa pieza (1 patrón + 2 brillo + 4 acabado)
@@ -194,11 +205,15 @@ vec3 sfEmis = vec3(0.0); float sfMet = 0.0;
     float linea = 0.0;
     if (uSfPat > 0 && sfM.x > 0.5) { vec3 pc = sfPatron(vSfPos, linea); s = pc * sombra; }
     if (sfM.z > 0.5) { s = uSfAC * mix(1.0, sombra, 0.5); sfMet = 1.0; }
-    if (uSfBri > 0 && sfM.y > 0.5) { vec3 c2 = s; vec3 em = sfBrillo(vSfPos, linea, c2); s = c2 * mix(1.0, sombra, 0.5); sfEmis = pow(max(em, vec3(0.0)), vec3(2.2)); }
+    if (uSfBri > 0 && sfM.y > 0.5) { vec3 c2 = s; vec3 em = sfBrillo(vSfPos, linea, c2) * (1.0 + 0.6 * uSfEn); s = c2 * mix(1.0, sombra, 0.5); sfEmis = pow(max(em, vec3(0.0)), vec3(2.2)); }
     diffuseColor.rgb = pow(max(s, vec3(0.0)), vec3(2.2));
   }
 #ifdef SF_PIEZA
   else diffuseColor.rgb *= vSfPz.rgb;
+#endif
+  // los personajes se pintan un poco más oscuros hacia los pies: así se leen contra el pasto
+#if defined(SF_PIEZA) || defined(SF_SUP)
+  diffuseColor.rgb *= mix(0.80, 1.05, smoothstep(0.0, 1.5, vSfPos.y));
 #endif
   // eliminado: se deshace en puntitos de abajo para arriba, con el borde encendido (disolver)
   if (uSfDis > 0.0) {
@@ -215,7 +230,7 @@ function nuevosUniforms() {
     uSfRef: { value: 0.6 }, uSfDeq: { value: new THREE.Matrix4() }, uSfMas: { value: new THREE.Vector3() },
     uSfPat: { value: 0 }, uSfPA: { value: new THREE.Color() }, uSfPB: { value: new THREE.Color() }, uSfPC: { value: new THREE.Color() }, uSfPE: { value: 1 },
     uSfBri: { value: 0 }, uSfBC: { value: new THREE.Color() }, uSfBF: { value: 1 }, uSfBE: { value: 1 },
-    uSfAC: { value: new THREE.Color() }, uSfAR: { value: 0.3 }, uSfDis: { value: 0 },
+    uSfAC: { value: new THREE.Color() }, uSfAR: { value: 0.3 }, uSfDis: { value: 0 }, uSfEn: { value: 0 },
   };
 }
 
@@ -286,11 +301,43 @@ vSfSup = _sup;
       .replace('#include <common>', `#include <common>\n${GLSL_FRAG_DEF}`)
       .replace('#include <map_fragment>', `#include <map_fragment>\n${GLSL_FRAG_MAIN}`)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n#ifdef SF_SUP\nroughnessFactor = vSfSup.x; metalnessFactor = vSfSup.y;\n#endif\nmetalnessFactor = mix(metalnessFactor, 1.0, sfMet);\nroughnessFactor = mix(roughnessFactor, uSfAR, sfMet);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += sfEmis;\n#ifdef SF_SUP\ntotalEmissiveRadiance += vColor.rgb * vSfSup.z * 4.0;\n#endif');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + GLSL_BORDE + 'totalEmissiveRadiance += sfEmis;\n#ifdef SF_SUP\ntotalEmissiveRadiance += vColor.rgb * vSfSup.z * 4.0 * (1.0 + uSfEn);\n#endif');
   };
-  m.customProgramCacheKey = () => (o.piezas ? 'sf-skin-4p' : o.sup ? 'sf-skin-4s' : 'sf-skin-3');
+  m.customProgramCacheKey = () => (o.piezas ? 'sf-skin-5p' : o.sup ? 'sf-skin-5s' : 'sf-skin-5');
   m.userData.sf = u;
   return m;
+}
+
+// Copia de un material de skin con algún uniform propio. Es el mismo programa: no compila nada.
+function copiaDe(m, propios) {
+  const datos = m.userData;
+  m.userData = {};                    // clone() pasaría los uniforms por JSON
+  const c = m.clone();
+  m.userData = datos;
+  c.defines = { ...m.defines };        // clone() los pierde, y sin SF_PIEZA los colores del traje se van
+  c.onBeforeCompile = (sh) => { m.onBeforeCompile(sh); Object.assign(sh.uniforms, propios); };
+  c.customProgramCacheKey = m.customProgramCacheKey;
+  return c;
+}
+
+// Trajes con brillo (lava, neón, galaxia…): se encienden con las eliminaciones de quien los lleva. energizar se llama en cada
+// cuadro con las que tiene; con la quinta queda al máximo, y cada una nueva da además un fogonazo que dura un par de segundos.
+function hacerReactivo(u) {
+  const en = { value: 0 }, copias = new Map();
+  u.reactivo = { en, copias, elim: null, golpe: 0 };
+  u.model.traverse((o) => {
+    if (!o.isMesh || !o.material.userData?.sf) return;
+    if (!copias.has(o.material)) { const m = o.material, c = copiaDe(m, { uSfEn: en }); c.userData = { sf: { ...m.userData.sf, uSfEn: en } }; copias.set(m, c); }
+    o.material = copias.get(o.material);
+  });
+}
+export function energizar(char, eliminaciones = 0, dt = 0) {
+  const R = char.userData.reactivo;
+  if (!R) return;
+  if (R.elim !== null && eliminaciones > R.elim) R.golpe = 1;
+  R.elim = eliminaciones;
+  R.golpe = Math.max(0, R.golpe - dt / 2.2);
+  R.en.value = Math.min(1, eliminaciones / 5) * 0.9 + 2.2 * R.golpe * R.golpe;
 }
 
 // Deshacer a un personaje (eliminacion.js): sus materiales se cambian por copias con su propio uSfDis, porque los de una
@@ -302,13 +349,7 @@ export function disolver(char) {
     const m = o.material;
     if (!m?.userData?.sf) { if (o.visible) otros.push(o); return; }
     if (!copias.has(m)) {
-      const datos = m.userData;
-      m.userData = {};                    // clone() pasaría los uniforms por JSON
-      const c = m.clone();
-      m.userData = datos;
-      c.onBeforeCompile = (sh) => { m.onBeforeCompile(sh); sh.uniforms.uSfDis = dis; };
-      c.customProgramCacheKey = m.customProgramCacheKey;
-      copias.set(m, c);
+      copias.set(m, copiaDe(m, { uSfDis: dis }));
     }
     antes.push([o, m]);
     o.material = copias.get(m);
@@ -665,6 +706,8 @@ export function vestir(root, sk, color = '#ffffff') {
   u.sk = sk;
   u.colorJugador = color;
   for (const a of u.accs || []) { a.parent?.remove(a); soltarColgante(a); }
+  for (const c of u.reactivo?.copias.values() || []) c.dispose();
+  u.reactivo = null;
   u.accs = []; u.blandos = [];
 
   const traje = SKIN[sk.personaje]?.tipo === 'personaje' ? SKIN[sk.personaje] : SKIN.recluta;
@@ -694,6 +737,7 @@ export function vestir(root, sk, color = '#ffffff') {
   if (moch) colgar(u, `acc_${moch.modelo}`, `moch:${moch.id}`, moch.colores, efMoch, armado.medidas, deMochila);
   atarFundidos(u, [{ clave: `${traje.id}${moch ? '*' : ''}`, ef: efectosAcc, partes: delTraje }, { clave: `${moch?.id}@${armado.cual}`, ef: efMoch, partes: deMochila }]);
   for (const a of u.accs) a.traverse((o) => { if (o.isMesh) o.userData.esAcc = true; }); // (lo blando también es SkinnedMesh)
+  if (look.brillo) hacerReactivo(u);
   // paracaídas
   pintarParacaidas(u, sk.planeador, color);
   // el pico y el envoltorio se aplican al poner algo en la mano (models.js setHeld lee u.sk)

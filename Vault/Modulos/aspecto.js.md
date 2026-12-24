@@ -32,8 +32,18 @@ Se revisa con [[skins.html]], `node tools/skins/pruebas.mjs` y las fotos de `nod
 
 ## Deshacerse (2026-12-23)
 
-`disolver(char)` devuelve `{ poner(0..1), volver() }`. Los materiales de una skin los comparten todos los que la llevan, así que mientras dura le pone al personaje copias con su propio `uSfDis`; el shader (`sf-skin-3`) descarta los píxeles de abajo para arriba con ruido y enciende el borde. Es el mismo programa que siempre, no compila nada nuevo. Las mallas sin el shader de skins se esconden en la mitad. Lo usa [[eliminacion.js]].
+`disolver(char)` devuelve `{ poner(0..1), volver() }`. Los materiales de una skin los comparten todos los que la llevan, así que mientras dura le pone al personaje copias con su propio `uSfDis`; el shader descarta los píxeles de abajo para arriba con ruido y enciende el borde. Es el mismo programa que siempre, no compila nada nuevo. Las mallas sin el shader de skins se esconden en la mitad. Lo usa [[eliminacion.js]].
 
 ## Lo que se mueve solo (2026-12-23)
 
 `colgar` ablanda las capas, colas y alas con `ablandar` de [[colgantes.js]] y las anota en `userData.blandos`; [[rig.js]] las mueve.
+
+## Trajes que se encienden (2026-12-24)
+
+Los trajes con `look.brillo` en [[skins.js]] (ninja, rey, dj, demonio, espectro, dragon, mecha, androide) reaccionan a las eliminaciones de quien los lleva. `vestir` les pone copias de los materiales con su propio `uSfEn` (`hacerReactivo`) y [[main.js]] llama a `energizar(personaje, eliminaciones, dt)` en cada cuadro, para uno mismo y para los demás. El brillo sube con cada eliminación hasta la quinta, y cada una nueva da además un fogonazo de unos dos segundos. En la lava también se ensanchan las grietas.
+
+`copiaDe(material, uniforms)` hace esas copias, y también las de `disolver`: usan el mismo programa. Copia `defines` a mano, porque sin `SF_PIEZA` el traje pierde sus colores; `tools/skins/pruebas.mjs` lo revisa.
+
+## Luz de borde (2026-12-24)
+
+El shader oscurece apenas los pies y suma una luz suave en el contorno (`GLSL_BORDE`), para que el personaje se despegue del pasto. Va en el cuerpo, las prendas y los accesorios unidos, sin texturas ni llamadas de dibujo nuevas.
