@@ -21,7 +21,7 @@ Para jugar solo contra bots, tocá el botón grande **Jugar**: crea una sala con
 
 ## Portada de juegos
 
-La página principal (`/`) es una lista de juegos: arriba el juego destacado grande con su botón **Jugar**, abajo *Todos los juegos* con una tarjeta por juego y al final *Más juegos en camino*. Hoy están Fortnine (`/salto-final`), [Gran Tropezón](#gran-tropezón-carrera-de-obstáculos) (`/juegos/obstaculos/`) y [Kartazo](#kartazo-carreras-de-karts) (`/juegos/karts/`); desde el menú de cada uno, **← Juegos** vuelve a la portada.
+La página principal (`/`) es una lista de juegos: arriba el juego destacado grande con su botón **Jugar**, abajo *Todos los juegos* con una tarjeta por juego y al final *Más juegos en camino*. Hoy están Fortnine (`/salto-final`), [Gran Tropezón](#gran-tropezón-carrera-de-obstáculos) (`/juegos/obstaculos/`), [Kartazo](#kartazo-carreras-de-karts) (`/juegos/karts/`) y [La Última Ficha](#la-última-ficha-casino-por-noches) (`/juegos/casino/`); desde el menú de cada uno, **← Juegos** vuelve a la portada.
 
 ![Portada con la lista de juegos](docs/portada.jpg)
 
@@ -86,6 +86,24 @@ node tools/karts/pruebas.mjs     # poderes, red y una carrera entera contra el s
 node tools/karts/juego.mjs       # dos personas en el navegador, copa, cortes, teclado, celular y calidades (~3 min; CAPTURAS=carpeta)
 node tools/karts/efectos.mjs /tmp/efectos  # una tira de fotos de cada efecto (derrape, turbo, cajas, golpes, meta)
 node tools/karts/capturas.mjs    # rehace las imágenes de las pistas y la de la portada
+```
+
+## La Última Ficha (casino por noches)
+
+El juego de casino de la portada, en `/juegos/casino/`. Cada noche se va al casino con la plata que quedó: si se llega al objetivo se puede volver a casa a dormir, y si la plata llega a cero se pierde. Se juega solo o hasta 6 personas en una sala con código, con **una sola billetera para todos**. La plata es del juego: no son pavos ni se cambia por nada.
+
+- **Noches:** se arranca con $1.000 y un objetivo de $1.150, que sube cada noche (y siempre pide ganar al menos un 10 % sobre lo que llevás). Al llegar podés volver a casa o seguir arriesgando; si bajás del objetivo, hay que volver a alcanzarlo. Desde la segunda noche hay un *juego de la noche* que paga un 10 % más.
+- **Pisos:** con el correr de las noches se abren pisos. Cada uno tiene los juegos de los anteriores y suma los suyos.
+- **Piso 1, Salón Clásico:** ruleta, blackjack, tragamonedas, video póker, dados y punto y banca, con las reglas y los pagos de siempre.
+- **De a varios:** cada uno juega en la mesa que quiere y se ve quién ganó o perdió. Para volver a casa tienen que querer todos; si quiere la mayoría, los demás tienen 20 segundos para terminar. Quien arma la sala puede poner un tope por apuesta (toda la plata, la mitad o un cuarto).
+- **Seguir después:** la partida queda guardada en el navegador y en el menú aparece **Seguir**.
+- **Cómo funciona:** los sorteos y la plata los lleva el servidor (`servidor/juegos/casino.js`, con el azar de `crypto`); el navegador solo recibe lo que se puede ver. No usa 3D ni modelos: anda en cualquier compu y en el celular.
+- **Código:** `public/juegos/casino/js/` (`reglas.js` y `reglas/` también los usa el servidor; `mesas/` son las pantallas de cada juego). **Sumar un juego:** sus reglas en `reglas/<id>.js`, su pantalla en `mesas/<id>.js`, su ícono en `dibujos.js`, una línea en cada `indice.js` y en `JUEGOS` de `reglas.js`, y cómo se juega en `tools/casino/estrategias.mjs`.
+
+```bash
+node tools/casino/reglas.mjs     # cuánto devuelve cada juego en promedio, objetivos y pisos (acepta el id de un juego)
+node tools/casino/navegador.mjs  # todas las mesas, volver a casa, perder, y dos personas con la misma plata (CAPTURAS=carpeta)
+node tools/casino/captura.mjs    # rehace la imagen de la portada
 ```
 
 ## Jugar online (Render gratis)

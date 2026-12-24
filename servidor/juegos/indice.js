@@ -3,10 +3,12 @@
 // El navegador se conecta a /ws/<id> (public/juegos/comun/red.js).
 import { crear as karts } from './karts.js';
 import { crear as tropezon } from './obstaculos.js';
+import { crear as casino } from './casino.js';
 
 const JUEGOS = {
   karts,
   obstaculos: tropezon,
+  casino,
 };
 
 /** Arranca todos los juegos. */

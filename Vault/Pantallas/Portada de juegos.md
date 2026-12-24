@@ -18,6 +18,7 @@ Desde el 2026-12-02 la página principal (`/`) es una lista de juegos y Fortnine
 
 - `public/portada/img/obstaculos.jpg`: portada de [[Gran Tropezón]], sacada con `node tools/obstaculos/captura.mjs`.
 - `public/portada/img/karts.jpg`: portada de [[Kartazo]], sacada con `node tools/karts/capturas.mjs portada`.
+- `public/portada/img/casino.jpg`: portada de [[La Última Ficha]], sacada con `node tools/casino/captura.mjs`.
 
 ## Cómo sumar un juego
 
